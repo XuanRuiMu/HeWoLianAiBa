@@ -23,7 +23,7 @@ describe('气泡容器合并：全站只剩一份皮肤', () => {
   it('两页文字气泡与语音气泡都改用气泡容器，页面不再保留第二份皮肤', () => {
     for (const 页 of [聊天页源, 好友页源]) {
       expect(页).toContain("import QiPaoRongQi from '@/components/聊天/气泡容器.vue'")
-      expect(页).toContain('<QiPaoRongQi :shi-ben-ren=')
+      expect(页).toMatch(/<QiPaoRongQi[^>]*:shi-ben-ren=/)
       expect(页).not.toContain('.qipao-neirong {')
       expect(页).not.toContain('.yonghu-xiaoxi .qipao-neirong')
       expect(页).not.toContain('.jiaose-xiaoxi .qipao-neirong')
@@ -66,23 +66,22 @@ describe('气泡容器合并：全站只剩一份皮肤', () => {
   })
 })
 
-describe('气泡文字内衬上少下多', () => {
+describe('气泡文字与表情统一内衬', () => {
   const 令牌像素 = (ming: string): number => {
     const 命中 = new RegExp(`--${ming}\\s*:\\s*([\\d.]+)px`).exec(令牌源)
     expect(命中, `令牌 --${ming} 未定义`).not.toBeNull()
     return Number((命中 as RegExpMatchArray)[1])
   }
 
-  it('桌面文字气泡上内衬小于下内衬且总和 18px，390 档回到 9/9 不改变总高', () => {
+  it('桌面与手机的文字、表情使用同一组对称内衬', () => {
     const 上 = 令牌像素('qipao-nei-ju-shang')
     const 下 = 令牌像素('qipao-nei-ju-xia')
-    expect(上, '文字气泡上内衬必须小于下内衬').toBeLessThan(下)
-    expect(上 + 下, '文字气泡上下内衬总和必须保持 18px').toBe(18)
+    expect(上, '文字气泡上内衬必须等于下内衬').toBe(下)
+    expect(上 + 下, '文字与表情共用对称内衬').toBe(16)
     expect(容器源).toContain('padding-block: var(--qipao-nei-ju-shang) var(--qipao-nei-ju-xia)')
     const 窄屏块 = 容器源.match(/@media \(max-width: 480px\) \{[\s\S]*?\n\}/)?.[0] ?? ''
     expect(窄屏块).toContain('.qipao-neirong--wen-zi-nei-ju')
-    expect(窄屏块).toContain('padding-block: var(--jiange-9)')
-    expect(令牌像素('jiange-9')).toBe(9)
+    expect(窄屏块).toContain('padding-block: var(--qipao-nei-ju-shang) var(--qipao-nei-ju-xia)')
   })
 
   it('语音气泡退出文字内衬偏差并按令牌居中，时长字号与字重同源吃令牌，图片与文件气泡不套用该偏差', () => {

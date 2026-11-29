@@ -12,12 +12,12 @@ import { teZhengKaiGuanCuoWu } from '@/utils/TeZhengKaiGuan'
 import { chuangJianQianTaiCuoWu } from '@/utils/前台错误'
 import { QianTaiDaiMa } from '@/config/前台错误码'
 
-const { 强制刷新当前页面 } = vi.hoisted(() => ({ 强制刷新当前页面: vi.fn() }))
+const { 刷新当前页面 } = vi.hoisted(() => ({ 刷新当前页面: vi.fn() }))
 
-vi.mock('@/utils/页面刷新', () => ({ 强制刷新当前页面 }))
+vi.mock('@/utils/页面刷新', () => ({ 刷新当前页面, 强制刷新当前页面: vi.fn() }))
 
 beforeEach(() => {
-  强制刷新当前页面.mockClear()
+  刷新当前页面.mockClear()
   window.history.replaceState(null, '')
 })
 
@@ -276,12 +276,12 @@ describe('要求7 撤销键与主页键行为', () => {
     }
   })
 
-  it('主页点击主页按钮强制刷新当前页面，不再重复跳转', async () => {
+  it('主页点击主页按钮刷新当前页面，不再重复跳转', async () => {
     const { 壳, 路由 } = await 挂载完整于('zhuJieMian')
     const 跳转 = vi.spyOn(路由, 'push')
     try {
       await 壳.get('.zhuye-anniu').trigger('click')
-      expect(强制刷新当前页面).toHaveBeenCalledTimes(1)
+      expect(刷新当前页面).toHaveBeenCalledTimes(1)
       expect(跳转).not.toHaveBeenCalled()
     } finally {
       壳.unmount()
@@ -294,7 +294,7 @@ describe('要求7 撤销键与主页键行为', () => {
     try {
       await 壳.get('.zhuye-anniu').trigger('click')
       expect(跳转).toHaveBeenCalledWith('/')
-      expect(强制刷新当前页面).not.toHaveBeenCalled()
+      expect(刷新当前页面).not.toHaveBeenCalled()
     } finally {
       壳.unmount()
     }
@@ -588,7 +588,7 @@ describe('FP-04 聊天顶栏真实宽度状态机', () => {
       await nextTick()
       expect(document.querySelector('[data-testid="qita-caidan-zhu-ye"]')).toBeNull()
       await 环境.壳.get('.zhuye-anniu').trigger('click')
-      expect(强制刷新当前页面).toHaveBeenCalledTimes(1)
+      expect(刷新当前页面).toHaveBeenCalledTimes(1)
     } finally {
       环境.清理()
     }

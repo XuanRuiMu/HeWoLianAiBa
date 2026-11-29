@@ -95,21 +95,6 @@
             </div>
           </MoShiKa>
         </div>
-
-        <div class="zhuye-diwei-shuoming" :class="{ 'ru-chang-ke-jian': 入场可视(4) }">
-          <svg
-            class="diwei-tubiao"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path
-              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"
-            />
-          </svg>
-          <span>{{ huoQuFanYi('zhuYe', 'diWeiShuoMing') }}</span>
-        </div>
       </div>
     </div>
   </div>
@@ -480,38 +465,6 @@ watch(
   transform: translateX(calc(4 * var(--zhuye-chi)));
 }
 
-.zhuye-diwei-shuoming {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(8 * var(--zhuye-chi));
-  font-size: var(--zhuye-zihao-ka-fu);
-  color: rgba(255, 255, 255, 0.2);
-}
-
-:root[data-theme='light'] .zhuye-diwei-shuoming {
-  color: rgba(0, 0, 0, 0.45);
-}
-
-.diwei-tubiao {
-  width: max(10px, calc(13 * var(--zhuye-chi)));
-  height: max(10px, calc(13 * var(--zhuye-chi)));
-  color: currentColor;
-  animation: xingxing-shanshuo 2s ease-in-out infinite;
-}
-
-@keyframes xingxing-shanshuo {
-  0%,
-  100% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
 
 @media (min-width: 768px) and (orientation: portrait) {
   .zhuye-quyu {
@@ -577,10 +530,6 @@ watch(
     padding: calc(8 * var(--zhuye-chi)) calc(14 * var(--zhuye-chi))
       calc(10 * var(--zhuye-chi));
     margin: 0 calc(14 * var(--zhuye-chi));
-  }
-
-  .zhuye-diwei-shuoming {
-    display: none;
   }
 }
 
@@ -694,10 +643,6 @@ watch(
   .kaishi-jiantou {
     font-size: 18px;
   }
-
-  .zhuye-diwei-shuoming {
-    display: none;
-  }
 }
 
 @media (max-width: 640px) {
@@ -779,10 +724,6 @@ watch(
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .diwei-tubiao {
-    animation: none;
-  }
-
   .moshi-kapian,
   .kapian-tubiao-qu,
   .yulan-xiangmu,
@@ -806,8 +747,7 @@ watch(
 }
 
 .gonggong-biaoti-qu:not(.ru-chang-ke-jian) .biaoti-neirong,
-.moshi-kapian:not(.ru-chang-ke-jian),
-.zhuye-diwei-shuoming:not(.ru-chang-ke-jian) {
+.moshi-kapian:not(.ru-chang-ke-jian) {
   opacity: 0;
 }
 
@@ -816,8 +756,7 @@ watch(
 }
 
 .gonggong-biaoti-qu.ru-chang-ke-jian .biaoti-neirong,
-.moshi-kapian.ru-chang-ke-jian,
-.zhuye-diwei-shuoming.ru-chang-ke-jian {
+.moshi-kapian.ru-chang-ke-jian {
   animation: zhuye-ru-chang var(--deng-lu-shi-xu) var(--quxian-biao-zhun) var(--zhuye-wen-zi-yan-shi) backwards;
 }
 
@@ -834,8 +773,7 @@ watch(
 
 @media (prefers-reduced-motion: reduce) {
   .gonggong-biaoti-qu.ru-chang-ke-jian .biaoti-neirong,
-  .moshi-kapian.ru-chang-ke-jian,
-  .zhuye-diwei-shuoming.ru-chang-ke-jian {
+  .moshi-kapian.ru-chang-ke-jian {
     animation: none;
   }
 }

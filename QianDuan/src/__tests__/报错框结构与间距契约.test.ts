@@ -188,13 +188,13 @@ describe('错误边界复用同一套报错面', () => {
     expect(包.findAll('.cuowu-anniu-zu button')[0].attributes('type')).toBe('button')
   })
 
-  it('渲染异常落地时给刷新与重置两枚动作，重置只对真异常露出', () => {
+  it('渲染异常落地时只给强刷新一枚动作，不再提供清除错误', () => {
     const 源 = 读源('components', '错误边界.vue')
     expect(源).toContain('class="cuowu-anniu-zu"')
     expect(源).toContain('class="shuaxin-anniu"')
-    expect(源).toContain('v-if="!qiangZhiXianShi"')
-    expect(源).toContain('class="chongzhi-anniu"')
-    expect(源).toContain('@click="chongZhiCuoWu"')
+    expect(源).not.toContain('chongzhi-anniu')
+    expect(源).not.toContain('chongZhiCuoWu')
+    expect(源).toContain('强制刷新当前页面')
     expect(源).toContain('onErrorCaptured')
   })
 

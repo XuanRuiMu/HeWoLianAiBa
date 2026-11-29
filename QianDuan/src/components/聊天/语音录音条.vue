@@ -6,26 +6,22 @@
           class="luyin-anzhu-an"
           :class="{
             'zhengzai-luyin': luYinZhong,
-            'yao-quxiao': luYinShangHuaQuXiao,
-            'zhuan-wen-zi': luYinHuaDongZhuanWenZi,
+            'yao-quxiao': anZhuMoShi && luYinShangHuaQuXiao,
+            'zhuan-wen-zi': anZhuMoShi && luYinHuaDongZhuanWenZi,
           }"
-          @pointerdown.prevent="emit('kaiShi')"
-          @pointermove="emit('yiDong', $event)"
-          @pointerup.prevent="emit('songKai')"
-          @pointercancel="emit('quXiao')"
-          @touchstart.prevent="emit('kaiShi')"
-          @touchmove.prevent
-          @touchend.prevent="emit('songKai')"
-          @touchcancel="emit('quXiao')"
+          @pointerdown.prevent="chuLiAnXia"
+          @pointermove="chuLiYiDong"
+          @pointerup.prevent="chuLiSongKai"
+          @pointercancel="chuLiQuXiao"
         >
-          <span v-if="!luYinZhong">{{ huoQuFanYi('duoMeiTi', 'anZhuShuoHua') }}</span>
-          <span v-else-if="luYinShangHuaQuXiao">{{
+          <span v-if="!luYinZhong">{{ anZhuMoShi ? huoQuFanYi('duoMeiTi', 'anZhuShuoHua') : huoQuFanYi('duoMeiTi', 'dianJiLuYin') }}</span>
+          <span v-else-if="anZhuMoShi && luYinShangHuaQuXiao">{{
             huoQuFanYi('duoMeiTi', 'shangHuaQuXiao')
           }}</span>
-          <span v-else-if="luYinHuaDongZhuanWenZi">{{
+          <span v-else-if="anZhuMoShi && luYinHuaDongZhuanWenZi">{{
             huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi')
           }}</span>
-          <span v-else>{{ huoQuFanYi('duoMeiTi', 'songKaiFaSong') }}</span>
+          <span v-else>{{ anZhuMoShi ? huoQuFanYi('duoMeiTi', 'songKaiFaSong') : huoQuFanYi('duoMeiTi', 'dianJiJieShuFaSong') }}</span>
         </button>
         <div v-if="luYinZhong" class="luyin-zhuangtai-hang">
           <span class="luyin-dianping-zu" aria-hidden="true">
@@ -44,7 +40,7 @@
             {{ huoQuFanYi('duoMeiTi', 'quXiaoLuYin') }}
           </button>
           <button class="luyin-caozuo-an zhuanwenzi" @click="emit('zhuanWenZi')">
-            {{ huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi') }}
+            {{ huoQuFanYi('duoMeiTi', 'zhuanWenZi') }}
           </button>
         </div>
         <button v-if="!luYinZhong" class="luyin-guanbi-anniu" @click="emit('guanBi')">
@@ -56,7 +52,9 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
+import { 录音交互方式, 预测触摸设备 } from '@/utils/录音交互'
 
 defineProps<{
   luYinMoShi: boolean
@@ -69,12 +67,37 @@ defineProps<{
 
 const emit = defineEmits<{
   (e: 'kaiShi'): void
+  (e: 'dianJi'): void
   (e: 'yiDong', shiJian: PointerEvent): void
   (e: 'songKai'): void
   (e: 'quXiao'): void
   (e: 'zhuanWenZi'): void
   (e: 'guanBi'): void
 }>()
+
+const anZhuMoShi = ref(预测触摸设备())
+
+function chuLiAnXia(shiJian: PointerEvent): void {
+  const fangShi = 录音交互方式(shiJian)
+  anZhuMoShi.value = fangShi === 'anZhu'
+  if (anZhuMoShi.value) emit('kaiShi')
+  else emit('dianJi')
+}
+
+function chuLiYiDong(shiJian: PointerEvent): void {
+  if (!anZhuMoShi.value) return
+  emit('yiDong', shiJian)
+}
+
+function chuLiSongKai(): void {
+  if (!anZhuMoShi.value) return
+  emit('songKai')
+}
+
+function chuLiQuXiao(): void {
+  if (!anZhuMoShi.value) return
+  emit('quXiao')
+}
 
 function yinBoGaoDu(qiangDu: number): string {
   const biLi = Math.max(0.08, Math.min(1, Number(qiangDu) || 0))
@@ -98,12 +121,16 @@ function yinBoGaoDu(qiangDu: number): string {
   flex-direction: column;
   align-items: center;
   gap: var(--jiange-zhong);
+  max-height: calc(var(--shi-jiao-kou-gao-du) - var(--jiange-da) * 2);
+  width: min(86vw, 320px);
   padding: calc(var(--jiange-da) + var(--jiange-4)) calc(var(--jiange-da) + var(--jiange-xiao)) calc(var(--jiange-da) + var(--jiange-4) + var(--anquan-quyu-xia));
   border-radius: var(--yuanjiao-da);
   background: var(--tanchuang-beijing);
   border: 0.5px solid var(--tanchuang-biankuang);
   box-shadow: var(--tanchuang-yinying);
   color: var(--tanchuang-biaoti);
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .luyin-mianban .luyin-tishi-wen,
@@ -118,7 +145,8 @@ function yinBoGaoDu(qiangDu: number): string {
 }
 
 .luyin-anzhu-an {
-  width: 200px;
+  width: 100%;
+  max-width: 240px;
   min-height: 64px;
   border: none;
   border-radius: 32px;
@@ -231,4 +259,3 @@ function yinBoGaoDu(qiangDu: number): string {
   background: var(--guanbi-anniu-hover);
 }
 </style>
-

@@ -338,6 +338,11 @@ export function use录音(yiLai: Use录音依赖) {
     void wanChengLuYin(!luYinShangHuaQuXiao.value, luYinHuaDongZhuanWenZi.value)
   }
 
+  function dianJiLuYin() {
+    if (luYinZhong.value) void wanChengLuYin(true)
+    else void kaiShiLuYin()
+  }
+
   function zhuanWenZiLuYin() {
     if (!luYinZhong.value) return
     luYinHuaDongZhuanWenZi.value = true
@@ -384,6 +389,7 @@ export function use录音(yiLai: Use录音依赖) {
     qingLiLuYinZiYuan,
     wanChengLuYin,
     kaiShiLuYin,
+    dianJiLuYin,
     songKaiLuYin,
     zhuanWenZiLuYin,
     quXiaoLuYin,

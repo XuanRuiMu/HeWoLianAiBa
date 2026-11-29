@@ -28,6 +28,14 @@ function guaZai(chuan: Partial<typeof chuanShu> = {}) {
   })
 }
 
+function 派发指针(元素: Element, 类型: string, 指针类型: string): void {
+  const 事 = new Event(类型, { bubbles: true, cancelable: true })
+  Object.defineProperty(事, 'pointerType', { value: 指针类型 })
+  Object.defineProperty(事, 'clientX', { value: 100 })
+  Object.defineProperty(事, 'clientY', { value: 100 })
+  元素.dispatchEvent(事)
+}
+
 describe('FP04 语音录音条取消与转文字按钮', () => {
   it('录音中渲染底部取消与转文字两个按钮并派发事件，文案来自翻译表', async () => {
     const 包 = guaZai()
@@ -36,7 +44,8 @@ describe('FP04 语音录音条取消与转文字按钮', () => {
     expect(取消.exists()).toBe(true)
     expect(转文字.exists()).toBe(true)
     expect(取消.text()).toContain(huoQuFanYi('duoMeiTi', 'quXiaoLuYin'))
-    expect(转文字.text()).toContain(huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi'))
+    expect(转文字.text()).toContain(huoQuFanYi('duoMeiTi', 'zhuanWenZi'))
+    expect(转文字.text()).not.toContain(huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi'))
     await 取消.trigger('click')
     await 转文字.trigger('click')
     expect(包.emitted('quXiao')).toHaveLength(1)
@@ -44,8 +53,10 @@ describe('FP04 语音录音条取消与转文字按钮', () => {
     包.unmount()
   })
 
-  it('横向滑动态显示滑到这里转文字并加 zhuan-wen-zi 样式', () => {
+  it('横向滑动态显示滑到这里转文字并加 zhuan-wen-zi 样式', async () => {
     const 包 = guaZai({ luYinHuaDongZhuanWenZi: true })
+    派发指针(包.find('.luyin-anzhu-an').element, 'pointerdown', 'touch')
+    await 包.vm.$nextTick()
     expect(包.find('.luyin-anzhu-an').classes()).toContain('zhuan-wen-zi')
     expect(包.find('.luyin-anzhu-an').text()).toContain(
       huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi'),
@@ -53,8 +64,10 @@ describe('FP04 语音录音条取消与转文字按钮', () => {
     包.unmount()
   })
 
-  it('上滑取消态仍优先显示上滑取消文案', () => {
+  it('上滑取消态仍优先显示上滑取消文案', async () => {
     const 包 = guaZai({ luYinShangHuaQuXiao: true, luYinHuaDongZhuanWenZi: true })
+    派发指针(包.find('.luyin-anzhu-an').element, 'pointerdown', 'touch')
+    await 包.vm.$nextTick()
     expect(包.find('.luyin-anzhu-an').classes()).toContain('yao-quxiao')
     expect(包.find('.luyin-anzhu-an').text()).toContain(huoQuFanYi('duoMeiTi', 'shangHuaQuXiao'))
     包.unmount()

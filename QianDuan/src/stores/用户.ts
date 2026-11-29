@@ -41,7 +41,7 @@ export const 使用用户仓库 = defineStore('用户', () => {
   const keGaoWei = computed(() => nengLieBiao.value.includes('gao_we'))
   const mingChengKeJian = ref(true)
   const tuiChuQingQiu = ref(false)
-  const 主页入场序号 = ref(5)
+  const 主页入场序号 = ref(主页入场.元素总数 + 1)
 
   let 主页入场定时器们: ReturnType<typeof setTimeout>[] = []
 

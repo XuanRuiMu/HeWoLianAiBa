@@ -9,7 +9,10 @@
     }"
     :type="keDianJi ? 'button' : null"
   >
-    <slot />
+    <div v-if="wenZiNeiJu" class="qipao-neirong-neirong">
+      <slot />
+    </div>
+    <slot v-else />
     <QiPaoWeiBa :ce="shiBenRen ? 'you' : 'zuo'" />
   </component>
 </template>
@@ -67,6 +70,18 @@ withDefaults(
   --qipao-weiba-shang-bu-ju: var(--qipao-nei-ju-shang);
 
   padding-block: var(--qipao-nei-ju-shang) var(--qipao-nei-ju-xia);
+  padding-inline: var(--jiange-13);
+}
+
+.qipao-neirong-neirong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--jiange-1);
+  min-height: 1.45em;
+  min-height: 1lh;
+  min-width: 0;
+  max-width: 100%;
 }
 
 @media (max-width: 480px) {
@@ -77,7 +92,7 @@ withDefaults(
   .qipao-neirong--wen-zi-nei-ju {
     --qipao-weiba-shang-bu-ju: var(--jiange-9);
 
-    padding-block: var(--jiange-9);
+    padding-block: var(--qipao-nei-ju-shang) var(--qipao-nei-ju-xia);
   }
 }
 </style>

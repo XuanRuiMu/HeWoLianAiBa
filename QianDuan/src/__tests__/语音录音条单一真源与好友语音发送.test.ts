@@ -30,6 +30,14 @@ function guaZaiLuYinTiao(chuanShu: Partial<typeof luYinChuanShu> = {}) {
   })
 }
 
+function 派发指针(元素: Element, 类型: string, 指针类型: string): void {
+  const 事 = new Event(类型, { bubbles: true, cancelable: true })
+  Object.defineProperty(事, 'pointerType', { value: 指针类型 })
+  Object.defineProperty(事, 'clientX', { value: 100 })
+  Object.defineProperty(事, 'clientY', { value: 100 })
+  元素.dispatchEvent(事)
+}
+
 describe('语音录音条单一真源组件', () => {
   it('未进入语音模式时不渲染遮罩', () => {
     const 包 = guaZaiLuYinTiao({ luYinMoShi: false })
@@ -37,20 +45,22 @@ describe('语音录音条单一真源组件', () => {
     包.unmount()
   })
 
-  it('空闲态显示按住说话并派发开始与取消事件', async () => {
+  it('无触摸媒体查询时空闲态显示点击录音，触摸按下后派发开始、点关闭派发取消', async () => {
     const 包 = guaZaiLuYinTiao()
     const 安钮 = 包.find('.luyin-anzhu-an')
-    expect(安钮.text()).toContain(huoQuFanYi('duoMeiTi', 'anZhuShuoHua'))
+    expect(安钮.text()).toContain(huoQuFanYi('duoMeiTi', 'dianJiLuYin'))
     expect(包.find('.luyin-guanbi-anniu').text()).toContain(huoQuFanYi('caidan', 'guanBi'))
-    await 安钮.trigger('pointerdown')
-    await 安钮.trigger('touchstart')
+    派发指针(安钮.element, 'pointerdown', 'touch')
+    await 包.vm.$nextTick()
+    expect(包.find('.luyin-anzhu-an').text()).toContain(huoQuFanYi('duoMeiTi', 'anZhuShuoHua'))
     await 包.find('.luyin-guanbi-anniu').trigger('click')
-    expect(包.emitted('kaiShi')).toHaveLength(2)
+    expect(包.emitted('kaiShi')).toHaveLength(1)
+    expect(包.emitted('dianJi')).toBeUndefined()
     expect(包.emitted('guanBi')).toHaveLength(1)
     包.unmount()
   })
 
-  it('录音中显示波形条计时与松开发送并派发手势事件', async () => {
+  it('触摸录音中显示波形条计时，抬手派发松开发送与手势事件', async () => {
     const 包 = guaZaiLuYinTiao({
       luYinZhong: true,
       luYinMiao: 7,
@@ -58,20 +68,24 @@ describe('语音录音条单一真源组件', () => {
     })
     expect(包.findAll('.luyin-dianping-tiao')).toHaveLength(LuYinPeiZhi.dianPingTiaoShu)
     expect(包.find('.luyin-jishi').text()).toBe('7s')
-    expect(包.find('.luyin-anzhu-an').text()).toContain(huoQuFanYi('duoMeiTi', 'songKaiFaSong'))
     expect(包.find('.luyin-guanbi-anniu').exists()).toBe(false)
     const 安钮 = 包.find('.luyin-anzhu-an')
-    await 安钮.trigger('pointermove')
-    await 安钮.trigger('pointerup')
-    await 安钮.trigger('pointercancel')
+    派发指针(安钮.element, 'pointerdown', 'touch')
+    await 包.vm.$nextTick()
+    expect(包.find('.luyin-anzhu-an').text()).toContain(huoQuFanYi('duoMeiTi', 'songKaiFaSong'))
+    派发指针(安钮.element, 'pointermove', 'touch')
+    派发指针(安钮.element, 'pointerup', 'touch')
+    派发指针(安钮.element, 'pointercancel', 'touch')
     expect(包.emitted('yiDong')).toHaveLength(1)
     expect(包.emitted('songKai')).toHaveLength(1)
     expect(包.emitted('quXiao')).toHaveLength(1)
     包.unmount()
   })
 
-  it('上滑取消态切换文案', () => {
+  it('上滑取消态切换文案', async () => {
     const 包 = guaZaiLuYinTiao({ luYinZhong: true, luYinShangHuaQuXiao: true })
+    派发指针(包.find('.luyin-anzhu-an').element, 'pointerdown', 'touch')
+    await 包.vm.$nextTick()
     expect(包.find('.luyin-anzhu-an').classes()).toContain('yao-quxiao')
     expect(包.find('.luyin-anzhu-an').text()).toContain(huoQuFanYi('duoMeiTi', 'shangHuaQuXiao'))
     包.unmount()

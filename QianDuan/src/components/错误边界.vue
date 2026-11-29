@@ -32,11 +32,14 @@
       </div>
 
       <div class="cuowu-anniu-zu">
-        <button class="shuaxin-anniu" type="button" @click="shuaXinYeMian">
-          {{ huoQuFanYi('tongYong', 'cuoWuBianJieShuaXin') }}
-        </button>
-        <button v-if="!qiangZhiXianShi" class="chongzhi-anniu" type="button" @click="chongZhiCuoWu">
-          {{ huoQuFanYi('tongYong', 'cuoWuBianJieChongZhi') }}
+        <button
+          class="shuaxin-anniu"
+          type="button"
+          :disabled="shuaXinZhong"
+          :aria-busy="shuaXinZhong"
+          @click="shuaXinYeMian"
+        >
+          {{ shuaXinZhong ? huoQuFanYi('tongYong', 'cuoWuBianJieShuaXinZhong') : huoQuFanYi('tongYong', 'cuoWuBianJieShuaXin') }}
         </button>
       </div>
     </div>
@@ -46,6 +49,7 @@
 <script setup lang="ts">
 import { ref, computed, onErrorCaptured } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
+import { 强制刷新当前页面 } from '@/utils/页面刷新'
 
 type CuoWuLeiXing = 'leiXing' | 'yuFa' | 'ziYuan' | 'weiZhi'
 
@@ -70,6 +74,7 @@ const cuoWuZhuangTai = ref(false)
 const xianShiCuoWu = computed(() => cuoWuZhuangTai.value || props.qiangZhiXianShi)
 const dangQianCuoWu = ref<unknown>(null)
 const caoGaoTiShi = ref('')
+const shuaXinZhong = ref(false)
 
 function shouJiWeiFaCaoGao(): void {
   caoGaoTiShi.value = ''
@@ -112,21 +117,20 @@ onErrorCaptured((cuoWu, shiLi, xinXi) => {
   return false
 })
 
-function shuaXinYeMian() {
-  if (typeof window !== 'undefined' && typeof window.location === 'object') {
-    window.location.reload()
+async function shuaXinYeMian(): Promise<void> {
+  if (shuaXinZhong.value) return
+  shuaXinZhong.value = true
+  try {
+    await 强制刷新当前页面()
+  } catch {
+    return
+  } finally {
+    if (document.visibilityState === 'visible') shuaXinZhong.value = false
   }
-}
-
-function chongZhiCuoWu() {
-  cuoWuZhuangTai.value = false
-  dangQianCuoWu.value = null
-  caoGaoTiShi.value = ''
 }
 
 defineExpose({
   huoQuDangQianCuoWu: () => dangQianCuoWu.value,
-  qingChuCuoWu: chongZhiCuoWu,
 })
 </script>
 
@@ -203,8 +207,7 @@ defineExpose({
   gap: var(--jiange-xiao);
 }
 
-.shuaxin-anniu,
-.chongzhi-anniu {
+.shuaxin-anniu {
   min-height: var(--shuru-anniu-re-ku);
   padding: var(--jiange-xiao) var(--jiange-da);
   border-radius: var(--yuanjiao-xiao);
@@ -223,21 +226,17 @@ defineExpose({
   color: var(--cuo-wu-zhengwen);
 }
 
-.chongzhi-anniu {
-  border: 1px solid var(--biankuang-yanse);
-  background: transparent;
-  color: var(--cuo-wu-zhengwen);
-  font-weight: 500;
-}
-
-.shuaxin-anniu:hover,
-.chongzhi-anniu:hover {
+.shuaxin-anniu:hover:not(:disabled) {
   background: var(--cuo-wu-dian);
   border-color: var(--cuo-wu-bian);
 }
 
-.shuaxin-anniu:focus-visible,
-.chongzhi-anniu:focus-visible {
+.shuaxin-anniu:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.shuaxin-anniu:focus-visible {
   outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
   outline-offset: var(--jujiao-huan-pian-yi);
 }
@@ -249,15 +248,13 @@ defineExpose({
     margin: var(--jiange-zhong);
   }
 
-  .shuaxin-anniu,
-  .chongzhi-anniu {
+  .shuaxin-anniu {
     padding: var(--jiange-xiao) var(--jiange-12);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shuaxin-anniu,
-  .chongzhi-anniu {
+  .shuaxin-anniu {
     transition: none;
   }
 }

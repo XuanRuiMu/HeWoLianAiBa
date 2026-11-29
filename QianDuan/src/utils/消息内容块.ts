@@ -138,6 +138,14 @@ export function shiXuYaoKuaiXuanRan(xiaoXi: 消息): boolean {
   return youTuPianKuai(huoQuXianShiKuai(xiaoXi))
 }
 
+export function shiChunTuXiaoXi(xiaoXi: 消息): boolean {
+  const kuai = huoQuXianShiKuai(xiaoXi)
+  if (!youTuPianKuai(kuai)) return false
+  return !kuai.some(
+    (xiang) => xiang.lei_xing === XiaoXiKuaiLeiXingZhi.wenZi && (xiang.nei_rong ?? '').trim() !== '',
+  )
+}
+
 export function kuaiDaoZhengWen(
   kuai: XiaoXiKuai[],
   xuanXiang?: { leiBieOf?: (meiTiId?: string | null) => string | undefined },

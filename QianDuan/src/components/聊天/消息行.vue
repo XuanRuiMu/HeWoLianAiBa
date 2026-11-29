@@ -206,6 +206,11 @@ const emit = defineEmits<{
   background: transparent;
 }
 
+.qipao-waike.chun-tu-waike {
+  max-width: var(--xiaoxi-qipao-zuidakuan-tupian);
+  background: transparent;
+}
+
 .qipao-waike.qipao-fasong-zhong {
   filter: brightness(var(--xiaoxi-fasong-zhong-liang-du));
 }

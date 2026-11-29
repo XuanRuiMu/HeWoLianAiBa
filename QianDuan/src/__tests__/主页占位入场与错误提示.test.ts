@@ -26,10 +26,10 @@ const 取花括号块 = (源: string, 起始: string) => {
   return ''
 }
 describe('主页占位入场', () => {
-  it('四个位置始终占位在场，仅由揭示类控制显隐', () => {
+  it('三个位置始终占位在场，仅由揭示类控制显隐', () => {
     const 源 = 读源('views', '主页内容.vue')
     expect(源).not.toContain('v-if="入场可视(')
-    for (const 序 of [1, 2, 3, 4]) {
+    for (const 序 of [1, 2, 3]) {
       expect(源, '第' + 序 + '位缺揭示类').toContain("'ru-chang-ke-jian': 入场可视(" + 序 + ')')
     }
     expect(源).toContain(':inert="!入场可视(2)"')

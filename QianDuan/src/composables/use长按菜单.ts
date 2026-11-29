@@ -61,6 +61,22 @@ function wenBenJian(xiaoXi: CaiDanXiaoXi): string {
   return xiaoXi.ke_hu_duan_id || xiaoXi.id
 }
 
+function duQuXuanQuWenBen(shiJian: MouseEvent | TouchEvent): string {
+  if (typeof window === 'undefined' || typeof window.getSelection !== 'function') return ''
+  const muBiao = shiJian.target
+  if (!(muBiao instanceof Node) || typeof (muBiao as Element).closest !== 'function') return ''
+  const xing = (muBiao as Element).closest('.xiaoxi-xiangmu')
+  if (!xing) return ''
+  const xuanQu = window.getSelection()
+  if (!xuanQu || xuanQu.rangeCount === 0 || xuanQu.isCollapsed) return ''
+  const liangDuan = [xuanQu.anchorNode, xuanQu.focusNode]
+  for (const jieDian of liangDuan) {
+    if (!jieDian || !xing.contains(jieDian)) return ''
+  }
+  const wenBen = xuanQu.toString()
+  return wenBen.trim() === '' ? '' : wenBen
+}
+
 function fuZhiWenBenLuoBei(wenBen: string): boolean {
   if (typeof document === 'undefined' || !document.body) return false
   const yuanHuoYue = document.activeElement as HTMLElement | null
@@ -139,6 +155,7 @@ export function use长按菜单<T extends CaiDanXiaoXi = 消息>(yiLai: Use长�
   let changAnDengDai: { xiaoXi: T; leiXing: CaiDanLeiXing; dian: CaiDanJiDian } | null = null
   let chuMoTongDaoShiKe = 0
   let chuangKongJianKongZhong = false
+  let dangQianXuanQuWenBen = ''
 
   const dangQianCaiDanLeiXing = computed<CaiDanLeiXing | null>(() => dangQianCaiDan.value)
   const caiDanZhengDaKai = computed(() => dangQianCaiDan.value !== null)
@@ -181,6 +198,7 @@ export function use长按菜单<T extends CaiDanXiaoXi = 消息>(yiLai: Use长�
     dangQianCaiDan.value = null
     dangQianXiaoXi.value = null
     dangQianJiDian.value = null
+    dangQianXuanQuWenBen = ''
     duanKaiChuangKouJianKong()
   }
 
@@ -217,7 +235,17 @@ export function use长按菜单<T extends CaiDanXiaoXi = 消息>(yiLai: Use长�
       return
     }
     if (youJianBeiPingBi()) return
-    daKaiCaiDanNeiBu(xiaoXi, leiXing, quXiaoDian(shiJian))
+    kaiCaiDanBingJiLuXuanQu(xiaoXi, leiXing, quXiaoDian(shiJian), duQuXuanQuWenBen(shiJian))
+  }
+
+  function kaiCaiDanBingJiLuXuanQu(
+    xiaoXi: T,
+    leiXing: CaiDanLeiXing,
+    dian: CaiDanJiDian,
+    xuanQuWenBen: string,
+  ): void {
+    daKaiCaiDanNeiBu(xiaoXi, leiXing, dian)
+    dangQianXuanQuWenBen = dangQianCaiDan.value === null ? '' : xuanQuWenBen
   }
 
   function guanBiDingShiQi(): void {
@@ -233,13 +261,14 @@ export function use长按菜单<T extends CaiDanXiaoXi = 消息>(yiLai: Use长�
     guanBiDingShiQi()
     const dian = quXiaoDian(shiJian)
     changAnDengDai = { xiaoXi, leiXing, dian }
+    const xuanQuWenBen = duQuXuanQuWenBen(shiJian)
     changAnDingShiQi = setTimeout(() => {
       changAnDingShiQi = null
       const dengDai = changAnDengDai
       changAnDengDai = null
       if (!dengDai) return
       chuMoTongDaoShiKe = Date.now()
-      daKaiCaiDanNeiBu(dengDai.xiaoXi, dengDai.leiXing, dengDai.dian)
+      kaiCaiDanBingJiLuXuanQu(dengDai.xiaoXi, dengDai.leiXing, dengDai.dian, xuanQuWenBen)
     }, LiaoTianYouJianCaiDanPeiZhi.changAnChuFaHaoMiao)
   }
 
@@ -286,17 +315,17 @@ export function use长按菜单<T extends CaiDanXiaoXi = 消息>(yiLai: Use长�
     return du < xiaoXi.shi_jian_chuo
   }
 
-  const caiDanXiangChuli: Record<XiaoXiCaiDanXiang, (muBiao: T) => Promise<unknown> | void> = {
+  type CaiDanChuLi = (muBiao: T, xuanQuWenBen: string) => Promise<unknown> | void
+
+  const caiDanXiangChuli: Record<XiaoXiCaiDanXiang, CaiDanChuLi> = {
+    fuZhi: async (muBiao, xuanQuWenBen) => {
+      const fuZhiHanShu = yiLai.fuZhiWenBen ?? fuZhiWenBen
+      const chengGong = await fuZhiHanShu(xuanQuWenBen || muBiao.nei_rong || '')
+      if (!chengGong) yiLai.sheZhiCuoWu?.(huoQuFanYi('liaoTian', 'fuZhiShiBai'))
+    },
     cheHui: (muBiao) => yiLai.cheHuiXiaoXi(muBiao.id),
     yinYong: (muBiao) => {
       sheZhiYinYongMuBiao(muBiao)
-    },
-    fuZhi: async (muBiao) => {
-      const fuZhiHanShu = yiLai.fuZhiWenBen ?? fuZhiWenBen
-      const chengGong = await fuZhiHanShu(muBiao.nei_rong || '')
-      if (!chengGong) {
-        yiLai.sheZhiCuoWu?.(huoQuFanYi('liaoTian', 'fuZhiShiBai'))
-      }
     },
     fanYi: (muBiao) => qingQiuWenBenFanYi(muBiao),
     yuYinZhuanWenZi: (muBiao) => yiLai.qieHuanYuYinZhuanWenZi?.(muBiao),
@@ -311,12 +340,13 @@ export function use长按菜单<T extends CaiDanXiaoXi = 消息>(yiLai: Use长�
   async function zhiXingCaiDanXiang(xiang: XiaoXiCaiDanXiang): Promise<void> {
     const muBiao = dangQianXiaoXi.value
     const keXuanXiang = dangQianCaiDanXiang.value
+    const xuanQuWenBen = dangQianXuanQuWenBen
     guanBiCaiDan()
     if (!muBiao) return
     if (!keXuanXiang.includes(xiang)) return
     const chuLi = caiDanXiangChuli[xiang]
     if (typeof chuLi !== 'function') return
-    await chuLi(muBiao)
+    await chuLi(muBiao, xuanQuWenBen)
   }
 
   function huoQuFanYiJieGuo(xiaoXi: T): string | undefined {

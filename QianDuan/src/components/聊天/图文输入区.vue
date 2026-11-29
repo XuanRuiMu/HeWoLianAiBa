@@ -544,17 +544,18 @@ defineExpose({
   min-width: 0;
   background: var(--beijing-kaopian);
   border-radius: var(--shuru-kuang-yuanjiao);
-  display: block;
+  display: flex;
+  align-items: flex-end;
   position: relative;
   border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);
 }
 
 .shuru-kuang {
-  width: 100%;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: var(--shuru-danxing-gao-du);
   max-height: var(--shuru-danxing-zui-da-gao-du, 120px);
-  padding: var(--shuru-kuang-shang-xia-neidian) calc(var(--shuru-kuang-zuo-you-neidian) * 2 + var(--wai-guan-re-ku));
+  padding: var(--shuru-kuang-shang-xia-neidian) var(--shuru-kuang-zuo-you-neidian);
   border: none;
   background: transparent;
   font-size: var(--shuru-kuang-zihao);
@@ -594,26 +595,54 @@ defineExpose({
 }
 
 .zhan-kai-anniu {
-  position: absolute;
-  right: var(--shuru-kuang-zuo-you-neidian);
-  bottom: var(--shuru-kuang-shang-xia-neidian);
+  position: relative;
+  flex: 0 0 auto;
+  width: auto;
   min-width: var(--shuru-anniu-re-ku);
-  height: var(--shuru-anniu-re-ku);
+  height: var(--shuru-danxing-gao-du);
   padding: 0 var(--jiange-4);
   border: none;
-  background: var(--beijing-kaopian);
+  background: transparent;
   color: var(--shuru-fu-anniu-se);
   font-size: var(--ziti-xiao);
   cursor: pointer;
+  align-self: flex-end;
+  white-space: nowrap;
+}
+
+.zhan-kai-anniu::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--shuru-anniu-re-ku);
+  height: var(--shuru-anniu-re-ku);
+  transform: translate(-50%, -50%);
 }
 
 .shuru-kuang.wei-kong::before {
   content: attr(data-zhan-wei);
   color: var(--shuru-zhanwei-se);
+  -webkit-text-fill-color: var(--shuru-zhanwei-se);
   position: absolute;
   left: var(--shuru-kuang-zuo-you-neidian);
   top: var(--shuru-kuang-shang-xia-neidian);
+  right: var(--shuru-kuang-zuo-you-neidian);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   pointer-events: none;
+}
+
+@media (max-width: 360px) {
+  .shuru-kuang {
+    padding-inline: var(--jiange-xiao);
+  }
+
+  .shuru-kuang.wei-kong::before {
+    left: var(--jiange-xiao);
+    right: var(--jiange-xiao);
+  }
 }
 </style>
 

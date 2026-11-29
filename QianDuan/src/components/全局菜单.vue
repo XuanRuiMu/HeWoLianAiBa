@@ -516,7 +516,7 @@ import { 使用会话标题仓库 } from '@/stores/会话标题'
 import { 使用主题仓库, 浅色值 } from '@/stores/主题'
 import { 使用通知仓库 } from '@/stores/通知'
 import { huoQuFanYi } from '@/config/翻译表'
-import { 强制刷新当前页面 } from '@/utils/页面刷新'
+import { 刷新当前页面 } from '@/utils/页面刷新'
 import { 使用浮层定位, 使用浮层关闭 } from '@/components/通用菜单.vue'
 import { huoQuJunShiKaiGuan, laQuTeZhengKaiGuan, teZhengKaiGuanCuoWu } from '@/utils/TeZhengKaiGuan'
 import { weiDuFengDing } from '@/utils/未读封顶'
@@ -1015,7 +1015,7 @@ function fanHuiShangYiYe(): void {
 
 function fanHuiShouYe(): void {
   if (route.name === 'zhuJieMian') {
-    强制刷新当前页面()
+    刷新当前页面()
     return
   }
   router.push('/')

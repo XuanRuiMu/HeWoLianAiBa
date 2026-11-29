@@ -139,8 +139,10 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(输入区源).toContain("huoQuFanYi('guanLiJianKong', 'shouQi')")
     expect(huoQuFanYi('guanLiJianKong', 'zhanKai')).toBe('展开')
     expect(huoQuFanYi('guanLiJianKong', 'shouQi')).toBe('收起')
-    expect(取规则(输入区源, '.zhan-kai-anniu')).toContain('min-width: var(--shuru-anniu-re-ku)')
-    expect(取规则(输入区源, '.zhan-kai-anniu')).toContain('height: var(--shuru-anniu-re-ku)')
+    expect(取规则(输入区源, '.zhan-kai-anniu')).toContain('width: var(--shuru-anniu-re-ku)')
+    expect(取规则(输入区源, '.zhan-kai-anniu')).toContain('height: var(--shuru-danxing-gao-du)')
+    expect(取规则(输入区源, '.zhan-kai-anniu::before')).toContain('width: var(--shuru-anniu-re-ku)')
+    expect(取规则(输入区源, '.zhan-kai-anniu::before')).toContain('height: var(--shuru-anniu-re-ku)')
     for (const 页 of [聊天页源, 好友页源]) {
       expect(页).toContain(':zhan-kai="shuRuKuangZhanKai"')
       expect(页).toContain('@qie-huan-zhan-kai="qieHuanZhanKaiDang"')

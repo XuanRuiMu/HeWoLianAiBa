@@ -147,7 +147,14 @@
                 />
               </template>
               <template v-else>
-                <QiPaoRongQi :shi-ben-ren="xiaoXi.fa_song_zhe_lei_xing === 'yonghu'">
+                <TuWenKuai
+                  v-if="shiChunTuXiaoXi(xiaoXi)"
+                  :kuai-lie-biao="huoQuXianShiKuai(xiaoXi)"
+                  :tu-di-zhi="huoQuXiaoXiMeiTiURL(xiaoXi)"
+                  @dian-ji="daKaiTuPianYuLan(xiaoXi, $event)"
+                  @cuo-wu="shuaXinMeiTiURL(xiaoXi, $event)"
+                />
+                <QiPaoRongQi v-else :shi-ben-ren="xiaoXi.fa_song_zhe_lei_xing === 'yonghu'">
                   <TuWenKuai
                     v-if="shiXuYaoKuaiXuanRan(xiaoXi)"
                     :kuai-lie-biao="huoQuXianShiKuai(xiaoXi)"
@@ -624,6 +631,7 @@
       :lu-yin-bo-xing="luYinBoXing"
       :lu-yin-miao="luYinMiao"
       @kai-shi="kaiShiLuYin"
+      @dian-ji="dianJiLuYin"
       @yi-dong="chuLiLuYinYiDong"
       @song-kai="songKaiLuYin"
       @qu-xiao="quXiaoLuYin"
@@ -724,6 +732,7 @@ import { use输入区展开档 } from '@/composables/use输入区展开档'
 import {
   BiaoQingBaoMeiTiLeiBie,
   huoQuXianShiKuai,
+  shiChunTuXiaoXi,
   shiXuYaoKuaiXuanRan,
 } from '@/utils/消息内容块'
 import { CaoGaoJian, useCaoGao } from '@/composables/use草稿'
@@ -995,6 +1004,7 @@ const {
   qingLiLuYinZiYuan,
   wanChengLuYin,
   kaiShiLuYin,
+  dianJiLuYin,
   songKaiLuYin,
   zhuanWenZiLuYin,
   quXiaoLuYin,
@@ -1165,6 +1175,7 @@ function huoQuXiaoXiTouXiang(xiaoXi: 消息): string | null {
 function qiPaoWaiKeLeiMing(xiaoXi: 消息): string | undefined {
   if (xiaoXi.lei_xing === 'yuYin') return 'yuyin-waike'
   if (xiaoXi.lei_xing === 'wenJian') return 'wenjian-waike'
+  if (shiChunTuXiaoXi(xiaoXi)) return 'chun-tu-waike'
   if (shiXuYaoKuaiXuanRan(xiaoXi)) return undefined
   if (xiaoXi.lei_xing === 'tuPian') return 'tupian-waike'
   if (xiaoXi.lei_xing === 'biaoQingBao') return 'biaoqingbao-waike'

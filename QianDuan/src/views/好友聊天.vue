@@ -93,7 +93,14 @@
           />
         </template>
         <template v-else>
-          <QiPaoRongQi :shi-ben-ren="xiaoXi.fa_song_zhe_id === woDeId">
+          <TuWenKuai
+            v-if="shiChunTuXiaoXi(xiaoXi as unknown as 消息)"
+            :kuai-lie-biao="huoQuXianShiKuai(xiaoXi as unknown as 消息)"
+            :tu-di-zhi="xiaoXi.mei_ti_url"
+            @dian-ji="daKaiTuPianYuLan($event)"
+            @cuo-wu="chuLiMeiTiShiXiao(xiaoXi)"
+          />
+          <QiPaoRongQi v-else :shi-ben-ren="xiaoXi.fa_song_zhe_id === woDeId">
             <TuWenKuai
               v-if="shiXuYaoKuaiXuanRan(xiaoXi as unknown as 消息)"
               :kuai-lie-biao="huoQuXianShiKuai(xiaoXi as unknown as 消息)"
@@ -168,10 +175,10 @@
           :wen-ben="shuRuNeiRong"
           :guang-biao="daiFaGuangBiao"
           :zhan-kai="shuRuKuangZhanKai"
-          @qie-huan-zhan-kai="qieHuanZhanKaiDang"
-          @nei-rong-bian-hua="shuRuQuDuoHang = $event"
           :zhan-wei-fu="huoQuFanYi('haoYou', 'shuRuXiaoXi')"
           :zui-da-chang-du="XiaoXiPeiZhi.zuiDaXiaoXiChangDu"
+          @qie-huan-zhan-kai="qieHuanZhanKaiDang"
+          @nei-rong-bian-hua="shuRuQuDuoHang = $event"
           @geng-xin-guang-biao="daiFaGengXinGuangBiao"
           @bian-ji="chuLiShuRuQuBianJi"
           @cha-ru-wen-ben="chaRuShuRuQuWenBen"
@@ -234,6 +241,7 @@
       :lu-yin-bo-xing="luYinBoXing"
       :lu-yin-miao="luYinMiao"
       @kai-shi="kaiShiLuYin"
+      @dian-ji="dianJiLuYin"
       @yi-dong="chuLiLuYinYiDong"
       @song-kai="songKaiLuYin"
       @qu-xiao="quXiaoLuYin"
@@ -284,6 +292,7 @@ import type { 消息, XiaoXiKuaiChuCan } from '@/types/类型定义'
 import { fanYiWenBen as fanYiWenBenApi, zhuanXieYuYin } from '@/api/聊天'
 import {
   huoQuXianShiKuai,
+  shiChunTuXiaoXi,
   shiXuYaoKuaiXuanRan,
   kuaiDaoZhengWen,
   kuaiDaoXiaoXiLeiXing,
@@ -788,6 +797,7 @@ function meiTiWaiKeLeiMing(xiaoXi: HaoYouXiaoXi): string {
 function qiPaoWaiKeLeiMing(xiaoXi: HaoYouXiaoXi): string | undefined {
   if (xiaoXi.yi_che_hui) return undefined
   if (xiaoXi.lei_xing === 'yuYin') return 'yuyin-waike'
+  if (shiChunTuXiaoXi(xiaoXi as unknown as 消息)) return 'chun-tu-waike'
   if (shiMeiTiXiaoXi(xiaoXi) && !shiXuYaoKuaiXuanRan(xiaoXi as unknown as 消息)) {
     return meiTiWaiKeLeiMing(xiaoXi)
   }
@@ -1257,6 +1267,7 @@ const {
   guanBiLuYinMoShi,
   qingLiLuYinZiYuan,
   kaiShiLuYin,
+  dianJiLuYin,
   songKaiLuYin,
   zhuanWenZiLuYin,
   quXiaoLuYin,

@@ -1,37 +1,212 @@
 <template>
-  <template v-for="(pian, xiaBiao) in pianDuanLieBiao" :key="xiaBiao">
-    <img
-      v-if="pian.leiXing === 'weiXinBiaoQing'"
-      class="wenben-neilian-biaoqing"
-      :src="weiXinXiaoBiaoQingURL(pian.neiRong) || ''"
-      :alt="pian.neiRong"
-      :title="pian.neiRong"
-      loading="lazy"
-      decoding="async"
-    />
-    <template v-else>{{ pian.neiRong }}</template>
-  </template>
+  <span ref="neiLianYuanSu" class="wenben-neilian">
+    <template v-for="(pian, xiaBiao) in pianDuanLieBiao" :key="xiaBiao">
+      <span v-if="pian.leiXing === 'weiXinBiaoQing'" class="wenben-neilian-biaoqing-kuai">
+        <img
+          class="wenben-neilian-biaoqing"
+          :src="weiXinXiaoBiaoQingURL(pian.neiRong) || ''"
+          :alt="pian.neiRong"
+          :title="pian.neiRong"
+          loading="lazy"
+          decoding="async"
+          :style="tuPianYangShi[xiaBiao]"
+          @load="gengXinKeJianHeJi"
+        />
+      </span>
+      <span v-else class="wenben-neilian-wenzi" :style="wenZiYangShi[xiaBiao]">{{ pian.neiRong }}</span>
+    </template>
+  </span>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { weiXinXiaoBiaoQingURL } from '@/config/微信原生表情'
 import { qieFenWenBenWeiXinBiaoQing } from '@/utils/微信小表情渲染'
+import { 计算图片可见几何, 计算文字可见几何 } from '@/utils/聊天可见内容'
 
 const props = defineProps<{
   neiRong: string
 }>()
 
 const pianDuanLieBiao = computed(() => qieFenWenBenWeiXinBiaoQing(props.neiRong))
+const neiLianYuanSu = ref<HTMLElement | null>(null)
+const wenZiYangShi = reactive<Record<number, Record<string, string>>>({})
+const tuPianYangShi = reactive<Record<number, Record<string, string>>>({})
+const 图片边界缓存 = new Map<string, { 上: number; 下: number; 左: number; 右: number }>()
+let 尺寸观察: ResizeObserver | null = null
+let 动画帧 = 0
+
+function 安排量测(): void {
+  if (动画帧) cancelAnimationFrame(动画帧)
+  动画帧 = requestAnimationFrame(() => {
+    动画帧 = 0
+    gengXinKeJianHeJi()
+  })
+}
+
+function 建立量测环境(): { 根: HTMLElement; 画布: HTMLCanvasElement; 上下文: CanvasRenderingContext2D } | null {
+  const 根 = neiLianYuanSu.value
+  if (!根) return null
+  const 画布 = document.createElement('canvas')
+  const 上下文 = 画布.getContext('2d', { willReadFrequently: true })
+  return 上下文 ? { 根, 画布, 上下文 } : null
+}
+
+function 设置文字样式(元素: HTMLElement, 序号: number, 上下文: CanvasRenderingContext2D): number {
+  const 文本 = 元素.textContent ?? ''
+  if (!文本) return 0
+  const 样式 = getComputedStyle(元素)
+  上下文.font = `${样式.fontStyle} ${样式.fontWeight} ${样式.fontSize} ${样式.fontFamily}`
+  const 度量 = 上下文.measureText(文本)
+  if (typeof 度量.actualBoundingBoxAscent !== 'number' || typeof 度量.actualBoundingBoxDescent !== 'number') return 0
+  const 几何 = 计算文字可见几何({
+    行高: parseFloat(样式.lineHeight),
+    字体上: 度量.fontBoundingBoxAscent,
+    字体下: 度量.fontBoundingBoxDescent,
+    笔画上: 度量.actualBoundingBoxAscent,
+    笔画下: 度量.actualBoundingBoxDescent,
+  })
+  wenZiYangShi[序号] = Math.abs(几何.垂直偏移) > 0.05 ? { transform: `translateY(${几何.垂直偏移}px)` } : {}
+  return 几何.可见高度
+}
+
+function 量测文字(): number {
+  const 环境 = 建立量测环境()
+  if (!环境) return 0
+  const { 根, 上下文 } = 环境
+  let 共同可见高 = 0
+  const 文字元素 = 根.querySelectorAll<HTMLElement>('.wenben-neilian-wenzi')
+  文字元素.forEach((元素, 序号) => {
+    const 文本 = 元素.textContent ?? ''
+    if (!文本) {
+      wenZiYangShi[序号] = {}
+      return
+    }
+    void 文本
+    const 可见高 = 设置文字样式(元素, 序号, 上下文)
+    共同可见高 = Math.max(共同可见高, 可见高)
+  })
+  return 共同可见高
+}
+
+function 读取图片边界(图: HTMLImageElement, 上下文: CanvasRenderingContext2D): { 上: number; 下: number; 左: number; 右: number } | null {
+  const 地址 = 图.currentSrc || 图.src
+  const 缓存 = 图片边界缓存.get(地址)
+  if (缓存) return 缓存
+  if (!图.complete || 图.naturalWidth <= 0 || 图.naturalHeight <= 0) return null
+  const 画布 = 上下文.canvas
+  画布.width = 图.naturalWidth
+  画布.height = 图.naturalHeight
+  上下文.drawImage(图, 0, 0)
+  const 像素 = 上下文.getImageData(0, 0, 画布.width, 画布.height).data
+  let 上 = 画布.height
+  let 下 = 0
+  let 左 = 画布.width
+  let 右 = 0
+  for (let y = 0; y < 画布.height; y++) {
+    for (let x = 0; x < 画布.width; x++) {
+      if (像素[(y * 画布.width + x) * 4 + 3] < 16) continue
+      上 = Math.min(上, y)
+      下 = Math.max(下, y + 1)
+      左 = Math.min(左, x)
+      右 = Math.max(右, x + 1)
+    }
+  }
+  if (下 <= 上 || 右 <= 左) return null
+  const 边界 = { 上, 下, 左, 右 }
+  图片边界缓存.set(地址, 边界)
+  return 边界
+}
+
+function 量测表情(文字可见高: number): void {
+  const 环境 = 建立量测环境()
+  if (!环境) return
+  const { 根, 上下文 } = 环境
+  const 图片元素 = 根.querySelectorAll<HTMLImageElement>('.wenben-neilian-biaoqing')
+  图片元素.forEach((图, 序号) => {
+    const 边界 = 读取图片边界(图, 上下文)
+    if (!边界) return
+    const 样式 = getComputedStyle(图)
+    const 行高 = parseFloat(样式.lineHeight) || parseFloat(样式.height)
+    const 几何 = 计算图片可见几何({
+      行高,
+      目标可见高: 文字可见高 || 行高,
+      原图宽: 图.naturalWidth,
+      原图高: 图.naturalHeight,
+      透明边界: 边界,
+    })
+    tuPianYangShi[序号] = {
+      width: `${几何.图片宽}px`,
+      height: `${几何.图片高}px`,
+      left: '0',
+      top: '0',
+      transform: `translate(${几何.图片左}px, ${几何.图片上}px)`,
+    }
+  })
+}
+
+function gengXinKeJianHeJi(): void {
+  const 文字可见高 = 量测文字()
+  量测表情(文字可见高)
+}
+
+watch(pianDuanLieBiao, () => {
+  for (const 键 of Object.keys(wenZiYangShi)) delete wenZiYangShi[Number(键)]
+  for (const 键 of Object.keys(tuPianYangShi)) delete tuPianYangShi[Number(键)]
+  void nextTick(安排量测)
+}, { flush: 'post' })
+
+onMounted(() => {
+  if (typeof ResizeObserver === 'function' && neiLianYuanSu.value) {
+    尺寸观察 = new ResizeObserver(安排量测)
+    尺寸观察.observe(neiLianYuanSu.value)
+  }
+  if (document.fonts?.ready) void document.fonts.ready.then(安排量测)
+  安排量测()
+})
+
+onBeforeUnmount(() => {
+  尺寸观察?.disconnect()
+  尺寸观察 = null
+  if (动画帧) cancelAnimationFrame(动画帧)
+  动画帧 = 0
+  图片边界缓存.clear()
+})
 </script>
 
 <style scoped>
+.wenben-neilian {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--jiange-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wenben-neilian-wenzi {
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
 .wenben-neilian-biaoqing {
+  position: absolute;
   display: inline-block;
-  width: 20px;
-  height: 20px;
-  vertical-align: -4px;
-  margin: 0 var(--jiange-1);
-  object-fit: contain;
+  left: 0;
+  top: 0;
+  width: 1lh;
+  height: 1lh;
+  max-width: none;
+  object-fit: fill;
+}
+
+.wenben-neilian-biaoqing-kuai {
+  position: relative;
+  display: block;
+  flex: 0 0 1lh;
+  width: 1lh;
+  height: 1lh;
 }
 </style>
