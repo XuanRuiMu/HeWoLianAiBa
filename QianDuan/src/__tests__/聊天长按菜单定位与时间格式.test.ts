@@ -618,7 +618,7 @@ describe('长按菜单状态机与通道去重', () => {
   it('菜单项集合顺序与危险标记全部来自消息配置真源', () => {
     const quan = 挂长按菜单()
     quan.daKaiCaiDan(造文本消息('f', '在吗') as never, 造右键(200, 100))
-    expect([...quan.dangQianCaiDanXiang.value]).toEqual(['fuZhi', 'fanYi', 'yinYong', 'cheHui'])
+    expect([...quan.dangQianCaiDanXiang.value]).toEqual(['fuZhi', 'fanYi', 'yinYong', 'jieRuFanKui', 'cheHui'])
     expect([...huoQuYuanShiCaiDanXiang('wenBen')]).toEqual([
       ...LiaoTianYouJianCaiDanPeiZhi.wenBenCaiDanXiang,
     ])
@@ -627,7 +627,7 @@ describe('长按菜单状态机与通道去重', () => {
     expect(shiWeiXianCaiDanXiang('yinYong')).toBe(false)
     quan.guanBiCaiDan()
     quan.daKaiCaiDan(造消息('yuYin', 'g') as never, 造右键(200, 100))
-    expect([...quan.dangQianCaiDanXiang.value]).toEqual(['yuYinZhuanWenZi', 'yinYong', 'cheHui'])
+    expect([...quan.dangQianCaiDanXiang.value]).toEqual(['yuYinZhuanWenZi', 'yinYong', 'jieRuFanKui', 'cheHui'])
     quan.guanBiCaiDan()
     quan.daKaiCaiDan(造消息('wenJian', 'h') as never, 造右键(200, 100))
     expect([...quan.dangQianCaiDanXiang.value]).toEqual(['cheHui'])
@@ -666,7 +666,7 @@ describe('长按菜单状态机与通道去重', () => {
   it('本地临时消息没有引用项，其余项保持', () => {
     const quan = 挂长按菜单()
     quan.daKaiCaiDan(造文本消息('n', '在吗', { ke_hu_duan_id: 'n' }) as never, 造右键(200, 100))
-    expect([...quan.dangQianCaiDanXiang.value]).toEqual(['fuZhi', 'fanYi', 'cheHui'])
+    expect([...quan.dangQianCaiDanXiang.value]).toEqual(['fuZhi', 'fanYi', 'jieRuFanKui', 'cheHui'])
   })
 
   it('图片引用能力关闭时图片菜单不含引用项', () => {
@@ -675,6 +675,7 @@ describe('长按菜单状态机与通道去重', () => {
     expect([...quan.dangQianCaiDanXiang.value]).toEqual([
       'tianJiaDaoBiaoQing',
       'baoCunTuPian',
+      'jieRuFanKui',
       'cheHui',
     ])
   })

@@ -217,7 +217,6 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       { mingCheng: weiDu.qinMiBianHua, shuZhi: jiLu?.qin_mi_du_bian_hua ?? 0 },
       { mingCheng: weiDu.quWeiBianHua, shuZhi: jiLu?.qu_wei_du_bian_hua ?? 0 },
       { mingCheng: weiDu.guanHuaiBianHua, shuZhi: jiLu?.guan_huai_du_bian_hua ?? 0 },
-      { mingCheng: weiDu.zongFenBianHua, shuZhi: jiLu?.zong_fen_bian_hua ?? 0 },
     ]
   })
 
@@ -591,6 +590,42 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     return true
   }
 
+  async function zengLaZuiXinXiaoXi(huiHuaId: string, yuanYin: string): Promise<void> {
+    const xianZai = Date.now()
+    if (xianZai - zuiJinZengLaShiJian < ZengLaJianGeHaoMiao) return
+    const benCi = jiaZaiDaiCi
+    zuiJinZengLaShiJian = xianZai
+    try {
+      const zuiXin = [...xiaoXiLieBiao.value.slice(-20)]
+        .filter((xiaoXi) => typeof xiaoXi.shi_jian_chuo === 'number' && xiaoXi.id)
+        .sort((a, b) => b.shi_jian_chuo - a.shi_jian_chuo)[0]
+      const youBiao = zuiXin
+        ? {
+            xu_hao: (zuiXin.ke_hu_duan_xu_hao ?? null) as number | null,
+            shi_jian_chuo: zuiXin.shi_jian_chuo,
+            id: zuiXin.id,
+          }
+        : undefined
+      const jieGuo = await huoQuXiaoXi(huiHuaId, 1, 20, youBiao)
+      if (huiHuaId !== dangQianHuiHuaId.value || benCi !== jiaZaiDaiCi) return
+      if (!jieGuo || !Array.isArray(jieGuo.lie_biao)) return
+      shuaXinFuWuQiShiJianXiaoZhun(jieGuo.fuWuQiShiJianChuo)
+      for (const xiaoXi of [...jieGuo.lie_biao].reverse()) {
+        if (xiaoXi.hui_hua_id && xiaoXi.hui_hua_id !== huiHuaId) continue
+        jiLuKeChongBian(xiaoXi)
+        jiaRuXiaoXi(xiaoXi)
+      }
+      补全旧内心消息()
+    } catch (cuoWu: unknown) {
+      if (import.meta.env.DEV) {
+        console.warn(`聊天仓库：${yuanYin}后增量重拉失败`, {
+          huiHuaId,
+          cuoWu: cuoWu instanceof Error ? cuoWu.message : '未知错误',
+        })
+      }
+    }
+  }
+
   function shengChengBenDiId(qianZhui: string): string {
     linShiXiaoXiXuHao += 1
     return `${qianZhui}-${Date.now()}-${linShiXiaoXiXuHao}`
@@ -627,6 +662,8 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
 
   const socketHuiHuaId = ref<string | null>(null)
   let socketYiFangQi = false
+  let zuiJinZengLaShiJian = 0
+  const ZengLaJianGeHaoMiao = 3000
 
   let jianKongYiDingYue = false
 
@@ -690,6 +727,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     xieYiLianJie.on('connect', () => {
       qingKongLunCiZhuangTai()
       if (socketHuiHuaId.value) xieYiLianJie.emit('加入聊天', socketHuiHuaId.value)
+      if (socketHuiHuaId.value) void zengLaZuiXinXiaoXi(socketHuiHuaId.value, 'socket重连')
     })
 
     const jianKongQi = xieYiLianJie.io as unknown as { on?: (shiJian: string, chuli: () => void) => void }
@@ -723,7 +761,13 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
 
     xieYiLianJie.on(
       '游戏事件',
-      (shuJu: { lei_xing: string; xiao_xi: string; ke_ji_xu_liao_tian?: boolean }) => {
+      (shuJu: {
+        角色ID?: string
+        lei_xing: string
+        xiao_xi: string
+        ke_ji_xu_liao_tian?: boolean
+      }) => {
+        if (shuJu.角色ID && shuJu.角色ID !== dangQianHuiHuaId.value) return
         const xiTongXiaoXi: 消息 = {
           id: shengChengBenDiId('xitong'),
           hui_hua_id: dangQianHuiHuaId.value || '',
@@ -1089,10 +1133,16 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       }
       return xiaoXi
     } catch (cuoWu: unknown) {
-      console.error('发送消息失败', cuoWu)
       if (乐观消息.hui_hua_id === dangQianHuiHuaId.value) {
         标记发送失败(乐观消息)
         sheZhiCuoWu(归一前台错误(cuoWu).yingXiang)
+        void zengLaZuiXinXiaoXi(乐观消息.hui_hua_id, '发送消息失败')
+      }
+      if (import.meta.env.DEV) {
+        console.warn('聊天仓库：发送消息失败', {
+          huiHuaId: 乐观消息.hui_hua_id,
+          cuoWu: cuoWu instanceof Error ? cuoWu.message : '未知错误',
+        })
       }
       return null
     }

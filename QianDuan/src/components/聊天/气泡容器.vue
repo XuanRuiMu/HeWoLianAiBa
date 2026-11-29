@@ -51,7 +51,9 @@ withDefaults(
   font-weight: var(--qipao-xuan-zhong-zi-zhong);
   line-height: var(--qipao-hangao);
   text-align: left;
-  word-break: break-word;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
   box-shadow: var(--qipao-miaoBian-yangShi, none);
 }
 

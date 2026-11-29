@@ -43,7 +43,6 @@ import {
   yanYuFengGe,
   xingWeiTeDian,
   xiTongTiShi,
-  touXiangEmoji,
   zhaXingBianTi,
   haoGanDuJiChuFanWei,
   jiSuanHuiFuYanChiHaoMiao,
@@ -723,7 +722,7 @@ export function shengChengJiaoSe(canShu: ShengChengJiaoSeCanShu): ShengChengJiao
   })
   const xiTong = xiTongTiShi[mbti]
   const weiXinMing = heBing.wei_xin_ming ? qingXiRenSheWenBen(heBing.wei_xin_ming) : huoQuWeiXinMing(xingBie)
-  const touXiang = touXiangEmoji[mbti]
+  const touXiang = ''
   const haoGanDuZongFen = shengChengHaoGanDuZongFen(mbti, shiFouZhaXing)
 
   const xueSheng = shiXueShengShenFen(shenFenJieGuo.leiXing)

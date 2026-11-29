@@ -302,6 +302,10 @@ export function use长按菜单<T extends CaiDanXiaoXi = 消息>(yiLai: Use长�
     yuYinZhuanWenZi: (muBiao) => yiLai.qieHuanYuYinZhuanWenZi?.(muBiao),
     baoCunTuPian: (muBiao) => yiLai.baoCunMeiTi?.(muBiao),
     tianJiaDaoBiaoQing: (muBiao) => yiLai.tianJiaDaoBiaoQing?.(muBiao),
+    jieRuFanKui: () => {
+      // TODO: 实现加入反馈功能，需要打开反馈弹窗并预选当前消息
+      yiLai.sheZhiCuoWu?.(huoQuFanYi('liaoTian', 'jieRuFanKui'))
+    },
   }
 
   async function zhiXingCaiDanXiang(xiang: XiaoXiCaiDanXiang): Promise<void> {

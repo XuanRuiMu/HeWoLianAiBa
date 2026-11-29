@@ -3,12 +3,9 @@
             var zaiFuYe = false;
             try { zaiFuYe = !!(window.parent && window.parent !== window); } catch (eFu) {}
             var diaoShi = false;
-            var jieShiChaoShiHaoMiao = 8000;
             var yuReHaoMiao = 250;
             try {
                 var canShuMen = new URLSearchParams(window.location.search);
-                var chaoShiCanShu = parseInt(canShuMen.get('jieShiChaoShi'), 10);
-                if (isFinite(chaoShiCanShu) && chaoShiCanShu >= 2000) jieShiChaoShiHaoMiao = chaoShiCanShu;
                 var yuReCanShu = parseInt(canShuMen.get('yuReHaoMiao'), 10);
                 if (isFinite(yuReCanShu) && yuReCanShu >= 0 && yuReCanShu <= 3000) yuReHaoMiao = yuReCanShu;
                 diaoShi = canShuMen.get('diaoShi') === '1';
@@ -20,8 +17,6 @@
             var yiWanCheng = false;
             var kanShouJinXingZhong = false;
             var yuReDingShiQi = null;
-            var huiTuiDingShiQi = null;
-            var anQuanDingShiQi = null;
             var dongHuaQingQiu = 0;
             var shangCiShiJian = 0;
             var yiDiYiZhen = false;
@@ -137,8 +132,6 @@
             }
             function qingLiDingShiQi() {
                 if (yuReDingShiQi) { clearTimeout(yuReDingShiQi); yuReDingShiQi = null; }
-                if (huiTuiDingShiQi) { clearTimeout(huiTuiDingShiQi); huiTuiDingShiQi = null; }
-                if (anQuanDingShiQi) { clearTimeout(anQuanDingShiQi); anQuanDingShiQi = null; }
                 if (dongHuaQingQiu) {
                     try { cancelAnimationFrame(dongHuaQingQiu); } catch (e) {}
                     dongHuaQingQiu = 0;
@@ -161,26 +154,10 @@
                     window.dispatchEvent(new window.CustomEvent('cao-di-jie-shi-wan-cheng', { detail: { yuanYin: yuanYin || '' } }));
                 } catch (eShiJian) {}
             }
-            function kaiShiAnQuanDengDai() {
-                if (anQuanDingShiQi) clearTimeout(anQuanDingShiQi);
-                anQuanDingShiQi = setTimeout(function () {
-                    anQuanDingShiQi = null;
-                    faWanCheng('chaoShi');
-                }, jieShiChaoShiHaoMiao);
-            }
-            function kaiShiHuiTui() {
-                if (!zaiFuYe) return;
-                if (huiTuiDingShiQi) clearTimeout(huiTuiDingShiQi);
-                huiTuiDingShiQi = setTimeout(function () {
-                    huiTuiDingShiQi = null;
-                    kaiShiDongHua();
-                }, 3500);
-            }
             function kaiShiDongHua() {
                 if (yiBoFang || yiWanCheng) return;
                 yiZhunBei = true;
                 yiBoFang = true;
-                if (huiTuiDingShiQi) { clearTimeout(huiTuiDingShiQi); huiTuiDingShiQi = null; }
                 if (!xianShiBoWen(true)) {
                     sheZhiZuiZhong();
                     faWanCheng('wuBoWen');
@@ -192,7 +169,6 @@
                 shangCiShiJian = 0;
                 yiDiYiZhen = false;
                 jingGuoHaoMiao = 0;
-                kaiShiAnQuanDengDai();
                 jiLu('boFang');
                 var zhen = function (shiJian) {
                     if (yiWanCheng) return;
@@ -208,6 +184,7 @@
                     var boT = Math.min(jingGuoHaoMiao / boWenShiChang, 1);
                     sheZhiBoWen(power2InOut(boT));
                     if (boT >= 1) {
+                        xianShiBoWen(false);
                         faWanCheng('zhengChang');
                         return;
                     }
@@ -238,11 +215,7 @@
                 guanBiShuiCaiLvJing();
                 jiLu('zhunBei');
                 faKeBoFang();
-                if (!zaiFuYe) {
-                    kaiShiDongHua();
-                    return;
-                }
-                kaiShiHuiTui();
+                if (!zaiFuYe) kaiShiDongHua();
             }
             function yuRe() {
                 if (yiYuRe || yiWanCheng) return;
@@ -284,19 +257,10 @@
                     if (e.origin !== window.location.origin) return;
                     if (!e.data) return;
                     if (e.data.type === 'grass-wave-start') {
+                        if (e.source !== window.parent) return;
+                        if (e.data.yiJiuXu !== true || !yiYuRe) return;
                         if (!yiZhunBei) zhunBeiBoFang();
                         kaiShiDongHua();
-                        return;
-                    }
-                    if (e.data.type === 'grass-reveal-finish') {
-                        if (yiWanCheng) {
-                            try {
-                                window.dispatchEvent(new window.CustomEvent('cao-di-jie-shi-wan-cheng', { detail: { yuanYin: 'waiBu-chongFu' } }));
-                            } catch (eChongFu) {}
-                            return;
-                        }
-                        yiZhunBei = true;
-                        faWanCheng('waiBu');
                         return;
                     }
                 } catch (eM) {}

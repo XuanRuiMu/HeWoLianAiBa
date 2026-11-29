@@ -37,7 +37,8 @@ describe('FP-09 发送中灰滤镜', () => {
     expect(外壳.classes()).toContain('qipao-fasong-zhong')
     expect(外壳.find('.ce-shi-neirong').exists()).toBe(true)
     expect(外壳.find('.xiaoxi-wei').exists()).toBe(false)
-    expect(外壳.find('.fasong-zhuangtai').exists()).toBe(false)
+    expect(外壳.find('.ce-shi-neirong .fasong-zhuangtai').exists()).toBe(false)
+    expect(包裹.find('.fasong-zhuangtai').exists()).toBe(true)
   })
 
   it('未发送中时不带灰滤镜类，内容恢复原色', () => {
@@ -123,7 +124,8 @@ describe('FP-09 发送失败感叹号', () => {
     expect(徽标).toContain('height: var(--jiaobiao-chicun)')
     expect(转圈).toContain('width: var(--jiaobiao-chicun)')
     expect(转圈).toContain('height: var(--jiaobiao-chicun)')
-    expect(规则体('.fasong-zhuangtai')).toContain('align-self: center')
+    expect(规则体('.fasong-zhuangtai')).toContain('position: absolute')
+    expect(规则体('.fasong-zhuangtai')).toContain('top: 50%')
   })
 
   it('发送中与失败同时为真时只出现一个状态节点', () => {

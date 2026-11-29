@@ -543,25 +543,6 @@ export const xiTongTiShi: Record<MBTI类型, string> = {
   ENTP: '你是一个机智灵活的人，喜欢有趣的碰撞。你不喜欢无聊和一成不变，会用挑战保持新鲜感。',
 }
 
-export const touXiangEmoji: Record<MBTI类型, string> = {
-  ISTJ: '😐',
-  ISFJ: '😊',
-  INFJ: '🌙',
-  INTJ: '🧠',
-  ISTP: '🏍️',
-  ISFP: '🎨',
-  INFP: '🦋',
-  INTP: '🔭',
-  ESTP: '😎',
-  ESFP: '🎉',
-  ENFP: '🌈',
-  ENFJ: '☀️',
-  ENTJ: '👑',
-  ESTJ: '📋',
-  ESFJ: '🍰',
-  ENTP: '⚡',
-}
-
 export interface ZhaXingPeiZhi {
   zhaFaMiaoShu: string
   huaShu: string[]

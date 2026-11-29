@@ -104,6 +104,13 @@
                   @cuo-wu="shuaXinMeiTiURL(xiaoXi, $event)"
                 />
               </template>
+              <template v-else-if="xiaoXi.lei_xing === 'yuYin' && shiJinYongYuYin(xiaoXi)">
+                <QiPaoRongQi :shi-ben-ren="false">
+                  <WenBenNeiLian
+                    :nei-rong="huoQuZhuanWenZi(xiaoXi) || xiaoXi.nei_rong || huoQuFanYi('liaoTian', 'aiYuYinFallback')"
+                  />
+                </QiPaoRongQi>
+              </template>
               <template v-else-if="xiaoXi.lei_xing === 'yuYin'">
                 <YuYinQiPao
                   :xiao-xi="xiaoXi"
@@ -340,6 +347,8 @@
           :zhan-wei-fu="huoQuFanYi('liaoTian', 'shuRuXiaoXi')"
           :zui-da-chang-du="XiaoXiPeiZhi.zuiDaXiaoXiChangDu"
           :zhan-kai="shuRuKuangZhanKai"
+          @qie-huan-zhan-kai="qieHuanZhanKaiDang"
+          @nei-rong-bian-hua="shuRuQuDuoHang = $event"
           @geng-xin-guang-biao="daiFaGengXinGuangBiao"
           @bian-ji="chuLiShuRuQuBianJi"
           @cha-ru-wen-ben="chaRuShuRuQuWenBen"
@@ -611,12 +620,14 @@
       :lu-yin-mo-shi="luYinMoShi"
       :lu-yin-zhong="luYinZhong"
       :lu-yin-shang-hua-qu-xiao="luYinShangHuaQuXiao"
+      :lu-yin-hua-dong-zhuan-wen-zi="luYinHuaDongZhuanWenZi"
       :lu-yin-bo-xing="luYinBoXing"
       :lu-yin-miao="luYinMiao"
       @kai-shi="kaiShiLuYin"
       @yi-dong="chuLiLuYinYiDong"
       @song-kai="songKaiLuYin"
       @qu-xiao="quXiaoLuYin"
+      @zhuan-wen-zi="zhuanWenZiLuYin"
       @guan-bi="guanBiLuYinMoShi"
     />
 
@@ -694,7 +705,7 @@ import ShuRuGongJuLan from '@/components/聊天/输入工具栏.vue'
 import GengDuoMianBan from '@/components/聊天/更多面板.vue'
 import TiShiDai from '@/components/提示带.vue'
 import RequestError from '@/components/请求错误.vue'
-import { chongQianMeiTiURL, fanYiWenBen as fanYiWenBenApi, zhuanXieYuYin } from '@/api/聊天'
+import { chongQianMeiTiURL, fanYiWenBen as fanYiWenBenApi, shangChuanMeiTi, zhuanXieYuYin } from '@/api/聊天'
 import { shiShiPinXiaoXi, baoCunMeiTiXiaoXi } from '@/utils/多模态'
 import { use复盘 } from '@/composables/use复盘'
 import { fuZhiWenBen, use长按菜单, type CaiDanXiaoXi } from '@/composables/use长按菜单'
@@ -977,6 +988,7 @@ const {
   luYinZhong,
   luYinMiao,
   luYinShangHuaQuXiao,
+  luYinHuaDongZhuanWenZi,
   luYinBoXing,
   qieHuanLuYinMoShi,
   guanBiLuYinMoShi,
@@ -984,6 +996,7 @@ const {
   wanChengLuYin,
   kaiShiLuYin,
   songKaiLuYin,
+  zhuanWenZiLuYin,
   quXiaoLuYin,
   chuLiLuYinYiDong,
 } = use录音({
@@ -996,6 +1009,21 @@ const {
         xiaoXi.nei_rong = wenBen.trim().slice(0, 500)
         jiLuZhuanXie(xiaoXi, wenBen)
       })
+    }
+  },
+  faSongZhuanWenZi: async (blob, fuJia) => {
+    const huiHuaId = 聊天仓库.dangQianHuiHuaId
+    if (!huiHuaId) return false
+    try {
+      const shangChuan = await shangChuanMeiTi(huiHuaId, blob, 'yuyin', {
+        shiChangHaoMiao: fuJia.shiChangHaoMiao,
+      })
+      const wenBen = await zhuanXieYuYin(shangChuan.mediaId)
+      if (!wenBen || !wenBen.trim()) return false
+      const jieGuo = await 聊天仓库.faSongXiaoXi(wenBen.trim().slice(0, 500))
+      return jieGuo !== null
+    } catch {
+      return false
     }
   },
   gunDongDaoDiBu: () => gunDongDaoDiBu(),
@@ -1062,9 +1090,11 @@ watch(
   { flush: 'sync' },
 )
 
-const { shuRuKuangZhanKai, shouQiZhanKaiDang } = use输入区展开档({
+const shuRuQuDuoHang = ref(false)
+const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang } = use输入区展开档({
   shuRuNeiRong,
   youTuPianKuai: daiFaYouTuPian,
+  duoHang: shuRuQuDuoHang,
 })
 
 function chuLiShuRuQuBianJi(duan: BianJiQiDuan[], xianShiXuanRanIds: string[]): void {
@@ -1116,6 +1146,10 @@ function xiaoXiKey(xiaoXi: 消息): string {
 
 function shiXiTongXiaoXi(xiaoXi: 消息): boolean {
   return xiaoXi.lei_xing === 'xitong' || xiaoXi.fa_song_zhe_lei_xing === 'xitong'
+}
+
+function shiJinYongYuYin(xiaoXi: 消息): boolean {
+  return xiaoXi.lei_xing === 'yuYin' && xiaoXi.fa_song_zhe_lei_xing === 'jiaose'
 }
 
 function huoQuXiaoXiShenFen(xiaoXi: 消息): 'jiaose' | 'yonghu' {

@@ -8,6 +8,7 @@ import { jiLuAIJiLu, debug日志 } from './debug日志'
 import { chuangJianRiZhiYinQing } from './日志引擎'
 import { guJiTokenShu } from './token估算'
 import { 创建请求对冲器, type DuiChongQingQiu, type DuiChongPeiZhi } from './请求对冲'
+import { 执行分组竞速, 计算竞速总预算毫秒, huoQuJingSuPeiZhi, type JingSuChengYuan } from './竞速模型路由'
 import { chuShiHuaMoXingLuYou } from '../services/模型路由'
 
 export type 对话块 =
@@ -55,6 +56,17 @@ const RongDuanLengQueHaoMiao = AI配置.zhongShi.rongDuanLengQueHaoMiao
 let rongDuanKaiQiShiJian = 0
 let lianXuShiBaiCiShu = 0
 
+const 代理分发器缓存 = new Map<string, unknown>()
+
+async function huoQuDaiLiFenFaQi(代理: string): Promise<unknown> {
+  const 已有 = 代理分发器缓存.get(代理)
+  if (已有) return 已有
+  const { ProxyAgent } = await import('undici')
+  const 分发器 = new ProxyAgent(代理)
+  代理分发器缓存.set(代理, 分发器)
+  return 分发器
+}
+
 export function chongZhiRongDuan(): void {
   rongDuanKaiQiShiJian = 0
   lianXuShiBaiCiShu = 0
@@ -84,10 +96,23 @@ function jiLuShiBaiRongDuan(): void {
 function fenLeiDiaoYongCuoWu(cuoWu: unknown): 分类错误 {
   const yuanXinXi = cuoWu instanceof Error ? cuoWu.message : String(cuoWu)
   const zhuangTaiMa = tiQuZhuangTaiMa(cuoWu)
-  const keZhongShi = zhuangTaiMa === null ? true : zhuangTaiMa === 429 || zhuangTaiMa >= 500
+  let keZhongShi = zhuangTaiMa === null ? true : zhuangTaiMa === 429 || zhuangTaiMa >= 500
+  let 已继承分类 = false
+  const 已检查 = new Set<unknown>()
+  let 当前: unknown = cuoWu
+  while (当前 && typeof 当前 === 'object' && !已检查.has(当前)) {
+    已检查.add(当前)
+    const 值 = 当前 as { fenLei?: unknown; cause?: unknown }
+    if (值.fenLei === 'keZhongShi' || 值.fenLei === 'buKeZhongShi') {
+      keZhongShi = 值.fenLei === 'keZhongShi'
+      已继承分类 = true
+      break
+    }
+    当前 = 值.cause
+  }
   const fenLeiCuoWu = new Error(yuanXinXi) as 分类错误
   fenLeiCuoWu.fenLei = keZhongShi ? 'keZhongShi' : 'buKeZhongShi'
-  if (zhuangTaiMa !== null) fenLeiCuoWu.zhuangTaiMa = zhuangTaiMa
+  if (已继承分类 && zhuangTaiMa !== null) fenLeiCuoWu.zhuangTaiMa = zhuangTaiMa
   return fenLeiCuoWu
 }
 
@@ -439,6 +464,252 @@ const DuiChongPeiZhi: DuiChongPeiZhi = (() => {
 
 const 对冲器 = 创建请求对冲器(DuiChongPeiZhi)
 
+interface 竞速候选响应 {
+  响应体: string
+  实际模型: string
+}
+
+function 创建竞速响应(正文: string, 模型: string, 思考 = '', 用量?: Record<string, unknown>, 结束原因 = 'stop'): string {
+  const 输出: Array<Record<string, unknown>> = []
+  if (思考 !== '') {
+    输出.push({ type: 'reasoning', content: [{ type: 'reasoning_text', text: 思考 }] })
+  }
+  输出.push({ type: 'message', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: 正文 }] })
+  return JSON.stringify({
+    id: 'race-shim',
+    object: 'response',
+    model: 模型,
+    created_at: Math.floor(Date.now() / 1000),
+    status: 结束原因 === 'length' ? 'incomplete' : 'completed',
+    incomplete_details: 结束原因 === 'length' ? { reason: 'max_output_tokens' } : undefined,
+    output: 输出,
+    usage: 用量,
+  })
+}
+
+function 读取非流式竞速响应(文本: string, 默认模型: string, 通知首响应?: () => void): 竞速候选响应 {
+  let 数据: ChatCompletionShimResponse
+  try {
+    数据 = JSON.parse(文本) as ChatCompletionShimResponse
+  } catch {
+    throw new Error(`[模型池] ${默认模型} 返回非 JSON：${文本.slice(0, 160)}`)
+  }
+  if (数据.error) throw new Error(`[模型池] ${默认模型} ${数据.error.message ?? ''}`)
+  const 选择 = 数据.choices?.[0]
+  const 正文 = 选择?.message?.content
+  if (typeof 正文 !== 'string' || 正文.trim() === '') {
+    throw new Error(`[模型池] ${默认模型} 返回空正文（${选择?.finish_reason ?? 'unknown'}）`)
+  }
+  const 实际模型 = typeof 数据.model === 'string' && 数据.model.trim() !== '' ? 数据.model.trim() : 默认模型
+  const 响应体 = 创建竞速响应(正文, 实际模型, 选择?.message?.reasoning_content ?? '', 数据.usage, 选择?.finish_reason)
+  通知首响应?.()
+  return { 响应体, 实际模型 }
+}
+
+async function 读取流式竞速响应(
+  响应: Response,
+  默认模型: string,
+  通知首响应: () => void,
+  取消信号?: AbortSignal,
+): Promise<竞速候选响应> {
+  const 内容类型 = 响应.headers.get('content-type') || ''
+  if (!内容类型.includes('text/event-stream') || !响应.body) {
+    return 读取非流式竞速响应(await 响应.text(), 默认模型, 通知首响应)
+  }
+  const 读取器 = 响应.body.getReader()
+  const 取消读取 = (): void => {
+    void 读取器.cancel().catch(() => undefined)
+  }
+  取消信号?.addEventListener('abort', 取消读取, { once: true })
+  const 解码器 = new TextDecoder()
+  let 缓存 = ''
+  let 正文 = ''
+  let 思考 = ''
+  let 模型 = 默认模型
+  let 结束原因 = 'stop'
+  let 用量: Record<string, unknown> | undefined
+  let 流式错误: Error | null = null
+  let 已通知 = false
+  const 通知 = (): void => {
+    if (已通知) return
+    已通知 = true
+    通知首响应()
+  }
+  const 处理数据 = (数据行: string): void => {
+    if (流式错误) return
+    if (数据行 === '[DONE]') return
+    let 数据: {
+      model?: string
+      choices?: Array<{ delta?: { content?: string | null; reasoning_content?: string | null }; message?: { content?: string | null; reasoning_content?: string | null }; finish_reason?: string }>
+      usage?: Record<string, unknown> | null
+      error?: { message?: string }
+      status?: string
+      response?: { error?: { message?: string } }
+    }
+    try { 数据 = JSON.parse(数据行) } catch { return }
+    if (数据.error) throw new Error(数据.error.message || '流式响应返回错误')
+    if (数据.status === 'failed' || 数据.response?.error) {
+      流式错误 = new Error(数据.response?.error?.message || '流式响应失败')
+      return
+    }
+    if (数据.status === 'incomplete') {
+      流式错误 = new Error('流式响应未完整结束')
+      return
+    }
+    if (typeof 数据.model === 'string' && 数据.model.trim() !== '') 模型 = 数据.model.trim()
+    if (数据.usage) 用量 = 数据.usage
+    for (const 选择 of 数据.choices || []) {
+      const 增量 = 选择.delta || 选择.message
+      const 文本 = 增量?.content
+      if (typeof 文本 === 'string' && 文本 !== '') {
+        正文 += 文本
+        通知()
+      }
+      const 思考增量 = 增量?.reasoning_content
+      if (typeof 思考增量 === 'string') 思考 += 思考增量
+      if (选择.finish_reason) 结束原因 = 选择.finish_reason
+    }
+  }
+  const 处理文本 = (文本: string): void => {
+    缓存 += 文本.replace(/\r\n/g, '\n')
+    while (缓存.includes('\n\n')) {
+      const 位置 = 缓存.indexOf('\n\n')
+      const 帧 = 缓存.slice(0, 位置)
+      缓存 = 缓存.slice(位置 + 2)
+      const 数据行 = 帧.split('\n').filter((行) => 行.startsWith('data:')).map((行) => 行.slice(5).trim()).join('\n')
+      if (数据行 !== '') 处理数据(数据行)
+    }
+  }
+  try {
+    while (true) {
+      const 项 = await 读取器.read()
+      if (项.done) break
+      if (流式错误) throw 流式错误
+      处理文本(解码器.decode(项.value, { stream: true }))
+    }
+    处理文本(解码器.decode())
+    if (缓存.trim() !== '') 处理文本(`${缓存}\n\n`)
+    if (流式错误) throw 流式错误
+  } finally {
+    取消信号?.removeEventListener('abort', 取消读取)
+    读取器.releaseLock()
+  }
+  if (取消信号?.aborted) throw new DOMException('aborted', 'AbortError')
+  if (流式错误) throw 流式错误
+  if (正文.trim() === '') throw new Error(`[模型池] ${默认模型} 返回空正文（${结束原因}）`)
+  return { 响应体: 创建竞速响应(正文, 模型, 思考, 用量, 结束原因), 实际模型: 模型 }
+}
+
+async function zouJingSu(
+  可用: ChiChengYuanZhuangTai[],
+  yuanBody: Record<string, unknown>,
+  chuShiCanShu?: RequestInit,
+  waiBuXinHao?: AbortSignal,
+): Promise<Response> {
+  const peiZhi = huoQuJingSuPeiZhi()
+  const 竞速诊断: string[] = []
+  const chengYuan: JingSuChengYuan[] = 可用.map((cheng) => ({
+    标识: cheng.moXing,
+    执行: async (signal: AbortSignal, 通知首响应: () => void): Promise<string> => {
+      if (waiBuXinHao?.aborted) throw new DOMException('aborted', 'AbortError')
+      if (cheng.lengQueDaoShiJian > Date.now()) throw new DOMException('cooldown', 'AbortError')
+      const 竞速组序号 = Math.floor(可用.indexOf(cheng) / peiZhi.每组成员数)
+      const heBing = new AbortController()
+      const onWai = (): void => heBing.abort(waiBuXinHao?.reason)
+      const onNei = (): void => heBing.abort(signal.reason)
+      waiBuXinHao?.addEventListener('abort', onWai, { once: true })
+      signal.addEventListener('abort', onNei, { once: true })
+      const kaiShi = Date.now()
+      debug日志.debug('竞速路由', '候选请求开始', { xiang_qing: { 模型: cheng.moXing } })
+      try {
+        const 基址 = cheng.jiChu.replace(/\/$/, '')
+        const 地址 = /\/v1$/.test(基址) ? `${基址}/chat/completions` : `${基址}/v1/chat/completions`
+        const 请求体 = zhuanHuanResponsesWeiChat({ ...yuanBody, model: cheng.moXing })
+        请求体.stream = true
+        请求体.stream_options = { include_usage: true }
+        const 代理 = (process.env['AI_MO_XING_DAI_LI'] || '').trim()
+        const 附加: Record<string, unknown> = {}
+        if (代理 !== '') {
+          附加.dispatcher = await huoQuDaiLiFenFaQi(代理)
+        }
+        const 响应 = await fetch(地址, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cheng.miYao}` },
+          body: JSON.stringify(请求体),
+          signal: heBing.signal,
+          ...附加,
+        } as RequestInit)
+        if (!响应.ok) {
+          const 错误文本 = await 响应.text()
+          const 错误 = new Error(`[模型池] ${cheng.moXing} HTTP ${响应.status} ${错误文本.slice(0, 200)}`) as Error & { status?: number }
+          错误.status = 响应.status
+          throw 错误
+        }
+        let 已记录首响应 = false
+        const 记录首响应 = (): void => {
+          if (已记录首响应) return
+          已记录首响应 = true
+          debug日志.info('竞速路由', '候选首响应', { xiang_qing: { 模型: cheng.moXing, 耗时: Date.now() - kaiShi } })
+          通知首响应()
+        }
+        const 候选 = await 读取流式竞速响应(响应, cheng.moXing, 记录首响应, heBing.signal)
+        记成员成功(cheng, Date.now() - kaiShi)
+        debug日志.info('竞速路由', '候选完整回复', { xiang_qing: { 模型: 候选.实际模型, 耗时: Date.now() - kaiShi, 首响应: 已记录首响应 } })
+        return `${候选.实际模型}\u0000${候选.响应体}`
+      } catch (cuoWu) {
+        const 已取消 = shiQuXiaoJingSu(cuoWu)
+        const 错误对象 = cuoWu as { status?: unknown; code?: unknown } | null
+        const 错误状态 = typeof 错误对象?.status === 'number' ? 错误对象.status : undefined
+        竞速诊断.push(`${cheng.moXing}[组${竞速组序号}]:${已取消 ? '取消' : 错误状态 ? `HTTP${错误状态}` : String(错误对象?.code || cuoWu).slice(0, 80)}`)
+        if (!已取消) {
+          记成员失败(cheng)
+          debug日志.warn('竞速路由', '候选失败', { xiang_qing: { 模型: cheng.moXing, 耗时: Date.now() - kaiShi, 错误: cuoWu instanceof Error ? cuoWu.message.slice(0, 200) : String(cuoWu).slice(0, 200) } })
+        } else {
+          debug日志.debug('竞速路由', '候选已取消', { xiang_qing: { 模型: cheng.moXing, 耗时: Date.now() - kaiShi } })
+        }
+        throw cuoWu
+      } finally {
+        waiBuXinHao?.removeEventListener('abort', onWai)
+        signal.removeEventListener('abort', onNei)
+      }
+    },
+  }))
+
+  let jieGuo
+  try {
+    jieGuo = await 执行分组竞速(chengYuan, peiZhi, waiBuXinHao)
+  } catch (cuoWu) {
+    if (cuoWu instanceof DOMException && cuoWu.name === 'AbortError') throw cuoWu
+    const 错误 = new Error(`[模型池] 竞速失败：${cuoWu instanceof Error ? cuoWu.message : String(cuoWu)}`) as 分类错误
+    错误.fenLei = 'buKeZhongShi'
+    debug日志.error('竞速路由', '分组竞速最终失败', { xiang_qing: { 候选数: chengYuan.length, 轮次上限: peiZhi.最多重试轮数 + 1, 每组: peiZhi.每组成员数, 原因: 错误.message, 诊断: 竞速诊断 } })
+    throw 错误
+  }
+  const fenGe = jieGuo.正文.indexOf('\u0000')
+  const shiJiMoXing = fenGe >= 0 ? jieGuo.正文.slice(0, fenGe) : ''
+  const wenBen = fenGe >= 0 ? jieGuo.正文.slice(fenGe + 1) : jieGuo.正文
+  debug日志.info('竞速路由', '分组竞速胜出', {
+    xiang_qing: {
+      模型: shiJiMoXing,
+      轮次: jieGuo.轮次,
+      组序号: jieGuo.组序号,
+      候选数: chengYuan.length,
+      每组: peiZhi.每组成员数,
+    },
+  })
+  return new Response(wenBen, {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'x-dsh-actual-model': shiJiMoXing },
+  })
+}
+
+function shiQuXiaoJingSu(cuoWu: unknown): boolean {
+  if (cuoWu instanceof Error && cuoWu.name === 'AbortError') return true
+  const daiMa = (cuoWu as { cause?: { code?: unknown } } | null)?.cause?.code
+  if (daiMa === 'ABORT_ERR') return true
+  return /abort/i.test(cuoWu instanceof Error ? cuoWu.message : String(cuoWu))
+}
+
 async function zouMoXingChi(
   yuanBody: Record<string, unknown>,
   chuShiCanShu?: RequestInit,
@@ -450,6 +721,14 @@ async function zouMoXingChi(
     错误.fenLei = 'buKeZhongShi'
     throw 错误
   }
+
+  const jingSuQiYong = (process.env['AI_JING_SU_QI_YONG'] || '').trim().toLowerCase() === 'true'
+  if (jingSuQiYong && 可用.length > 1) {
+    return await zouJingSu(可用, yuanBody, chuShiCanShu, waiBuXinHao)
+  }
+  debug日志.info('模型路由', '竞速未启用或可用成员不足，走对冲回退路径', {
+    xiang_qing: { 竞速启用: jingSuQiYong, 可用成员数: 可用.length },
+  })
 
   const houXuan: DuiChongQingQiu[] = 可用.map((chengYuan) => ({
     标识: chengYuan.moXing,
@@ -514,8 +793,7 @@ async function fangWenChatCompletion(
   const 代理 = (process.env['AI_MO_XING_DAI_LI'] || '').trim()
   const 附加: Record<string, unknown> = {}
   if (代理 !== '') {
-    const { ProxyAgent } = await import('undici')
-    附加.dispatcher = new ProxyAgent(代理)
+    附加.dispatcher = await huoQuDaiLiFenFaQi(代理)
   }
   return fetch(url, {
     method: 'POST',
@@ -666,7 +944,7 @@ export function 获取通用模型调用(): OpenAI {
   实例 = new OpenAI({
     apiKey: api密钥,
     baseURL: 规范地址,
-    timeout: chaoShiHaoMiao,
+    timeout: Math.max(chaoShiHaoMiao, 计算竞速总预算毫秒(模型池.length)),
     maxRetries: 0,
     fetch: yiDingZhiFetch,
   })
@@ -1107,7 +1385,12 @@ export async function tiaoYongMoXing(
     }
     let 释放额度: (() => void) | null = null
     try {
+      const 竞速启用 = (process.env['AI_JING_SU_QI_YONG'] || '').trim().toLowerCase() === 'true' && 模型池.length > 1
       const benCiChaoShi = (() => {
+        if (竞速启用) {
+          const 配置 = huoQuJingSuPeiZhi()
+          return 计算竞速总预算毫秒(模型池.length, 配置)
+        }
         const yuan = Number(process.env['AI_DAN_CI_CHAO_SHI_HAO_MIAO'])
         if (Number.isFinite(yuan) && yuan >= 5000) return Math.trunc(yuan)
         return 模型LeiXing === 'XieShou' ? 20 * 1000 : 15 * 1000
@@ -1127,7 +1410,7 @@ export async function tiaoYongMoXing(
       }
   const xiangYing = await keHuDuan.responses.create(
     body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming,
-    { signal: youXiaoXinHao } as unknown as Record<string, unknown>,
+    { signal: youXiaoXinHao, ...(竞速启用 ? { timeout: benCiChaoShi } : {}) } as unknown as Record<string, unknown>,
   )
   释放额度()
   释放额度 = null
@@ -1163,7 +1446,7 @@ export async function tiaoYongMoXing(
         try {
           zhongXinXiangYing = await keHuDuan.responses.create(
             body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming,
-            { signal: waiBuXinHao ?? chongShiChaoShiKongZhi.signal } as unknown as Record<string, unknown>,
+            { signal: waiBuXinHao ?? chongShiChaoShiKongZhi.signal, ...(竞速启用 ? { timeout: benCiChaoShi } : {}) } as unknown as Record<string, unknown>,
           )
         } finally {
           clearTimeout(chongShiDingShi)

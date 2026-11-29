@@ -36,7 +36,7 @@ const biaoTi = computed(
 )
 const touXiang = computed(() => dangQianJiaoSe.value?.tou_xiang ?? null)
 const moRenZi = computed(() =>
-  dangQianJiaoSe.value ? (dangQianJiaoSe.value.xing_bie === 'nv' ? '👩' : '👨') : '💬',
+  dangQianJiaoSe.value ? (dangQianJiaoSe.value.xing_bie === 'nv' ? '?' : '?') : '?',
 )
 
 const { 进度, 当前趣味语, 错误, 可重试, 开始, 重试 } = 使用进入聊天加载({

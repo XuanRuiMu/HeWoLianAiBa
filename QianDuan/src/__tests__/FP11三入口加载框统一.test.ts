@@ -6,6 +6,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { defineComponent, h, nextTick, onMounted, ref } from 'vue'
 import 载入页 from '@/components/载入页.vue'
+import TouXiang from '@/components/头像.vue'
 import 添加微信 from '@/views/添加微信.vue'
 import 载入聊天 from '@/views/载入聊天.vue'
 import { fanYi } from '@/config/翻译表'
@@ -76,7 +77,7 @@ function 挂载页(覆盖: Record<string, unknown> = {}) {
     props: {
       changJing: 'puTong',
       touXiang: null,
-      moRenZi: '👩',
+      moRenZi: '?',
       biaoTi: '微信昵称',
       quWeiYu: '正在打开手机...',
       jinDu: 40,
@@ -152,9 +153,9 @@ describe('FP-11 三入口加载框：单一展示组件与单一控制器', () =
   it('添加微信不再把头像地址误当默认字传入', () => {
     expect(添加微信源).toContain(':mo-ren-zi="moRenTouXiang"')
     expect(添加微信源).not.toContain(':mo-ren-zi="仓库.jiaoSeXinXi?.tou_xiang')
-    expect(添加微信源).toContain("if (xingBie === 'nv') return '👩'")
-    expect(添加微信源).toContain("if (xingBie === 'nan') return '👨'")
-    expect(添加微信源).toContain("return '💬'")
+    expect(添加微信源).toContain("if (xingBie === 'nv') return '?'")
+    expect(添加微信源).toContain("if (xingBie === 'nan') return '?'")
+    expect(添加微信源).toContain("return '?'")
   })
 
   it('头像、标题、趣味语、进度槽位定高，三场景结构一致且均无对象编号槽位', () => {
@@ -277,6 +278,34 @@ function 建控制器宿主(覆盖: Partial<进入聊天加载配置> = {}) {
   const 包 = mount(宿主)
   return { 包, 控制器, 完成, 执行 }
 }
+
+describe('FP-01 头像加载失败回退', () => {
+  it('图片地址加载失败时渲染 ? 并仍然上报 error', async () => {
+    const 包 = mount(TouXiang, {
+      props: { touXiang: 'https://cdn.test/坏图.png', shenFen: 'jiaose' },
+    })
+    expect(包.find('img.touxiang').exists()).toBe(true)
+    expect(包.find('span.touxiang--zi').exists()).toBe(false)
+
+    await 包.find('img.touxiang').trigger('error')
+    expect(包.find('img.touxiang').exists()).toBe(false)
+    expect(包.find('span.touxiang--zi').text()).toBe('?')
+    expect(包.emitted('error')).toHaveLength(1)
+
+    await 包.setProps({ touXiang: 'https://cdn.test/新图.png' })
+    expect(包.find('img.touxiang').exists()).toBe(true)
+    expect(包.find('span.touxiang--zi').exists()).toBe(false)
+    包.unmount()
+  })
+
+  it('非图片地址始终渲染默认字，不触发图片失败逻辑', () => {
+    const 包 = mount(TouXiang, { props: { touXiang: '?', moRenZi: '?' } })
+    expect(包.find('img.touxiang').exists()).toBe(false)
+    expect(包.find('span.touxiang--zi').text()).toBe('?')
+    expect(包.emitted('error')).toBeUndefined()
+    包.unmount()
+  })
+})
 
 describe('FP-11 控制器：最短 1 秒、每 3 秒换词、错误重试取消', () => {
   it('进度单调推进，最短展示满 1 秒前不完成，完成后进度 100', async () => {

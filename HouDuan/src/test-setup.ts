@@ -1,5 +1,10 @@
 import { peiZhi } from './config'
 
+process.env.AI_JING_SU_QI_YONG = 'false'
+process.env.MAGPIE_MO_XING_CHI = ''
+process.env.MAGPIE_MO_XING_CHI_JI_CHU = 'http://127.0.0.1:9'
+process.env.MAGPIE_MO_XING_CHI_MI_YAO = 'test'
+
 export function shiFouYunXuZhenShiWaiHu(): boolean {
   return process.env.XU_KE_ZHEN_SHI_WAI_HU === 'true'
 }

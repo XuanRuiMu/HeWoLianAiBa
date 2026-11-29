@@ -86,10 +86,6 @@
               </div>
               <div class="yulan-xiangmu yulan-xiangmu-2">
                 <span class="yulan-dian" />
-                <span class="yulan-wenzi">{{ huoQuFanYi('zhuYe', 'fenShuJiRuPaiMing') }}</span>
-              </div>
-              <div class="yulan-xiangmu yulan-xiangmu-3">
-                <span class="yulan-dian" />
                 <span class="yulan-wenzi">{{ huoQuFanYi('zhuYe', 'shiHeQingChangGaoShou') }}</span>
               </div>
             </div>

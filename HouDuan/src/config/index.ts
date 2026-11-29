@@ -276,7 +276,7 @@ xianLiu: {
 
   beiJingYanChiJiaZaiHaoMiao: parseInt(huoQuHuanJingBianLiang('BEI_JING_YAN_CHI_JIA_ZAI_HAO_MIAO', '2500'), 10),
 
-  ttsEnabled: huoQuHuanJingBianLiang('TTS_ENABLED', 'true') === 'true',
+  ttsEnabled: huoQuHuanJingBianLiang('TTS_ENABLED', 'false') === 'true',
   ttsServiceUrl: huoQuHuanJingBianLiang('TTS_SERVICE_URL', 'http://localhost:8001'),
   internalToken: rawInternalToken,
 

@@ -2374,12 +2374,6 @@ function wuBakeAuroraNoise(size) {
         err: window.__wuLiftErr || null
       };
     };
-    window.__wuSetReveal = function (op) {
-      if (!wuMesh) return false;
-      wuMesh.material.opacity = op;
-      wuMesh.visible = op > 0.002;
-      return true;
-    };
     window.__wuMeshState = function () {
       if (!wuMesh) return { ready: false, err: window.__wuMeshErr || null };
       var g = wuMesh.geometry;

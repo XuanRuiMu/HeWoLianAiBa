@@ -27,7 +27,12 @@
       <div class="jiang-ji-yue-liang" />
       <div class="jiang-ji-ji-guang jiang-ji-ji-guang--yi" />
       <div class="jiang-ji-ji-guang jiang-ji-ji-guang--er" />
-      <svg class="jiang-ji-di-ping" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <svg
+        class="jiang-ji-di-ping"
+        viewBox="0 0 1440 220"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
         <defs>
           <linearGradient id="cao-di-jiang-ji-yuan-shan" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#3d2168" />
@@ -60,6 +65,9 @@
       @load="beiJingYiJiaZai"
       @error="chuLiBeiJingJiaZaiShiBai"
     ></iframe>
+    <div v-if="beiJingShiBai" class="cao-di-jia-zai-shi-bai" role="status">
+      {{ huoQuFanYi('caoDi', 'jiaZaiShiBai') }}
+    </div>
     <ShiShiRiZhi />
   </CuoWuBianJie>
 </template>
@@ -101,7 +109,9 @@ const liaoTianLeiLuYou = new Set(['liaoTian', 'haoYouLiaoTian'])
 const shiLiaoTianLeiLuYou = computed(
   () => route.name !== undefined && liaoTianLeiLuYou.has(route.name as string),
 )
-const shiYongCaoDiBeiJing = computed(() => route.name !== undefined && !liaoTianLeiLuYou.has(route.name as string))
+const shiYongCaoDiBeiJing = computed(
+  () => route.name !== undefined && !liaoTianLeiLuYou.has(route.name as string),
+)
 
 const beiJingDiZhi = gouJianCaoDiDiZhi()
 
@@ -120,8 +130,6 @@ const beiJingJiuXu = ref(false)
 const beiJingShiBai = ref(false)
 const jiangJiYinCang = computed(() => !shiYongCaoDiBeiJing.value || beiJingJiuXu.value)
 let beiJingDengDaiDingShiQi: ReturnType<typeof setTimeout> | null = null
-let boFangDengDaiDingShiQi: ReturnType<typeof setTimeout> | null = null
-let jieShiAnQuanDingShiQi: ReturnType<typeof setTimeout> | null = null
 let beiJingChongShiDengDaiDingShiQi: ReturnType<typeof setTimeout> | null = null
 let beiJingChangJingYiJiuXu = false
 let boFangYiFa = false
@@ -139,17 +147,6 @@ function qingLiBeiJingDengDai(): void {
   beiJingDengDaiDingShiQi = null
 }
 
-function qingLiBoFangDengDai(): void {
-  if (boFangDengDaiDingShiQi !== null) {
-    clearTimeout(boFangDengDaiDingShiQi)
-    boFangDengDaiDingShiQi = null
-  }
-  if (jieShiAnQuanDingShiQi !== null) {
-    clearTimeout(jieShiAnQuanDingShiQi)
-    jieShiAnQuanDingShiQi = null
-  }
-}
-
 function kaiShiBeiJingDengDai(): void {
   qingLiBeiJingDengDai()
   beiJingDengDaiDingShiQi = setTimeout(() => {
@@ -158,21 +155,11 @@ function kaiShiBeiJingDengDai(): void {
   }, caoDiPeiZhi.beiJingJiuXuChaoShiHaoMiao)
 }
 
-function faJieShiWanCheng(): void {
-  const chuangKou = grassIframe.value && grassIframe.value.contentWindow
-  if (!chuangKou) return
-  try {
-    chuangKou.postMessage({ type: 'grass-reveal-finish' }, window.location.origin)
-  } catch {
-    return
-  }
-}
-
 function faBoFangKaiShi(): void {
   const chuangKou = grassIframe.value && grassIframe.value.contentWindow
   if (!chuangKou) return
   try {
-    chuangKou.postMessage({ type: 'grass-wave-start' }, window.location.origin)
+    chuangKou.postMessage({ type: 'grass-wave-start', yiJiuXu: true }, window.location.origin)
   } catch {
     return
   }
@@ -181,29 +168,15 @@ function faBoFangKaiShi(): void {
 function xianShiBingBoFang(): void {
   if (boFangYiFa) return
   boFangYiFa = true
-  qingLiBoFangDengDai()
   beiJingJiuXu.value = true
   beiJingShiBai.value = false
   tongBuBeiJingZanTing()
   tongBuBeiJingYuShui()
   faBoFangKaiShi()
-  jieShiAnQuanDingShiQi = setTimeout(() => {
-    jieShiAnQuanDingShiQi = null
-    faJieShiWanCheng()
-  }, caoDiPeiZhi.beiJingJieShiChaoShiHaoMiao)
-}
-
-function kaiShiBoFangDengDai(): void {
-  qingLiBoFangDengDai()
-  boFangDengDaiDingShiQi = setTimeout(() => {
-    boFangDengDaiDingShiQi = null
-    if (!boFangYiFa) xianShiBingBoFang()
-  }, caoDiPeiZhi.beiJingYuReChaoShiHaoMiao)
 }
 
 function chongShiBeiJingJiaZai(): void {
   qingLiBeiJingDengDai()
-  qingLiBoFangDengDai()
   qingLiBeiJingChongShiDengDai()
   beiJingChangJingYiJiuXu = false
   boFangYiFa = false
@@ -256,8 +229,9 @@ function beiJingYiJiaZai() {
 function chuLiBeiJingXiaoXi(shiJian: MessageEvent) {
   const shuJu = shiJian.data as { source?: unknown; zhuangTai?: unknown; yuanYin?: unknown } | null
   if (!shuJu || shuJu.source !== 'cao-di-bei-jing') return
+  if (!grassIframe.value) return
   try {
-    if (grassIframe.value && shiJian.source !== grassIframe.value.contentWindow) return
+    if (shiJian.source !== grassIframe.value.contentWindow) return
   } catch {
     return
   }
@@ -275,29 +249,23 @@ function chuLiBeiJingXiaoXi(shiJian: MessageEvent) {
     beiJingJiuXu.value = false
     beiJingShiBai.value = false
     yiShangBaoBeiJingShiBai = false
-    qingLiBoFangDengDai()
     tongBuBeiJingZanTing()
     tongBuBeiJingYuShui()
     if (beiJingGuaQi.value) {
       boFangYiFa = true
-      beiJingJiuXu.value = true
-      faJieShiWanCheng()
       shuChuCaoDiZhenDuan('jiu-xu', shuJu)
       return
     }
-    kaiShiBoFangDengDai()
     shuChuCaoDiZhenDuan('jiu-xu', shuJu)
   } else if (shuJu.zhuangTai === 'ke-bo-fang') {
     if (boFangYiFa) return
     xianShiBingBoFang()
     shuChuCaoDiZhenDuan('ke-bo-fang', shuJu)
   } else if (shuJu.zhuangTai === 'jie-shi-wan-cheng') {
-    qingLiBoFangDengDai()
     if (!beiJingJiuXu.value) beiJingJiuXu.value = true
     beiJingShiBai.value = false
     shuChuCaoDiZhenDuan('jie-shi-wan-cheng', shuJu)
   } else if (shuJu.zhuangTai === 'shi-bai') {
-    qingLiBoFangDengDai()
     beiJingChangJingYiJiuXu = false
     boFangYiFa = false
     beiJingJiuXu.value = false
@@ -323,8 +291,7 @@ function shuChuCaoDiZhenDuan(
   let zhenDuan: unknown
   try {
     const chuangKou = grassIframe.value?.contentWindow as
-      | (Window & { __caoDiZhunBeiZhuangTai?: unknown })
-      | null
+      (Window & { __caoDiZhunBeiZhuangTai?: unknown }) | null
     zhenDuan = chuangKou?.__caoDiZhunBeiZhuangTai ?? null
   } catch {
     zhenDuan = null
@@ -350,8 +317,18 @@ async function qiDongBeiJingJiaZai() {
   yingJiaZaiBeiJing.value = true
 }
 
-watch([beiJingGuaQi, beiJingJiuXu], () => tongBuBeiJingZanTing())
-watch(() => 设置仓库.zhuYeBeiJingYuShui, () => tongBuBeiJingYuShui())
+watch(beiJingGuaQi, (暂停) => {
+  tongBuBeiJingZanTing()
+  if (!暂停 && beiJingChangJingYiJiuXu && boFangYiFa && !beiJingJiuXu.value) {
+    boFangYiFa = false
+    xianShiBingBoFang()
+  }
+})
+watch(beiJingJiuXu, () => tongBuBeiJingZanTing())
+watch(
+  () => 设置仓库.zhuYeBeiJingYuShui,
+  () => tongBuBeiJingYuShui(),
+)
 
 function dengDaiZhuXianChengKongXian(): Promise<void> {
   const kongXian = 'requestIdleCallback' in window ? window.requestIdleCallback : null
@@ -428,12 +405,16 @@ function zhuXiaoLuoPan() {
 async function qiDongLuoPan() {
   zhuCeLuoPan()
   if (!shiYongCaoDiBeiJing.value || luoPanYiQingQiu) return
-  const lei = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined
+  const lei = window.DeviceOrientationEvent as unknown as
+    { requestPermission?: () => Promise<string> } | undefined
   if (!lei || typeof lei.requestPermission !== 'function') return
   luoPanYiQingQiu = true
   try {
     const jg = await lei.requestPermission()
-    if (jg === 'granted') { luoPanJiZhun = null; zhuCeLuoPan() }
+    if (jg === 'granted') {
+      luoPanJiZhun = null
+      zhuCeLuoPan()
+    }
   } catch {
     return
   } finally {
@@ -622,7 +603,6 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', chuLiYeMianKeJian)
   window.removeEventListener('message', chuLiBeiJingXiaoXi)
   qingLiBeiJingDengDai()
-  qingLiBoFangDengDai()
   qingLiBeiJingChongShiDengDai()
 })
 </script>
@@ -630,6 +610,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .app-rongqi {
   position: relative;
+  background: transparent;
   z-index: 1;
   width: 100%;
   height: 100vh;
@@ -642,6 +623,7 @@ onBeforeUnmount(() => {
 
 .app-rongqi.shi-jian-pan {
   height: var(--shi-jiao-kou-gao-du);
+  background: linear-gradient(180deg, #050814 0%, #0b1028 34%, #191036 66%, #221040 100%);
 }
 
 .app-zhuti {
@@ -674,7 +656,6 @@ onBeforeUnmount(() => {
   transform: translateY(-8px);
 }
 
-
 .grass-bg-iframe {
   position: fixed;
   inset: 0;
@@ -695,6 +676,20 @@ onBeforeUnmount(() => {
   visibility: hidden;
 }
 
+.cao-di-jia-zai-shi-bai {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--jiange-da);
+  pointer-events: none;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  text-align: center;
+  background: linear-gradient(180deg, #050814 0%, #0b1028 34%, #191036 66%, #221040 100%);
+}
+
 .cao-di-jiang-ji {
   position: fixed;
   inset: 0;
@@ -708,6 +703,7 @@ onBeforeUnmount(() => {
 
 .cao-di-jiang-ji.is-yin-cang {
   opacity: 0;
+  transition: opacity 0.9s ease 0.8s;
 }
 
 .jiang-ji-xing-kong {

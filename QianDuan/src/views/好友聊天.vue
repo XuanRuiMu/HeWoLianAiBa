@@ -168,6 +168,8 @@
           :wen-ben="shuRuNeiRong"
           :guang-biao="daiFaGuangBiao"
           :zhan-kai="shuRuKuangZhanKai"
+          @qie-huan-zhan-kai="qieHuanZhanKaiDang"
+          @nei-rong-bian-hua="shuRuQuDuoHang = $event"
           :zhan-wei-fu="huoQuFanYi('haoYou', 'shuRuXiaoXi')"
           :zui-da-chang-du="XiaoXiPeiZhi.zuiDaXiaoXiChangDu"
           @geng-xin-guang-biao="daiFaGengXinGuangBiao"
@@ -228,12 +230,14 @@
       :lu-yin-mo-shi="luYinMoShi"
       :lu-yin-zhong="luYinZhong"
       :lu-yin-shang-hua-qu-xiao="luYinShangHuaQuXiao"
+      :lu-yin-hua-dong-zhuan-wen-zi="luYinHuaDongZhuanWenZi"
       :lu-yin-bo-xing="luYinBoXing"
       :lu-yin-miao="luYinMiao"
       @kai-shi="kaiShiLuYin"
       @yi-dong="chuLiLuYinYiDong"
       @song-kai="songKaiLuYin"
       @qu-xiao="quXiaoLuYin"
+      @zhuan-wen-zi="zhuanWenZiLuYin"
       @guan-bi="guanBiLuYinMoShi"
     />
     </template>
@@ -1052,9 +1056,11 @@ const {
   huiShouYuLan: huiShouYuLanDiZhi,
 })
 
-const { shuRuKuangZhanKai, shouQiZhanKaiDang } = use输入区展开档({
+const shuRuQuDuoHang = ref(false)
+const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang } = use输入区展开档({
   shuRuNeiRong,
   youTuPianKuai: daiFaYouTuPian,
+  duoHang: shuRuQuDuoHang,
 })
 
 function chuLiShuRuQuBianJi(duan: BianJiQiDuan[], xianShiXuanRanIds: string[]): void {
@@ -1223,22 +1229,42 @@ async function faSongLuYinYuYin(
   })
 }
 
+async function faSongLuYinZhuanWenZi(
+  erJinZhiDuiXiang: Blob,
+  fuJia: { shiChangHaoMiao: number; wenJianMing: string },
+): Promise<boolean> {
+  try {
+    const shangChuan = await shangChuanHaoYouMeiTi(haoYouId, erJinZhiDuiXiang, 'yuyin', {
+      shiChangHaoMiao: fuJia.shiChangHaoMiao,
+    })
+    const wenBen = await zhuanXieYuYin(shangChuan.mediaId)
+    if (!wenBen || !wenBen.trim()) return false
+    const miDengJian = xinShengWenBenJian()
+    return faSongYiDuanWenBen(wenBen.trim().slice(0, 500), miDengJian)
+  } catch {
+    return false
+  }
+}
+
 const {
   luYinMoShi,
   luYinZhong,
   luYinMiao,
   luYinShangHuaQuXiao,
+  luYinHuaDongZhuanWenZi,
   luYinBoXing,
   qieHuanLuYinMoShi,
   guanBiLuYinMoShi,
   qingLiLuYinZiYuan,
   kaiShiLuYin,
   songKaiLuYin,
+  zhuanWenZiLuYin,
   quXiaoLuYin,
   chuLiLuYinYiDong,
 } = use录音({
   sheZhiCuoWu: (xinXi) => jiuDiTiShi(xinXi),
   faSongYuYin: faSongLuYinYuYin,
+  faSongZhuanWenZi: faSongLuYinZhuanWenZi,
   gunDongDaoDiBu: () => gunDongDaoDiBu(),
 })
 

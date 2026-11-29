@@ -1,3 +1,9 @@
+import { peiZhi } from './index'
+
+export function shiTTSQiYong(): boolean {
+  return peiZhi.ttsEnabled === true
+}
+
 function duQuZhengShu(ming: string, moRen: number, zuiXiao: number, zuiDa: number): number {
   const yuan = parseInt(process.env[ming] || '', 10)
   if (!Number.isFinite(yuan)) return moRen

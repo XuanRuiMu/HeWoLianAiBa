@@ -12,6 +12,6 @@ export function shengChengTouXiangURL(touXiang: string | null | undefined): stri
 }
 
 export function junShiMoRenTouXiang(mingCheng?: string | null): string {
-  if (!mingCheng) return '🧙'
-  return mingCheng.trim().slice(0, 1) || '🧙'
+  if (!mingCheng) return '?'
+  return mingCheng.trim().slice(0, 1) || '?'
 }

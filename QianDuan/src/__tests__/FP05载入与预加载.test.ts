@@ -63,7 +63,7 @@ describe('FP-05 加载页预留与微信名', () => {
   it('创建与战绩载入只认微信名，不再把真实姓名/内部名作为回退', () => {
     expect(添加微信源).toContain('仓库.jiaoSeXinXi?.wei_xin_ming')
     expect(添加微信源).not.toContain('jiaoSeXinXi?.ming_zi')
-    expect(添加微信源).toContain("'💬'")
+    expect(添加微信源).toContain("'?'")
     expect(载入聊天源).toContain('dangQianJiaoSe.value?.wei_xin_ming')
     expect(载入聊天源).not.toContain('ming_zi')
     expect(菜单源).not.toContain('jiaoSeXinXi?.ming_zi')

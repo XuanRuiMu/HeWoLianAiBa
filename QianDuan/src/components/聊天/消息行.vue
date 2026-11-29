@@ -23,22 +23,37 @@
         :class="[waiKeLeiMing, { 'qipao-fasong-zhong': faSongZhong }]"
       >
         <slot />
+        <div v-if="faSongZhong || faSongShiBai" class="fasong-zhuangtai" :aria-label="faSongTiShi">
+          <span v-if="faSongZhong" class="fasong-zhuangtai-zhuanquan" />
+          <button
+            v-else
+            type="button"
+            class="fasong-shibai-jiaobiao"
+            :title="faSongTiShi"
+            :aria-label="faSongTiShi"
+            @click.stop="emit('chongXinFaSong')"
+          >
+            !
+          </button>
+        </div>
       </div>
-      <slot v-else />
+      <template v-else>
+        <slot />
+        <div v-if="faSongZhong || faSongShiBai" class="fasong-zhuangtai" :aria-label="faSongTiShi">
+          <span v-if="faSongZhong" class="fasong-zhuangtai-zhuanquan" />
+          <button
+            v-else
+            type="button"
+            class="fasong-shibai-jiaobiao"
+            :title="faSongTiShi"
+            :aria-label="faSongTiShi"
+            @click.stop="emit('chongXinFaSong')"
+          >
+            !
+          </button>
+        </div>
+      </template>
     </template>
-    <div v-if="faSongZhong || faSongShiBai" class="fasong-zhuangtai" :aria-label="faSongTiShi">
-      <span v-if="faSongZhong" class="fasong-zhuangtai-zhuanquan" />
-      <button
-        v-else
-        type="button"
-        class="fasong-shibai-jiaobiao"
-        :title="faSongTiShi"
-        :aria-label="faSongTiShi"
-        @click.stop="emit('chongXinFaSong')"
-      >
-        !
-      </button>
-    </div>
   </div>
 </template>
 
@@ -94,11 +109,18 @@ const emit = defineEmits<{
   display: flex;
   align-items: flex-start;
   position: relative;
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
   margin-bottom: var(--jiange-zhong);
   -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.xiaoxi-xiangmu .qipao-waike {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .xiaoxi-xiangmu.yonghu-xiaoxi {
@@ -143,21 +165,31 @@ const emit = defineEmits<{
 
 .qipao-waike {
   position: relative;
-  max-width: min(calc(100% - 126px), 520px);
+  max-width: min(calc(100% - 126px), 680px);
+}
+
+.yonghu-xiaoxi .qipao-waike,
+.jiaose-xiaoxi .qipao-waike {
+  max-width: var(--xiaoxi-qipao-zuidakuan);
 }
 
 @media (max-width: 480px) {
   .qipao-waike {
-    max-width: min(calc(100% - 120px), 420px);
+    max-width: min(calc(100% - 120px), 680px);
+  }
+
+  .yonghu-xiaoxi .qipao-waike,
+  .jiaose-xiaoxi .qipao-waike {
+    max-width: var(--xiaoxi-qipao-zuidakuan);
   }
 }
 
 .qipao-waike.tupian-waike {
-  max-width: min(calc(100% - 126px), 260px);
+  max-width: var(--xiaoxi-qipao-zuidakuan-tupian);
 }
 
 .qipao-waike.wenjian-waike {
-  max-width: min(calc(100% - 126px), 320px);
+  max-width: var(--xiaoxi-qipao-zuidakuan-wenjian);
 }
 
 .qipao-waike.yuyin-waike {
@@ -214,11 +246,26 @@ const emit = defineEmits<{
 }
 
 .fasong-zhuangtai {
+  position: absolute;
+  top: 50%;
   display: flex;
   align-items: center;
-  flex-shrink: 0;
-  align-self: center;
+  transform: translateY(-50%);
   padding: 0 var(--jiange-4);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.yonghu-xiaoxi .fasong-zhuangtai {
+  right: calc(100% + var(--jiange-4));
+}
+
+.jiaose-xiaoxi .fasong-zhuangtai {
+  left: calc(100% + var(--jiange-4));
+}
+
+.fasong-zhuangtai > button {
+  pointer-events: auto;
 }
 
 .fasong-shibai-jiaobiao {

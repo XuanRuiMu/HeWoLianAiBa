@@ -54,9 +54,9 @@ const 回退标题 = computed(() =>
 const biaoTi = computed(() => 仓库.jiaoSeXinXi?.wei_xin_ming || 回退标题.value)
 const moRenTouXiang = computed(() => {
   const xingBie = 仓库.jiaoSeXinXi?.xing_bie
-  if (xingBie === 'nv') return '👩'
-  if (xingBie === 'nan') return '👨'
-  return '💬'
+  if (xingBie === 'nv') return '?'
+  if (xingBie === 'nan') return '?'
+  return '?'
 })
 
 const { 进度, 当前趣味语, 错误, 可重试, 开始, 重试 } = 使用进入聊天加载({

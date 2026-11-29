@@ -193,8 +193,6 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     if (!几何 || !笔 || typeof Path2D === 'undefined') return
     笔.setTransform(比, 0, 0, 比, 0, 0)
     笔.clearRect(0, 0, 宽, 高)
-    笔.fillStyle = 配色.底
-    笔.fillRect(0, 0, 宽, 高)
     const 次序 = 几何.段.map((段, 序) => 序).sort((甲, 乙) => 几何.段[甲].层 - 几何.段[乙].层)
     for (const 序 of 次序) {
       const 段 = 几何.段[序]

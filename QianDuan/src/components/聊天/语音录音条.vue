@@ -4,7 +4,11 @@
       <div class="luyin-mianban">
         <button
           class="luyin-anzhu-an"
-          :class="{ 'zhengzai-luyin': luYinZhong, 'yao-quxiao': luYinShangHuaQuXiao }"
+          :class="{
+            'zhengzai-luyin': luYinZhong,
+            'yao-quxiao': luYinShangHuaQuXiao,
+            'zhuan-wen-zi': luYinHuaDongZhuanWenZi,
+          }"
           @pointerdown.prevent="emit('kaiShi')"
           @pointermove="emit('yiDong', $event)"
           @pointerup.prevent="emit('songKai')"
@@ -17,6 +21,9 @@
           <span v-if="!luYinZhong">{{ huoQuFanYi('duoMeiTi', 'anZhuShuoHua') }}</span>
           <span v-else-if="luYinShangHuaQuXiao">{{
             huoQuFanYi('duoMeiTi', 'shangHuaQuXiao')
+          }}</span>
+          <span v-else-if="luYinHuaDongZhuanWenZi">{{
+            huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi')
           }}</span>
           <span v-else>{{ huoQuFanYi('duoMeiTi', 'songKaiFaSong') }}</span>
         </button>
@@ -32,6 +39,14 @@
           <span class="luyin-jishi">{{ luYinMiao }}s</span>
         </div>
         <p v-else class="luyin-tishi-wen">{{ huoQuFanYi('duoMeiTi', 'luYinZhong') }}</p>
+        <div v-if="luYinZhong" class="luyin-caozuo-hang">
+          <button class="luyin-caozuo-an quxiao" @click="emit('quXiao')">
+            {{ huoQuFanYi('duoMeiTi', 'quXiaoLuYin') }}
+          </button>
+          <button class="luyin-caozuo-an zhuanwenzi" @click="emit('zhuanWenZi')">
+            {{ huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi') }}
+          </button>
+        </div>
         <button v-if="!luYinZhong" class="luyin-guanbi-anniu" @click="emit('guanBi')">
           {{ huoQuFanYi('caidan', 'guanBi') }}
         </button>
@@ -47,6 +62,7 @@ defineProps<{
   luYinMoShi: boolean
   luYinZhong: boolean
   luYinShangHuaQuXiao: boolean
+  luYinHuaDongZhuanWenZi?: boolean
   luYinBoXing: number[]
   luYinMiao: number
 }>()
@@ -56,6 +72,7 @@ const emit = defineEmits<{
   (e: 'yiDong', shiJian: PointerEvent): void
   (e: 'songKai'): void
   (e: 'quXiao'): void
+  (e: 'zhuanWenZi'): void
   (e: 'guanBi'): void
 }>()
 
@@ -124,6 +141,42 @@ function yinBoGaoDu(qiangDu: number): string {
 
 .luyin-anzhu-an.yao-quxiao {
   background: var(--cuowu-yanse);
+  color: var(--fasong-anniu-wenben);
+}
+
+.luyin-anzhu-an.zhuan-wen-zi {
+  background: var(--chenggong-yanse, #4caf50);
+  color: var(--fasong-anniu-wenben);
+}
+
+.luyin-caozuo-hang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jiange-10);
+  width: 100%;
+}
+
+.luyin-caozuo-an {
+  flex: 1;
+  min-height: 48px;
+  border: none;
+  border-radius: 28px;
+  background: var(--beijing-kaopian);
+  color: var(--wenben-zhuse);
+  font-size: 15px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.luyin-caozuo-an.quxiao {
+  background: var(--guanbi-anniu-beijing);
+  color: var(--wenben-zhuse);
+}
+
+.luyin-caozuo-an.zhuanwenzi {
+  background: var(--chenggong-yanse, #4caf50);
   color: var(--fasong-anniu-wenben);
 }
 

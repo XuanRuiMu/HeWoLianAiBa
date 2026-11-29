@@ -26,6 +26,9 @@ vi.mock('../冲突弧', () => chongTuHu)
 vi.mock('../好感度', () => haoGanDuFuWu)
 vi.mock('../好感度缓存', () => haoGanDuHuanCun)
 vi.mock('../重试队列', () => zhongShiDuiLie)
+vi.mock('../AI输入准备', () => ({
+  huoQuZuiJinDuiHuaLiShi: vi.fn(async () => []),
+}))
 vi.mock('../../utils/debug日志', () => ({
   debug日志: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
   jiLuSocketShiJian: vi.fn(),

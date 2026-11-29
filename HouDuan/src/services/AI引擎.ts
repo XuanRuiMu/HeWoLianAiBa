@@ -6,7 +6,7 @@ import { redis } from '../redis'
 import { huoQuIo } from '../socket/io'
 import { shengChengDirectorCeLue } from './Director'
 import { shengChengWriterHuiFu } from './Writer'
-import { jianChaAiWei, panDuanShiFouCaiYang, panDuanShiFouMoXingChouJian, guoLvAiWeiXiaoXi, jianChaTaoHua, panDuanTaoHuaCaiYang } from '../config/去AI味配置'
+import { jianChaAiWei, panDuanShiFouCaiYang, panDuanShiFouMoXingChouJian, guoLvAiWeiXiaoXi, jianChaTaoHua, panDuanTaoHuaCaiYang, jianChaPaiBi } from '../config/去AI味配置'
 import { gouJianJiaoSeShangXiaWen, type 参数上下文 } from '../config/AI参数策略'
 import { 检索通用知识, 提取必答事实 } from './通用知识检索'
 import { qingXiBiaoQingBaoCanPian } from './表情包标记'
@@ -439,7 +439,7 @@ cuo_wu_xin_xi: huoQuFanYi('AI', 'ShenHeWeiGui'),
       })
     }
 
-    const aiWeiWenBen = xiaoXiLieBiao.join('\n')
+    let aiWeiWenBen = xiaoXiLieBiao.join('\n')
     const aiWeiJianCha = jianChaAiWei(aiWeiWenBen)
     if (!aiWeiJianCha.tongGuo && panDuanShiFouCaiYang()) {
       debug日志.warn('AI引擎', 'Writer输出命中去AI味规则，采样送检', {
@@ -448,6 +448,33 @@ cuo_wu_xin_xi: huoQuFanYi('AI', 'ShenHeWeiGui'),
       if (panDuanShiFouMoXingChouJian()) {
         const { paiRuZhongShiDuiLie } = await import('./重试队列')
         await paiRuZhongShiDuiLie({ leiXing: 'quAiWeiChouJian', yuanYin: aiWeiJianCha.mingZhong.slice(0, 3).join(',') || 'gui_ze_ming_zhong' }).catch(() => undefined)
+      }
+    }
+
+    const paiBiJianCha = jianChaPaiBi(aiWeiWenBen)
+    if (!paiBiJianCha.tongGuo && ceLue?.shi_fou_hui_fu !== false) {
+      debug日志.warn('AI引擎', 'Writer输出命中语义排比，带纠偏提示重生成一次', {
+        xiang_qing: { jiao_se_id: shuRu.jiao_se_id, ming_zhong: paiBiJianCha.mingZhong.slice(0, 3) },
+      })
+      const chongPaiBiJieGuo = await shengChengWriterHuiFu(
+        {
+          ...benLunShuRu,
+          shengChengJiuCuo: '上一条回复把内容写成了并列清单或排比句（比如「值不值、困不困、哪场最稳」）。这一轮别列清单、别排比、别总结陈词：顺着对方的话，说一句自己的、具体的话就停。',
+          ...(biDaShiShi ? { bi_da_shi_shi: { ...biDaShiShi, zhong_shi: true } } : {}),
+        },
+        ceLue,
+        shangXiaWen,
+        waiBuXinHao,
+        zhiShi,
+        benLunShuRu.zuiJinDuanMing,
+      )
+      if (chongPaiBiJieGuo.xiao_xi_lie_biao.length > 0) {
+        writerJieGuo = chongPaiBiJieGuo
+        xiaoXiLieBiao = qieGeXiaoXi(
+          chongPaiBiJieGuo.xiao_xi_lie_biao.map((tiao) => 转义表情标记(tiao)),
+          ceLue?.hui_fu_tiao_shu ?? ZuiDaTiaoShu,
+        )
+        aiWeiWenBen = xiaoXiLieBiao.join('\n')
       }
     }
 

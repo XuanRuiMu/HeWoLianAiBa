@@ -7,7 +7,7 @@ import 图片预览 from '@/components/聊天/图片预览.vue'
 import 消息行 from '@/components/聊天/消息行.vue'
 import 语音气泡 from '@/components/聊天/语音气泡.vue'
 import { huoQuFanYi } from '@/config/翻译表'
-import { 声明块清单, 按档解析全部, 声明位置 } from './主题令牌真源'
+import { 声明块清单, 按档解析全部, 声明位置, 求几何算式 } from './主题令牌真源'
 
 const 根 = resolve(__dirname, '..')
 const 读 = (xiangDui: string): string => readFileSync(resolve(根, xiangDui), 'utf8')
@@ -129,12 +129,34 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(更多面板源).toContain('.gengduo-rukou {')
   })
 
-  it('字数计数器与手动展开档删除，展开档走输入区 prop', () => {
+  it('字数计数器删除，展开按钮存在且切换事件接回 composable', () => {
     expect(聊天页源).not.toContain('zifu-jishu')
     expect(聊天页源).not.toContain('.zifu-chaochu')
     expect(聊天页源).not.toContain('.shuru-dibu-hang')
-    expect(聊天页源).not.toContain('.zhan-kai-anniu')
-    expect(聊天页源).toContain(':zhan-kai="shuRuKuangZhanKai"')
+    expect(输入区源).toContain('class="zhan-kai-anniu"')
+    expect(输入区源).toContain("emit('qie-huan-zhan-kai')")
+    expect(输入区源).toContain("huoQuFanYi('guanLiJianKong', 'zhanKai')")
+    expect(输入区源).toContain("huoQuFanYi('guanLiJianKong', 'shouQi')")
+    expect(huoQuFanYi('guanLiJianKong', 'zhanKai')).toBe('展开')
+    expect(huoQuFanYi('guanLiJianKong', 'shouQi')).toBe('收起')
+    expect(取规则(输入区源, '.zhan-kai-anniu')).toContain('min-width: var(--shuru-anniu-re-ku)')
+    expect(取规则(输入区源, '.zhan-kai-anniu')).toContain('height: var(--shuru-anniu-re-ku)')
+    for (const 页 of [聊天页源, 好友页源]) {
+      expect(页).toContain(':zhan-kai="shuRuKuangZhanKai"')
+      expect(页).toContain('@qie-huan-zhan-kai="qieHuanZhanKaiDang"')
+      expect(页).toContain('qieHuanZhanKaiDang } = use输入区展开档')
+    }
+  })
+
+  it('基础态与展开态两档 max-height 用不同令牌', () => {
+    expect(取规则(输入区源, '.shuru-kuang')).toContain('max-height: var(--shuru-danxing-zui-da-gao-du, 120px)')
+    expect(取规则(输入区源, '.shuru-kuang.zhan-kai')).toContain('max-height: var(--shuru-zhan-kai-gao-du)')
+    const 浅色 = 按档解析全部('light', 声明块清单())
+    const 基础原值 = 浅色.get('--shuru-danxing-zui-da-gao-du') ?? ''
+    const 展开原值 = 浅色.get('--shuru-zhan-kai-gao-du') ?? ''
+    expect(基础原值).not.toBe(展开原值)
+    expect(求几何算式(基础原值)).toBeGreaterThan(0)
+    expect(展开原值).toContain('0.5')
   })
 
   it('发送与加号并存常驻，发送态由禁用滤镜表达且收起扩展面板', () => {
@@ -344,5 +366,69 @@ describe('发送状态角标由消息行独占渲染', () => {
     await 按钮.trigger('click')
     expect(包.emitted('chongXinFaSong')).toHaveLength(1)
     包.unmount()
+  })
+})
+
+describe('FP11 聊天排版守卫', () => {
+  const 消息行源 = 读('components/聊天/消息行.vue')
+  const 气泡容器源 = 读('components/聊天/气泡容器.vue')
+  const 令牌源 = 读('styles/设计令牌.css')
+
+  function 取行规则(选择器: string): string {
+    return 取规则(消息行源, 选择器)
+  }
+
+  function 取令牌(名: string): string {
+    const 命中 = new RegExp(`${名}\\s*:\\s*([^;]+);`).exec(令牌源)
+    return 命中?.[1]?.trim() ?? ''
+  }
+
+  it('消息行给气泡稳定宽度基准，不再随发送状态有无收缩', () => {
+    expect(取行规则('.xiaoxi-xiangmu')).toContain('width: 100%')
+    expect(取行规则('.xiaoxi-xiangmu')).toContain('min-width: 0')
+    const 状态 = 取行规则('.fasong-zhuangtai')
+    expect(状态).toContain('position: absolute')
+    expect(状态).not.toContain('flex-shrink')
+    expect(状态).toMatch(/top:\s*50%/)
+  })
+
+  it('发送失败感叹号贴在气泡内侧，右侧气泡在左、左侧气泡在右', () => {
+    const 状态 = 取行规则('.fasong-zhuangtai')
+    expect(状态).not.toContain('right: var(--xiaoxi-zhuangtai-pianyi)')
+    expect(取行规则('.yonghu-xiaoxi .fasong-zhuangtai')).toMatch(/right:\s*calc\(100%/)
+    expect(取行规则('.jiaose-xiaoxi .fasong-zhuangtai')).toMatch(/left:\s*calc\(100%/)
+  })
+
+  it('气泡宽度用令牌脱离126px固定预留，头像与本人态同基准', () => {
+    const 普通 = 取行规则('.yonghu-xiaoxi .qipao-waike,\n.jiaose-xiaoxi .qipao-waike')
+    expect(普通).toContain('max-width: var(--xiaoxi-qipao-zuidakuan)')
+    const 令牌 = 取令牌('--xiaoxi-qipao-zuidakuan')
+    expect(令牌).toContain('--touxiang-kuan')
+    expect(令牌).toContain('--jiange-10')
+    expect(令牌).not.toContain('126px')
+    expect(取令牌('--touxiang-kuan')).toBe('40px')
+  })
+
+  it('待发与已发图片尺寸共用同一令牌', () => {
+    const 平面尺寸 = 取令牌('--xiaoxi-tu-pingmian-chicun')
+    expect(平面尺寸).toMatch(/^\d+px$/)
+    expect(取令牌('--daifa-kuai-tu-kuan')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
+    expect(取令牌('--daifa-kuai-tu-gao')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
+    expect(取令牌('--tuwen-tu-zuidakuan')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
+    expect(取令牌('--tuwen-tu-zuida-gao')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
+  })
+
+  it('待发与已发字体行高同源，短文本正常断行而非任意折行', () => {
+    expect(取令牌('--shuru-kuang-zihao')).toBe('var(--qipao-zihao)')
+    expect(取令牌('--shuru-kuang-hangao')).toBe('var(--qipao-hangao)')
+    expect(取规则(气泡容器源, '.qipao-neirong')).toContain('overflow-wrap: break-word')
+    expect(气泡容器源).toContain('word-break: normal')
+    expect(气泡容器源).not.toContain('word-break: break-word')
+  })
+
+  it('排版宽度不写死平台值，跨屏只走视口无关令牌', () => {
+    expect(取令牌('--xiaoxi-qipao-zuidakuan')).not.toContain('vw')
+    expect(取行规则('.xiaoxi-xiangmu')).not.toMatch(/max-width:\s*\d+px/)
+    expect(消息行源).toContain('max-width: min(calc(100% - 126px), 680px)')
   })
 })

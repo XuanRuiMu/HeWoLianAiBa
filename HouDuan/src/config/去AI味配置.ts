@@ -137,3 +137,96 @@ export function jianChaTaoHua(wenBen: string, ciBiao: readonly string[] = TaoHua
 export function panDuanTaoHuaCaiYang(suiJiShu: number = Math.random()): boolean {
   return suiJiShu < TaoHuaPeiZhi.caiYangBiLi
 }
+
+const MoRenPaiBiYinDaoCi = [
+  '三个词',
+  '几个词',
+  '三个字',
+  '几个字',
+  '说到底',
+  '总结',
+  '归根结底',
+]
+
+const MoRenPaiBiJieGouMoShi = [
+  '^(.)\\u4e0d\\1$',
+  '^(.)\\u4e86\\1$',
+  '^\\u6700.',
+  '.\\u6700$',
+]
+
+export interface PaiBiPeiZhiJieGou {
+  yinDaoCi: string[]
+  jieGouMoShi: string[]
+  zuiXiaoBingLieXiangShu: number
+}
+
+export const PaiBiPeiZhi: PaiBiPeiZhiJieGou = {
+  yinDaoCi: duQuCiBiao('QU_AI_WEI_PAI_BI_YIN_DAO_CI', MoRenPaiBiYinDaoCi),
+  jieGouMoShi: duQuCiBiao('QU_AI_WEI_PAI_BI_JIE_GOU_MO_SHI', MoRenPaiBiJieGouMoShi),
+  zuiXiaoBingLieXiangShu: Math.max(2, Math.trunc(duQuFuDian('QU_AI_WEI_PAI_BI_ZUI_XIAO_XIANG', 3, 2, 8))),
+}
+
+const BingLieFenGeFu = /[\u3001,\uff0c]/
+const YinHaoNeiRong = /[\u300c\u201c"]([^\u300d\u201d"]*)[\u300d\u201d"]|«([^»]*)»|《([^》]*)》/g
+
+function chuQuYinYong(wenBen: string): string {
+  return wenBen
+    .replace(YinHaoNeiRong, '')
+    .replace(/[\u300c\u300d\u201c\u201d"'«»《》]/g, '')
+}
+
+function qieFenBingLie(duan: string): string[] {
+  return duan
+    .split(BingLieFenGeFu)
+    .map((xiang) => xiang.trim().replace(/[\u3002\uff01\uff1f!?\uFF0E]/g, ''))
+    .filter((xiang) => xiang !== '')
+}
+
+function jieGouPiPei(xiang: string, moShi: readonly string[]): boolean {
+  for (const yuan of moShi) {
+    try {
+      if (new RegExp(yuan).test(xiang)) return true
+    } catch {
+      continue
+    }
+  }
+  return false
+}
+
+export function jianChaPaiBi(wenBen: string, peiZhi: PaiBiPeiZhiJieGou = PaiBiPeiZhi): QuAiWeiJianChaJieGuo {
+  const mingZhong: string[] = []
+  if (typeof wenBen !== 'string' || wenBen.trim() === '') return { mingZhong, tongGuo: true }
+  const qingXi = chuQuYinYong(wenBen)
+  const zuiXiao = peiZhi.zuiXiaoBingLieXiangShu
+
+  const duanLuoList = qingXi.split(/[\u3002\uff01\uff1f\uff1b\n!?;]/).map((duan) => duan.trim()).filter(Boolean)
+  for (const duan of duanLuoList) {
+    const xiangLie = qieFenBingLie(duan)
+    if (xiangLie.length < zuiXiao) continue
+
+    const jieGouShu = xiangLie.filter((xiang) => jieGouPiPei(xiang, peiZhi.jieGouMoShi)).length
+    if (jieGouShu >= 2 && xiangLie.length >= zuiXiao) {
+      const biaoJi = `tong_gou_pai_bi:${xiangLie.slice(0, 3).join('|')}`
+      if (!mingZhong.includes(biaoJi)) mingZhong.push(biaoJi)
+    }
+
+    const changDuJiHe = new Set(xiangLie.map((xiang) => [...xiang].length))
+    const quanBuDuan = xiangLie.every((xiang) => {
+      const chang = [...xiang].length
+      return chang >= 2 && chang <= 4
+    })
+    if (quanBuDuan && changDuJiHe.size === 1 && xiangLie.length >= zuiXiao) {
+      if (!mingZhong.includes('deng_chang_bing_lie')) mingZhong.push('deng_chang_bing_lie')
+    }
+  }
+
+  for (const ci of peiZhi.yinDaoCi) {
+    if (ci && qingXi.includes(ci) && /[\u3001,\uff0c]/.test(qingXi)) {
+      const biaoJi = `zong_jie_yin_dao:${ci}`
+      if (!mingZhong.includes(biaoJi)) mingZhong.push(biaoJi)
+    }
+  }
+
+  return { mingZhong, tongGuo: mingZhong.length === 0 }
+}

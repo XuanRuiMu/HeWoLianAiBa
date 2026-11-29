@@ -344,6 +344,32 @@ describe('FP-6 过渡组件接入（源码级·不锁死结构）', () => {
   })
 })
 
+describe('FP-05 过渡动画透明镂空（源码级·锁定不回归）', () => {
+  it('帧布绘制已移除全屏不透明铺底，clearRect 后直接绘制绸带墨带', () => {
+    const 源 = 读源('components/页面过渡/过渡渲染.ts')
+    const 画帧段 = 源.split('function 画帧(')[1]?.split('function 画(')[0] ?? ''
+    expect(画帧段.length).toBeGreaterThan(0)
+    expect(画帧段).toContain('clearRect')
+    expect(画帧段).not.toMatch(/fillRect\s*\(/)
+    expect(画帧段).not.toContain('配色.底')
+  })
+
+  it('退场着色器为图形自身 alpha 淡出，不再输出全屏不透明底色层', () => {
+    const 源 = 读源('components/页面过渡/烧穿着色器.ts')
+    expect(源).toContain('alpha = from.a * (1.0 - progress)')
+    expect(源).toMatch(/if \(progress >= 1\.0\) return vec4\(0\.0\)/)
+    expect(源).not.toContain('mix(to, from, l)')
+  })
+
+  it('过渡容器保持透明铺底、指针与层级沿用主题变量，不被铺底遮挡', () => {
+    const 源 = 读源('components/页面过渡载入.vue')
+    expect(源).toContain('background: transparent')
+    expect(源).toContain('pointer-events: auto')
+    expect(源).toContain('z-index: var(--ceng-guodu)')
+    expect(源).toContain('pointer-events: none')
+  })
+})
+
 describe('FP-6 路由接入契约', () => {
   it('七个目标路由声明 yuJiaZai，wenAn 均为登记键，zuJian 与组件共用同一惰性导入', () => {
     const yuan = 读源('router/路由表.ts')

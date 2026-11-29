@@ -12,8 +12,10 @@ const 完好背景哈希: Record<string, string> = {
   'draco/draco_decoder.wasm': 'c55a594e8ffd18426d36b27fea9618af3df5e173640a3e56d46f09d76f0574f2',
   'di-xing-gao-du.json': '8bd85bbd4c16d12f7c878057ee091139db85407d1f717851b66621d1f199cdf1',
   'textures/top-island.png': 'a350e947d31ed616442bfc8dac87e415d60853eb724b055a7ce18b1ec6e6c346',
-  'textures/main-island-zones.png': '8aba989b6f8e690e32e8397c3506257d02d62b74ef0aa5f852ec570b9019d8a8',
-  'textures/foliage/combined-foliages.webp': '01b82b03e0709a7dd6b5c8ca3bb8377c3d663eadb94750463f169c877dc7d88c',
+  'textures/main-island-zones.png':
+    '8aba989b6f8e690e32e8397c3506257d02d62b74ef0aa5f852ec570b9019d8a8',
+  'textures/foliage/combined-foliages.webp':
+    '01b82b03e0709a7dd6b5c8ca3bb8377c3d663eadb94750463f169c877dc7d88c',
 }
 
 describe('主页三维背景：就绪握手、暂停与降级', () => {
@@ -35,7 +37,7 @@ describe('主页三维背景：就绪握手、暂停与降级', () => {
     expect(握手).toContain('chao-shi')
     expect(握手).toContain('__caoDiZhunBeiZhuangTai')
     expect(握手).toContain('z.zhunBei !== true')
-    expect(握手).toContain("cao-di-jiu-xu")
+    expect(握手).toContain('cao-di-jiu-xu')
     expect(背景页).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/i)
     expect(背景页).toContain('.loading { display: none !important; }')
     expect(背景页).not.toContain('scripts/block-04.js')
@@ -60,7 +62,9 @@ describe('主页三维背景：就绪握手、暂停与降级', () => {
 
   it('父页不再把 iframe load 当成功，失败时保留循环降级背景', () => {
     const 根 = 读('src/根组件.vue')
-    expect(根).toContain('const jiangJiYinCang = computed(() => !shiYongCaoDiBeiJing.value || beiJingJiuXu.value)')
+    expect(根).toContain(
+      'const jiangJiYinCang = computed(() => !shiYongCaoDiBeiJing.value || beiJingJiuXu.value)',
+    )
     expect(根).toContain('cao-di-jiang-ji')
     expect(根).toContain('jiang-ji-yue-liang')
     expect(根).toContain('grass-pause')
@@ -120,14 +124,36 @@ describe('主页三维背景：就绪握手、暂停与降级', () => {
 
   it('场景完成门要求资源、吴昊阳、秃斑、配色与稳定帧，且不再有补草重建', () => {
     const 场景 = 读('public/grass-bg/scripts/block-08.js')
-    for (const 锚 of ['__caoDiZhunBeiZhuangTai', 'jianChaZhunBei', 'wuPuShe', 'wuBare', 'zhuTi', 'chongJianCiShu', 'xuanRanZhen', 'wenDingKaiShi']) {
+    for (const 锚 of [
+      '__caoDiZhunBeiZhuangTai',
+      'jianChaZhunBei',
+      'wuPuShe',
+      'wuBare',
+      'zhuTi',
+      'chongJianCiShu',
+      'xuanRanZhen',
+      'wenDingKaiShi',
+    ]) {
       expect(场景).toContain(锚)
     }
-    for (const 新增 of ['caoDiJiuXu', 'caoDiKuaiZongShu', 'caoDiKuaiWenDing', 'bareYiZhuRu', 'CAO_DI_WEN_DING_CI_SHU']) {
+    for (const 新增 of [
+      'caoDiJiuXu',
+      'caoDiKuaiZongShu',
+      'caoDiKuaiWenDing',
+      'bareYiZhuRu',
+      'CAO_DI_WEN_DING_CI_SHU',
+    ]) {
       expect(场景).toContain(新增)
     }
     expect(场景).toContain('dengCaoDi')
-    for (const 已删 of ['fillRedbox', 'fillGrass', 'buFengXi', 'paintZones', 'grassTimer', 'REDBOX_']) {
+    for (const 已删 of [
+      'fillRedbox',
+      'fillGrass',
+      'buFengXi',
+      'paintZones',
+      'grassTimer',
+      'REDBOX_',
+    ]) {
       expect(场景).not.toContain(已删)
     }
     expect(场景).toContain("ziYuan.on('ready'")
@@ -149,12 +175,12 @@ describe('主页三维背景：就绪握手、暂停与降级', () => {
     expect(揭示).toContain('cao-di-jiu-xu')
     expect(揭示).toContain('cao-di-ke-bo-fang')
     expect(揭示).toContain('grass-wave-start')
-    expect(揭示).toContain('grass-reveal-finish')
-    expect(揭示).toContain('jieShiChaoShi')
+    expect(揭示).not.toContain('grass-reveal-finish')
+    expect(揭示).not.toContain('jieShiChaoShi')
     expect(揭示).toContain('yuReHaoMiao')
     expect(揭示).toContain('setProgress')
     expect(揭示).toContain('uProgress')
-    expect(揭示).toContain("sheZhiXianJing(1)")
+    expect(揭示).toContain('sheZhiXianJing(1)')
     expect(揭示).not.toContain('uLineGlowIntensity')
     expect(揭示).not.toContain('sheZhiXianJing(0.5)')
     expect(揭示).not.toContain('sheZhiGuang')
@@ -169,8 +195,8 @@ describe('主页三维背景：就绪握手、暂停与降级', () => {
     expect(根).toContain("shuJu.zhuangTai === 'ke-bo-fang'")
     expect(根).toContain('xianShiBingBoFang')
     expect(根).toContain("type: 'grass-wave-start'")
-    expect(根).toContain('beiJingYuReChaoShiHaoMiao')
-    expect(根).toContain('beiJingJieShiChaoShiHaoMiao')
+    expect(根).not.toContain('kaiShiBoFangDengDai')
+    expect(根).not.toContain('beiJingJieShiChaoShiHaoMiao')
     expect(根).not.toContain('qiDongCaoDiJieShi')
     expect(根).not.toContain("type: 'grass-reveal-start'")
   })
@@ -178,27 +204,31 @@ describe('主页三维背景：就绪握手、暂停与降级', () => {
   it('波浪开始前 iframe 保持隐藏，开始后才置 is-active；完成只做收尾', () => {
     const 根 = 读('src/根组件.vue')
     const 显示函数 = 根.indexOf('function xianShiBingBoFang')
-    const 开始等待 = 根.indexOf('function kaiShiBoFangDengDai')
+    const 重试函数 = 根.indexOf('function chongShiBeiJingJiaZai')
     expect(显示函数).toBeGreaterThan(-1)
-    expect(开始等待).toBeGreaterThan(-1)
-    const 显示段 = 根.slice(显示函数, 开始等待)
+    expect(重试函数).toBeGreaterThan(-1)
+    const 显示段 = 根.slice(显示函数, 重试函数)
     expect(显示段).toContain('beiJingJiuXu.value = true')
     expect(显示段).toContain('faBoFangKaiShi()')
-    expect(显示段).toContain('beiJingJieShiChaoShiHaoMiao')
-    const 完成段 = 根.slice(根.indexOf("if (shuJu.zhuangTai === 'jie-shi-wan-cheng')"), 根.indexOf("if (shuJu.zhuangTai === 'shi-bai')"))
-    expect(完成段).toContain('qingLiBoFangDengDai()')
+    expect(显示段).not.toContain('faJieShiWanCheng()')
+    expect(显示段).not.toContain('setTimeout')
+    const 完成段 = 根.slice(
+      根.indexOf("if (shuJu.zhuangTai === 'jie-shi-wan-cheng')"),
+      根.indexOf("if (shuJu.zhuangTai === 'shi-bai')"),
+    )
+    expect(完成段).not.toContain('qingLiBoFangDengDai()')
     expect(完成段).not.toContain('xianShiBingBoFang()')
   })
 
-  it('波浪开场的预热/显示/安全超时参数都来自站点配置', () => {
+  it('波浪只保留预热参数，不再提供强行收尾或绕过显示的计时器', () => {
     const 配置 = 读('src/config/站点配置.ts')
     const 地址 = 读('src/utils/CaoDiBeiJing.ts')
-    expect(配置).toContain('caoDiJieShiChaoShiHaoMiao: 8000')
     expect(配置).toContain('caoDiYuReHaoMiao: 250')
-    expect(配置).toContain('beiJingJieShiChaoShiHaoMiao: 10000')
-    expect(配置).toContain('beiJingYuReChaoShiHaoMiao: 3000')
+    expect(配置).not.toContain('caoDiJieShiChaoShiHaoMiao')
+    expect(配置).not.toContain('beiJingJieShiChaoShiHaoMiao')
+    expect(配置).not.toContain('beiJingYuReChaoShiHaoMiao')
     expect(地址).toContain('yuReHaoMiao')
-    expect(地址).toContain('jieShiChaoShi')
+    expect(地址).not.toContain('jieShiChaoShi')
   })
 
   it('揭示中泥土色在 createMaterial 同步写入后立刻恢复主题色', () => {

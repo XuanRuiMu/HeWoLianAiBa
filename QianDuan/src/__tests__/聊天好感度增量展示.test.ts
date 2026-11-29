@@ -25,14 +25,13 @@ const 提示带源码 = 读源('components/提示带.vue')
 const WeiDu = fanYi.zhanJi.haoGanDuWeiDu
 
 function wuWei(
-  fuGai: Partial<Record<'xinRen' | 'qinMi' | 'quWei' | 'guanHuai' | 'zongFen', number>> = {},
+  fuGai: Partial<Record<'xinRen' | 'qinMi' | 'quWei' | 'guanHuai', number>> = {},
 ) {
   return [
     { mingCheng: WeiDu.xinRenBianHua, shuZhi: fuGai.xinRen ?? 0 },
     { mingCheng: WeiDu.qinMiBianHua, shuZhi: fuGai.qinMi ?? 0 },
     { mingCheng: WeiDu.quWeiBianHua, shuZhi: fuGai.quWei ?? 0 },
     { mingCheng: WeiDu.guanHuaiBianHua, shuZhi: fuGai.guanHuai ?? 0 },
-    { mingCheng: WeiDu.zongFenBianHua, shuZhi: fuGai.zongFen ?? 0 },
   ]
 }
 
@@ -69,22 +68,24 @@ beforeEach(() => {
 })
 
 describe('聊天好感度增量只读接收', () => {
-  it('会话加载后五维标签即刻可见且全部为0', async () => {
+  it('会话加载后四维变化标签即刻可见且全部为0', async () => {
     const 仓库 = 使用聊天仓库()
     expect(仓库.haoGanDuZengLiangBiaoQian).toEqual([])
     await 仓库.jiaZaiXiaoXi('j-1')
     expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei())
-    expect(仓库.haoGanDuZengLiangBiaoQian).toHaveLength(5)
+    expect(仓库.haoGanDuZengLiangBiaoQian).toHaveLength(4)
     expect(仓库.haoGanDuZengLiangBiaoQian.every((xiang) => xiang.shuZhi === 0)).toBe(true)
   })
 
-  it('合法事件只改变对应维度，其余维度保持0', async () => {
+  it('合法事件只改变对应维度，其余维度保持0，总分变化不展示', async () => {
     const 仓库 = 使用聊天仓库()
     await 仓库.jiaZaiXiaoXi('j-1')
     仓库.jieShouHaoGanDuZengLiang(
       zengLiangShiJian('e-1', { qin_mi_du_bian_hua: 2, zong_fen_bian_hua: 3 }),
     )
-    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ qinMi: 2, zongFen: 3 }))
+    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ qinMi: 2 }))
+    expect(仓库.haoGanDuZengLiangBiaoQian).toHaveLength(4)
+    expect(仓库.haoGanDuZengLiangBiaoQian.some((xiang) => xiang.mingCheng === WeiDu.zongFenBianHua)).toBe(false)
     expect(仓库.haoGanDuZengLiangBiaoQian[0]).toEqual({
       mingCheng: WeiDu.xinRenBianHua,
       shuZhi: 0,
@@ -99,7 +100,7 @@ describe('聊天好感度增量只读接收', () => {
     仓库.jieShouHaoGanDuZengLiang(shiJian)
     仓库.jieShouHaoGanDuZengLiang(shiJian)
     仓库.jieShouHaoGanDuZengLiang({ ...shiJian })
-    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ qinMi: 2, zongFen: 2 }))
+    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ qinMi: 2 }))
   })
 
   it('连续delta只显示净变化', async () => {
@@ -119,7 +120,7 @@ describe('聊天好感度增量只读接收', () => {
         zong_fen_bian_hua: -2,
       }),
     )
-    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ xinRen: 1, qinMi: 2, zongFen: 3 }))
+    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ xinRen: 1, qinMi: 2 }))
   })
 
   it('非当前会话、畸形或越权负载一律忽略', async () => {
@@ -142,7 +143,7 @@ describe('聊天好感度增量只读接收', () => {
     expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei())
   })
 
-  it('全零事件可被接收且幂等，五维保持0', async () => {
+  it('全零事件可被接收且幂等，四维保持0', async () => {
     const 仓库 = 使用聊天仓库()
     await 仓库.jiaZaiXiaoXi('j-1')
     仓库.jieShouHaoGanDuZengLiang(zengLiangShiJian('e-ling'))
@@ -166,7 +167,7 @@ describe('聊天好感度增量只读接收', () => {
     await 仓库.jiaZaiXiaoXi('j-1')
     expect(huoQuHaoGanDuLeiJiBianHua).toHaveBeenCalledWith('j-1')
     expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(
-      wuWei({ xinRen: 12, qinMi: 8, quWei: 6, guanHuai: 4, zongFen: 30 }),
+      wuWei({ xinRen: 12, qinMi: 8, quWei: 6, guanHuai: 4 }),
     )
   })
 
@@ -177,9 +178,9 @@ describe('聊天好感度增量只读接收', () => {
     const 仓库 = 使用聊天仓库()
     await 仓库.jiaZaiXiaoXi('j-1')
     仓库.jieShouHaoGanDuZengLiang(zengLiangShiJian('e-1', { zong_fen_bian_hua: 2 }))
-    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ zongFen: 2 }))
+    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei())
     await 仓库.faSongXiaoXi('新一轮')
-    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ zongFen: 2 }))
+    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei())
   })
 
   it('累计变化接口失败不影响聊天首屏，本轮仍可从实时事件继续累计', async () => {
@@ -240,16 +241,15 @@ describe('AI声明行增量标签展示', () => {
     包.unmount()
   })
 
-  it('五维全0时渲染 +0 且使用中性色，正负仍分色', () => {
+  it('四维变化全0时渲染 +0 且使用中性色，正负仍分色', () => {
     const 包 = guaZai(wuWei())
     const xiangMu = 包.findAll('.tishi-dai-zengliang-xiang')
-    expect(xiangMu).toHaveLength(5)
+    expect(xiangMu).toHaveLength(4)
     expect(xiangMu.map((xiang) => xiang.text())).toEqual([
       `${WeiDu.xinRenBianHua} +0`,
       `${WeiDu.qinMiBianHua} +0`,
       `${WeiDu.quWeiBianHua} +0`,
       `${WeiDu.guanHuaiBianHua} +0`,
-      `${WeiDu.zongFenBianHua} +0`,
     ])
     for (const xiang of xiangMu) {
       expect(xiang.classes()).toContain('ling')
@@ -323,9 +323,9 @@ describe('好感度增量监听注册', () => {
     await 仓库.jiaZaiXiaoXi('j-9')
     expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei())
     jianTing.get('好感度增量')!(
-      zengLiangShiJian('e-wan', { zong_fen_bian_hua: 2, jiao_se_id: 'j-9' }),
+      zengLiangShiJian('e-wan', { qin_mi_du_bian_hua: 2, jiao_se_id: 'j-9' }),
     )
-    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ zongFen: 2 }))
+    expect(仓库.haoGanDuZengLiangBiaoQian).toEqual(wuWei({ qinMi: 2 }))
   })
 
   it('管理员监控订阅保持门槛：非管理员不注册管理员事件', async () => {
@@ -336,5 +336,146 @@ describe('好感度增量监听注册', () => {
     仓库.lianJieSocket('j-9')
     expect(jianTing.has('管理员_构建过程')).toBe(false)
     expect(jianTing.has('好感度增量')).toBe(true)
+  })
+})
+
+describe('socket游戏事件角色过滤', () => {
+  function zhuCeYouXiMocks() {
+    const jianTing = new Map<string, (shuJu: unknown) => void>()
+    vi.resetModules()
+    vi.doMock('socket.io-client', () => ({
+      io: vi.fn(() => ({
+        on: vi.fn((shiJian: string, huiDiao: (shuJu: unknown) => void) => {
+          jianTing.set(shiJian, huiDiao)
+        }),
+        connected: false,
+        emit: vi.fn(),
+        disconnect: vi.fn(),
+        removeAllListeners: vi.fn(),
+      })),
+    }))
+    vi.doMock('@/stores/用户', () => ({
+      使用用户仓库: () => ({ keGuanLiZhiDu: false, nengLieBiao: [] }),
+    }))
+    return { jianTing }
+  }
+
+  function youXiShiJian(fuGai: Record<string, unknown> = {}) {
+    return {
+      lei_xing: 'jie_shu',
+      xiao_xi: '本局结束',
+      ke_ji_xu_liao_tian: true,
+      ...fuGai,
+    }
+  }
+
+  it('角色ID匹配当前会话才处理游戏事件', async () => {
+    const { jianTing } = zhuCeYouXiMocks()
+    const { 使用聊天仓库: cangKu } = await import('@/stores/聊天')
+    setActivePinia(createPinia())
+    const 仓库 = cangKu()
+    await 仓库.jiaZaiXiaoXi('j-1')
+    仓库.lianJieSocket('j-1')
+    expect(jianTing.has('游戏事件')).toBe(true)
+    jianTing.get('游戏事件')!(youXiShiJian({ 角色ID: 'j-1' }))
+    expect(仓库.youXiYiJieShu).toBe(true)
+    expect(仓库.keJiXuLiaoTian).toBe(true)
+    expect(仓库.xiaoXiLieBiao.some((xiaoXi) => xiaoXi.lei_xing === 'xitong')).toBe(true)
+  })
+
+  it('角色ID不匹配当前会话直接忽略，不串号', async () => {
+    const { jianTing } = zhuCeYouXiMocks()
+    const { 使用聊天仓库: cangKu } = await import('@/stores/聊天')
+    setActivePinia(createPinia())
+    const 仓库 = cangKu()
+    await 仓库.jiaZaiXiaoXi('j-1')
+    仓库.lianJieSocket('j-1')
+    jianTing.get('游戏事件')!(youXiShiJian({ 角色ID: 'j-2' }))
+    expect(仓库.youXiYiJieShu).toBe(false)
+    expect(仓库.keJiXuLiaoTian).toBe(false)
+    expect(仓库.youXiShiJian).toBe(null)
+    expect(仓库.xiaoXiLieBiao).toHaveLength(0)
+  })
+
+  it('旧消息无角色ID保持兼容放行', async () => {
+    const { jianTing } = zhuCeYouXiMocks()
+    const { 使用聊天仓库: cangKu } = await import('@/stores/聊天')
+    setActivePinia(createPinia())
+    const 仓库 = cangKu()
+    await 仓库.jiaZaiXiaoXi('j-1')
+    仓库.lianJieSocket('j-1')
+    jianTing.get('游戏事件')!(youXiShiJian())
+    expect(仓库.youXiYiJieShu).toBe(true)
+    expect(仓库.keJiXuLiaoTian).toBe(true)
+  })
+})
+
+describe('AI消息发送失败增量重拉', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(huoQuXiaoXi).mockResolvedValue({ lie_biao: [], zong_shu: 0 } as never)
+    vi.mocked(huoQuJiaoSeXiangQing).mockResolvedValue({
+      jiao_se: null,
+      dang_an_zhuang_tai: null,
+    } as never)
+    vi.mocked(huoQuHaoGanDuLeiJiBianHua).mockResolvedValue({
+      lun_ci_shu: 0,
+      xin_ren_du_bian_hua: 0,
+      qin_mi_du_bian_hua: 0,
+      qu_wei_du_bian_hua: 0,
+      guan_huai_du_bian_hua: 0,
+      zong_fen_bian_hua: 0,
+    })
+  })
+
+  function xiaoXi(id: string, neiRong: string, fuGai: Record<string, unknown> = {}) {
+    return {
+      id,
+      hui_hua_id: 'j-1',
+      fa_song_zhe_id: 'j-1',
+      fa_song_zhe_lei_xing: 'jiaose',
+      nei_rong: neiRong,
+      lei_xing: 'wenben',
+      shi_jian_chuo: 1000 + Number(id.replace(/\D/g, '') || 0),
+      yi_du: true,
+      ...fuGai,
+    }
+  }
+
+  it('发送失败后按游标增量重拉，幂等合并不重复', async () => {
+    vi.mocked(huoQuXiaoXi).mockResolvedValueOnce({ lie_biao: [], zong_shu: 0 } as never)
+    vi.mocked(faSongXiaoXiApi).mockRejectedValueOnce(new Error('请求超时'))
+    vi.mocked(huoQuXiaoXi).mockResolvedValueOnce({
+      lie_biao: [xiaoXi('a-1', 'AI回复一'), xiaoXi('a-2', 'AI回复二')],
+      zong_shu: 2,
+    } as never)
+    const 仓库 = 使用聊天仓库()
+    await 仓库.jiaZaiXiaoXi('j-1')
+    await 仓库.faSongXiaoXi('你好')
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(huoQuXiaoXi).toHaveBeenCalledTimes(2)
+    const zuiHouYiCi = vi.mocked(huoQuXiaoXi).mock.calls[1]
+    expect(zuiHouYiCi[0]).toBe('j-1')
+    expect(zuiHouYiCi[3]?.id).toMatch(/^linshi-/)
+    expect(zuiHouYiCi[3]?.shi_jian_chuo).toEqual(expect.any(Number))
+    expect(仓库.xiaoXiLieBiao.filter((xiaoXi) => xiaoXi.id === 'a-1')).toHaveLength(1)
+    expect(仓库.xiaoXiLieBiao.filter((xiaoXi) => xiaoXi.id === 'a-2')).toHaveLength(1)
+    void 仓库.jiaZaiXiaoXi('j-1')
+    expect(仓库.xiaoXiLieBiao.some((xiaoXi) => xiaoXi.id === 'a-1')).toBe(false)
+  })
+
+  it('短时间多次失败只重拉一次，避免重复请求风暴', async () => {
+    vi.mocked(huoQuXiaoXi).mockResolvedValue({ lie_biao: [], zong_shu: 0 } as never)
+    vi.mocked(faSongXiaoXiApi).mockRejectedValue(new Error('请求超时'))
+    const 仓库 = 使用聊天仓库()
+    await 仓库.jiaZaiXiaoXi('j-1')
+    await 仓库.faSongXiaoXi('第一条')
+    const 重拉前调用数 = vi.mocked(huoQuXiaoXi).mock.calls.length
+    expect(重拉前调用数).toBe(2)
+    await 仓库.faSongXiaoXi('第二条')
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(huoQuXiaoXi).toHaveBeenCalledTimes(重拉前调用数)
   })
 })

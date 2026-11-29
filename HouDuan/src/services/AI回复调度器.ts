@@ -61,7 +61,7 @@ import { 尝试合成语音 } from './TTS服务'
 import { 转换TTS文本 } from './TTS文本预处理'
 import { 计算TTS概率 } from './TTS概率计算'
 import type { TTS概率计算结果 } from './TTS概率计算'
-import { TtsPeiZhi } from '../config/TTS触发配置'
+import { TtsPeiZhi, shiTTSQiYong } from '../config/TTS触发配置'
 import { panDuanZuiJia } from './追加消息判定'
 import { tuiDuanZuoXi, panDuanZuoXi, zuoXiKaiQi } from '../config/角色作息'
 import { duQuRiCheng, quDangQianHuoDong, riChengMiaoShu, zhengZeRiQi } from './角色日程'
@@ -1578,6 +1578,12 @@ private 当地现在小时(): number {
     轮次: LunCiShangXiaWen,
     ai结果: { ce_lue?: DirectorCeLue },
   ): Promise<消息信息 | null> {
+    if (!shiTTSQiYong()) {
+      debug日志.info('AI调度器', 'AI语音总开关关闭，本段按文字发出', {
+        xiang_qing: { jiao_se_id: this.角色ID, lun_ci: 处理ID },
+      })
+      return null
+    }
     if (!this.当前角色) return null
     const tts文本 = 转换TTS文本(首条回复).slice(0, TtsPeiZhi.tuiSongZuiDaZiFu)
     if (!tts文本) return null

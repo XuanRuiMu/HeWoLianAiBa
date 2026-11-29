@@ -8,7 +8,7 @@
     :alt="tiHuanWenBen"
     loading="lazy"
     decoding="async"
-    @error="chuCuoWu('error')"
+    @error="chuLiError"
   />
   <span
     v-else
@@ -20,11 +20,11 @@
 </template>
 
 <script lang="ts">
-export const MoRenZi = { jiaose: '👤', yonghu: '🧑', duiju: '⚔️' } as const
+export const MoRenZi = { jiaose: '?', yonghu: '?', duiju: '?' } as const
 </script>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { shiTuPianDiZhi } from '@/utils/头像'
 
@@ -35,8 +35,21 @@ const props = defineProps<{
 }>()
 
 const chuCuoWu = defineEmits<{ error: [] }>()
+const jiaZaiShiBai = ref(false)
 
-const shiTu = computed(() => shiTuPianDiZhi(props.touXiang))
+function chuLiError() {
+  jiaZaiShiBai.value = true
+  chuCuoWu('error')
+}
+
+watch(
+  () => props.touXiang,
+  () => {
+    jiaZaiShiBai.value = false
+  },
+)
+
+const shiTu = computed(() => shiTuPianDiZhi(props.touXiang) && !jiaZaiShiBai.value)
 const tuDiZhi = computed(() => props.touXiang ?? '')
 const moRenZi = computed(
   () => props.moRenZi?.trim() || (props.shenFen ? MoRenZi[props.shenFen] : ''),

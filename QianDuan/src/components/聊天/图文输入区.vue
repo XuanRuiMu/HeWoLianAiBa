@@ -26,6 +26,14 @@
       @compositionstart="kaiShiZuHe"
       @compositionend="jieShuZuHe"
     />
+    <button
+      type="button"
+      class="zhan-kai-anniu"
+      :aria-label="zhanKai ? huoQuFanYi('guanLiJianKong', 'shouQi') : huoQuFanYi('guanLiJianKong', 'zhanKai')"
+      @click="emit('qie-huan-zhan-kai')"
+    >
+      {{ zhanKai ? huoQuFanYi('guanLiJianKong', 'shouQi') : huoQuFanYi('guanLiJianKong', 'zhanKai') }}
+    </button>
   </div>
 </template>
 
@@ -63,6 +71,8 @@ const emit = defineEmits<{
   (e: 'tuo-fang', shiJian: DragEvent): void
   (e: 'shan-chu', kuaiId: string): void
   (e: 'yi-dong', congId: string, daoXiaBiao: number): void
+  (e: 'qie-huan-zhan-kai'): void
+  (e: 'nei-rong-bian-hua', duoHang: boolean): void
 }>()
 
 const bianJiQiRef = ref<HTMLDivElement | null>(null)
@@ -368,6 +378,17 @@ function jieGouXiangDeng(duan: BianJiQiDuan[]): boolean {
   return duan.every((xiang, xiaBiao) => xiang.kuaiId === props.kuaiLieBiao[xiaBiao].id)
 }
 
+function shiFouDuoHang(): boolean {
+  const cao = bianJiQiRef.value
+  if (!cao) return false
+  const fengGe = getComputedStyle(cao)
+  const hangGao = parseFloat(fengGe.lineHeight)
+  const danHangGao = Number.isFinite(hangGao) && hangGao > 0
+    ? hangGao
+    : parseFloat(fengGe.fontSize) * 1.4
+  return cao.scrollHeight > danHangGao + 1
+}
+
 function chuLiBianJi(): void {
   if (zuHeiZhong.value) return
   if (!bianJiQiRef.value) return
@@ -377,6 +398,7 @@ function chuLiBianJi(): void {
   yiXuanRanQianMing = qianMing(duanWenBen(duan))
   if (!jieGouXiangDeng(duan)) xuanRan()
   else yiXuanRanKuaiIds = props.kuaiLieBiao.map((kuai) => kuai.id)
+  void nextTick(() => emit('nei-rong-bian-hua', shiFouDuoHang()))
 }
 
 function chuLiQianZhiShuRu(shiJian: Event): void {
@@ -523,6 +545,7 @@ defineExpose({
   background: var(--beijing-kaopian);
   border-radius: var(--shuru-kuang-yuanjiao);
   display: block;
+  position: relative;
   border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);
 }
 
@@ -530,8 +553,8 @@ defineExpose({
   width: 100%;
   min-width: 0;
   min-height: var(--shuru-danxing-gao-du);
-  max-height: var(--shuru-danxing-gao-du);
-  padding: var(--shuru-kuang-shang-xia-neidian) var(--shuru-kuang-zuo-you-neidian);
+  max-height: var(--shuru-danxing-zui-da-gao-du, 120px);
+  padding: var(--shuru-kuang-shang-xia-neidian) calc(var(--shuru-kuang-zuo-you-neidian) * 2 + var(--wai-guan-re-ku));
   border: none;
   background: transparent;
   font-size: var(--shuru-kuang-zihao);
@@ -541,10 +564,10 @@ defineExpose({
   box-sizing: border-box;
   display: block;
   position: relative;
-  
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   overflow-y: auto;
+  resize: none;
 }
 
 .shuru-kuang.wei-kong {
@@ -570,6 +593,19 @@ defineExpose({
   max-height: var(--shuru-zhan-kai-gao-du);
 }
 
+.zhan-kai-anniu {
+  position: absolute;
+  right: var(--shuru-kuang-zuo-you-neidian);
+  bottom: var(--shuru-kuang-shang-xia-neidian);
+  min-width: var(--shuru-anniu-re-ku);
+  height: var(--shuru-anniu-re-ku);
+  padding: 0 var(--jiange-4);
+  border: none;
+  background: var(--beijing-kaopian);
+  color: var(--shuru-fu-anniu-se);
+  font-size: var(--ziti-xiao);
+  cursor: pointer;
+}
 
 .shuru-kuang.wei-kong::before {
   content: attr(data-zhan-wei);

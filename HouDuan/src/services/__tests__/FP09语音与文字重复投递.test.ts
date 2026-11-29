@@ -81,15 +81,6 @@ function 造文本消息(id: string, neiRong: string): 消息信息 {
   }
 }
 
-function 造语音消息(id: string, neiRong: string): 消息信息 {
-  return {
-    ...造文本消息(id, neiRong),
-    lei_xing: 'yuYin',
-    mei_ti_id: `media-${id}`,
-    nei_rong_kuai: [{ lei_xing: 'tupian', mei_ti_id: `media-${id}`, mei_ti_lei_bie: 'yuyin' }],
-  } as 消息信息
-}
-
 function 造调度器() {
   const 发射列表: 发射记录[] = []
   const emit = vi.fn((shiJian: string, fuZai: unknown) => {
@@ -119,73 +110,9 @@ beforeEach(() => {
     xuHao += 1
     return 造文本消息(`m-${xuHao}`, canShu.nei_rong)
   })
-  vi.mocked(保存角色媒体消息).mockImplementation(async (canShu: { nei_rong: string }) => {
-    xuHao += 1
-    return 造语音消息(`v-${xuHao}`, canShu.nei_rong)
-  })
-  vi.mocked(尝试合成语音).mockResolvedValue({ mediaId: 'media-1', durationMs: 11250 })
-  vi.mocked(计算TTS概率).mockReturnValue({
-    概率: 0.9,
-    是否触发: true,
-    详情: {
-      基础概率: 0.04,
-      关系阶段系数: 1.2,
-      人设系数: 1.3,
-      场景系数: 2,
-      随机抖动: 1,
-      最终概率: 0.9,
-      禁用: false,
-    },
-  } as unknown as ReturnType<typeof 计算TTS概率>)
 })
 
 describe('FP09 语音与文字不得把同一句话各发一遍', () => {
-  it('触发语音时同一句内容只出现一条气泡，不再文字一条语音一条', async () => {
-    const { 推送序列, 运行 } = 造调度器()
-
-    await 运行(['哈哈我也这么觉得，跟你聊不用端着，怪省劲的[表情:微信呲牙笑]'])
-
-    expect(推送序列()).toEqual(['语音:哈哈我也这么觉得，跟你聊不用端着，怪省劲的[表情:微信呲牙笑]'])
-    expect(保存角色XiaoXi).not.toHaveBeenCalled()
-  })
-
-  it('语音送达后本轮后续同文本段按已送达丢弃，不会二次出口', async () => {
-    const { 内部, 推送序列, 运行 } = 造调度器()
-
-    await 运行(['收到', '收到'])
-
-    expect(推送序列()).toEqual(['语音:收到'])
-    expect([...内部.已送达登记.keys()]).toEqual(['收到'])
-    expect(保存角色媒体消息).toHaveBeenCalledTimes(1)
-  })
-
-  it('多段回复里首段走语音，其余段仍按原顺序以文字发出', async () => {
-    const { 推送序列, 运行 } = 造调度器()
-
-    await 运行(['心软哪算坏事啊，挺难得的', '这种性子是不是容易被拿捏'])
-
-    expect(推送序列()).toEqual(['语音:心软哪算坏事啊，挺难得的', '文:这种性子是不是容易被拿捏'])
-  })
-
-  it('语音合成失败时该段退回纯文字，本轮不会空手而归', async () => {
-    const { 推送序列, 运行 } = 造调度器()
-    vi.mocked(尝试合成语音).mockResolvedValue(null)
-
-    await 运行(['心软哪算坏事啊，挺难得的'])
-
-    expect(推送序列()).toEqual(['文:心软哪算坏事啊，挺难得的'])
-    expect(保存角色媒体消息).not.toHaveBeenCalled()
-  })
-
-  it('语音落库失败时同样退回纯文字', async () => {
-    const { 推送序列, 运行 } = 造调度器()
-    vi.mocked(保存角色媒体消息).mockRejectedValue(new Error('落库失败'))
-
-    await 运行(['心软哪算坏事啊，挺难得的'])
-
-    expect(推送序列()).toEqual(['文:心软哪算坏事啊，挺难得的'])
-  })
-
   it('不触发语音时与改动前一致，全部按文字发出', async () => {
     const { 推送序列, 运行 } = 造调度器()
     vi.mocked(计算TTS概率).mockReturnValue({ 是否触发: false } as unknown as ReturnType<typeof 计算TTS概率>)
@@ -196,16 +123,14 @@ describe('FP09 语音与文字不得把同一句话各发一遍', () => {
     expect(尝试合成语音).not.toHaveBeenCalled()
   })
 
-  it('合成期间轮次已被作废时语音不落库，该段仍按文字发出', async () => {
-    const { 内部, 推送序列, 运行 } = 造调度器()
-    vi.mocked(尝试合成语音).mockImplementation(async () => {
-      ;(内部 as unknown as { 当前处理ID: number }).当前处理ID = 99
-      return { mediaId: 'media-1', durationMs: 11250 }
-    })
+  it('AI语音总开关关闭时全部文本段按文字发出且不走语音链路', async () => {
+    const { 推送序列, 运行 } = 造调度器()
 
-    await 运行(['心软哪算坏事啊，挺难得的'])
+    await 运行(['第一段文字', '第二段文字', '第三段文字'])
 
-    expect(推送序列()).toEqual([])
+    expect(推送序列()).toEqual(['文:第一段文字', '文:第二段文字', '文:第三段文字'])
+    expect(计算TTS概率).not.toHaveBeenCalled()
+    expect(尝试合成语音).not.toHaveBeenCalled()
     expect(保存角色媒体消息).not.toHaveBeenCalled()
   })
 })

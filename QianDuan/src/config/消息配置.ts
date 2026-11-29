@@ -227,10 +227,10 @@ export const EmojiMianbanPeiZhi = {
 
 export const LiaoTianYouJianCaiDanPeiZhi = {
   cheHuiCaiDanXiang: ['cheHui'],
-  yuYinCaiDanXiang: ['yuYinZhuanWenZi', 'yinYong', 'cheHui'],
-  wenBenCaiDanXiang: ['fuZhi', 'fanYi', 'yinYong', 'cheHui'],
-  tuPianCaiDanXiang: ['tianJiaDaoBiaoQing', 'baoCunTuPian', 'yinYong', 'cheHui'],
-  biaoQingBaoCaiDanXiang: ['tianJiaDaoBiaoQing', 'baoCunTuPian', 'yinYong', 'cheHui'],
+  yuYinCaiDanXiang: ['yuYinZhuanWenZi', 'yinYong', 'jieRuFanKui', 'cheHui'],
+  wenBenCaiDanXiang: ['fuZhi', 'fanYi', 'yinYong', 'jieRuFanKui', 'cheHui'],
+  tuPianCaiDanXiang: ['tianJiaDaoBiaoQing', 'baoCunTuPian', 'yinYong', 'jieRuFanKui', 'cheHui'],
+  biaoQingBaoCaiDanXiang: ['tianJiaDaoBiaoQing', 'baoCunTuPian', 'yinYong', 'jieRuFanKui', 'cheHui'],
   weiXianCaiDanXiang: ['cheHui'],
   changAnChuFaHaoMiao: 500,
   yinYongZhaiYaoZuiDaZiFu: 30,

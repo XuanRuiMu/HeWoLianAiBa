@@ -208,10 +208,7 @@
                 </button>
                 <div class="zhanji-zuo">
                   <div class="zhanji-wei">
-                    <TouXiang
-                      :tou-xiang="jiaoSeBiaoQing(dangAn)"
-                      :mo-ren-zi="jiaoSeBiaoQing(dangAn)"
-                    />
+                    <TouXiang :tou-xiang="null" :mo-ren-zi="MoRenZi.jiaose" />
                   </div>
                   <div class="zhanji-xinxi">
                     <div class="jiaose-mingcheng">{{ dangAn.jiao_se_ming_zi }}</div>
@@ -741,12 +738,6 @@ function zhuangTaiYangShi(jieGuoLeiXing: string | undefined): string {
   return 'shibai'
 }
 
-function jiaoSeBiaoQing(dangAn: 档案详情): string {
-  if (dangAn.tou_xiang_biao_ji === 'zha') return '😈'
-  if (dangAn.tou_xiang_biao_ji === 'ai') return '💕'
-  return MoRenZi.jiaose
-}
-
 function huoQuDangAnQuanJuSuoYin(dangAnId: string | undefined): number {
   if (!dangAnId) return -1
   return dangAnLieBiao.value.findIndex((dangAnXiang) => dangAnXiang.id === dangAnId)
@@ -893,7 +884,7 @@ function gouJianZhanBaoShuRu(dangAn: 档案详情): ZhanBaoShuRu {
     jiaoSeMing: dangAn.jiao_se_ming_zi ?? '',
     jieGuoWenBen,
     jieGuoFenLei: zhuangTaiYangShi(dangAn.jie_guo_lei_xing_yuan) === 'shengli' ? 'shengli' : 'shibai',
-    biaoQing: jiaoSeBiaoQing(dangAn),
+    biaoQing: MoRenZi.jiaose,
     liaoTianTianShu: dangAn.liao_tian_tian_shu ?? 0,
     xiaoXiZongShu: dangAn.xiao_xi_zong_shu ?? 0,
     mbtiLeiXing: dangAn.mbti_lei_xing,

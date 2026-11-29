@@ -4,6 +4,7 @@ import { huoQuFanYi } from '@/config/翻译表'
 import { ceLiangYinPinShiChang } from '@/composables/use语音播放'
 
 const LuYinShangHuaQuXiaoJuLi = 80
+const LuYinHuaDongZhuanWenZiJuLi = 100
 const LuYinTingZhiDengDaiHaoMiao = 2000
 const LuYinCaiYangJianGeHaoMiao = 60
 const LuYinQiangDuFangDa = 4
@@ -14,6 +15,10 @@ interface Use录音依赖 {
     erJinZhiDuiXiang: Blob,
     fuJia: { shiChangHaoMiao: number; wenJianMing: string },
   ) => Promise<unknown>
+  faSongZhuanWenZi?: (
+    erJinZhiDuiXiang: Blob,
+    fuJia: { shiChangHaoMiao: number; wenJianMing: string },
+  ) => Promise<boolean>
   gunDongDaoDiBu: () => void
 }
 
@@ -22,6 +27,7 @@ export function use录音(yiLai: Use录音依赖) {
   const luYinZhong = ref(false)
   const luYinMiao = ref(0)
   const luYinShangHuaQuXiao = ref(false)
+  const luYinHuaDongZhuanWenZi = ref(false)
   const luYinBoXing = ref<number[]>(
     Array.from({ length: LuYinPeiZhi.dianPingTiaoShu }, () => 0),
   )
@@ -38,6 +44,7 @@ export function use录音(yiLai: Use录音依赖) {
   let luYinJiShiQi: ReturnType<typeof setInterval> | null = null
   let luYinKaiShiHaoMiao = 0
   let luYinQiDianY: number | null = null
+  let luYinQiDianX: number | null = null
   let luYinQiBuChuLiZhong = false
   let benCiJieSuanZhong = false
 
@@ -157,7 +164,9 @@ export function use录音(yiLai: Use录音依赖) {
     }
     luYinZhong.value = false
     luYinShangHuaQuXiao.value = false
+    luYinHuaDongZhuanWenZi.value = false
     luYinQiDianY = null
+    luYinQiDianX = null
   }
 
   function dengDaiLuYinTingZhi(luYinQi: MediaRecorder): Promise<void> {
@@ -184,7 +193,7 @@ export function use录音(yiLai: Use录音依赖) {
     })
   }
 
-  async function wanChengLuYin(faSong: boolean) {
+  async function wanChengLuYin(faSong: boolean, zhuanWenZi = false) {
     if (benCiJieSuanZhong) return
     const luYinQi = meiTiLuYinQi
     if (!luYinQi) {
@@ -237,10 +246,19 @@ export function use录音(yiLai: Use录音依赖) {
     if (ceLiangHaoMiao === null) {
       console.warn('[录音] 语音时长实测失败，回退墙钟耗时:', yongShiHaoMiao)
     }
-    await yiLai.faSongYuYin(erJinZhiDuiXiang, {
+    const fuJia = {
       shiChangHaoMiao: Math.round(ceLiangHaoMiao ?? yongShiHaoMiao),
       wenJianMing: `yuyin-${Date.now()}.${kuoZhanMing}`,
-    })
+    }
+    if (zhuanWenZi && yiLai.faSongZhuanWenZi) {
+      const yiChengGong = await yiLai.faSongZhuanWenZi(erJinZhiDuiXiang, fuJia)
+      if (!yiChengGong) {
+        yiLai.sheZhiCuoWu(huoQuFanYi('liaoTian', 'yuYinZhuanWenZiShiBai'))
+        return
+      }
+    } else {
+      await yiLai.faSongYuYin(erJinZhiDuiXiang, fuJia)
+    }
     yiLai.gunDongDaoDiBu()
   }
 
@@ -301,6 +319,9 @@ export function use录音(yiLai: Use录音依赖) {
     luYinMiao.value = 0
     luYinZhong.value = true
     luYinShangHuaQuXiao.value = false
+    luYinHuaDongZhuanWenZi.value = false
+    luYinQiDianY = null
+    luYinQiDianX = null
     kaiShiFenXi(liuPian)
     luYinQi.start()
 
@@ -314,7 +335,13 @@ export function use录音(yiLai: Use录音依赖) {
 
   function songKaiLuYin() {
     if (!luYinZhong.value) return
-    void wanChengLuYin(!luYinShangHuaQuXiao.value)
+    void wanChengLuYin(!luYinShangHuaQuXiao.value, luYinHuaDongZhuanWenZi.value)
+  }
+
+  function zhuanWenZiLuYin() {
+    if (!luYinZhong.value) return
+    luYinHuaDongZhuanWenZi.value = true
+    void wanChengLuYin(true, true)
   }
 
   function quXiaoLuYin() {
@@ -324,11 +351,25 @@ export function use录音(yiLai: Use录音依赖) {
 
   function chuLiLuYinYiDong(event: PointerEvent) {
     if (!luYinZhong.value) return
-    if (luYinQiDianY === null) {
+    if (luYinQiDianY === null || luYinQiDianX === null) {
       luYinQiDianY = event.clientY
+      luYinQiDianX = event.clientX
       return
     }
-    luYinShangHuaQuXiao.value = luYinQiDianY - event.clientY > LuYinShangHuaQuXiaoJuLi
+    const shangHua = luYinQiDianY - event.clientY > LuYinShangHuaQuXiaoJuLi
+    const hengHua = event.clientX - luYinQiDianX > LuYinHuaDongZhuanWenZiJuLi
+    if (shangHua) {
+      luYinShangHuaQuXiao.value = true
+      luYinHuaDongZhuanWenZi.value = false
+      return
+    }
+    if (hengHua) {
+      luYinHuaDongZhuanWenZi.value = true
+      luYinShangHuaQuXiao.value = false
+      return
+    }
+    luYinShangHuaQuXiao.value = false
+    luYinHuaDongZhuanWenZi.value = false
   }
 
   return {
@@ -336,6 +377,7 @@ export function use录音(yiLai: Use录音依赖) {
     luYinZhong,
     luYinMiao,
     luYinShangHuaQuXiao,
+    luYinHuaDongZhuanWenZi,
     luYinBoXing,
     qieHuanLuYinMoShi,
     guanBiLuYinMoShi,
@@ -343,6 +385,7 @@ export function use录音(yiLai: Use录音依赖) {
     wanChengLuYin,
     kaiShiLuYin,
     songKaiLuYin,
+    zhuanWenZiLuYin,
     quXiaoLuYin,
     chuLiLuYinYiDong,
   }

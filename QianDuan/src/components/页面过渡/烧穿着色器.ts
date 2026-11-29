@@ -44,13 +44,13 @@ float fbm (in vec2 st) {
 
 vec4 transition (vec2 uv) {
     if (progress <= 0.0) return getFromColor(uv);
-    if (progress >= 1.0) return getToColor(uv);
+    if (progress >= 1.0) return vec4(0.0);
     vec4 from = getFromColor(uv);
-    vec4 to = getToColor(uv);
     float n = fbm(uv * 4.);
     float l = smoothstep(progress, progress + 0.05, n);
-    float edge = (1.0 - l) * l * 5.0;
-    return mix(to, from, l) + vec4(burnColor, 0.0) * edge;
+    float edge = (1.0 - l) * l * 5.0 * from.a;
+    float alpha = from.a * (1.0 - progress);
+    return vec4(from.rgb + burnColor * edge, alpha);
 }
 `;
 export const 烧穿参数 = [{"型":"vec3","名":"burnColor","值":[1,0.5,0]}];

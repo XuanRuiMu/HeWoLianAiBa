@@ -386,7 +386,6 @@ export const fanYi = {
     ziDingYiJiaoSe: '自定义角色性格',
     shiHeXinShou: '适合新手入门',
     xiTongSuiJi: '随机角色人格',
-    fenShuJiRuPaiMing: '战绩留在回忆里',
     shiHeQingChangGaoShou: '适合情场高手',
     xuanZeMoShi: '选择模式',
     wanJiaZhanWeiMing: '还没有昵称',
@@ -424,6 +423,7 @@ export const fanYi = {
     faSong: '发送',
     biaoQing: '表情',
     yuYin: '语音',
+    aiYuYinFallback: '[语音]',
     duiFang: '对方',
     duiFangZhengZaiShuRu: '对方正在输入...',
     youXiYiJieShu: '本局游戏已结束，无法继续发送消息',
@@ -515,6 +515,8 @@ export const fanYi = {
     anZhuShuoHua: '按住说话',
     songKaiFaSong: '松开发送',
     shangHuaQuXiao: '上滑取消',
+    huaDaoZheLiZhuanWenZi: '滑到这里 转文字',
+    quXiaoLuYin: '取消',
     shuoHuaTaiDuan: '说话时间太短',
     luYinShiBai: '录音失败，请检查麦克风权限',
     luYinZhong: '录音中……',
@@ -867,6 +869,7 @@ export const fanYi = {
   },
   caoDi: {
     beiJingBiaoTi: '草地背景',
+    jiaZaiShiBai: '草地背景加载失败，请稍后刷新重试',
   },
   haoYou: {
     yeMianBiaoTi: '好友',

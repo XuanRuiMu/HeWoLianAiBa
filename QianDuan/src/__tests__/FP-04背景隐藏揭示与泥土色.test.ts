@@ -52,10 +52,13 @@ function 建揭示窗口(选项: { 独立?: boolean; 弱动画?: boolean; 缺波
   }
 
   let raf回调: ((时间: number) => void) | null = null
-  vi.stubGlobal('requestAnimationFrame', vi.fn((回调: (时间: number) => void) => {
-    raf回调 = 回调
-    return 1
-  }))
+  vi.stubGlobal(
+    'requestAnimationFrame',
+    vi.fn((回调: (时间: number) => void) => {
+      raf回调 = 回调
+      return 1
+    }),
+  )
   vi.stubGlobal('cancelAnimationFrame', vi.fn())
 
   const 可播放记录: Array<{ yuanYin?: string }> = []
@@ -90,7 +93,8 @@ function 建揭示窗口(选项: { 独立?: boolean; 弱动画?: boolean; 缺波
     触发波浪开始: () => {
       窗口.dispatchEvent(
         new MessageEvent('message', {
-          data: { type: 'grass-wave-start' },
+          source: (选项.独立 ? 窗口 : 窗口.parent) as MessageEventSource,
+          data: { type: 'grass-wave-start', yiJiuXu: true },
           origin: 'http://localhost:5173',
         }),
       )
@@ -98,6 +102,7 @@ function 建揭示窗口(选项: { 独立?: boolean; 弱动画?: boolean; 缺波
     触发强制收尾: () => {
       窗口.dispatchEvent(
         new MessageEvent('message', {
+          source: (选项.独立 ? 窗口 : 窗口.parent) as MessageEventSource,
           data: { type: 'grass-reveal-finish' },
           origin: 'http://localhost:5173',
         }),
@@ -213,6 +218,21 @@ describe('只保留波浪的开场', () => {
     expect(环境.完成记录).toEqual([{ yuanYin: 'zhengChang' }])
   })
 
+  it('未收到就绪通知的启动消息不启动揭示', () => {
+    vi.useFakeTimers()
+    const 环境 = 建揭示窗口()
+    环境.窗口.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'grass-wave-start' },
+        origin: 'http://localhost:5173',
+      }),
+    )
+    vi.advanceTimersByTime(10)
+    expect(环境.可播放记录).toEqual([])
+    expect(环境.波浪进度.value).toBe(-1)
+    expect(环境.完成记录).toEqual([])
+  })
+
   it('弱动画偏好下直接显示最终画面，不播放波浪', () => {
     vi.useFakeTimers()
     const 环境 = 建揭示窗口({ 弱动画: true })
@@ -223,17 +243,17 @@ describe('只保留波浪的开场', () => {
     expect(环境.进度.value).toBe(1)
   })
 
-  it('父页强制收尾会立刻结束开场并可重复通知', () => {
+  it('任何完成消息都不能截断波浪，只能由动画自身完成', () => {
     vi.useFakeTimers()
     const 环境 = 建揭示窗口()
     环境.触发就绪()
     vi.advanceTimersByTime(10)
+    环境.触发波浪开始()
+    环境.执行帧(0)
+    环境.执行帧(10)
     环境.触发强制收尾()
-    expect(环境.波浪材质.visible).toBe(false)
-    expect(环境.进度.value).toBe(1)
-    expect(环境.完成记录).toEqual([{ yuanYin: 'waiBu' }])
-    环境.触发强制收尾()
-    expect(环境.完成记录).toEqual([{ yuanYin: 'waiBu' }, { yuanYin: 'waiBu-chongFu' }])
+    expect(环境.波浪材质.visible).toBe(true)
+    expect(环境.完成记录).toEqual([])
   })
 
   it('水彩滤镜从装载起就常驻旁路，外部再调 start 也不会冒出 0.5 起始值', () => {
@@ -283,7 +303,9 @@ describe('父页握手模块转发可播放与完成', () => {
     窗口.dispatchEvent(new CustomEvent('cao-di-ke-bo-fang', { detail: { yuanYin: 'yuRe' } }))
     const 可播放 = 收到.find((消息) => 消息.zhuangTai === 'ke-bo-fang')
     expect(可播放?.yuanYin).toBe('yuRe')
-    窗口.dispatchEvent(new CustomEvent('cao-di-jie-shi-wan-cheng', { detail: { yuanYin: 'zhengChang' } }))
+    窗口.dispatchEvent(
+      new CustomEvent('cao-di-jie-shi-wan-cheng', { detail: { yuanYin: 'zhengChang' } }),
+    )
     const 完成 = 收到.find((消息) => 消息.zhuangTai === 'jie-shi-wan-cheng')
     expect(完成?.yuanYin).toBe('zhengChang')
     expect(完成?.haoShi).toBe(123)
@@ -343,4 +365,3 @@ describe('揭示波形保持噪声驱动与原始时长', () => {
     expect(时间).toBeGreaterThanOrEqual(4000)
   })
 })
-
