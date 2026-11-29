@@ -48,7 +48,6 @@ function 选运行标识() {
 function 汇总有效性(会话) {
   const 轮次 = 会话?.轮次 || []
   let 回显一致 = 0
-  let 历史非空 = 0
   let 异常 = 0
   for (const 轮 of 轮次) {
     if (轮.回显一致 === true || (轮.发送响应?.数据?.shu_ju?.nei_rong === 轮.发送内容 && Number(轮.发送响应?.数据?.shu_ju?.ke_hu_duan_xu_hao) === 轮.轮次)) 回显一致 += 1
@@ -151,7 +150,7 @@ body{padding-bottom:40px}
 @media(max-width:760px){.布{display:block}.侧{width:100%;position:static;margin-bottom:12px}.气泡{max-width:82%}.壳{padding:8px}}
 `
 
-function 折叠请求(标题, 内容, 标识) {
+function 折叠请求(标题, 内容) {
   if (!内容 || !String(内容).trim()) return `<div class="无">${转义(标题)}：未记录</div>`
   const 长度 = String(内容).length
   return `<details class="请求details"><summary>${转义(标题)}（${长度}字，点击展开）</summary><pre class="请求">${转义(内容)}</pre></details>`

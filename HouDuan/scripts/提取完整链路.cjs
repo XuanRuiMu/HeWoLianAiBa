@@ -78,7 +78,6 @@ function 分类日志(行列表) {
     模型调用: [],
   })
   let 当前桶 = null
-  let 当前trace = ''
   const 取桶 = (标识) => {
     if (!结果.按trace.has(标识)) {
       结果.按trace.set(标识, 新桶())
@@ -98,11 +97,9 @@ function 分类日志(行列表) {
     if (类型 === '通用模型调用' && 模型类型 === 'AnQuanShenHe' && 说明.includes('[AI输入]')) {
       if (当前桶 && (当前桶.写手提示词 || 当前桶.导演提示词)) 结果.按序号.push(当前桶)
       当前桶 = 新桶()
-      当前trace = 标识
     }
     if (!当前桶) {
       当前桶 = 新桶()
-      当前trace = 标识
     }
     const 桶 = 当前桶
 
@@ -196,8 +193,6 @@ function 主流程() {
     } catch {}
   }
   const 区间行 = []
-  const 开始时刻 = 数据.开始时间
-  const 开始缓冲 = 开始时刻 ? new Date(new Date(开始时刻).getTime() - 180000).toISOString() : null
   const 轮区间表 = 轮次.map((轮) => {
     const 起 = new Date(轮.发送开始时间).getTime() - 5000
     const 止 = 起 + (轮.耗时毫秒 || 600000) + 30000

@@ -287,7 +287,6 @@ interface ChiChengYuanZhuangTai {
 }
 
 const 模型池: ChiChengYuanZhuangTai[] = []
-let 轮询指针 = 0
 
 const LengQueJiChuHaoMiao = (() => {
   const yuan = Number(process.env['MAGPIE_MO_XING_CHI_LENG_QUE_HAO_MIAO'])
@@ -303,7 +302,6 @@ const ShiBaiShangXian = (() => {
 
 export function zhuCeMoXingChi(chengYuan: ChiChengYuanPeiZhi[]): void {
   模型池.length = 0
-  轮询指针 = 0
   for (const xiang of chengYuan) {
     const ming = String(xiang.moXing || '').trim()
     if (ming === '') continue
@@ -326,7 +324,6 @@ export function zhuCeMoXingChi(chengYuan: ChiChengYuanPeiZhi[]): void {
 
 export function qingKongMoXingChi(): void {
   模型池.length = 0
-  轮询指针 = 0
 }
 
 export function 模型池规模(): number {
@@ -336,22 +333,6 @@ export function 模型池规模(): number {
 function 取可用成员(): ChiChengYuanZhuangTai[] {
   const xianZai = Date.now()
   return 模型池.filter((x) => x.lengQueDaoShiJian <= xianZai)
-}
-
-function 按权重轮询选出(可用: ChiChengYuanZhuangTai[]): ChiChengYuanZhuangTai {
-  if (可用.length === 0) throw new Error('[模型池] 无可选成员')
-  if (可用.length === 1) return 可用[0]
-
-  const 展开: ChiChengYuanZhuangTai[] = []
-  for (const x of 可用) {
-    const 份 = Math.max(1, Math.round(x.quanZhong))
-    for (let i = 0; i < 份; i += 1) 展开.push(x)
-  }
-  if (展开.length === 0) return 可用[0]
-
-  const 选中 = 展开[轮询指针 % 展开.length]
-  轮询指针 = (轮询指针 + 1) % 展开.length
-  return 选中
 }
 
 function 记成员成功(x: ChiChengYuanZhuangTai, haoShi: number): void {

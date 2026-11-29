@@ -44,7 +44,6 @@ import {
   xingWeiTeDian,
   xiTongTiShi,
   zhaXingBianTi,
-  haoGanDuJiChuFanWei,
   jiSuanHuiFuYanChiHaoMiao,
   huiFuYanChiJiZhunHaoMiao,
   huiFuYanChiZuiXiaoHaoMiao,
@@ -601,20 +600,6 @@ function shengChengShiJieXinXi(shenFen: ShenFenLeiXing, _mbti: MBTILeiXing, nian
     jia_ting_ren_shu: 3 + Math.floor(Math.random() * 3),
     nian_ji: xueSheng ? nianJi : null,
   }
-}
-
-function ziFuChuanHashZhuanShuZi(zhongZi: string): number {
-  let haXiZhi = 5381
-  for (let i = 0; i < zhongZi.length; i++) {
-    haXiZhi = ((haXiZhi << 5) + haXiZhi) + zhongZi.charCodeAt(i)
-    haXiZhi = haXiZhi >>> 0
-  }
-  return haXiZhi
-}
-
-function anZhongZiSuiJiShu(zhongZi: string, min: number, max: number): number {
-  const haXiZhi = ziFuChuanHashZhuanShuZi(zhongZi)
-  return min + (haXiZhi % (max - min + 1))
 }
 
 function tuiDaoNianJi(shenFen: ShenFenLeiXing, nianLing: number): string {

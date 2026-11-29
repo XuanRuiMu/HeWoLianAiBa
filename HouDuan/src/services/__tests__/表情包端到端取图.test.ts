@@ -8,7 +8,7 @@ function 玩梗决策(gengDuo: Partial<BiaoQingZaiTiJueCe> = {}): BiaoQingZaiTiJ
     geiHouXuan: true,
     yuanYin: '放行',
     yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
-    guanXiJieDuanXuHao: 0,
+    guanXiJieDuanXuHao: 2,
     nianLingDang: '青年',
     qiWangJianGeLunShu: 3,
     shangCiFaTuLunShu: null,
@@ -19,7 +19,7 @@ function 玩梗决策(gengDuo: Partial<BiaoQingZaiTiJueCe> = {}): BiaoQingZaiTiJ
   }
 }
 
-describe('真实库端到端：冷淡阶段玩梗也要能取到表情包', () => {
+describe('真实库端到端：认识阶段起玩梗能取到表情包', () => {
   it('文件库路径能返回真实的短名与元数据', async () => {
     await 初始化表情包库()
     const 列表 = await 候选包装('好笑', 8, 玩梗决策())
@@ -37,11 +37,18 @@ describe('真实库端到端：冷淡阶段玩梗也要能取到表情包', () =
     expect(列表.length).toBeGreaterThan(0)
   })
 
-  it('非玩梗的冷淡阶段仍受关系门槛约束', async () => {
+  it('非玩梗不给候选', async () => {
     await 初始化表情包库()
-    const 列表 = await 候选包装('好笑', 8, 玩梗决策({ guanXiJieDuanXuHao: 0, geiHouXuan: false, yong_hu_xin_xiao_xi: '今天天气怎么样' }))
-    console.log('冷淡非玩梗取到', 列表.length)
+    const 列表 = await 候选包装('好笑', 8, 玩梗决策({ geiHouXuan: false, yong_hu_xin_xiao_xi: '今天天气怎么样' }))
+    console.log('非玩梗取到', 列表.length)
     expect(列表.length).toBe(0)
+  })
+
+  it('冷淡阶段（序号 0）没有标注素材，按关系门槛返回空而不是报错', async () => {
+    await 初始化表情包库()
+    const 列表 = await 候选包装('好笑', 8, 玩梗决策({ guanXiJieDuanXuHao: 0 }))
+    console.log('冷淡阶段取到', 列表.length)
+    expect(列表).toEqual([])
   })
 
   it('危机场景即使玩梗也不给', async () => {

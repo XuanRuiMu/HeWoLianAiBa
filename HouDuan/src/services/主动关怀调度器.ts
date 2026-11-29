@@ -253,7 +253,6 @@ export async function anPaiGuanHuai(
     const jingMoHaoMiao = await chaXunJingMoHaoMiao(yongHuId, jiaoSeId)
     if (jingMoHaoMiao === null || jingMoHaoMiao < JingMoChuFaHaoMiao) return
 
-    const yongHuShiQu = await duQuYongHuShiQu(yongHuId)
     const fenBu = await huoQuYongHuHuoDongFenBu(yongHuId, jiaoSeId)
     const shiKe = caiYangHuoDongShiKe(fenBu, new Date())
     if (!shiKe) return

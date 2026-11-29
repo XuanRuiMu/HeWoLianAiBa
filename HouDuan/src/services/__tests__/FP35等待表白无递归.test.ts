@@ -50,7 +50,7 @@ describe('等待表白状态不递归（Redis 风暴回归）', () => {
 
   it('源码里异步确认内部只调内存版，绝不回调自身或异步回源', () => {
     const 源 = fs.readFileSync(path.resolve(__dirname, '../../services/AI回复调度器.ts'), 'utf8')
-    const 匹配 = 源.match(/private async 异步确认等待表白状态\([\s\S]*?\n  \}/)
+    const 匹配 = 源.match(/private async 异步确认等待表白状态\([\s\S]*?\n {2}\}/)
     expect(匹配).not.toBeNull()
     const 函数体 = 匹配![0]
     expect(函数体).toContain('this.内存中是否等待表白回复()')
@@ -66,7 +66,7 @@ describe('等待表白状态不递归（Redis 风暴回归）', () => {
 
   it('同步判定只查内存，不触发任何 Redis 调用', () => {
     const 源 = fs.readFileSync(path.resolve(__dirname, '../../services/AI回复调度器.ts'), 'utf8')
-    const 匹配 = 源.match(/private 是否等待表白回复\([\s\S]*?\n  \}/)
+    const 匹配 = 源.match(/private 是否等待表白回复\([\s\S]*?\n {2}\}/)
     expect(匹配).not.toBeNull()
     expect(匹配![0]).not.toContain('redis.')
   })

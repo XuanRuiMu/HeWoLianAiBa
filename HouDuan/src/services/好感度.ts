@@ -134,12 +134,6 @@ export function huoQuXinQing(zongFen: number): string {
   return huoQuJieDuanXinXi(zongFen).xinQing
 }
 
-function 取阶段序号(zongFen: number): number {
-  const 名 = huoQuJieDuanMing(zongFen)
-  const 序号 = Object.values(HaoGanDuPeiZhi.jieDuan).findIndex((段) => 段.jieDuanMing === 名)
-  return 序号 >= 0 ? 序号 : 0
-}
-
 function 取阶段下界(zongFen: number): number {
   return huoQuJieDuanXinXi(zongFen).xiaXian
 }
@@ -318,7 +312,6 @@ export async function gengXinHaoGanDu(
     )
     const xinZongFen = 归一结果.zong_fen
     const zhenShiJieDuanMing = huoQuJieDuanMing(xinZongFen)
-    const shuaiJianHouZengLiang = xinZongFen - jiuZongFen
 
     const gengXinJieGuo = await 数据库.query(
       `UPDATE "好感度" SET
