@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import 语音录音条 from '@/components/聊天/语音录音条.vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { LuYinPeiZhi } from '@/config/消息配置'
+import { 粗指针媒体查询, qingChuJiaoHuLaiYuan } from '@/utils/录音交互'
 
 const 根 = resolve(__dirname, '..')
 const 读 = (xiangDui: string): string => readFileSync(resolve(根, xiangDui), 'utf8')
@@ -39,6 +40,55 @@ function 派发指针(元素: Element, 类型: string, 指针类型: string): vo
 }
 
 describe('语音交互重做', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    qingChuJiaoHuLaiYuan()
+  })
+
+  function anZhuangMeiTiChaXun(): void {
+    if (typeof window.matchMedia !== 'function') {
+      vi.stubGlobal('matchMedia', () => ({
+        matches: false,
+        media: '',
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }))
+    }
+  }
+
+  function moNiChuMoSheBei(): void {
+    anZhuangMeiTiChaXun()
+    vi.spyOn(window, 'matchMedia').mockImplementation((chaXun: string) => ({
+      matches: chaXun === 粗指针媒体查询,
+      media: chaXun,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }) as MediaQueryList)
+  }
+
+  function moNiDianNaoSheBei(): void {
+    anZhuangMeiTiChaXun()
+    vi.spyOn(window, 'matchMedia').mockImplementation((chaXun: string) => ({
+      matches: false,
+      media: chaXun,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }) as MediaQueryList)
+  }
+
   it('待机态只在输入框原位显示按住说话，不渲染整页遮罩', () => {
     const 包 = 挂载({ luYinMoShi: false })
     expect(包.find('.luyin-zhezhao').exists()).toBe(false)
@@ -50,6 +100,7 @@ describe('语音交互重做', () => {
   })
 
   it('手机待机态按钮文案来自翻译表，点击派发预备事件而不是立即录音', async () => {
+    moNiChuMoSheBei()
     const 包 = 挂载({ luYinMoShi: false })
     const 按钮 = 包.find('.yuyin-zhunbei-an')
     expect(按钮.exists()).toBe(true)
@@ -61,7 +112,7 @@ describe('语音交互重做', () => {
     包.unmount()
   })
 
-  it('录音中显示全屏反馈层，波形气泡和底部操作文案都走翻译表', () => {
+  it('电脑录音只显示计时与点击结束文案，不出现滑动手势提示', () => {
     const 包 = 挂载({
       luYinZhong: true,
       luYinMiao: 7,
@@ -71,9 +122,31 @@ describe('语音交互重做', () => {
     expect(包.find('.luyin-bo-xing-qi-pao').exists()).toBe(true)
     expect(包.findAll('.luyin-bo-xing-tiao')).toHaveLength(LuYinPeiZhi.dianPingTiaoShu)
     expect(包.find('.luyin-fa-song-ti-shi').text()).toBe(
+      huoQuFanYi('duoMeiTi', 'dianJiJieShuFaSong'),
+    )
+    expect(包.find('.luyin-zhuan-wen-zi-an').exists()).toBe(false)
+    expect(包.find('.luyin-qu-xiao-an').text()).toBe(huoQuFanYi('duoMeiTi', 'quXiaoLuYin'))
+    包.unmount()
+  })
+
+  it('手机按住录音才显示松手发语音与滑到转文字提示', async () => {
+    moNiChuMoSheBei()
+    const 待机 = 挂载({ luYinMoShi: true, luYinZhong: false })
+    派发指针(待机.find('.luyin-anzhu-an.luyin-zhu-bei-an').element, 'pointerdown', 'touch')
+    await 待机.vm.$nextTick()
+    expect(待机.emitted('kaiShi')).toHaveLength(1)
+    待机.unmount()
+
+    const 包 = 挂载({
+      luYinZhong: false,
+      luYinMiao: 7,
+      luYinBoXing: Array.from({ length: LuYinPeiZhi.dianPingTiaoShu }, () => 0.5),
+    })
+    派发指针(包.find('.luyin-anzhu-an.luyin-zhu-bei-an').element, 'pointerdown', 'touch')
+    await 包.vm.$nextTick()
+    expect(包.find('.luyin-fa-song-ti-shi').text()).toBe(
       huoQuFanYi('duoMeiTi', 'songKaiFaYuYin'),
     )
-    expect(包.find('.luyin-qu-xiao-an').text()).toBe(huoQuFanYi('duoMeiTi', 'quXiaoLuYin'))
     expect(包.find('.luyin-zhuan-wen-zi-an').text()).toBe(
       huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi'),
     )
@@ -91,8 +164,9 @@ describe('语音交互重做', () => {
   })
 
   it('触屏按下开始、移动和松开发送，鼠标点击开始结束', async () => {
+    moNiChuMoSheBei()
     const 手机 = 挂载({ luYinMoShi: false })
-    派发指针(手机.find('.yuyin-zhunbei-an').element, 'pointerdown', 'touch')
+    派发指针(手机.find('.luyin-anzhu-an.luyin-zhu-bei-an').element, 'pointerdown', 'touch')
     await 手机.vm.$nextTick()
     expect(手机.emitted('kaiShi')).toHaveLength(1)
     派发指针(手机.find('.luyin-anzhu-an').element, 'pointermove', 'touch')
@@ -101,18 +175,25 @@ describe('语音交互重做', () => {
     expect(手机.emitted('songKai')).toHaveLength(1)
     手机.unmount()
 
+    vi.restoreAllMocks()
+    moNiDianNaoSheBei()
     const 电脑 = 挂载({ luYinMoShi: false })
-    派发指针(电脑.find('.yuyin-zhunbei-an').element, 'pointerdown', 'mouse')
+    派发指针(电脑.find('.luyin-anzhu-an.luyin-zhu-bei-an').element, 'pointerdown', 'mouse')
     await 电脑.vm.$nextTick()
     expect(电脑.emitted('dianJi')).toHaveLength(1)
     电脑.unmount()
   })
 
   it('上滑与右滑分别标注取消和转文字', async () => {
-    const 取消 = 挂载({ luYinZhong: true, luYinShangHuaQuXiao: true })
+    moNiChuMoSheBei()
+    const 取消 = 挂载({ luYinZhong: false, luYinShangHuaQuXiao: true })
+    派发指针(取消.find('.luyin-anzhu-an.luyin-zhu-bei-an').element, 'pointerdown', 'touch')
+    await 取消.vm.$nextTick()
     expect(取消.find('.luyin-qu-xiao-an').classes()).toContain('huo-yue')
     取消.unmount()
-    const 转文字 = 挂载({ luYinZhong: true, luYinHuaDongZhuanWenZi: true })
+    const 转文字 = 挂载({ luYinZhong: false, luYinHuaDongZhuanWenZi: true })
+    派发指针(转文字.find('.luyin-anzhu-an.luyin-zhu-bei-an').element, 'pointerdown', 'touch')
+    await 转文字.vm.$nextTick()
     expect(转文字.find('.luyin-zhuan-wen-zi-an').classes()).toContain('huo-yue')
     转文字.unmount()
   })
@@ -134,6 +215,36 @@ describe('语音交互重做', () => {
     expect(工具栏源).toContain('待机按钮文案')
     expect(工具栏源).toContain('预测触摸设备')
     expect(工具栏源).toContain("dianJiShuoHua")
+  })
+
+  it('输入工具栏可见按钮触摸按下直接启动并转后续指针，鼠标保持两段式', () => {
+    expect(工具栏源).toContain('@pointerdown="chuLiAnXia"')
+    expect(工具栏源).toContain('@pointermove="chuLiYiDong"')
+    expect(工具栏源).toContain('@pointerup="chuLiSongKai"')
+    expect(工具栏源).toContain('@pointercancel="chuLiQuXiao"')
+    expect(工具栏源).toContain('setPointerCapture')
+    expect(工具栏源).toContain("录音交互方式(shiJian) !== 'anZhu'")
+    expect(工具栏源).toContain("emit('kaiShi')")
+    expect(工具栏源).toContain("emit('yiDong', shiJian)")
+    expect(工具栏源).toContain("emit('songKai')")
+    expect(工具栏源).toContain("emit('quXiao')")
+    expect(录音条源).toContain('@pointerdown="chuLiYuBei"')
+  })
+
+  it('两个聊天页把可见按钮的按住全序列接入同一录音入口', () => {
+    for (const 源 of [聊天页源, 好友页源]) {
+      const 起点 = 源.indexOf('<ShuRuGongJuLan')
+      const 片段 = 源.slice(起点, 源.indexOf('>', 起点))
+      for (const 接线 of [
+        '@zhun-bei="zhunBeiLuYin"',
+        '@kai-shi="kaiShiLuYin"',
+        '@yi-dong="chuLiLuYinYiDong"',
+        '@song-kai="songKaiLuYin"',
+        '@qu-xiao="quXiaoLuYin"',
+      ]) {
+        expect(片段).toContain(接线)
+      }
+    }
   })
 
   it('页面切走与卸载都清理录音资源，聊天页空白点击不影响待机态', () => {

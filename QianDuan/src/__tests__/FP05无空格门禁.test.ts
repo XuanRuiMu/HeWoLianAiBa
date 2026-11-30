@@ -37,11 +37,15 @@ function tiQuHanZiZiFuChuan(yuanMa: string): string[] {
 }
 
 function youHunPaiKongGe(ziFuChuan: string): boolean {
+  const guiYi = ziFuChuan.replace(
+    /([一-鿿]) +([A-Z][A-Z0-9]*) +([一-鿿])/g,
+    '$1$2$3',
+  )
   return (
-    hanZiKongZiMu.test(ziFuChuan) ||
-    ziMuKongHanZi.test(ziFuChuan) ||
-    hanZiKongZhanWei.test(ziFuChuan) ||
-    zhanWeiKongHanZi.test(ziFuChuan)
+    hanZiKongZiMu.test(guiYi) ||
+    ziMuKongHanZi.test(guiYi) ||
+    hanZiKongZhanWei.test(guiYi) ||
+    zhanWeiKongHanZi.test(guiYi)
   )
 }
 

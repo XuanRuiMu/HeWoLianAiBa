@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { DuoMeiTiPeiZhi, LuYinPeiZhi } from '@/config/消息配置'
 import { huoQuFanYi } from '@/config/翻译表'
 import { ceLiangYinPinShiChang } from '@/composables/use语音播放'
-import { 录音交互方式 } from '@/utils/录音交互'
+import { sheZhiJiaoHuLaiYuan, 录音交互方式 } from '@/utils/录音交互'
 
 const LuYinShangHuaQuXiaoJuLi = 80
 const LuYinHuaDongZhuanWenZiJuLi = 100
@@ -49,10 +49,22 @@ export function use录音(yiLai: Use录音依赖) {
   let luYinQiBuChuLiZhong = false
   let benCiJieSuanZhong = false
   let kaiShiDaiCi = 0
+  let maiKeFengQuanXianYiWen = false
+  let yuReLiuPianChengNuo: Promise<MediaStream> | null = null
+  let yuReLiuPian: MediaStream | null = null
+
+  function tingZhiYuReLiuPian(): void {
+    if (yuReLiuPian) {
+      yuReLiuPian.getTracks().forEach((guiDao) => guiDao.stop())
+      yuReLiuPian = null
+    }
+  }
 
   function qieHuanLuYinMoShi() {
     if (luYinZhong.value) return
     luYinMoShi.value = !luYinMoShi.value
+    if (luYinMoShi.value) void yuReMaiKeFengQuanXian()
+    else tingZhiYuReLiuPian()
   }
 
   function guanBiLuYinMoShi() {
@@ -65,15 +77,32 @@ export function use录音(yiLai: Use录音依赖) {
 
   function zhunBeiLuYin(shiJian?: PointerEvent): void {
     if (luYinZhong.value || luYinQiBuChuLiZhong) return
-    const fangShi = shiJian ? 录音交互方式(shiJian) : 'dianJi'
+    const fangShi = sheZhiJiaoHuLaiYuan(shiJian)
+    luYinMoShi.value = true
     if (fangShi === 'anZhu') {
-      // 手机：这里只负责进入待机态，真正的开始录音由语音录音条的 pointerdown 触发
-      luYinMoShi.value = true
+      void yuReMaiKeFengQuanXian()
       return
     }
-    // 电脑：进入待机态并立即开始录音，点击结束后发送
-    luYinMoShi.value = true
+    tingZhiYuReLiuPian()
     void kaiShiLuYin()
+  }
+
+  async function yuReMaiKeFengQuanXian(): Promise<void> {
+    if (maiKeFengQuanXianYiWen) return
+    if (!navigator.mediaDevices?.getUserMedia) {
+      yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinFeiAnQuanShangXiaWen'))
+      return
+    }
+    maiKeFengQuanXianYiWen = true
+    try {
+      yuReLiuPianChengNuo = navigator.mediaDevices.getUserMedia({ audio: true })
+      yuReLiuPian = await yuReLiuPianChengNuo
+    } catch {
+      maiKeFengQuanXianYiWen = false
+      yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinQuanXianBeiJu'))
+    } finally {
+      yuReLiuPianChengNuo = null
+    }
   }
 
   function tingZhiFenXi() {
@@ -199,6 +228,7 @@ export function use录音(yiLai: Use录音依赖) {
       luYinLiuPian.getTracks().forEach((guiDao) => guiDao.stop())
       luYinLiuPian = null
     }
+    tingZhiYuReLiuPian()
     luYinZhong.value = false
     luYinShangHuaQuXiao.value = false
     luYinHuaDongZhuanWenZi.value = false
@@ -307,18 +337,23 @@ export function use录音(yiLai: Use录音依赖) {
     luYinQiBuChuLiZhong = true
     const benCiDaiCi = ++kaiShiDaiCi
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinShiBai'))
+      yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinFeiAnQuanShangXiaWen'))
       luYinQiBuChuLiZhong = false
       return
     }
     let liuPian: MediaStream
+    const yuReChengNuo = yuReLiuPianChengNuo
     try {
-      liuPian = await navigator.mediaDevices.getUserMedia({ audio: true })
+      liuPian =
+        (yuReChengNuo ? await yuReChengNuo : null) ??
+        yuReLiuPian ??
+        (await navigator.mediaDevices.getUserMedia({ audio: true }))
     } catch {
       yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinShiBai'))
       luYinQiBuChuLiZhong = false
       return
     }
+    yuReLiuPian = null
     if (benCiDaiCi !== kaiShiDaiCi) {
       liuPian.getTracks().forEach((guiDao) => guiDao.stop())
       luYinQiBuChuLiZhong = false
@@ -380,7 +415,11 @@ export function use录音(yiLai: Use录音依赖) {
   }
 
   function songKaiLuYin() {
-    if (!luYinZhong.value) return
+    if (!luYinZhong.value) {
+      kaiShiDaiCi++
+      luYinQiBuChuLiZhong = false
+      return
+    }
     void wanChengLuYin(!luYinShangHuaQuXiao.value, luYinHuaDongZhuanWenZi.value)
   }
 

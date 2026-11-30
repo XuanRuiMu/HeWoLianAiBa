@@ -7,7 +7,7 @@
         :aria-pressed="luYinMoShi"
         @pointerdown="chuLiYuBei"
       >
-        {{ huoQuFanYi('duoMeiTi', 'anZhuShuoHua') }}
+        {{ daiJiWenAn }}
       </button>
       <button type="button" class="luyin-anzhu-an luyin-zhu-bei-an" @pointerdown.prevent="chuLiAnXia">
         {{ daiJiWenAn }}
@@ -25,23 +25,26 @@
             />
           </span>
           <span
+            v-if="anZhuMoShi"
             class="luyin-zhuan-wen-zi-an"
             :class="{ 'huo-yue': luYinHuaDongZhuanWenZi }"
           >{{ huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi') }}</span>
         </div>
         <span class="luyin-jishi">{{ luYinMiao }}s</span>
-        <p class="luyin-fa-song-ti-shi">{{ huoQuFanYi('duoMeiTi', 'songKaiFaYuYin') }}</p>
+        <p class="luyin-fa-song-ti-shi">
+          {{ anZhuMoShi ? huoQuFanYi('duoMeiTi', 'songKaiFaYuYin') : huoQuFanYi('duoMeiTi', 'dianJiJieShuFaSong') }}
+        </p>
         <div class="luyin-caozuo-hang">
           <button
             type="button"
             class="luyin-caozuo-an quxiao luyin-qu-xiao-an"
-            :class="{ 'huo-yue': luYinShangHuaQuXiao }"
+            :class="{ 'huo-yue': anZhuMoShi && luYinShangHuaQuXiao }"
             @click="emit('quXiao')"
           >{{ huoQuFanYi('duoMeiTi', 'quXiaoLuYin') }}</button>
           <button
             type="button"
             class="luyin-caozuo-an zhuanwenzi"
-            :class="{ 'huo-yue': luYinHuaDongZhuanWenZi }"
+            :class="{ 'huo-yue': anZhuMoShi && luYinHuaDongZhuanWenZi }"
             @click="emit('zhuanWenZi')"
           >{{ huoQuFanYi('duoMeiTi', 'zhuanWenZi') }}</button>
         </div>
@@ -62,9 +65,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
-import { 录音交互方式, 预测触摸设备 } from '@/utils/录音交互'
+import { 录音交互方式, 预测触摸设备, huoQuJiaoHuLaiYuan, sheZhiJiaoHuLaiYuan } from '@/utils/录音交互'
 
 const shuXing = defineProps<{
   luYinMoShi: boolean
@@ -76,7 +79,7 @@ const shuXing = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'zhunBei'): void
+  (e: 'zhunBei', shiJian: PointerEvent): void
   (e: 'kaiShi'): void
   (e: 'dianJi'): void
   (e: 'yiDong', shiJian: PointerEvent): void
@@ -90,32 +93,26 @@ const anZhuMoShi = ref(预测触摸设备())
 const juTiZaiLuYin = ref(false)
 const zaiLuYin = computed(() => Boolean(shuXing.luYinZhong || juTiZaiLuYin.value))
 
+watch(
+  () => [shuXing.luYinZhong, huoQuJiaoHuLaiYuan()] as const,
+  ([luYinZhong, laiYuan]) => {
+    if (luYinZhong && laiYuan) anZhuMoShi.value = laiYuan === 'anZhu'
+  },
+  { immediate: true },
+)
+
 const daiJiWenAn = computed(() =>
   anZhuMoShi.value
     ? huoQuFanYi('duoMeiTi', 'anZhuShuoHua')
-    : huoQuFanYi('duoMeiTi', 'dianJiLuYin'),
+    : huoQuFanYi('duoMeiTi', 'dianJiShuoHua'),
 )
 
 const anZhuWenAn = computed(() => {
   if (!anZhuMoShi.value) return huoQuFanYi('duoMeiTi', 'dianJiJieShuFaSong')
   if (shuXing.luYinShangHuaQuXiao) return huoQuFanYi('duoMeiTi', 'shangHuaQuXiao')
   if (shuXing.luYinHuaDongZhuanWenZi) return huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi')
-  return huoQuFanYi('duoMeiTi', 'songKaiFaSong')
+  return huoQuFanYi('duoMeiTi', 'songKaiFaYuYin')
 })
-
-function chuLiYuBei(shiJian: PointerEvent): void {
-  if (!shiJian?.pointerType) {
-    emit('zhunBei')
-    return
-  }
-  anZhuMoShi.value = 录音交互方式(shiJian) === 'anZhu'
-  if (anZhuMoShi.value) {
-    juTiZaiLuYin.value = true
-    emit('kaiShi')
-  } else {
-    emit('dianJi')
-  }
-}
 
 const anZhuLeiMing = computed(() => ({
   'yao-quxiao': anZhuMoShi.value && shuXing.luYinShangHuaQuXiao,
@@ -123,9 +120,15 @@ const anZhuLeiMing = computed(() => ({
     anZhuMoShi.value && Boolean(shuXing.luYinHuaDongZhuanWenZi) && !shuXing.luYinShangHuaQuXiao,
 }))
 
+function chuLiYuBei(shiJian: PointerEvent): void {
+  sheZhiJiaoHuLaiYuan(shiJian)
+  anZhuMoShi.value = 录音交互方式(shiJian) === 'anZhu'
+  emit('zhunBei', shiJian)
+}
+
 function chuLiAnXia(shiJian: PointerEvent): void {
-  const fangShi = 录音交互方式(shiJian)
-  anZhuMoShi.value = fangShi === 'anZhu'
+  sheZhiJiaoHuLaiYuan(shiJian)
+  anZhuMoShi.value = 录音交互方式(shiJian) === 'anZhu'
   if (anZhuMoShi.value) {
     juTiZaiLuYin.value = true
     emit('kaiShi')

@@ -39,6 +39,7 @@ import {
   chuLiAIHuiFuHouJieShuJianCha,
   chuLiYouXiJieShu,
   结算暂存神经病,
+  触发消息已全部撤回,
 } from './胜利失败条件'
 import { jiaoSeShiFouBeiDuoShe } from './夺舍'
 import { XiaoXiPeiZhi } from '../config/消息配置'
@@ -768,6 +769,22 @@ private 当地现在小时(): number {
       return
     }
 
+    if (await this.本轮驱动消息已撤回(轮次)) {
+      await this.标记本轮消息已读(轮次.驱动消息ID)
+      this.处理中 = false
+      this.取消控制器 = null
+      if (处理ID === this.当前处理ID) this.发布AI状态('kong_xian')
+      debug日志.info('AI调度器', '本轮驱动消息已被撤回，按真人反应不回复', {
+        xiang_qing: {
+          yong_hu_id: this.用户ID,
+          jiao_se_id: this.角色ID,
+          lun_ci: 处理ID,
+          驱动消息ID: 轮次.驱动消息ID ?? null,
+        },
+      })
+      return
+    }
+
     const beiDuoShe = await jiaoSeShiFouBeiDuoShe(this.角色ID)
     if (beiDuoShe) {
       this.处理中 = false
@@ -1255,6 +1272,25 @@ private 当地现在小时(): number {
     }
 
     return yunXingAIYinQing(输入, 信号)
+  }
+
+  private async 本轮驱动消息已撤回(轮次: LunCiShangXiaWen): Promise<boolean> {
+    const 驱动ID = (轮次.驱动消息ID || '').trim()
+    if (!驱动ID) return false
+    if (!(await 触发消息已全部撤回([驱动ID]))) return false
+    try {
+      const 新消息 = await 数据库.query<{ ge_shu: string }>(
+        `SELECT COUNT(*)::text AS ge_shu FROM "消息"
+         WHERE "用户ID" = $1 AND "角色ID" = $2 AND "发送者" = 'yonghu'
+           AND "已撤回" = false
+           AND "创建时间" > COALESCE((SELECT "创建时间" FROM "消息" WHERE "ID" = $3), NOW())
+        `,
+        [this.用户ID, this.角色ID, 驱动ID],
+      )
+      return Number(新消息.rows[0]?.ge_shu ?? '0') === 0
+    } catch {
+      return false
+    }
   }
 
   private async 获取最新消息文本(

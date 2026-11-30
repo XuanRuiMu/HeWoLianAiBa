@@ -81,6 +81,7 @@ vi.mock('../胜利失败条件', () => ({
   jianCeYongHuXiaoXiBingChuLi: vi.fn(async () => null),
   chuLiAIHuiFuHouJieShuJianCha: vi.fn(async () => null),
   chuLiYouXiJieShu: vi.fn(),
+  触发消息已全部撤回: vi.fn(async () => false),
 }))
 vi.mock('../对话摘要', () => ({
   duQuTongBuZhaiYao: vi.fn(() => ''),

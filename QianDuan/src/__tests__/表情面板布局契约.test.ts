@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 const 组件源 = readFileSync(resolve(__dirname, '../components/聊天/表情面板.vue'), 'utf8')
 const 聊天页源 = readFileSync(resolve(__dirname, '../views/聊天页面.vue'), 'utf8')
+const 好友页源 = readFileSync(resolve(__dirname, '../views/好友聊天.vue'), 'utf8')
 const 翻译源 = readFileSync(resolve(__dirname, '../config/翻译表.ts'), 'utf8')
 const 令牌源 = readFileSync(resolve(__dirname, '../styles/设计令牌.css'), 'utf8')
 
@@ -20,93 +21,138 @@ function 取模板(源: string): string {
   return 源.slice(起点, 终点)
 }
 
-describe('FP-02 表情面板标题固定与尺寸契约', () => {
-  it('两页表情面板都分离固定标题区与独立滚动内容区', () => {
-    for (const [名称, 源] of [
-      ['好友页', 组件源],
-      ['聊天页', 聊天页源],
-    ] as const) {
-      const 模板 = 取模板(源)
-      const 标题位置 = 模板.indexOf('class="mianban-biaoti-qu"')
-      const 内容位置 = 模板.indexOf('class="mianban-neirong"')
-      expect(标题位置, `${名称}缺少固定标题区`).toBeGreaterThan(-1)
-      expect(内容位置, `${名称}缺少独立滚动区`).toBeGreaterThan(标题位置)
-      expect(模板.slice(标题位置, 内容位置), `${名称}固定标题区缺少分类切换`).toContain('mianban-tab')
-      expect(取规则(源, '.emoji-mianban')).toContain('display: flex')
-      expect(取规则(源, '.emoji-mianban')).toContain('flex-direction: column')
-      expect(取规则(源, '.mianban-biaoti-qu')).toContain('flex-shrink: 0')
-      expect(取规则(源, '.mianban-neirong')).toContain('overflow-y: auto')
-      expect(取规则(源, '.mianban-neirong')).toContain('min-height: 0')
-      expect(取规则(源, '.mianban-neirong')).toContain('-webkit-overflow-scrolling: touch')
+function 取脚本(源: string): string {
+  const 起点 = 源.indexOf('<script')
+  const 终点 = 源.indexOf('</script>')
+  return 源.slice(起点, 终点)
+}
+
+describe('FP-06 表情面板单一真源、连续混排与统一尺寸契约', () => {
+  it('聊天页与好友页都复用 BiaoQingMianBan，聊天页不再内联表情面板', () => {
+    const 聊天模板 = 取模板(聊天页源)
+    const 好友模板 = 取模板(好友页源)
+    expect(聊天模板).toContain('<BiaoQingMianBan')
+    expect(聊天模板).toMatch(/:zhan-kai="[^"]*emojiMianBanZhanKai"/)
+    expect(聊天模板).toContain('@fa-song-biao-qing-bao="faSongBiaoQing"')
+    expect(聊天模板).toContain('@jia-ru-tie-zhi="jiaRuDaiFaTieZhi"')
+    expect(好友模板).toContain('<BiaoQingMianBan')
+    expect(聊天模板).not.toContain('class="mianban-biaoti-qu"')
+    expect(聊天模板).not.toContain('class="emoji-biaoqing-wangge"')
+    expect(取脚本(聊天页源)).not.toContain('use表情面板')
+    const 面板样式 = 聊天页源.slice(聊天页源.indexOf('<style'), 聊天页源.lastIndexOf('</style>'))
+    for (const 选择器 of [
+      '.emoji-mianban',
+      '.mianban-biaoti-qu',
+      '.mianban-neirong',
+      '.emoji-biaoqing-wangge',
+      '.weixin-biaoqing-wangge',
+      '.emoji-xiangmu',
+      '.weixin-biaoqing-xiangmu',
+      '.weixin-biaoqing-quyu',
+      '.weixin-biaoqing-biaoti',
+      '.weixin-biaoqing-tu',
+      '.biaoqingbao-quyu',
+      '.mianban-tab',
+    ]) {
+      expect(面板样式, `聊天页残留内联表情面板样式：${选择器}`).not.toContain(选择器)
     }
   })
 
-  it('两页一级标题与微信表情标题都来自翻译表', () => {
-    for (const 键 of ['emojiBiaoQian', 'biaoQingBaoBiaoQian', 'weiXinXiaoBiaoQing']) {
-      expect(翻译源).toContain(`${键}:`)
-      expect(组件源).toContain(`huoQuFanYi('duoMeiTi', '${键}')`)
-      expect(聊天页源).toContain(`huoQuFanYi('duoMeiTi', '${键}')`)
+  it('管理、发送与加入待发能力收敛进组件，聊天页经 emit 完整接线', () => {
+    const 组件脚本 = 取脚本(组件源)
+    const 聊天模板 = 取模板(聊天页源)
+    for (const 处理函数 of [
+      'function qieHuanBiaoQingGuanLi(',
+      'function shanChuBiaoQing(',
+      'function yiDongBiaoQing(',
+      'function qingQiuBiaoQingZhongLa(',
+      'async function chuLiWenJianXuanZe(',
+    ]) {
+      expect(组件脚本, `组件缺少表情包能力：${处理函数}`).toContain(处理函数)
     }
+    expect(组件脚本).toMatch(/const faChu = defineEmits(?:<[^]*?>)?\(/)
+    for (const 签发 of [
+      "'fa-song-biao-qing-bao'",
+      "'jia-ru-tie-zhi'",
+      "'she-zhi-cuo-wu'",
+    ]) {
+      expect(组件脚本).toContain(签发)
+    }
+    expect(
+      取模板(组件源),
+      '表情面板必须能通过 Esc 主动请求关闭，否则父层 @guan-bi 是死接线',
+    ).toContain('@keydown.esc.stop.prevent="faChu(\'guan-bi\')"')
+    for (const 接线 of [
+      '@guan-bi="emojiMianBanZhanKai = false"',
+      '@fa-song-biao-qing-bao="faSongBiaoQing"',
+      '@jia-ru-tie-zhi="jiaRuDaiFaTieZhi"',
+      '@she-zhi-cuo-wu=',
+    ]) {
+      expect(聊天模板, `聊天页未接线：${接线}`).toContain(接线)
+    }
+    const 聊天脚本 = 取脚本(聊天页源)
+    expect(聊天脚本).toContain('async function faSongBiaoQing(')
+    expect(聊天脚本).toContain('async function jiaRuDaiFaTieZhi(')
   })
 
-  it('两页 emoji 与微信表情使用同一套响应式网格，不再固定八列小格', () => {
-    for (const [名称, 源] of [
-      ['好友页', 组件源],
-      ['聊天页', 聊天页源],
-    ] as const) {
-      const 模板 = 取模板(源)
-      expect(模板, `${名称}缺少统一 emoji 网格`).toContain('class="emoji-biaoqing-wangge"')
-      expect(模板, `${名称}缺少微信表情图标标题`).toContain('class="weixin-biaoqing-biaoti"')
-      const emoji规则 = 取规则(源, '.emoji-biaoqing-wangge')
-      const 微信规则 = 取规则(源, '.weixin-biaoqing-wangge')
-      expect(emoji规则).toContain('repeat(auto-fill, minmax(var(--shouji-biaoqing-ge-kuan, var(--biaoqing-ge-zui-xiao-kuan)), 1fr))')
-      expect(微信规则).toContain('repeat(auto-fill, minmax(var(--shouji-biaoqing-ge-kuan, var(--biaoqing-ge-zui-xiao-kuan)), 1fr))')
-      expect(源).not.toMatch(/repeat\(8,\s*1fr\)/)
-      expect(源).not.toContain('max-width: 36px')
-      expect(取规则(源, '.emoji-xiangmu')).toContain('width: 100%')
-      expect(取规则(源, '.weixin-biaoqing-xiangmu')).toContain('width: 100%')
+  it('emoji 与微信小表情在单一网格连续混排，无二级标题或分区容器', () => {
+    const 模板 = 取模板(组件源)
+    const 混排位置 = 模板.indexOf('v-for="xiang in hunPaiBiaoQingLieBiao"')
+    expect(混排位置, '组件缺少统一混排列表').toBeGreaterThan(-1)
+    const 表情区 = 模板.slice(模板.indexOf('v-show="emojiTab === \'emoji\'"'), 模板.indexOf('v-show="emojiTab === \'biaoqingbao\'"'))
+    expect(表情区).toContain('class="emoji-hunpai-wangge"')
+    expect(表情区).toContain('v-if="xiang.leiXing === \'emoji\'"')
+    expect(表情区).toContain('v-else')
+    expect(取脚本(组件源)).toMatch(/const hunPaiBiaoQingLieBiao = computed(?:<[^>]+>)?\(/)
+    expect(取脚本(组件源)).toContain('...changYongEmoji.map(')
+    expect(取脚本(组件源)).toContain('...weiXinBiaoQingLieBiao.map(')
+    expect(表情区.match(/class="[^"]*wangge[^"]*"/g)).toEqual(['class="emoji-hunpai-wangge"'])
+    for (const 禁用类名 of [
+      'weixin-biaoqing-biaoti',
+      'weixin-biaoqing-quyu',
+      'weixin-biaoqing-wangge',
+      'emoji-biaoqing-wangge',
+    ]) {
+      expect(表情区, `混排区残留分区节点：${禁用类名}`).not.toContain(禁用类名)
     }
+    expect(组件源).not.toContain('weiXinXiaoBiaoQing')
+    expect(聊天页源).not.toContain('weiXinXiaoBiaoQing')
+    expect(翻译源).not.toContain('weiXinXiaoBiaoQing:')
   })
 
-  it('两页二级标题在滚动内容内吸顶，分区保持清晰', () => {
-    for (const [名称, 源] of [
-      ['好友页', 组件源],
-      ['聊天页', 聊天页源],
-    ] as const) {
-      const 微信标题 = 取规则(源, '.weixin-biaoqing-biaoti')
-      const 分区标题 = 取规则(源, '.fenqu-biaoti')
-      expect(微信标题, `${名称}微信表情标题未吸顶`).toContain('position: sticky')
-      expect(微信标题).toContain('top: 0')
-      expect(分区标题, `${名称}表情包分区标题未吸顶`).toContain('position: sticky')
-      expect(分区标题).toContain('top: 0')
-    }
+  it('尺寸由统一令牌驱动，手机端不再硬编码 68px/92px', () => {
+    expect(令牌源).toContain('--biaoqing-danyuan-ji-zhun:')
+    expect(令牌源).toContain('--biaoqing-danyuan-tu-biao:')
+    expect(令牌源).toContain('--shouji-biaoqing-danyuan-ji-zhun:')
+    expect(令牌源).not.toMatch(/--biaoqing-ge-zui-(xiao|da)-kuan:/)
+    const 网格规则 = 取规则(组件源, '.emoji-hunpai-wangge')
+    expect(网格规则).toContain('repeat(auto-fill, minmax(var(--biaoqing-danyuan-ji-zhun), 1fr))')
+    const emoji规则 = 取规则(组件源, '.emoji-xiangmu')
+    expect(emoji规则).toContain('font-size: var(--biaoqing-danyuan-tu-biao)')
+    expect(emoji规则).toContain('max-width: var(--biaoqing-danyuan-ji-zhun)')
+    const 微信规则 = 取规则(组件源, '.weixin-biaoqing-tu')
+    expect(微信规则).toContain('width: var(--biaoqing-danyuan-tu-biao)')
+    expect(微信规则).toContain('height: var(--biaoqing-danyuan-tu-biao)')
+    expect(组件源).not.toMatch(/--shouji-biaoqing-ge-kuan:\s*\d+px/)
+    expect(组件源).not.toMatch(/--shouji-biaoqing-ge-zui-da-kuan:\s*\d+px/)
+    expect(聊天页源).not.toContain('--shouji-biaoqing-ge-kuan')
   })
 
-  it('面板高度由令牌统一控制，展开收起使用平滑过渡', () => {
-    expect(令牌源).toContain('--biaoqing-mianban-gao-du:')
-    expect(令牌源).toContain('--biaoqing-ge-zui-xiao-kuan:')
-    expect(令牌源).toContain('--biaoqing-ge-zui-da-kuan:')
-    for (const [名称, 源] of [
-      ['好友页', 组件源],
-      ['聊天页', 聊天页源],
-    ] as const) {
-      expect(取规则(源, '.emoji-mianban')).toContain('max-height: var(--biaoqing-mianban-gao-du)')
-      expect(源).toContain('transition: opacity')
-      expect(源).toContain('transform: translateY')
-      expect(源).toContain('prefers-reduced-motion: reduce')
-    }
-  })
-
-  it('横屏矮屏保留固定标题并收紧内容区高度', () => {
-    for (const [名称, 源] of [
-      ['好友页', 组件源],
-      ['聊天页', 聊天页源],
-    ] as const) {
-      const 起点 = 源.indexOf('@media (orientation: landscape) and (max-height: 480px)')
-      expect(起点, `${名称}缺少横屏矮屏规则`).toBeGreaterThan(-1)
-      const 片段 = 源.slice(起点, 源.indexOf('</style>', 起点))
-      expect(片段).toContain('clamp(72px')
-      expect(片段).toContain('.mianban-neirong')
-    }
+  it('面板结构保留一级分类切换与表情包分区，滚动与横屏规则仍在组件内', () => {
+    const 模板 = 取模板(组件源)
+    const 标题位置 = 模板.indexOf('class="mianban-biaoti-qu"')
+    const 内容位置 = 模板.indexOf('class="mianban-neirong"')
+    expect(标题位置).toBeGreaterThan(-1)
+    expect(内容位置).toBeGreaterThan(标题位置)
+    expect(模板.slice(标题位置, 内容位置)).toContain('mianban-tab')
+    expect(模板).toContain('class="biaoqingbao-quyu"')
+    expect(模板).toContain('woDeBiaoQing')
+    expect(模板).toContain('neiZhiBiaoQing')
+    expect(取规则(组件源, '.emoji-mianban')).toContain('max-height: var(--biaoqing-mianban-gao-du)')
+    expect(取规则(组件源, '.mianban-neirong')).toContain('overflow-y: auto')
+    expect(取规则(组件源, '.mianban-neirong')).toContain('min-height: 0')
+    expect(组件源).toContain('transition: opacity')
+    expect(组件源).toContain('prefers-reduced-motion: reduce')
+    expect(组件源).toContain('@media (orientation: landscape) and (max-height: 480px)')
   })
 })

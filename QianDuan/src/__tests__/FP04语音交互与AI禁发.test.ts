@@ -266,4 +266,15 @@ describe('FP04 AI禁发语音前端兜底与父页接线', () => {
     expect(录音源).toContain('event.clientX - luYinQiDianX > LuYinHuaDongZhuanWenZiJuLi')
     expect(录音源).toContain('wanChengLuYin(!luYinShangHuaQuXiao.value, luYinHuaDongZhuanWenZi.value)')
   })
+
+  it('预备与开始路径共用同一启动保护，避免重复启动且桌面手机分流', () => {
+    expect(录音源).toContain('if (luYinZhong.value || luYinQiBuChuLiZhong) return')
+    expect(录音源).toContain('async function kaiShiLuYin()')
+    expect(录音源).toContain('if (luYinZhong.value || luYinQiBuChuLiZhong) return\n    luYinQiBuChuLiZhong = true')
+    expect(录音源.match(/void kaiShiLuYin\(\)/g) ?? []).toHaveLength(2)
+    expect(录音源, '手机按住态只预热权限并进待机，由输入工具栏 kaiShi 驱动').toContain(
+      'void yuReMaiKeFengQuanXian()',
+    )
+    expect(录音源).toContain('async function yuReMaiKeFengQuanXian()')
+  })
 })

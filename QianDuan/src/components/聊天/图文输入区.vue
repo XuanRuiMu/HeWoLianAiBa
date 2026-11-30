@@ -291,6 +291,99 @@ function zaoBiaoQingYuanSu(mingCheng: string, yuanWen?: string): HTMLElement | n
   return wai
 }
 
+const JieDianShuXingMing = [
+  'data-kuai-id',
+  'contenteditable',
+  'draggable',
+  'src',
+  'alt',
+  'aria-label',
+  'type',
+] as const
+
+function tongBuJieDianShuXing(cong: Node, dao: Node): void {
+  if (cong.nodeType !== Node.ELEMENT_NODE || dao.nodeType !== Node.ELEMENT_NODE) return
+  const congYuanSu = cong as HTMLElement
+  const daoYuanSu = dao as HTMLElement
+  if (congYuanSu.className !== daoYuanSu.className) congYuanSu.className = daoYuanSu.className
+  for (const ming of JieDianShuXingMing) {
+    const congZhi = congYuanSu.getAttribute(ming)
+    const daoZhi = daoYuanSu.getAttribute(ming)
+    if (congZhi !== daoZhi) {
+      if (daoZhi === null) congYuanSu.removeAttribute(ming)
+      else congYuanSu.setAttribute(ming, daoZhi)
+    }
+  }
+  if (daoYuanSu.nodeName === 'IMG') {
+    const congTu = congYuanSu as HTMLImageElement
+    const daoTu = daoYuanSu as HTMLImageElement
+    if (congTu.src !== daoTu.src) congTu.src = daoTu.src
+    if (congTu.alt !== daoTu.alt) congTu.alt = daoTu.alt
+  }
+}
+
+function jieDianXiangTong(cong: Node, dao: Node): boolean {
+  if (cong.nodeType !== dao.nodeType || cong.nodeName !== dao.nodeName) return false
+  if (keWenBen(cong)) return (cong.textContent ?? '') === (dao.textContent ?? '')
+  if (cong.nodeName === 'BR') return true
+  if (cong.nodeType !== Node.ELEMENT_NODE) return false
+  const congYuanSu = cong as HTMLElement
+  const daoYuanSu = dao as HTMLElement
+  if (congYuanSu.className !== daoYuanSu.className) return false
+  if (JieDianShuXingMing.some((ming) => congYuanSu.getAttribute(ming) !== daoYuanSu.getAttribute(ming))) return false
+  const congZi = Array.from(cong.childNodes)
+  const daoZi = Array.from(dao.childNodes)
+  if (congZi.length !== daoZi.length) return false
+  return congZi.every((zi, xiaBiao) => jieDianXiangTong(zi, daoZi[xiaBiao]))
+}
+
+function muBiaoJieDianLista(muBiao: HTMLElement): Node[] {
+  if (muBiao.childNodes.length === 0) return []
+  const ziList = Array.from(muBiao.childNodes)
+  const moWei = ziList[ziList.length - 1]
+  if (keWenBen(moWei) && (moWei.textContent ?? '') === ShuRuKongHangShou) return ziList.slice(0, -1)
+  return ziList
+}
+
+function baoLiuYuanShengCheXiao(cao: HTMLElement, muBiao: HTMLElement): void {
+  const xianYou: Node[] = Array.from(cao.childNodes)
+  const muBiaoZi = muBiaoJieDianLista(muBiao)
+  const congWei = new Map<Node, number>()
+  xianYou.forEach((jieDian, xiaBiao) => congWei.set(jieDian, xiaBiao))
+  for (const zi of muBiaoZi) {
+    const wei = congWei.get(zi)
+    if (wei === undefined) continue
+    const dangQian = xianYou[wei]
+    if (dangQian === zi) continue
+    if (jieDianXiangTong(dangQian, zi)) {
+      tongBuJieDianShuXing(dangQian, zi)
+      continue
+    }
+    const fu = dangQian.parentNode
+    if (!fu) continue
+    fu.replaceChild(zi, dangQian)
+    xianYou[wei] = zi
+    congWei.delete(dangQian)
+    congWei.set(zi, wei)
+  }
+  xianYou.forEach((jieDian, xiaBiao) => {
+    if (congWei.get(jieDian) === xiaBiao && muBiaoZi.includes(jieDian)) return
+    if (jieDian.parentNode !== cao) return
+    cao.removeChild(jieDian)
+  })
+  let caoZi = Array.from(cao.childNodes)
+  muBiaoZi.forEach((zi, xiaBiao) => {
+    if (caoZi[xiaBiao] === zi) return
+    if (zi.parentNode && zi.parentNode !== cao) zi.parentNode.removeChild(zi)
+    cao.insertBefore(zi, caoZi[xiaBiao] ?? null)
+    caoZi = Array.from(cao.childNodes)
+  })
+  const moWei = muBiao.childNodes[muBiao.childNodes.length - 1]
+  if (keWenBen(moWei) && (moWei.textContent ?? '') === ShuRuKongHangShou && moWei.parentNode !== cao) {
+    cao.appendChild(moWei)
+  }
+}
+
 function xieRuWenDuan(rongQi: HTMLElement, wenBen: string): void {
   for (const pian of qieFenWenBenWeiXinBiaoQing(wenBen)) {
     if (pian.leiXing === 'wenZi') {
@@ -440,15 +533,15 @@ function xuanRan(): void {
   if (!cao) return
   const xianCha = xuLieHua().guangBiao
   const yuJieGuan = keYiJieGuanXuanQu(cao, huoQuXuanQu())
-  while (cao.firstChild) cao.removeChild(cao.firstChild)
+  const muBiao = document.createElement('div')
   if (props.kuaiLieBiao.length === 0) {
-    xieRuWenBen(cao, props.wenBen)
-    // 空流的可选点＝末尾哨兵文本节点（xieRuWenBen 负责补），占位符靠 .wei-kong 类，不依赖 :empty
+    xieRuWenBen(muBiao, props.wenBen)
   } else {
     props.kuaiLieBiao.forEach((kuai) => {
-      cao.appendChild(kuai.lei_xing === XiaoXiKuaiLeiXingZhi.tuPian ? zaoTuPianKuai(kuai) : zaoWenZiKuai(kuai))
+      muBiao.appendChild(kuai.lei_xing === XiaoXiKuaiLeiXingZhi.tuPian ? zaoTuPianKuai(kuai) : zaoWenZiKuai(kuai))
     })
   }
+  baoLiuYuanShengCheXiao(cao, muBiao)
   yiXuanRanQianMing = qianMing()
   yiXuanRanKuaiIds = props.kuaiLieBiao.map((kuai) => kuai.id)
   if (yuJieGuan) fuYuanGuangBiao(keYongGuangBiao(cao, xianCha))
@@ -641,7 +734,7 @@ function huiYingWaiLaiGuangBiao(): void {
   }
   chengXuJuJiaoZhong = true
   try {
-    if (document.activeElement !== cao) cao.focus()
+    if (document.activeElement !== cao) cao.focus({ preventScroll: true })
     fuYuanGuangBiao(muBiao)
   } finally {
     chengXuJuJiaoZhong = false

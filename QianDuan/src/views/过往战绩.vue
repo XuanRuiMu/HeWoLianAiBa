@@ -1,6 +1,28 @@
 <template>
   <div class="zhanji-yemian">
-    <main class="zhanji-liebiao" :class="{ 'tuo-zhuai-zhong': tuoZhuaiZhong }">
+    <main
+      ref="gundongRongQi"
+      class="zhanji-liebiao"
+      :class="{
+        'tuo-zhuai-zhong': tuoZhuaiZhong,
+        'zi-ding-yi-gundong-tiao': xianShiZiDingYiGundongTiao,
+      }"
+      @scroll="gengXinGundongTiao"
+    >
+      <div
+        v-if="xianShiZiDingYiGundongTiao"
+        class="zhanji-gundong-tiao"
+        aria-hidden="true"
+        @pointerdown="onGundongTiaoAnXia"
+      >
+        <div
+          class="zhanji-gundong-huakuai"
+          :style="{
+            height: `${gundongHuaKuaiGaoDu}px`,
+            transform: `translateY(${gundongHuaKuaiWeiZhi}px)`,
+          }"
+        ></div>
+      </div>
       <ZhanJiFenLeiGuanLi
         v-if="zhanKu.fenLeiKeYong"
         :fen-lei-lie-biao="zhanKu.fenLeiLieBiao"
@@ -384,6 +406,111 @@ const yuLanShunXu = ref<档案详情[]>([])
 const jiLuCaoZuoZhong = ref(false)
 const tiShiXinXi = ref('')
 const luoWeiJuBing = ref<HTMLElement | null>(null)
+const gundongRongQi = ref<HTMLElement | null>(null)
+const xianShiZiDingYiGundongTiao = ref(false)
+const neiRongKeGundong = ref(false)
+const gundongRongQiGaoDu = ref(0)
+const gundongNeiRongGaoDu = ref(0)
+const gundongWeiZhi = ref(0)
+
+const ziDingYiHuaKuaiZuiXiaoGao = 28
+
+function gengXinGundongJiHe(): void {
+  const rongQi = gundongRongQi.value
+  if (!rongQi) {
+    neiRongKeGundong.value = false
+    return
+  }
+  gundongRongQiGaoDu.value = rongQi.clientHeight
+  gundongNeiRongGaoDu.value = rongQi.scrollHeight
+  gundongWeiZhi.value = rongQi.scrollTop
+  neiRongKeGundong.value = rongQi.scrollHeight - rongQi.clientHeight > 1
+}
+
+const gundongHuaKuaiGaoDu = computed(() => {
+  if (!neiRongKeGundong.value || gundongNeiRongGaoDu.value <= 0) return 0
+  const biLi = Math.min(1, gundongRongQiGaoDu.value / gundongNeiRongGaoDu.value)
+  return Math.max(ziDingYiHuaKuaiZuiXiaoGao, gundongRongQiGaoDu.value * biLi)
+})
+
+const gundongHuaKuaiWeiZhi = computed(() => {
+  if (!neiRongKeGundong.value) return 0
+  const keHuaDong = Math.max(0, gundongRongQiGaoDu.value - gundongHuaKuaiGaoDu.value)
+  const zongKeHuaDong = Math.max(1, gundongNeiRongGaoDu.value - gundongRongQiGaoDu.value)
+  return Math.min(keHuaDong, Math.max(0, (gundongWeiZhi.value / zongKeHuaDong) * keHuaDong))
+})
+
+function panDingXianShiZiDingYiGundongTiao(): void {
+  if (typeof window === 'undefined') {
+    xianShiZiDingYiGundongTiao.value = false
+    return
+  }
+  const zhangKuo = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 1023px)').matches : false
+  const chuMo = typeof window.matchMedia === 'function' ? window.matchMedia('(hover: none) and (pointer: coarse)').matches : false
+  xianShiZiDingYiGundongTiao.value = zhangKuo || chuMo
+}
+
+let ziDingYiGundongGuanBi: (() => void) | null = null
+
+function tuoDongZiDingYiGundongTiao(shiJian: PointerEvent): void {
+  const rongQi = gundongRongQi.value
+  if (!rongQi || !neiRongKeGundong.value) return
+  shiJian.preventDefault()
+  const tiao = shiJian.currentTarget as HTMLElement
+  const juXing = tiao.getBoundingClientRect()
+  const huaKuaiGao = gundongHuaKuaiGaoDu.value
+  const keHuaDong = Math.max(1, juXing.height - huaKuaiGao)
+  const dangQian = Math.min(keHuaDong, Math.max(0, shiJian.clientY - juXing.top - huaKuaiGao / 2))
+  const zongKeHuaDong = Math.max(1, gundongNeiRongGaoDu.value - gundongRongQiGaoDu.value)
+  rongQi.scrollTop = (dangQian / keHuaDong) * zongKeHuaDong
+
+  const yiDong = (dongZuo: PointerEvent): void => {
+    const xinJuXing = tiao.getBoundingClientRect()
+    const xinWeiZhi = Math.min(keHuaDong, Math.max(0, dongZuo.clientY - xinJuXing.top - huaKuaiGao / 2))
+    rongQi.scrollTop = (xinWeiZhi / keHuaDong) * zongKeHuaDong
+  }
+  const jieShu = (): void => {
+    window.removeEventListener('pointermove', yiDong)
+    window.removeEventListener('pointerup', jieShu)
+    window.removeEventListener('pointercancel', jieShu)
+    ziDingYiGundongGuanBi = null
+  }
+  ziDingYiGundongGuanBi = jieShu
+  window.addEventListener('pointermove', yiDong)
+  window.addEventListener('pointerup', jieShu)
+  window.addEventListener('pointercancel', jieShu)
+}
+
+function onGundongTiaoAnXia(shiJian: PointerEvent): void {
+  tuoDongZiDingYiGundongTiao(shiJian)
+}
+
+function gengXinGundongTiao(): void {
+  const rongQi = gundongRongQi.value
+  if (!rongQi) return
+  gundongWeiZhi.value = rongQi.scrollTop
+}
+
+let gundongGuanChaQi: ResizeObserver | null = null
+
+function qiDongGundongGuanCha(): void {
+  if (typeof ResizeObserver === 'undefined') return
+  const rongQi = gundongRongQi.value
+  if (!rongQi) return
+  gundongGuanChaQi = new ResizeObserver(() => gengXinGundongJiHe())
+  gundongGuanChaQi.observe(rongQi)
+  for (const zi of Array.from(rongQi.children)) {
+    if (!(zi instanceof HTMLElement) || zi.classList.contains('zhanji-gundong-tiao')) continue
+    gundongGuanChaQi.observe(zi)
+  }
+}
+
+function tingZhiGundongGuanCha(): void {
+  gundongGuanChaQi?.disconnect()
+  gundongGuanChaQi = null
+  ziDingYiGundongGuanBi?.()
+  ziDingYiGundongGuanBi = null
+}
 
 function shiFouJianDongXiao(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
@@ -1096,9 +1223,9 @@ function zhuanHuanDangQianYe(ids: string[]): string[] {
   return fuBu
 }
 
-async function tiJiaoWanZhengPaiXu(recordIds: string[]): Promise<void> {
+async function tiJiaoWanZhengPaiXu(recordIds: string[], boFangDongHua = true): Promise<void> {
   if (recordIds.join('|') === zhanKu.dangAnLieBiao.map((dangAnXiang) => dangAnXiang.id).join('|')) return
-  const qianWeiZhi = duQuKaPianWeiZhi()
+  const qianWeiZhi = boFangDongHua ? duQuKaPianWeiZhi() : new Map<string, number>()
   const jieGuo = await zhanKu.baoCunPaiXu(recordIds)
   xianShiCunKuanJieGuo(jieGuo)
   await boFangLuoWeiDongHua(qianWeiZhi)
@@ -1126,7 +1253,7 @@ function onTuoZhuaiJieShu(shiJian?: TuoZhuaiJieShuShiJian): void {
   tuoZhuaiZhong.value = false
   window.getSelection()?.removeAllRanges()
   const quanBuIds = zhuanHuanDangQianYe(yeIds)
-  void tiJiaoWanZhengPaiXu(quanBuIds).finally(() => {
+  void tiJiaoWanZhengPaiXu(quanBuIds, false).finally(() => {
     yuLanShunXu.value = []
   })
 }
@@ -1145,12 +1272,18 @@ async function yidongJiLu(recordId: string, fangXiang: -1 | 1): Promise<void> {
 
 onMounted(() => {
   if (zhanKu.fenLeiZhuangTai === 'weiKaiShi' && !zhanKu.jiaZaiZhong) void zhanKu.jiaZai()
+  panDingXianShiZiDingYiGundongTiao()
+  void nextTick(() => {
+    gengXinGundongJiHe()
+    qiDongGundongGuanCha()
+  })
 })
 
 onUnmounted(() => {
   qingKongFenXiangFuZu()
   zhanKu.qingKong()
   tuoZhuaiZhong.value = false
+  tingZhiGundongGuanCha()
 })
 
 defineExpose({
@@ -1171,10 +1304,44 @@ defineExpose({
   boFangLuoWeiDongHua,
   duQuKaPianWeiZhi,
   shiFouJianDongXiao,
+  gengXinGundongJiHe,
+  panDingXianShiZiDingYiGundongTiao,
+  xianShiZiDingYiGundongTiao,
 })
 </script>
 
 <style scoped>
+.zhanji-liebiao {
+  position: relative;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gundong-tiao-huakuai) transparent;
+}
+
+.zhanji-gundong-tiao {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  width: 22px;
+  height: 100%;
+  touch-action: none;
+}
+
+.zhanji-gundong-huakuai {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  width: var(--gundong-tiao-kuan-du);
+  border-radius: var(--gundong-tiao-kuan-du);
+  background: var(--gundong-tiao-huakuai);
+  box-shadow: 0 0 0 1px var(--gundong-tiao-guidao);
+}
+
+.zhanji-liebiao.zi-ding-yi-gundong-tiao::-webkit-scrollbar {
+  display: none;
+}
+
 .zhanji-yemian {
   display: flex;
   flex-direction: column;
@@ -1957,15 +2124,20 @@ defineExpose({
 }
 
 .paiXu-anniu {
-  width: 36px;
-  min-height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   border: 2px solid var(--biankuang-yanse);
   border-radius: 9px;
   background: transparent;
   color: var(--wenben-zhuse);
   cursor: pointer;
-  font-size: 18px;
+  font-family: inherit;
+  font-size: 20px;
   font-weight: 900;
 }
 

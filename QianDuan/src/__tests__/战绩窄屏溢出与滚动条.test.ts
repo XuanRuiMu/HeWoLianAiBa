@@ -166,4 +166,73 @@ describe('过往战绩非桌面端可见滚动条', () => {
     expect(深色表.get('--gundong-tiao-kuan-du')).toBe('8px')
     expect(求几何算式('var(--gundong-tiao-kuan-du)', 块们)).toBeGreaterThan(0)
   })
+
+  it('iOS Safari 不给系统滚动条时给出可拖动的自定义滚动条兜底', () => {
+    expect(战绩源).toContain('ref="gundongRongQi"')
+    expect(战绩源).toContain('class="zhanji-gundong-tiao"')
+    expect(战绩源).toContain('class="zhanji-gundong-huakuai"')
+    expect(战绩源).toContain('@pointerdown="onGundongTiaoAnXia"')
+    expect(战绩源).toContain('zi-ding-yi-gundong-tiao')
+    const 脚本 = /<script[^>]*>([\s\S]*?)<\/script>/.exec(战绩源)?.[1] ?? ''
+    expect(脚本).toContain('(max-width: 1023px)')
+    expect(脚本).toContain('(hover: none) and (pointer: coarse)')
+    expect(脚本).toContain('rongQi.scrollTop =')
+    expect(脚本).toContain('ResizeObserver')
+    expect(声明(规则体(战绩样式, '.zhanji-gundong-tiao'), 'touch-action')).toBe('none')
+    expect(声明(规则体(战绩样式, '.zhanji-gundong-huakuai'), 'width')).toBe(
+      'var(--gundong-tiao-kuan-du)',
+    )
+    expect(战绩样式).toContain('.zhanji-liebiao.zi-ding-yi-gundong-tiao::-webkit-scrollbar')
+    expect(声明(规则体(战绩样式, '.zhanji-liebiao.zi-ding-yi-gundong-tiao::-webkit-scrollbar'), 'display')).toBe('none')
+  })
+})
+
+describe('过往战绩拖动排序结束不重播动画', () => {
+  const 脚本 = /<script[^>]*>([\s\S]*?)<\/script>/.exec(战绩源)?.[1] ?? ''
+  const 提交函数 = 脚本.slice(
+    脚本.indexOf('async function tiJiaoWanZhengPaiXu'),
+    脚本.indexOf('function onTuoZhuaiJieShu'),
+  )
+
+  it('排序提交只在允许时取拖动前坐标，拖动结束显式关闭落位动画', () => {
+    expect(提交函数).toContain('boFangDongHua = true')
+    expect(提交函数).toContain('boFangDongHua ? duQuKaPianWeiZhi() : new Map<string, number>()')
+    expect(提交函数).toContain('zhanKu.baoCunPaiXu')
+    expect(提交函数).toContain('boFangLuoWeiDongHua(qianWeiZhi)')
+    expect(脚本).toContain('tiJiaoWanZhengPaiXu(quanBuIds, false)')
+  })
+
+  it('上下按钮、切换排序维度、方向与分类仍保留落位动画', () => {
+    for (const 名 of [
+      'function qieHuanPaiXuWeiDu',
+      'function qieHuanPaiXuFangXiang',
+      'async function qieHuanFenLei',
+      'async function yidongJiLu',
+    ]) {
+      expect(脚本).toContain(名)
+    }
+    expect(脚本.match(/boFangLuoWeiDongHua\(qianWeiZhi\)/g)?.length).toBeGreaterThanOrEqual(4)
+  })
+})
+
+describe('过往战绩上下箭头手机端居中', () => {
+  const 脚本 = /<script[^>]*>([\s\S]*?)<\/script>/.exec(战绩源)?.[1] ?? ''
+  const 基线 = 规则体(基线上下文(), '.paiXu-anniu')
+
+  it('上下按钮统一固定 44px 与 flex 双轴居中', () => {
+    expect(声明(基线, 'width')).toBe('44px')
+    expect(声明(基线, 'height')).toBe('44px')
+    expect(声明(基线, 'display')).toBe('inline-flex')
+    expect(声明(基线, 'align-items')).toBe('center')
+    expect(声明(基线, 'justify-content')).toBe('center')
+    expect(声明(基线, 'line-height')).toBe('1')
+    expect(战绩源).toContain('paiXu-anniu shang-yi dian-ji-qu-44')
+    expect(战绩源).toContain('paiXu-anniu xia-yi dian-ji-qu-44')
+  })
+
+  it('上一页/下一页按钮同属 flex 居中体系，头尾禁用态不改几何', () => {
+    expect(声明(规则体(基线上下文(), '.fen-ye-zu'), 'align-items')).toBe('center')
+    expect(声明(规则体(基线上下文(), '.fen-ye-anniu'), 'line-height')).toBe('1')
+    expect(声明(规则体(基线上下文(), '.paiXu-anniu--shouWei:disabled'), 'box-shadow')).toBe('none')
+  })
 })

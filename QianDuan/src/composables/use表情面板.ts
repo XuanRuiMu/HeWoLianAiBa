@@ -305,6 +305,10 @@ export function use表情面板(yiLai: Use表情面板依赖) {
     if (typeof document === 'undefined') return
     const yuanSheng = emojiMianBanRef.value
     if (!yuanSheng) return
+    if (yuZaiEmojiLinShi && yuZaiEmojiLinShi.parentNode) {
+      yuZaiEmojiLinShi.parentNode.removeChild(yuZaiEmojiLinShi)
+      yuZaiEmojiLinShi = null
+    }
     const linShi = yuanSheng.cloneNode(true) as HTMLElement
     linShi.style.cssText =
       'position:fixed;inset:0;opacity:0;pointer-events:none;z-index:-1;display:grid;overflow:hidden;'
@@ -313,10 +317,8 @@ export function use表情面板(yiLai: Use表情面板依赖) {
     void linShi.offsetWidth
     void linShi.getBoundingClientRect()
     const qingLi = () => {
-      if (yuZaiEmojiLinShi && yuZaiEmojiLinShi.parentNode) {
-        yuZaiEmojiLinShi.parentNode.removeChild(yuZaiEmojiLinShi)
-      }
-      yuZaiEmojiLinShi = null
+      if (linShi.parentNode) linShi.parentNode.removeChild(linShi)
+      if (yuZaiEmojiLinShi === linShi) yuZaiEmojiLinShi = null
     }
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => requestAnimationFrame(qingLi))

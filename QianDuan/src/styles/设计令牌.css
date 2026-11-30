@@ -104,8 +104,6 @@
   
   --biaoqingbao-suolue-gao: 56px;
   
-  --biaoqing-tubiao-zi: clamp(26px, 3vw, 34px);
-  
   --biaoqing-an-niu-gao: 36px;
   
   --biaoqing-guanli-gao: 24px;
@@ -113,8 +111,13 @@
   --wenben-biaoqing-chicun: 1.15em;
   
   --biaoqing-mianban-gao-du: clamp(160px, calc(var(--shi-jiao-kou-gao-du) * 0.42), 320px);
-  --biaoqing-ge-zui-xiao-kuan: 44px;
-  --biaoqing-ge-zui-da-kuan: 76px;
+  --biaoqing-danyuan-ji-zhun: 56px;
+  --biaoqing-danyuan-tu-biao-bi: 0.54;
+  --biaoqing-danyuan-tu-biao: calc(var(--biaoqing-danyuan-ji-zhun) * var(--biaoqing-danyuan-tu-biao-bi));
+  --shouji-biaoqing-danyuan-ji-zhun: 68px;
+  --shouji-biaoqing-danyuan-tu-biao: calc(
+    var(--shouji-biaoqing-danyuan-ji-zhun) * var(--biaoqing-danyuan-tu-biao-bi)
+  );
   
   --yinyong-kuang-yuanjiao: 8px;
   --yinyong-kuang-neidian: 12px;
@@ -409,7 +412,6 @@
   --caidan-active: #E8E8E8;
   --chehui-caidan-beijing: rgba(255, 255, 255, 0.92);
   --chehui-caidan-wenben: #1c1c1e;
-  --biankuang-qianse: #D9D9D9;
   --biankuang-fenqu: #f0f0f0;
   --beijing-qianse: #fafafa;
   --biankuang-zhongjian: #d0d0d0;
@@ -625,7 +627,6 @@
   --caidan-active: #444444;
   --chehui-caidan-beijing: rgba(44, 44, 46, 0.92);
   --chehui-caidan-wenben: #f2f2f7;
-  --biankuang-qianse: #38383A;
   --biankuang-fenqu: #333333;
   --beijing-qianse: #252525;
   --biankuang-zhongjian: #444444;

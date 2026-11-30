@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { JunShiPeiZhi } from '../../config/军师配置'
 import { huoQuJunShiLieBiao } from '../军师'

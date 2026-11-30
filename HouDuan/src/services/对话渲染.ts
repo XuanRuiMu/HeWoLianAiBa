@@ -183,7 +183,9 @@ export function quBenLunLianFaJiaoDian(
   }
   if (qiShiSuoYin < 0 || jieShuSuoYin < 0) return null
   const quDongSuoYin = quDongXiaoXiId
-    ? liShi.findIndex((xiang) => xiang.id === quDongXiaoXiId && xiang.fa_song_zhe_lei_xing === 'yonghu' && !xiang.yi_che_hui)
+    ? liShi.findIndex(
+        (xiang) => xiang.id === quDongXiaoXiId && xiang.fa_song_zhe_lei_xing === 'yonghu' && !xiang.yi_che_hui,
+      )
     : -1
   if (quDongSuoYin > zuiHouJiaoSe && quDongSuoYin >= qiShiSuoYin && quDongSuoYin <= jieShuSuoYin) {
     qiShiSuoYin = quDongSuoYin

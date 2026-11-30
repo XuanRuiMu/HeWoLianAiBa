@@ -25,7 +25,10 @@
       class="yuyin-zhunbei-an"
       :class="{ 'xian-shi': luYinDaiJi }"
       :aria-pressed="luYinHuoyue"
-      @pointerdown="emit('zhunBei', $event)"
+      @pointerdown="chuLiAnXia"
+      @pointermove="chuLiYiDong"
+      @pointerup="chuLiSongKai"
+      @pointercancel="chuLiQuXiao"
     >
       {{ 待机按钮文案 }}
     </button>
@@ -71,9 +74,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
-import { 预测触摸设备 } from '@/utils/录音交互'
+import { huoQuJiaoHuLaiYuan, sheZhiJiaoHuLaiYuan, 录音交互方式, 预测触摸设备 } from '@/utils/录音交互'
 
 withDefaults(
   defineProps<{
@@ -96,19 +99,59 @@ withDefaults(
   },
 )
 
-const 触屏设备 = 预测触摸设备()
-
-const 待机按钮文案 = computed(() =>
-  触屏设备 ? huoQuFanYi('duoMeiTi', 'anZhuShuoHua') : huoQuFanYi('duoMeiTi', 'dianJiShuoHua'),
-)
+const 待机按钮文案 = computed(() => {
+  const laiYuan = huoQuJiaoHuLaiYuan() ?? (预测触摸设备() ? 'anZhu' : 'dianJi')
+  return laiYuan === 'anZhu'
+    ? huoQuFanYi('duoMeiTi', 'anZhuShuoHua')
+    : huoQuFanYi('duoMeiTi', 'dianJiShuoHua')
+})
 
 const emit = defineEmits<{
   (e: 'dian-ji-lu-yin'): void
   (e: 'zhunBei', shiJian: PointerEvent): void
+  (e: 'kaiShi'): void
+  (e: 'yiDong', shiJian: PointerEvent): void
+  (e: 'songKai'): void
+  (e: 'quXiao'): void
   (e: 'dian-ji-biao-qing'): void
   (e: 'dian-ji-geng-duo'): void
   (e: 'fa-song'): void
 }>()
+
+const 按住中 = { zhi: false }
+
+function chuLiAnXia(shiJian: PointerEvent): void {
+  sheZhiJiaoHuLaiYuan(shiJian)
+  if (录音交互方式(shiJian) !== 'anZhu') {
+    emit('zhunBei', shiJian)
+    return
+  }
+  按住中.zhi = true
+  try {
+    ;(shiJian.currentTarget as HTMLElement | null)?.setPointerCapture?.(shiJian.pointerId)
+  } catch {
+    按住中.zhi = false
+  }
+  if (!按住中.zhi) return
+  emit('kaiShi')
+}
+
+function chuLiYiDong(shiJian: PointerEvent): void {
+  if (!按住中.zhi) return
+  emit('yiDong', shiJian)
+}
+
+function chuLiSongKai(): void {
+  if (!按住中.zhi) return
+  按住中.zhi = false
+  emit('songKai')
+}
+
+function chuLiQuXiao(): void {
+  if (!按住中.zhi) return
+  按住中.zhi = false
+  emit('quXiao')
+}
 </script>
 
 <style scoped>
@@ -167,13 +210,17 @@ const emit = defineEmits<{
   flex: 1;
   min-width: 0;
   height: var(--shuru-danxing-gao-du);
-  border: none;
-  border-radius: var(--yuanjiao-da);
-  background: var(--beijing-kaopian);
+  padding: var(--shuru-kuang-shang-xia-neidian) var(--shuru-kuang-zuo-you-neidian);
+  border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);
+  border-radius: var(--shuru-kuang-yuanjiao);
+  background: transparent;
   color: var(--wenben-zhuse);
-  font-size: var(--ziti-zhong);
-  font-weight: 600;
+  font-size: var(--shuru-kuang-zihao);
+  font-weight: 400;
+  line-height: var(--shuru-kuang-hangao);
   letter-spacing: 0.12em;
+  box-sizing: border-box;
+  text-align: center;
   cursor: pointer;
   touch-action: none;
   user-select: none;

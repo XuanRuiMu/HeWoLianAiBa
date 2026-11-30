@@ -3,18 +3,19 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const 页面源 = readFileSync(resolve(__dirname, '../views/聊天页面.vue'), 'utf8')
+const 组件源 = readFileSync(resolve(__dirname, '../components/聊天/表情面板.vue'), 'utf8')
 
-function 取规则(选择器: string): string {
+function 取规则(选择器: string, 源: string = 页面源): string {
   const 转义 = 选择器.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const 命中 = new RegExp(`${转义}\\s*\\{([^}]*)\\}`).exec(页面源)
+  const 命中 = new RegExp(`${转义}\\s*\\{([^}]*)\\}`).exec(源)
   expect(命中, `缺少样式规则：${选择器}`).not.toBeNull()
   return 命中?.[1] ?? ''
 }
 
-function 取媒体(判据: string): string {
-  const 起点 = 页面源.indexOf(`@media ${判据} {`)
+function 取媒体(判据: string, 源: string = 页面源): string {
+  const 起点 = 源.indexOf(`@media ${判据} {`)
   expect(起点, `缺少媒体规则：${判据}`).toBeGreaterThanOrEqual(0)
-  return 页面源.slice(起点, 页面源.indexOf('</style>', 起点))
+  return 源.slice(起点, 源.indexOf('</style>', 起点))
 }
 
 describe('FP05 聊天页网格轨道与弹层边界', () => {
@@ -42,16 +43,16 @@ describe('FP05 聊天页网格轨道与弹层边界', () => {
 
 describe('FP05 表情触控和矮横屏', () => {
   it('iPad 等粗指针设备获得与窄屏一致的 44 像素热区', () => {
-    const 上下文 = 取媒体('(max-width: 767px), (hover: none) and (pointer: coarse)')
+    const 上下文 = 取媒体('(max-width: 767px), (hover: none) and (pointer: coarse)', 组件源)
     expect(上下文).toContain('.ge-caoZuo::before')
     expect(上下文).toContain('width: 44px')
     expect(上下文).toContain('height: 44px')
   })
 
   it('表情面板高度随视口收敛，内部仍可独立滚动', () => {
-    expect(取规则('.emoji-mianban')).toContain('max-height: var(--biaoqing-mianban-gao-du)')
-    expect(取规则('.mianban-neirong')).toContain('overflow-y: auto')
-    expect(取规则('.mianban-neirong')).toContain('-webkit-overflow-scrolling: touch')
+    expect(取规则('.emoji-mianban', 组件源)).toContain('max-height: var(--biaoqing-mianban-gao-du)')
+    expect(取规则('.mianban-neirong', 组件源)).toContain('overflow-y: auto')
+    expect(取规则('.mianban-neirong', 组件源)).toContain('-webkit-overflow-scrolling: touch')
     const 令牌源 = readFileSync(resolve(__dirname, '../styles/设计令牌.css'), 'utf8')
     const 高度令牌 = /--biaoqing-mianban-gao-du:\s*([^;]+);/.exec(令牌源)?.[1] ?? ''
     expect(高度令牌).toMatch(/clamp\([^;]*var\(--shi-jiao-kou-gao-du\)[^;]*\)/)

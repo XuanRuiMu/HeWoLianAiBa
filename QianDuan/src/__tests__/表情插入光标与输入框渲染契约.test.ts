@@ -260,7 +260,7 @@ describe('FP-07 光标模型按文本偏移换算', () => {
     expect(输入区源).toContain('@focus="chuLiJuJiao"')
     expect(输入区源).toContain('function chuLiJuJiao()')
     expect(输入区源).toContain('chengXuJuJiaoZhong')
-    expect(输入区源).toContain('cao.focus()')
+    expect(输入区源).toContain('cao.focus({ preventScroll: true })')
     expect(输入区源).toContain('huiYingWaiLaiGuangBiao')
   })
 })

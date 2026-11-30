@@ -48,7 +48,7 @@ describe('语音录音条单一真源组件', () => {
   it('无触摸媒体查询时空闲态显示点击录音，触摸按下后进入录音态并派发开始', async () => {
     const 包 = guaZaiLuYinTiao()
     const 安钮 = 包.find('.luyin-anzhu-an')
-    expect(安钮.text()).toContain(huoQuFanYi('duoMeiTi', 'dianJiLuYin'))
+    expect(安钮.text()).toContain(huoQuFanYi('duoMeiTi', 'dianJiShuoHua'))
     派发指针(安钮.element, 'pointerdown', 'touch')
     await 包.vm.$nextTick()
     expect(包.emitted('kaiShi')).toHaveLength(1)
@@ -75,7 +75,7 @@ describe('语音录音条单一真源组件', () => {
     const 安钮 = 包.find('.luyin-anzhu-an')
     派发指针(安钮.element, 'pointerdown', 'touch')
     await 包.vm.$nextTick()
-    expect(包.find('.luyin-anzhu-an').text()).toContain(huoQuFanYi('duoMeiTi', 'songKaiFaSong'))
+    expect(包.find('.luyin-anzhu-an').text()).toContain(huoQuFanYi('duoMeiTi', 'songKaiFaYuYin'))
     派发指针(安钮.element, 'pointermove', 'touch')
     派发指针(安钮.element, 'pointerup', 'touch')
     派发指针(安钮.element, 'pointercancel', 'touch')

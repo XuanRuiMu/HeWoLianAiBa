@@ -1,6 +1,14 @@
-export const yingYongBanBen = '1.3.0'
+export const yingYongBanBen = '5.10'
 
 export const shengChengJiaoSeChaoShiHaoMiao = 120000
+
+export const DaoHangPeiZhi = {
+  biaoTiZuiXiaoKuanDu: 88,
+  biaoTiYuLiang: 16,
+  biaoTiShouNaKuanDu: 260,
+  shouNaRongCha: 1,
+  shouNaDangWeiShu: 5,
+} as const
 
 export const BujuPeiZhi = {
   jianPanZhanKaiYuZhi: 150,
@@ -22,6 +30,7 @@ export interface CaoDiPeiZhi {
   beiJingKongXianTuiJiHaoMiao: number
   fuZhenSanWeiLunXunJianGeHaoMiao: number
   fuZhenSanWeiChaoShiHaoMiao: number
+  luoPanZhiZhenYouXianHaoMiao: number
 }
 
 export const caoDiPeiZhi: CaoDiPeiZhi = {
@@ -40,4 +49,5 @@ export const caoDiPeiZhi: CaoDiPeiZhi = {
   beiJingKongXianTuiJiHaoMiao: 800,
   fuZhenSanWeiLunXunJianGeHaoMiao: 60,
   fuZhenSanWeiChaoShiHaoMiao: 12000,
+  luoPanZhiZhenYouXianHaoMiao: 260,
 }

@@ -348,7 +348,16 @@ const shangCiGuangBiao = { x: 0, y: 0 }
 function chuLiGuangBiaoYiDong(e: PointerEvent) {
   shangCiGuangBiao.x = e.clientX
   shangCiGuangBiao.y = e.clientY
-  zhuRuCaoDiGuangBiao()
+  biaoJiZhiZhenHuoDong(e.pointerType === 'touch')
+  zhuRuCaoDiGuangBiao(e.pointerType === 'touch')
+}
+
+function chuLiPointerDown(e: PointerEvent) {
+  if (e.pointerType !== 'touch') return
+  shangCiGuangBiao.x = e.clientX
+  shangCiGuangBiao.y = e.clientY
+  biaoJiZhiZhenHuoDong(true)
+  zhuRuCaoDiGuangBiao(true)
 }
 
 function chuLiChuMoYiDong(e: TouchEvent) {
@@ -356,7 +365,28 @@ function chuLiChuMoYiDong(e: TouchEvent) {
   if (!dian) return
   shangCiGuangBiao.x = dian.clientX
   shangCiGuangBiao.y = dian.clientY
-  zhuRuCaoDiGuangBiao()
+  biaoJiZhiZhenHuoDong(true)
+  zhuRuCaoDiGuangBiao(true)
+}
+
+function chuLiChuMoJieShu(): void {
+  chumoZhong = false
+  zuiHouZhiZhenShiJian = Date.now()
+  luoPanJiZhun = null
+}
+
+function biaoJiZhiZhenHuoDong(shiChuMo: boolean): void {
+  chumoZhong = shiChuMo
+  zuiHouZhiZhenShiJian = Date.now()
+  if (shiChuMo) {
+    queRenLuoPanZhuCe()
+    void qiDongLuoPan()
+  }
+  if (!luoPanYiTing) return
+  luoPanYiTing = false
+  luoPanJiZhun = null
+  luoPanZhiZhen.x = 0
+  luoPanZhiZhen.y = 0
 }
 
 const luoPanZhiZhen = { x: 0, y: 0 }
@@ -364,14 +394,11 @@ const LuoPanManLiang = 10
 let luoPanJiZhun: { beta: number; gamma: number } | null = null
 let luoPanYiTing = false
 let luoPanYiQingQiu = false
+let luoPanYiQingQiuGuo = false
 let luoPanYiZhuCe = false
-
-function shiFouChuMo(): boolean {
-  if (typeof window === 'undefined') return false
-  if ('ontouchstart' in window) return true
-  if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true
-  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-}
+let luoPanYiJingQueRen = false
+let chumoZhong = false
+let zuiHouZhiZhenShiJian = 0
 
 function shouXian(zhi: number): number {
   const fu = LuoPanManLiang
@@ -379,7 +406,8 @@ function shouXian(zhi: number): number {
 }
 
 function chuLiLuoPan(e: DeviceOrientationEvent) {
-  if (!shiFouChuMo()) return
+  if (chumoZhong) return
+  if (Date.now() - zuiHouZhiZhenShiJian < caoDiPeiZhi.luoPanZhiZhenYouXianHaoMiao) return
   const beta = e.beta
   const gamma = e.gamma
   if (beta === null || gamma === null) return
@@ -390,8 +418,22 @@ function chuLiLuoPan(e: DeviceOrientationEvent) {
   zhuRuCaoDiGuangBiao()
 }
 
+function queRenLuoPanZhuCe(): void {
+  if (luoPanYiJingQueRen) return
+  luoPanYiJingQueRen = true
+  zhuCeLuoPan()
+}
+
+function shuChuLuoPanTiaoShi(xiaoXi: string): void {
+  console.debug('[草地背景][陀螺仪] ' + xiaoXi)
+}
+
 function zhuCeLuoPan() {
-  if (luoPanYiZhuCe || !shiYongCaoDiBeiJing.value) return
+  if (luoPanYiZhuCe || !luoPanYiJingQueRen || !shiYongCaoDiBeiJing.value) return
+  if (typeof window === 'undefined' || typeof window.DeviceOrientationEvent === 'undefined') {
+    shuChuLuoPanTiaoShi('方向传感器不可用，静默降级')
+    return
+  }
   luoPanYiZhuCe = true
   window.addEventListener('deviceorientation', chuLiLuoPan, { passive: true })
 }
@@ -404,18 +446,29 @@ function zhuXiaoLuoPan() {
 
 async function qiDongLuoPan() {
   zhuCeLuoPan()
-  if (!shiYongCaoDiBeiJing.value || luoPanYiQingQiu) return
+  if (!shiYongCaoDiBeiJing.value || luoPanYiQingQiu || luoPanYiQingQiuGuo) return
   const lei = window.DeviceOrientationEvent as unknown as
     { requestPermission?: () => Promise<string> } | undefined
-  if (!lei || typeof lei.requestPermission !== 'function') return
+  if (!lei || typeof lei.requestPermission !== 'function') {
+    shuChuLuoPanTiaoShi('无需申请方向权限或非安全上下文')
+    return
+  }
   luoPanYiQingQiu = true
+  luoPanYiQingQiuGuo = true
   try {
     const jg = await lei.requestPermission()
     if (jg === 'granted') {
       luoPanJiZhun = null
       zhuCeLuoPan()
+    } else {
+      zhuXiaoLuoPan()
+      luoPanJiZhun = null
+      luoPanYiTing = false
     }
   } catch {
+    zhuXiaoLuoPan()
+    luoPanJiZhun = null
+    luoPanYiTing = false
     return
   } finally {
     luoPanYiQingQiu = false
@@ -423,12 +476,24 @@ async function qiDongLuoPan() {
 }
 
 watch(shiYongCaoDiBeiJing, (xuYaoBeiJing) => {
-  if (xuYaoBeiJing) zhuCeLuoPan()
-  else zhuXiaoLuoPan()
+  if (!xuYaoBeiJing) {
+    zhuXiaoLuoPan()
+    luoPanJiZhun = null
+    luoPanYiTing = false
+    luoPanZhiZhen.x = 0
+    luoPanZhiZhen.y = 0
+  } else {
+    zhuCeLuoPan()
+  }
 })
 
 function chuLiYeMianKeJian() {
-  if (!document.hidden) luoPanJiZhun = null
+  if (!document.hidden) return
+  luoPanJiZhun = null
+  luoPanYiTing = false
+  luoPanZhiZhen.x = 0
+  luoPanZhiZhen.y = 0
+  zuiHouZhiZhenShiJian = 0
 }
 
 interface CaoDiYinQing {
@@ -443,10 +508,10 @@ interface CaoDiBeiJingTiYan {
 
 type CaoDiBeiJingChuangKou = Window & {
   __experience?: CaoDiBeiJingTiYan
-  PointerEvent: typeof PointerEvent
+  PointerEvent?: typeof PointerEvent
 }
 
-function zhuRuCaoDiGuangBiao() {
+function zhuRuCaoDiGuangBiao(shouDongQingQiu?: boolean) {
   if (!shiYongCaoDiBeiJing.value || !beiJingJiuXu.value) return
   const cw = grassIframe.value && grassIframe.value.contentWindow
   if (!cw) return
@@ -454,40 +519,54 @@ function zhuRuCaoDiGuangBiao() {
   const tiYanDuiXiang = cwChuangKou.__experience
   if (!tiYanDuiXiang || !tiYanDuiXiang.engine) return
   const engine = tiYanDuiXiang.engine
+  const kuan = engine.sizes?.width || cwChuangKou.innerWidth || window.innerWidth
+  const gao = engine.sizes?.height || cwChuangKou.innerHeight || window.innerHeight
 
   try {
     const zhiZhen = engine.pointer
     if (zhiZhen && zhiZhen.normalizedPosition) {
-      const w = engine.sizes?.width || cwChuangKou.innerWidth || window.innerWidth
-      const h = engine.sizes?.height || cwChuangKou.innerHeight || window.innerHeight
       if (luoPanYiTing) {
         zhiZhen.normalizedPosition.x = luoPanZhiZhen.x
         zhiZhen.normalizedPosition.y = luoPanZhiZhen.y
       } else {
-        zhiZhen.normalizedPosition.x = (shangCiGuangBiao.x / w - 0.5) * 2
-        zhiZhen.normalizedPosition.y = -(shangCiGuangBiao.y / h - 0.5) * 2
+        zhiZhen.normalizedPosition.x = (shangCiGuangBiao.x / kuan - 0.5) * 2
+        zhiZhen.normalizedPosition.y = -(shangCiGuangBiao.y / gao - 0.5) * 2
       }
     }
-  } catch {
-    // 注入失败仅影响背景视差，与正常功能无关（背景完全独立）
-  }
-
-  try {
-    const canvas = engine.canvas
-    if (canvas && typeof canvas.dispatchEvent === 'function') {
-      const ev = new cwChuangKou.PointerEvent('pointermove', {
-        clientX: shangCiGuangBiao.x,
-        clientY: shangCiGuangBiao.y,
-        pointerId: 1,
-        pointerType: 'mouse',
-        bubbles: true,
-        cancelable: false,
-        view: cw,
-      })
-      canvas.dispatchEvent(ev)
+    if (!luoPanYiTing && shouDongQingQiu && engine.canvas) {
+      const huaBu = engine.canvas
+      const juXing = huaBu.getBoundingClientRect ? huaBu.getBoundingClientRect() : null
+      const kuan = juXing && juXing.width > 0 ? juXing.width : cwChuangKou.innerWidth || window.innerWidth
+      const gao = juXing && juXing.height > 0 ? juXing.height : cwChuangKou.innerHeight || window.innerHeight
+      const zuoBiao = {
+        clientX: (juXing ? juXing.left : 0) + shangCiGuangBiao.x / (cwChuangKou.innerWidth || kuan) * kuan,
+        clientY: (juXing ? juXing.top : 0) + shangCiGuangBiao.y / (cwChuangKou.innerHeight || gao) * gao,
+      }
+      const PointerLei = cwChuangKou.PointerEvent || window.PointerEvent
+      let shiJian: Event
+      if (PointerLei) {
+        shiJian = new PointerLei('pointermove', {
+          clientX: zuoBiao.clientX,
+          clientY: zuoBiao.clientY,
+          pointerId: 1,
+          pointerType: 'touch',
+          bubbles: true,
+          cancelable: true,
+          view: cwChuangKou,
+        })
+      } else {
+        shiJian = new MouseEvent('pointermove', {
+          clientX: zuoBiao.clientX,
+          clientY: zuoBiao.clientY,
+          bubbles: true,
+          cancelable: true,
+          view: cwChuangKou,
+        })
+      }
+      huaBu.dispatchEvent(shiJian)
     }
   } catch {
-    // 同上：背景交互注入失败不影响任何页面功能
+    // 注入失败仅影响背景视差与草弯曲，与正常功能无关（背景完全独立）
   }
 }
 
@@ -529,49 +608,17 @@ function gengXinShiJiaoKouGaoDu() {
 
 function jianCeAnQuanQuYu() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
-  const shiYongDiv = document.createElement('div')
-  shiYongDiv.style.position = 'fixed'
-  shiYongDiv.style.top = '0'
-  shiYongDiv.style.left = '0'
-  shiYongDiv.style.width = '0'
-  shiYongDiv.style.height = '0'
-  shiYongDiv.style.paddingTop = 'env(safe-area-inset-top)'
-  shiYongDiv.style.paddingBottom = 'env(safe-area-inset-bottom)'
-  shiYongDiv.style.visibility = 'hidden'
-  document.body.appendChild(shiYongDiv)
-  const shang = window.getComputedStyle(shiYongDiv).paddingTop
-  const xia = window.getComputedStyle(shiYongDiv).paddingBottom
-  document.body.removeChild(shiYongDiv)
-  const zhiChi = (shang && shang !== '0px') || (xia && xia !== '0px')
-  if (zhiChi) return
-
-  const shiYiDongDuan =
-    navigator.maxTouchPoints > 0 &&
-    typeof window.screen === 'object' &&
-    window.screen !== null &&
-    typeof window.screen.width === 'number' &&
-    window.screen.width <= 1024
-  if (!shiYiDongDuan) {
-    document.documentElement.style.setProperty('--anquan-quyu-shang', '0px')
-    document.documentElement.style.setProperty('--anquan-quyu-xia', '0px')
+  const gen = document.documentElement
+  const zhiChiAnQuanQuYu = typeof CSS !== 'undefined' && typeof CSS.supports === 'function'
+    ? CSS.supports('padding-bottom', 'env(safe-area-inset-bottom)')
+    : false
+  if (zhiChiAnQuanQuYu) {
+    gen.style.removeProperty('--anquan-quyu-shang')
+    gen.style.removeProperty('--anquan-quyu-xia')
     return
   }
-
-  let tuiSuanShang = 0
-  let tuiSuanXia = 0
-  if (window.screen && typeof window.screen.height === 'number' && window.visualViewport) {
-    const chuangKouGaoDu = window.visualViewport.height
-    const pingMuGaoDu = window.screen.height
-    const chaZhi = Math.max(0, pingMuGaoDu - chuangKouGaoDu)
-    if (chaZhi > 0 && chaZhi < 200) {
-      if (window.visualViewport.offsetTop > 0) {
-        tuiSuanShang = window.visualViewport.offsetTop
-      }
-      tuiSuanXia = Math.max(0, chaZhi - tuiSuanShang)
-    }
-  }
-  document.documentElement.style.setProperty('--anquan-quyu-shang', `${tuiSuanShang}px`)
-  document.documentElement.style.setProperty('--anquan-quyu-xia', `${tuiSuanXia}px`)
+  gen.style.setProperty('--anquan-quyu-shang', '0px')
+  gen.style.setProperty('--anquan-quyu-xia', '0px')
 }
 
 onMounted(() => {
@@ -583,10 +630,11 @@ onMounted(() => {
     window.visualViewport.addEventListener('scroll', gengXinShiJiaoKouGaoDu)
   }
   window.addEventListener('pointermove', chuLiGuangBiaoYiDong, { passive: true })
+  window.addEventListener('pointerdown', chuLiPointerDown, { passive: true })
   window.addEventListener('touchmove', chuLiChuMoYiDong, { passive: true })
-  window.addEventListener('pointerdown', qiDongLuoPan, { passive: true })
+  window.addEventListener('touchend', chuLiChuMoJieShu, { passive: true })
+  window.addEventListener('touchcancel', chuLiChuMoJieShu, { passive: true })
   document.addEventListener('visibilitychange', chuLiYeMianKeJian)
-  void qiDongLuoPan()
   window.addEventListener('message', chuLiBeiJingXiaoXi)
   void qiDongBeiJingJiaZai()
 })
@@ -597,8 +645,10 @@ onBeforeUnmount(() => {
     window.visualViewport.removeEventListener('scroll', gengXinShiJiaoKouGaoDu)
   }
   window.removeEventListener('pointermove', chuLiGuangBiaoYiDong)
+  window.removeEventListener('pointerdown', chuLiPointerDown)
   window.removeEventListener('touchmove', chuLiChuMoYiDong)
-  window.removeEventListener('pointerdown', qiDongLuoPan)
+  window.removeEventListener('touchend', chuLiChuMoJieShu)
+  window.removeEventListener('touchcancel', chuLiChuMoJieShu)
   zhuXiaoLuoPan()
   document.removeEventListener('visibilitychange', chuLiYeMianKeJian)
   window.removeEventListener('message', chuLiBeiJingXiaoXi)
