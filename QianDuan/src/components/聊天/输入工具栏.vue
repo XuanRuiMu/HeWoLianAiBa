@@ -1,5 +1,5 @@
 <template>
-  <div class="shuru-rongqi">
+  <div class="shuru-rongqi" :class="{ 'lu-yin-dai-ji': luYinDaiJi }">
     <slot name="yin-yong" />
     <button
       type="button"
@@ -17,7 +17,18 @@
         <line x1="8" y1="23" x2="16" y2="23" />
       </svg>
     </button>
-    <slot />
+    <div class="shuru-zhuti-qu" :class="{ 'yin-cang': luYinDaiJi }">
+      <slot />
+    </div>
+    <button
+      type="button"
+      class="yuyin-zhunbei-an"
+      :class="{ 'xian-shi': luYinDaiJi }"
+      :aria-pressed="luYinHuoyue"
+      @pointerdown="emit('zhunBei', $event)"
+    >
+      {{ anZhuShuoHuaWenZi }}
+    </button>
     <button
       type="button"
       class="biaoqing-anniu"
@@ -60,6 +71,8 @@
 </template>
 
 <script setup lang="ts">
+import { huoQuFanYi } from '@/config/翻译表'
+
 withDefaults(
   defineProps<{
     keFaSong?: boolean
@@ -70,17 +83,22 @@ withDefaults(
     luYinHuoyue?: boolean
     biaoQingHuoyue?: boolean
     gengDuoHuoyue?: boolean
+    luYinDaiJi?: boolean
   }>(),
   {
     keFaSong: false,
     luYinHuoyue: false,
     biaoQingHuoyue: false,
     gengDuoHuoyue: false,
+    luYinDaiJi: false,
   },
 )
 
+const anZhuShuoHuaWenZi = huoQuFanYi('duoMeiTi', 'anZhuShuoHua')
+
 const emit = defineEmits<{
   (e: 'dian-ji-lu-yin'): void
+  (e: 'zhunBei', shiJian: PointerEvent): void
   (e: 'dian-ji-biao-qing'): void
   (e: 'dian-ji-geng-duo'): void
   (e: 'fa-song'): void
@@ -137,6 +155,47 @@ const emit = defineEmits<{
   color: var(--zhuse);
 }
 
+.yuyin-zhunbei-an {
+  position: relative;
+  display: none;
+  flex: 1;
+  min-width: 0;
+  height: var(--shuru-danxing-gao-du);
+  border: none;
+  border-radius: var(--yuanjiao-da);
+  background: var(--beijing-kaopian);
+  color: var(--wenben-zhuse);
+  font-size: var(--ziti-zhong);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transition:
+    transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
+    filter var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
+}
+
+.shuru-zhuti-qu {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.shuru-zhuti-qu.yin-cang {
+  display: none;
+}
+
+.yuyin-zhunbei-an.xian-shi {
+  display: block;
+}
+
+.yuyin-zhunbei-an:active {
+  transform: scale(0.985);
+  filter: brightness(0.96);
+}
+
 .fasong-anniu {
   position: relative;
   display: inline-flex;
@@ -179,5 +238,12 @@ const emit = defineEmits<{
   color: var(--fasong-anniu-wenben);
   cursor: not-allowed;
   filter: brightness(var(--fasong-anniu-jinyong-liang-du));
+}
+
+@media (max-width: 480px) {
+  .lu-yin-dai-ji .yuyin-zhunbei-an {
+    font-size: var(--ziti-da);
+    letter-spacing: 0.16em;
+  }
 }
 </style>

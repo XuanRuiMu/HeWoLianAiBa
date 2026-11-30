@@ -380,6 +380,10 @@ async function kaiShiLiaoTian() {
   max-width: 520px;
   margin: 0 auto;
   padding: 0 calc(var(--jiange-zhong) + var(--jiange-4));
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
 }
 
 
@@ -396,6 +400,8 @@ async function kaiShiLiaoTian() {
   gap: var(--jiange-da);
   position: relative;
   overflow: hidden;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 
@@ -1013,12 +1019,13 @@ async function kaiShiLiaoTian() {
   }
 
   .caoZuo-anNiu {
-    flex-direction: column-reverse;
+    flex-direction: row;
   }
 
   .anniu-fuZhu,
   .anniu-zhuYao {
-    width: 100%;
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 

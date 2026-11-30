@@ -12,7 +12,7 @@
       :aria-label="zhanWeiFu"
       :data-zhan-wei="zhanWeiFu"
       data-testid="tuwen-shuruqu"
-      @focus="emit('ju-jiao')"
+      @focus="chuLiJuJiao"
       @input="chuLiBianJi"
       @beforeinput="chuLiQianZhiShuRu"
       @keydown="chuLiJianPan"
@@ -22,6 +22,7 @@
       @dragstart="chuLiKuaiTuoZhan"
       @dragend="jieShuKuaiTuoZhan"
       @click="chuLiDianJi"
+      @copy="chuLiFuZhi"
       @keyup="shangBaoGuangBiao"
       @compositionstart="kaiShiZuHe"
       @compositionend="jieShuZuHe"
@@ -29,11 +30,12 @@
     <button
       type="button"
       class="zhan-kai-anniu"
+      :class="{ 'yi-zhan-kai': zhanKai, 'ke-jian': !danHangDang }"
       :aria-label="zhanKai ? huoQuFanYi('guanLiJianKong', 'shouQi') : huoQuFanYi('guanLiJianKong', 'zhanKai')"
+      :title="zhanKai ? huoQuFanYi('guanLiJianKong', 'shouQi') : huoQuFanYi('guanLiJianKong', 'zhanKai')"
+      data-testid="zhan-kai-anniu"
       @click="emit('qie-huan-zhan-kai')"
-    >
-      {{ zhanKai ? huoQuFanYi('guanLiJianKong', 'shouQi') : huoQuFanYi('guanLiJianKong', 'zhanKai') }}
-    </button>
+    />
   </div>
 </template>
 
@@ -50,6 +52,8 @@ import {
   yingSheChuDuanPianYi,
   yingSheHuiDuanPianYi,
 } from '@/utils/消息内容块'
+import { chaZhaoWeiXinXiaoBiaoQing, weiXinXiaoBiaoQingURL } from '@/config/微信原生表情'
+import { qieFenWenBenWeiXinBiaoQing } from '@/utils/微信小表情渲染'
 import type { BianJiQiDuan, DaiFaGuangBiao, DaiFaKuai } from '@/composables/use待发图文'
 
 const props = defineProps<{
@@ -80,9 +84,19 @@ const zuHeiZhong = ref(false)
 let yiXuanRanQianMing = ''
 let yiXuanRanKuaiIds: string[] = []
 let tuoZhanKuaiId = ''
+let chengXuJuJiaoZhong = false
 
 const buYouNeiRong = computed(
   () => props.kuaiLieBiao.length === 0 && props.wenBen === '',
+)
+
+const duoHang = ref(false)
+
+const danHangDang = computed(
+  () =>
+    !props.wenBen.includes('\n') &&
+    !props.kuaiLieBiao.some((kuai) => kuai.lei_xing === XiaoXiKuaiLeiXingZhi.tuPian) &&
+    !duoHang.value,
 )
 
 function keWenBen(jieDian: Node | null | undefined): boolean {
@@ -105,11 +119,27 @@ function shiTuKuaiYuanSu(jieDian: Node | null): boolean {
   return !!ele.classList && ele.classList.contains('dai-fa-kuai--tu') && shuXing(ele, 'data-kuai-id') !== ''
 }
 
+function shiBiaoQingYuanSu(jieDian: Node | null): boolean {
+  if (!jieDian || jieDian.nodeType !== Node.ELEMENT_NODE) return false
+  const ele = jieDian as HTMLElement
+  return !!ele.classList && ele.classList.contains('dai-fa-biaoqing')
+}
+
+function biaoQingWenBenChangDu(jieDian: Node): number {
+  return biaoQingWenBen(jieDian).length
+}
+
+function biaoQingWenBen(jieDian: Node): string {
+  const tu = (jieDian as HTMLElement).querySelector('img')
+  return tu?.getAttribute('alt') ?? ''
+}
+
 function kuaiWenBenChangDu(fu: Node): number {
   let chang = 0
   for (const zi of Array.from(fu.childNodes)) {
     if (keWenBen(zi)) chang += quKongHangShou(zi.textContent ?? '').length
     else if (zi.nodeName === 'BR') chang += 1
+    else if (shiBiaoQingYuanSu(zi)) chang += biaoQingWenBenChangDu(zi)
     else if (zi.nodeType === Node.ELEMENT_NODE && !shiTuKuaiYuanSu(zi)) chang += kuaiWenBenChangDu(zi)
   }
   return chang
@@ -147,6 +177,14 @@ function xuLieHua(): { duan: BianJiQiDuan[]; guangBiao: DaiFaGuangBiao } {
   const luoDingRongQi = (ziList: Node[], xiaBiao: number): void => {
     const qian = xiaBiao > 0 ? ziList[xiaBiao - 1] : null
     const hou = xiaBiao < ziList.length ? ziList[xiaBiao] : null
+    if (qian && shiBiaoQingYuanSu(qian)) {
+      jiLuGuangBiao(wen.length)
+      return
+    }
+    if (hou && shiBiaoQingYuanSu(hou)) {
+      jiLuGuangBiao(wen.length)
+      return
+    }
     if (qian && (keWenBen(qian) || qian.nodeName === 'BR')) {
       jiLuGuangBiao(wen.length)
       return
@@ -199,6 +237,10 @@ function xuLieHua(): { duan: BianJiQiDuan[]; guangBiao: DaiFaGuangBiao } {
         duan[duan.length] = { leiXing: 'tupian', kuaiId: shuXing(zi, 'data-kuai-id') }
         return
       }
+      if (shiBiaoQingYuanSu(zi)) {
+        wen += biaoQingWenBen(zi)
+        return
+      }
       const xinGuiShu = shuXing(zi, 'data-kuai-id')
       if (xinGuiShu !== '' && xinGuiShu !== guiShu) jiangDuan()
       if (shiKuaiYuanSu(zi) && wen !== '') wen += '\n'
@@ -234,10 +276,43 @@ function qianMing(weiBenCiBianJiWenBen?: string): string {
     .join('|')
 }
 
+function zaoBiaoQingYuanSu(mingCheng: string, yuanWen?: string): HTMLElement | null {
+  const diZhi = weiXinXiaoBiaoQingURL(mingCheng)
+  if (!diZhi) return null
+  const wai = document.createElement('span')
+  wai.className = 'dai-fa-biaoqing'
+  wai.setAttribute('contenteditable', 'false')
+  const tu = document.createElement('img')
+  tu.className = 'dai-fa-biaoqing-tu'
+  tu.setAttribute('src', diZhi)
+  tu.setAttribute('alt', yuanWen ?? `[${mingCheng}]`)
+  tu.setAttribute('draggable', 'false')
+  wai.appendChild(tu)
+  return wai
+}
+
+function xieRuWenDuan(rongQi: HTMLElement, wenBen: string): void {
+  for (const pian of qieFenWenBenWeiXinBiaoQing(wenBen)) {
+    if (pian.leiXing === 'wenZi') {
+      rongQi.appendChild(document.createTextNode(pian.neiRong))
+      continue
+    }
+    const tu = zaoBiaoQingYuanSu(pian.neiRong, `[${pian.neiRong}]`)
+    if (tu) rongQi.appendChild(tu)
+    else rongQi.appendChild(document.createTextNode(`[${pian.neiRong}]`))
+  }
+}
+
+function guiYiBiaoQingKongBai(wenBen: string): string {
+  return wenBen.replace(/\[\s*([^\[\]]{1,12}?)\s*\]/g, (zhengTi, ming) => {
+    return chaZhaoWeiXinXiaoBiaoQing(ming) !== null ? `[${ming}]` : zhengTi
+  })
+}
+
 function xieRuWenBen(rongQi: HTMLElement, wenBen: string): void {
-  wenBen.split('\n').forEach((yiDuan, xiaBiao) => {
+  guiYiBiaoQingKongBai(wenBen).split('\n').forEach((yiDuan, xiaBiao) => {
     if (xiaBiao > 0) rongQi.appendChild(document.createElement('br'))
-    if (yiDuan !== '') rongQi.appendChild(document.createTextNode(yiDuan))
+    if (yiDuan !== '') xieRuWenDuan(rongQi, yiDuan)
   })
   if (wenBen === '' || wenBen.endsWith('\n')) {
     rongQi.appendChild(document.createTextNode(ShuRuKongHangShou))
@@ -310,6 +385,13 @@ function dingWeiPianYi(fanWei: Node, pianYi: number): { jieDian: Node; pianYi: n
       continue
     }
     if (zi.nodeType !== Node.ELEMENT_NODE) continue
+    if (shiBiaoQingYuanSu(zi)) {
+      const chang = biaoQingWenBenChangDu(zi)
+      if (shengYu === 0) return { jieDian: fanWei, pianYi: ziList.indexOf(zi) }
+      if (shengYu < chang) return { jieDian: fanWei, pianYi: ziList.indexOf(zi) + 1 }
+      shengYu -= chang
+      continue
+    }
     const nei = dingWeiPianYi(zi, shengYu)
     if (nei) return nei
     shengYu -= Math.max(1, quKongHangShou(zi.textContent ?? '').length)
@@ -370,6 +452,7 @@ function xuanRan(): void {
   yiXuanRanQianMing = qianMing()
   yiXuanRanKuaiIds = props.kuaiLieBiao.map((kuai) => kuai.id)
   if (yuJieGuan) fuYuanGuangBiao(keYongGuangBiao(cao, xianCha))
+  duoHang.value = shiFouDuoHang()
 }
 
 function jieGouXiangDeng(duan: BianJiQiDuan[]): boolean {
@@ -386,7 +469,12 @@ function shiFouDuoHang(): boolean {
   const danHangGao = Number.isFinite(hangGao) && hangGao > 0
     ? hangGao
     : parseFloat(fengGe.fontSize) * 1.4
-  return cao.scrollHeight > danHangGao + 1
+  const shangNei = parseFloat(fengGe.paddingTop) || 0
+  const xiaNei = parseFloat(fengGe.paddingBottom) || 0
+  const neiRongGao = cao.scrollHeight - shangNei - xiaNei
+  const jieGuo = neiRongGao > danHangGao + 1
+  duoHang.value = jieGuo
+  return jieGuo
 }
 
 function chuLiBianJi(): void {
@@ -496,9 +584,68 @@ function chuLiDianJi(shiJian: MouseEvent): void {
   shangBaoGuangBiao()
 }
 
+function chuLiJuJiao(): void {
+  if (chengXuJuJiaoZhong) return
+  emit('ju-jiao')
+}
+
 function shangBaoGuangBiao(): void {
   if (zuHeiZhong.value) return
   emit('geng-xin-guang-biao', xuLieHua().guangBiao)
+}
+
+function xuLieHuaXuanQu(fanWei: Range): string {
+  const rongQi = document.createElement('div')
+  rongQi.appendChild(fanWei.cloneContents())
+  let wen = ''
+  const zou = (fu: Node): void => {
+    for (const zi of Array.from(fu.childNodes)) {
+      if (keWenBen(zi)) {
+        wen += zi.textContent ?? ''
+        continue
+      }
+      if (zi.nodeName === 'BR') {
+        wen += '\n'
+        continue
+      }
+      if (zi.nodeType !== Node.ELEMENT_NODE) continue
+      if (shiBiaoQingYuanSu(zi)) {
+        wen += biaoQingWenBen(zi)
+        continue
+      }
+      if (shiTuKuaiYuanSu(zi)) continue
+      zou(zi)
+    }
+  }
+  zou(rongQi)
+  return wen
+}
+
+function chuLiFuZhi(shiJian: ClipboardEvent): void {
+  const xuanQu = huoQuXuanQu()
+  if (!xuanQu || xuanQu.rangeCount === 0 || xuanQu.isCollapsed) return
+  const shuJu = shiJian.clipboardData
+  if (!shuJu) return
+  shiJian.preventDefault()
+  shuJu.setData('text/plain', xuLieHuaXuanQu(xuanQu.getRangeAt(0)))
+}
+
+function huiYingWaiLaiGuangBiao(): void {
+  const cao = bianJiQiRef.value
+  if (!cao || zuHeiZhong.value) return
+  const muBiao = props.guangBiao
+  const xuanQu = huoQuXuanQu()
+  if (keYiJieGuanXuanQu(cao, xuanQu)) {
+    const xianZai = xuLieHua().guangBiao
+    if (xianZai.kuaiId === muBiao.kuaiId && xianZai.pianYi === muBiao.pianYi) return
+  }
+  chengXuJuJiaoZhong = true
+  try {
+    if (document.activeElement !== cao) cao.focus()
+    fuYuanGuangBiao(muBiao)
+  } finally {
+    chengXuJuJiaoZhong = false
+  }
 }
 
 function kaiShiZuHe(): void {
@@ -516,6 +663,14 @@ watch(
     if (zuHeiZhong.value) return
     if (xin === yiXuanRanQianMing) return
     xuanRan()
+  },
+  { flush: 'post' },
+)
+
+watch(
+  () => [props.guangBiao.kuaiId, props.guangBiao.pianYi] as const,
+  () => {
+    huiYingWaiLaiGuangBiao()
   },
   { flush: 'post' },
 )
@@ -554,7 +709,7 @@ defineExpose({
   flex: 1 1 auto;
   min-width: 0;
   min-height: var(--shuru-danxing-gao-du);
-  max-height: var(--shuru-danxing-zui-da-gao-du, 120px);
+  max-height: var(--shuru-danxing-zui-da-gao-du);
   padding: var(--shuru-kuang-shang-xia-neidian) var(--shuru-kuang-zuo-you-neidian);
   border: none;
   background: transparent;
@@ -567,6 +722,7 @@ defineExpose({
   position: relative;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  padding-right: var(--shuru-zhan-kai-anniu-zhan-wei-kuan);
   overflow-y: auto;
   resize: none;
 }
@@ -595,29 +751,47 @@ defineExpose({
 }
 
 .zhan-kai-anniu {
-  position: relative;
-  flex: 0 0 auto;
-  width: auto;
-  min-width: var(--shuru-anniu-re-ku);
-  height: var(--shuru-danxing-gao-du);
-  padding: 0 var(--jiange-4);
+  position: absolute;
+  right: var(--shuru-zhan-kai-anniu-you-jian-ju);
+  bottom: var(--shuru-kuang-shang-xia-neidian);
+  width: var(--shuru-zhan-kai-anniu-chicun);
+  height: var(--shuru-zhan-kai-anniu-chicun);
+  padding: 0;
   border: none;
   background: transparent;
   color: var(--shuru-fu-anniu-se);
-  font-size: var(--ziti-xiao);
+  opacity: 0;
+  pointer-events: none;
   cursor: pointer;
-  align-self: flex-end;
-  white-space: nowrap;
+  transition: opacity 140ms ease, transform 140ms ease;
+  z-index: 2;
 }
 
-.zhan-kai-anniu::before {
+.zhan-kai-anniu.ke-jian {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.zhan-kai-anniu::before,
+.zhan-kai-anniu::after {
   content: '';
   position: absolute;
   top: 50%;
   left: 50%;
-  width: var(--shuru-anniu-re-ku);
-  height: var(--shuru-anniu-re-ku);
+  width: var(--shuru-zhan-kai-tubiao-chicun);
+  height: 1.5px;
+  background: currentColor;
+  border-radius: 999px;
   transform: translate(-50%, -50%);
+  transition: transform 140ms ease;
+}
+
+.zhan-kai-anniu::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.zhan-kai-anniu.yi-zhan-kai::after {
+  transform: translate(-50%, -50%) rotate(0deg);
 }
 
 .shuru-kuang.wei-kong::before {
@@ -637,6 +811,7 @@ defineExpose({
 @media (max-width: 360px) {
   .shuru-kuang {
     padding-inline: var(--jiange-xiao);
+    padding-right: var(--shuru-zhan-kai-anniu-zhan-wei-kuan);
   }
 
   .shuru-kuang.wei-kong::before {
@@ -671,6 +846,23 @@ defineExpose({
 
 .dai-fa-kuai-tu--biaoqingbao {
   object-fit: contain;
+}
+
+.dai-fa-biaoqing {
+  display: inline-block;
+  width: var(--shuru-biaoqing-chicun);
+  height: var(--shuru-biaoqing-chicun);
+  vertical-align: text-bottom;
+  line-height: 1;
+  margin: 0 var(--jiange-1);
+}
+
+.dai-fa-biaoqing-tu {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .dai-fa-kuai-shanchu {

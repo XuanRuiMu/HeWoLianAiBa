@@ -56,7 +56,7 @@ describe('模型池空回复与真实模型名', () => {
     zhuCeMoXingChi([{ moXing: 'cancel-model', jiChu: 'http://cancel.test', miYao: 'x' }])
     const 控制 = new AbortController()
     setTimeout(() => 控制.abort(), 5)
-    await expect(按配置调用('XieShou', [{ jiaoSe: 'user', neiRong: '说一句话' }], 控制.signal)).rejects.toThrow()
+    await expect(按配置调用('XieShou', [{ jiaoSe: 'user', neiRong: '说一句话' }], undefined, 控制.signal)).rejects.toThrow()
     expect(模型池快照()[0]['连续失败']).toBe(0)
   })
 })

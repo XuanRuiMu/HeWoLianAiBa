@@ -6,9 +6,18 @@ import type { JunShiZhiDaoZhuangTaiXinXi } from '@/types/类型定义'
 
 const JiaoSeIdZhengZe =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+const JiaoSeGongKaiBianHaoZhengZe = /^JS[0-9A-F]{16}$/i
+
+export function guiYiJiaoSeId(id: string): string {
+  return typeof id === 'string' ? id.trim() : ''
+}
 
 export function shiYouXiaoJiaoSeId(id: string): boolean {
-  return typeof id === 'string' && JiaoSeIdZhengZe.test(id)
+  if (typeof id !== 'string') return false
+  const jingZheng = guiYiJiaoSeId(id)
+  if (jingZheng === '') return false
+  if (JiaoSeIdZhengZe.test(jingZheng)) return true
+  return JiaoSeGongKaiBianHaoZhengZe.test(jingZheng.toUpperCase())
 }
 
 export const 使用军师仓库 = defineStore('军师', () => {

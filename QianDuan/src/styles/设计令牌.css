@@ -79,10 +79,14 @@
   --wai-guan-re-ku: 44px;
   --shuru-danxing-gao-du: 35px;
   --shuru-tubiao-chicun: var(--shuru-danxing-gao-du);
-  --shuru-danxing-zui-da-gao-du: calc(var(--shuru-kuang-zihao) * var(--shuru-kuang-hangao) * 3 + var(--shuru-kuang-shang-xia-neidian) * 2);
-  
+  --shuru-danxing-zui-da-gao-du: calc(var(--shuru-kuang-zihao) * var(--shuru-kuang-hangao) + var(--shuru-kuang-shang-xia-neidian) * 2);
+  --shuru-zhan-kai-anniu-chicun: calc(var(--shuru-danxing-gao-du) * 0.6);
+  --shuru-zhan-kai-anniu-you-jian-ju: var(--jiange-xiao);
+  --shuru-zhan-kai-anniu-zhan-wei-kuan: calc(var(--shuru-danxing-gao-du) * 0.6 + var(--shuru-kuang-zuo-you-neidian) * 2);
+  --shuru-zhan-kai-tubiao-chicun: calc(var(--shuru-zhan-kai-anniu-chicun) * 0.42);
   --shuru-zhan-kai-gao-du: calc(var(--shi-jiao-kou-gao-du) * 0.5);
   --shuru-tubiao-glyph-chicun: 22px;
+  --shuru-biaoqing-chicun: 1.2em;
   
   --xiaoxi-tu-pingmian-chicun: 120px;
   --daifa-kuai-tu-kuan: var(--xiaoxi-tu-pingmian-chicun);
@@ -95,6 +99,22 @@
   
   
   --duomeiti-biaoqingbao-chicun: 120px;
+  
+  --biaoqingbao-suolue-kuan: 72px;
+  
+  --biaoqingbao-suolue-gao: 56px;
+  
+  --biaoqing-tubiao-zi: clamp(26px, 3vw, 34px);
+  
+  --biaoqing-an-niu-gao: 36px;
+  
+  --biaoqing-guanli-gao: 24px;
+  
+  --wenben-biaoqing-chicun: 1.15em;
+  
+  --biaoqing-mianban-gao-du: clamp(160px, calc(var(--shi-jiao-kou-gao-du) * 0.42), 320px);
+  --biaoqing-ge-zui-xiao-kuan: 44px;
+  --biaoqing-ge-zui-da-kuan: 76px;
   
   --yinyong-kuang-yuanjiao: 8px;
   --yinyong-kuang-neidian: 12px;
@@ -381,8 +401,6 @@
   --shuru-zhanwei-se: #C8C8C8;
   --shuru-fu-anniu-se: #191919;
   --shuru-quyu-biankuang: #d6d6d6;
-  --guanbi-anniu-beijing: #F5F5F5;
-  --guanbi-anniu-hover: #EBEBEB;
   --junshi-zhuse: #8B6914;
   --junshi-zhuse-touming: rgba(212, 165, 116, 0.1);
   --junshi-jinggao-wenben: #D48806;
@@ -599,8 +617,6 @@
   --shuru-zhanwei-se: #636366;
   --shuru-fu-anniu-se: #d1d1d6;
   --shuru-quyu-biankuang: #2c2c2e;
-  --guanbi-anniu-beijing: #2C2C2E;
-  --guanbi-anniu-hover: #3A3A3C;
   --junshi-zhuse: #d4a843;
   --junshi-zhuse-touming: rgba(212, 168, 67, 0.08);
   --junshi-jinggao-wenben: #d4a843;
@@ -702,3 +718,4 @@
   --liuli-jishu-wenben: #ffffff;
   --liuli-lengxian: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
 }
+

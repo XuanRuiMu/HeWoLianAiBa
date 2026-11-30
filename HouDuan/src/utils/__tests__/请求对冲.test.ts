@@ -34,7 +34,7 @@ describe('请求对冲器', () => {
   afterEach(() => vi.useRealTimers())
 
   it('首个请求在阈值内返回时只发一个请求，不补发', async () => {
-    const s1 = {}
+    const s1: { 被取消?: boolean; 发起次数?: number } = {}
     const q1 = 造候选(10, 'fast', s1)
     const 对冲器 = 创建请求对冲器(基础配置)
     await expect(对冲器.执行([q1])).resolves.toBe('fast')
@@ -43,8 +43,8 @@ describe('请求对冲器', () => {
   })
 
   it('首个请求超过阈值时延迟补发候选，用最先返回的正文', async () => {
-    const sSlow = {}
-    const sFast = {}
+    const sSlow: { 被取消?: boolean; 发起次数?: number } = {}
+    const sFast: { 被取消?: boolean; 发起次数?: number } = {}
     const slow = 造候选(500, 'slow', sSlow)
     const fast = 造候选(20, 'fast', sFast)
     const 对冲器 = 创建请求对冲器({ ...基础配置, 对冲毫秒: 20 })
@@ -54,7 +54,7 @@ describe('请求对冲器', () => {
   })
 
   it('胜出后取消其余在途请求', async () => {
-    const sSlow = {}
+    const sSlow: { 被取消?: boolean; 发起次数?: number } = {}
     const slow = 造候选(500, 'slow', sSlow)
     const fast = 造候选(15, 'fast')
     const 对冲器 = 创建请求对冲器({ ...基础配置, 对冲毫秒: 15 })

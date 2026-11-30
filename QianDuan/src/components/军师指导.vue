@@ -23,6 +23,17 @@
         <div v-if="jiaZaiZhong" class="jiazai-zhuangtai">
           {{ huoQuFanYi('junShi', 'jiaZaiZhong') }}
         </div>
+        <div v-else-if="junShiLieBiaoCuoWu" class="junshi-liebiao-cuowu">
+          <p class="junshi-liebiao-cuowu-biaoti">
+            {{ huoQuFanYi('junShi', 'junShiLieBiaoJiaZaiShiBai') }}
+          </p>
+          <RequestError
+            :cuo-wu="junShiLieBiaoCuoWu"
+            :zhong-zai="jiaZaiZhong"
+            :ke-guan-bi="false"
+            @chong-shi="chongShiJunShiLieBiao"
+          />
+        </div>
         <div v-else-if="junShiLieBiaoXuanXiang.length === 0" class="kong-zhuangtai">
           {{ huoQuFanYi('junShi', 'zanWuJunShi') }}
         </div>
@@ -171,7 +182,6 @@ import type {
   JunShiXinXi,
   JunShiJiLu,
   JunShiZhiDaoFenDuan,
-  JunShiZhiDaoZhuangTaiXinXi,
 } from '@/types/类型定义'
 
 type JunShiZhuangTaiLeiXing = 'wei_zhi_dao' | 'zhi_dao_zhong' | 'yi_wan_cheng'
@@ -195,6 +205,7 @@ const youLiaoTianJiLu = computed(() => 军师仓库.youLiaoTianJiLu)
 const qingQiuZhongJunShiId = ref<string | null>(null)
 const zhanKaiJunShiId = ref<string | null>(null)
 const cuoWuTiShiMap = ref<Record<string, QianTaiCuoWu | null>>({})
+const junShiLieBiaoCuoWu = ref<QianTaiCuoWu | null>(null)
 const jiaZaiZhong = ref(true)
 const xianShiZhiDaoJiLu = ref(false)
 const touXiangShiBai = ref<Record<string, boolean>>({})
@@ -311,6 +322,10 @@ function chongShiZhuangTai(): void {
   void 军师仓库.chuShiHuaZhuangTai(props.jiaoSeId)
 }
 
+function chongShiJunShiLieBiao(): void {
+  void chuShiHua()
+}
+
 async function chongShiQingQiu(junShi: JunShiXinXi) {
   if (qingQiuZhongJunShiId.value === junShi.id) return
   await qingQiuZhiDao(junShi)
@@ -407,6 +422,7 @@ watch(
 
 async function chuShiHua(): Promise<void> {
   jiaZaiZhong.value = true
+  junShiLieBiaoCuoWu.value = null
   qingQiuZhongJunShiId.value = null
   zhanKaiJunShiId.value = null
   cuoWuTiShiMap.value = {}
@@ -414,32 +430,45 @@ async function chuShiHua(): Promise<void> {
     jiaZaiZhong.value = false
     return
   }
+  军师仓库.jiaoSeId = props.jiaoSeId
   try {
-    const [lieBiao, jiLu, zhuangTaiJieGuo] = await Promise.all([
+    const [lieBiaoJieGuo, jiLuJieGuo, zhuangTaiJieGuo] = await Promise.allSettled([
       huoQuJunShiLieBiao(),
-      props.jiaoSeId ? huoQuJunShiJiLu(props.jiaoSeId) : Promise.resolve([] as JunShiJiLu[]),
-      props.jiaoSeId
-        ? huoQuJunShiZhiDaoZhuangTai(props.jiaoSeId)
-        : Promise.resolve({ zhuangTai: null, keZaiCiZhiDao: true, youLiaoTianJiLu: true } as {
-            zhuangTai: JunShiZhiDaoZhuangTaiXinXi | null
-            keZaiCiZhiDao: boolean
-            youLiaoTianJiLu: boolean
-          }),
+      huoQuJunShiJiLu(props.jiaoSeId),
+      huoQuJunShiZhiDaoZhuangTai(props.jiaoSeId),
     ])
-    junShiLieBiaoXuanXiang.value = lieBiao
-    jiLuLieBiao.value = jiLu
-    军师仓库.jiaoSeId = props.jiaoSeId
-    军师仓库.gengXinZhuangTai(
-      zhuangTaiJieGuo.zhuangTai,
-      zhuangTaiJieGuo.keZaiCiZhiDao,
-      zhuangTaiJieGuo.youLiaoTianJiLu,
-    )
-    if (zhuangTaiJieGuo.zhuangTai?.zhuang_tai === 'zhi_dao_zhong') {
-      qiDongLunXun()
+    if (lieBiaoJieGuo.status === 'fulfilled') {
+      junShiLieBiaoXuanXiang.value = lieBiaoJieGuo.value
+    } else {
+      junShiLieBiaoXuanXiang.value = []
+      console.warn(huoQuFanYi('junShi', 'junShiLieBiaoJiaZaiShiBai'), lieBiaoJieGuo.reason)
+      const zhengChangHua = 归一前台错误(lieBiaoJieGuo.reason)
+      if (zhengChangHua.xianShi) {
+        junShiLieBiaoCuoWu.value = {
+          ...zhengChangHua,
+          xiaYiBu: huoQuFanYi('junShi', 'junShiLieBiaoJiaZaiXiaYiBu'),
+        }
+      }
     }
-  } catch (e) {
-     
-    console.warn(huoQuFanYi('junShi', 'jiaZaiJunShiLieBiaoShiBai'), e)
+    if (jiLuJieGuo.status === 'fulfilled') {
+      jiLuLieBiao.value = jiLuJieGuo.value
+    } else {
+      jiLuLieBiao.value = []
+      console.warn('军师记录加载失败', jiLuJieGuo.reason)
+    }
+    if (zhuangTaiJieGuo.status === 'fulfilled') {
+      const jieGuo = zhuangTaiJieGuo.value
+      军师仓库.gengXinZhuangTai(
+        jieGuo.zhuangTai,
+        jieGuo.keZaiCiZhiDao,
+        jieGuo.youLiaoTianJiLu,
+      )
+      if (jieGuo.zhuangTai?.zhuang_tai === 'zhi_dao_zhong') {
+        qiDongLunXun()
+      }
+    } else {
+      console.warn('军师指导状态加载失败', zhuangTaiJieGuo.reason)
+    }
   } finally {
     jiaZaiZhong.value = false
   }
@@ -495,7 +524,7 @@ onUnmounted(() => {
 }
 
 .guanbi-anniu {
-  font-size: 18px;
+  font-size: var(--ziti-xiao);
   color: var(--wenben-ciuse);
   padding: var(--jiange-4) var(--jiange-xiao);
   border-radius: 8px;
@@ -512,7 +541,7 @@ onUnmounted(() => {
   color: var(--junshi-zhuse);
   border: 1px solid var(--junshi-biankuang);
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--ziti-xiao);
   font-weight: 600;
   transition: all 0.2s ease;
   white-space: nowrap;
@@ -661,6 +690,23 @@ onUnmounted(() => {
 
 .cuowu-tishi {
   width: 100%;
+}
+
+.junshi-liebiao-cuowu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-6);
+  padding: var(--jiange-12);
+  background: var(--junshi-zhaiyao-beijing);
+  border: 1px solid var(--junshi-biankuang);
+  border-radius: var(--yuanjiao-zhong);
+}
+
+.junshi-liebiao-cuowu-biaoti {
+  margin: 0;
+  font-size: var(--ziti-zhong);
+  font-weight: 600;
+  color: var(--cuo-wu-biaoti);
 }
 
 .yi-zhidao-tishi {

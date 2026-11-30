@@ -49,11 +49,12 @@ describe('FP05 表情触控和矮横屏', () => {
   })
 
   it('表情面板高度随视口收敛，内部仍可独立滚动', () => {
-    expect(取规则('.emoji-mianban')).toMatch(/max-height:\s*clamp\([^;]*var\(--shi-jiao-kou-gao-du\)[^;]*\)/)
-    expect(取规则('.emoji-mianban')).toContain('overflow-y: auto')
-    expect(取规则('.emoji-mianban')).toContain('-webkit-overflow-scrolling: touch')
-    const 横屏 = 取媒体('(orientation: landscape) and (max-height: 480px)')
-    expect(横屏).toMatch(/\.emoji-mianban\s*\{[^}]*max-height:\s*clamp\(/)
+    expect(取规则('.emoji-mianban')).toContain('max-height: var(--biaoqing-mianban-gao-du)')
+    expect(取规则('.mianban-neirong')).toContain('overflow-y: auto')
+    expect(取规则('.mianban-neirong')).toContain('-webkit-overflow-scrolling: touch')
+    const 令牌源 = readFileSync(resolve(__dirname, '../styles/设计令牌.css'), 'utf8')
+    const 高度令牌 = /--biaoqing-mianban-gao-du:\s*([^;]+);/.exec(令牌源)?.[1] ?? ''
+    expect(高度令牌).toMatch(/clamp\([^;]*var\(--shi-jiao-kou-gao-du\)[^;]*\)/)
   })
 
   it('退出复盘按钮的 hover 只在可悬停设备启用', () => {

@@ -196,17 +196,18 @@ onBeforeUnmount(() => {
   display: inline-block;
   left: 0;
   top: 0;
-  width: 1lh;
-  height: 1lh;
-  max-width: none;
-  object-fit: fill;
+  width: var(--wenben-biaoqing-chicun);
+  height: var(--wenben-biaoqing-chicun);
+  max-width: var(--wenben-biaoqing-chicun);
+  max-height: var(--wenben-biaoqing-chicun);
+  object-fit: contain;
 }
 
 .wenben-neilian-biaoqing-kuai {
   position: relative;
   display: block;
-  flex: 0 0 1lh;
-  width: 1lh;
-  height: 1lh;
+  flex: 0 0 var(--wenben-biaoqing-chicun);
+  width: var(--wenben-biaoqing-chicun);
+  height: var(--wenben-biaoqing-chicun);
 }
 </style>

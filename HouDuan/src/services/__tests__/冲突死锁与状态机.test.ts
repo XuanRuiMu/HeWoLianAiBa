@@ -94,7 +94,7 @@ vi.mock('../头像生成', () => ({ 尝试头像演化: vi.fn(async () => null) 
 vi.mock('../TTS服务', () => ({ 尝试合成语音: vi.fn(async () => null) }))
 vi.mock('../TTS概率计算', () => ({ 计算TTS概率: vi.fn(() => ({ 是否触发: false })) }))
 vi.mock('../Prompt构建器', async (importOriginal) => {
-  const shiJi = await importOriginal<typeof import('../PromptBuilder')>().catch(() => importOriginal<typeof import('../Prompt构建器')>())
+  const shiJi = await importOriginal<typeof import('../Prompt构建器')>()
   return { ...shiJi, zhunBeiRiCheng: vi.fn(async () => undefined) }
 })
 vi.mock('../../utils/debug日志', () => 日志Mock)

@@ -5,7 +5,7 @@ import { WeiXinXiaoBiaoQingLieBiao } from '@/config/微信原生表情'
 export type EmojiTabLeiXing = 'emoji' | 'biaoqingbao'
 
 interface Use表情面板依赖 {
-  shuRuNeiRong: Ref<string>
+  chaRuWenZi: (wenBen: string) => void
   xiaoxiQuYuRef: Ref<HTMLElement | null>
   dingZaiDiBu: Ref<boolean>
 }
@@ -288,11 +288,11 @@ export function use表情面板(yiLai: Use表情面板依赖) {
   }
 
   function chaRuEmoji(emoji: string) {
-    yiLai.shuRuNeiRong.value += emoji
+    yiLai.chaRuWenZi(emoji)
   }
 
   function chaRuWeiXinBiaoQing(mingCheng: string) {
-    yiLai.shuRuNeiRong.value += `[${mingCheng}]`
+    yiLai.chaRuWenZi(`[${mingCheng}]`)
   }
 
   function qieHuanEmojiTab(tab: EmojiTabLeiXing) {

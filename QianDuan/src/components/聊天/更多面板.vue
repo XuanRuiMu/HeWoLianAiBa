@@ -84,14 +84,16 @@ const emit = defineEmits<{
 
 .gengduo-zhankai-enter-active,
 .gengduo-zhankai-leave-active {
-  transition: max-height 0.2s var(--quxian-biao-zhun), opacity 0.2s var(--quxian-biao-zhun);
-  overflow: hidden;
+  transition:
+    opacity 0.22s var(--quxian-biao-zhun),
+    transform 0.22s var(--quxian-tan-chu);
+  transform-origin: bottom center;
 }
 
 .gengduo-zhankai-enter-from,
 .gengduo-zhankai-leave-to {
-  max-height: 0;
   opacity: 0;
+  transform: translateY(8px) scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { DuoMeiTiPeiZhi, LuYinPeiZhi } from '@/config/消息配置'
 import { huoQuFanYi } from '@/config/翻译表'
 import { ceLiangYinPinShiChang } from '@/composables/use语音播放'
+import { 录音交互方式 } from '@/utils/录音交互'
 
 const LuYinShangHuaQuXiaoJuLi = 80
 const LuYinHuaDongZhuanWenZiJuLi = 100
@@ -47,6 +48,7 @@ export function use录音(yiLai: Use录音依赖) {
   let luYinQiDianX: number | null = null
   let luYinQiBuChuLiZhong = false
   let benCiJieSuanZhong = false
+  let kaiShiDaiCi = 0
 
   function qieHuanLuYinMoShi() {
     if (luYinZhong.value) return
@@ -54,8 +56,16 @@ export function use录音(yiLai: Use录音依赖) {
   }
 
   function guanBiLuYinMoShi() {
-    if (luYinZhong.value) return
+    if (luYinZhong.value) {
+      void wanChengLuYin(false)
+      return
+    }
     luYinMoShi.value = false
+  }
+
+  function zhunBeiLuYin(shiJian: PointerEvent): void {
+    if (luYinMoShi.value) return
+    if (录音交互方式(shiJian) === 'anZhu') luYinMoShi.value = true
   }
 
   function tingZhiFenXi() {
@@ -128,25 +138,34 @@ export function use录音(yiLai: Use录音依赖) {
     const chuangKou = window as Window & { webkitAudioContext?: typeof AudioContext }
     const GouZao = window.AudioContext ?? chuangKou.webkitAudioContext
     if (!GouZao) return
+    let shangXiaWen: AudioContext | null = null
     try {
-      const shangXiaWen = new GouZao()
-      const yuanJieDian = shangXiaWen.createMediaStreamSource(liuPian)
-      const fenXiQi = shangXiaWen.createAnalyser()
+      shangXiaWen = new GouZao()
+      const shangXiaWenDangQian = shangXiaWen
+      const yuanJieDian = shangXiaWenDangQian.createMediaStreamSource(liuPian)
+      const fenXiQi = shangXiaWenDangQian.createAnalyser()
       fenXiQi.fftSize = 1024
       fenXiQi.smoothingTimeConstant = 0.4
       yuanJieDian.connect(fenXiQi)
-      yinPinShangXiaWen = shangXiaWen
+      yinPinShangXiaWen = shangXiaWenDangQian
       yinPinYuanJieDian = yuanJieDian
       yinPinFenXiQi = fenXiQi
       yinPinCaiYangShuJu = new Uint8Array(fenXiQi.fftSize)
       yinPinYiCaiYang = false
-      if (shangXiaWen.state === 'suspended') {
-        void shangXiaWen.resume().catch(() => undefined)
+      if (shangXiaWenDangQian.state === 'suspended') {
+        void shangXiaWenDangQian.resume().catch(() => undefined)
       }
       if (typeof requestAnimationFrame === 'function') {
         yinPinCaiYangZhen = requestAnimationFrame(caiYangJieZou)
       }
     } catch {
+      if (shangXiaWen) {
+        try {
+          void shangXiaWen.close().catch(() => undefined)
+        } catch {
+          /* 忽略 */
+        }
+      }
       tingZhiFenXi()
     }
   }
@@ -157,7 +176,17 @@ export function use录音(yiLai: Use录音依赖) {
       clearInterval(luYinJiShiQi)
       luYinJiShiQi = null
     }
+    const luYinQi = meiTiLuYinQi
     meiTiLuYinQi = null
+    if (luYinQi) {
+      luYinQi.ondataavailable = null
+      luYinQi.onerror = null
+      try {
+        if (luYinQi.state !== 'inactive') luYinQi.stop()
+      } catch {
+        /* 忽略 */
+      }
+    }
     if (luYinLiuPian) {
       luYinLiuPian.getTracks().forEach((guiDao) => guiDao.stop())
       luYinLiuPian = null
@@ -211,7 +240,10 @@ export function use录音(yiLai: Use录音依赖) {
     const kuaiLieBiao = luYinKuaiLieBiao
     const mime = luYinQi.mimeType || 'audio/webm'
 
-    if (!faSong) return
+    if (!faSong) {
+      luYinMoShi.value = false
+      return
+    }
     if (!luYinMoShi.value) luYinMoShi.value = true
 
     if (yongShiHaoMiao < DuoMeiTiPeiZhi.yuYinZuiDuanMiao * 1000) {
@@ -265,6 +297,7 @@ export function use录音(yiLai: Use录音依赖) {
   async function kaiShiLuYin() {
     if (luYinZhong.value || luYinQiBuChuLiZhong) return
     luYinQiBuChuLiZhong = true
+    const benCiDaiCi = ++kaiShiDaiCi
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinShiBai'))
       luYinQiBuChuLiZhong = false
@@ -275,6 +308,11 @@ export function use录音(yiLai: Use录音依赖) {
       liuPian = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
       yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinShiBai'))
+      luYinQiBuChuLiZhong = false
+      return
+    }
+    if (benCiDaiCi !== kaiShiDaiCi) {
+      liuPian.getTracks().forEach((guiDao) => guiDao.stop())
       luYinQiBuChuLiZhong = false
       return
     }
@@ -350,6 +388,7 @@ export function use录音(yiLai: Use录音依赖) {
   }
 
   function quXiaoLuYin() {
+    kaiShiDaiCi++
     if (!luYinZhong.value) return
     void wanChengLuYin(false)
   }
@@ -386,6 +425,7 @@ export function use录音(yiLai: Use录音依赖) {
     luYinBoXing,
     qieHuanLuYinMoShi,
     guanBiLuYinMoShi,
+    zhunBeiLuYin,
     qingLiLuYinZiYuan,
     wanChengLuYin,
     kaiShiLuYin,

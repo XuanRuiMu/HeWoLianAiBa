@@ -55,6 +55,8 @@ function fangXingJueCe(gengDuo: Partial<BiaoQingZaiTiJueCe> = {}): BiaoQingZaiTi
     quXiang: '正常',
     renSheQiZhi: ['通用'],
     yong_hu_xin_xiao_xi: '今天挺开心的',
+    faTuQuanZhong: 1,
+    gangFaGuoTu: false,
     ...gengDuo,
   }
 }

@@ -45,17 +45,20 @@ describe('语音录音条单一真源组件', () => {
     包.unmount()
   })
 
-  it('无触摸媒体查询时空闲态显示点击录音，触摸按下后派发开始、点关闭派发取消', async () => {
+  it('无触摸媒体查询时空闲态显示点击录音，触摸按下后进入录音态并派发开始', async () => {
     const 包 = guaZaiLuYinTiao()
     const 安钮 = 包.find('.luyin-anzhu-an')
     expect(安钮.text()).toContain(huoQuFanYi('duoMeiTi', 'dianJiLuYin'))
-    expect(包.find('.luyin-guanbi-anniu').text()).toContain(huoQuFanYi('caidan', 'guanBi'))
     派发指针(安钮.element, 'pointerdown', 'touch')
     await 包.vm.$nextTick()
-    expect(包.find('.luyin-anzhu-an').text()).toContain(huoQuFanYi('duoMeiTi', 'anZhuShuoHua'))
-    await 包.find('.luyin-guanbi-anniu').trigger('click')
     expect(包.emitted('kaiShi')).toHaveLength(1)
     expect(包.emitted('dianJi')).toBeUndefined()
+    包.unmount()
+  })
+
+  it('录音遮罩层点击空白派发关闭', async () => {
+    const 包 = guaZaiLuYinTiao({ luYinZhong: true, luYinMiao: 3 })
+    await 包.find('.luyin-huifan-ceng').trigger('click')
     expect(包.emitted('guanBi')).toHaveLength(1)
     包.unmount()
   })
@@ -68,7 +71,7 @@ describe('语音录音条单一真源组件', () => {
     })
     expect(包.findAll('.luyin-dianping-tiao')).toHaveLength(LuYinPeiZhi.dianPingTiaoShu)
     expect(包.find('.luyin-jishi').text()).toBe('7s')
-    expect(包.find('.luyin-guanbi-anniu').exists()).toBe(false)
+    expect(包.find('.luyin-huifan-ceng').exists()).toBe(true)
     const 安钮 = 包.find('.luyin-anzhu-an')
     派发指针(安钮.element, 'pointerdown', 'touch')
     await 包.vm.$nextTick()

@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { nextTick, ref } from 'vue'
 import 引用条 from '@/components/聊天/引用条.vue'
 import 图片预览 from '@/components/聊天/图片预览.vue'
 import 消息行 from '@/components/聊天/消息行.vue'
 import 语音气泡 from '@/components/聊天/语音气泡.vue'
 import { huoQuFanYi } from '@/config/翻译表'
+import { use输入区展开档 } from '@/composables/use输入区展开档'
 import { 声明块清单, 按档解析全部, 声明位置, 求几何算式 } from './主题令牌真源'
 
 const 根 = resolve(__dirname, '..')
@@ -91,8 +93,8 @@ describe('聊天页大图预览收编为共享组件', () => {
 
 describe('输入栏还原微信顺序并收成唯一真源', () => {
   function 输入栏片段(): string {
-    const 起点 = 输入栏源.indexOf('<div class="shuru-rongqi">')
-    return 起点 < 0 ? '' : 输入栏源.slice(起点)
+    const 命中 = /<div\s+class="shuru-rongqi"[^>]*>/.exec(输入栏源)
+    return 命中 ? 输入栏源.slice(命中.index) : ''
   }
 
   it('语音在最左，输入框挂载点居中，表情在右，发送在扩展面板左侧', () => {
@@ -129,36 +131,96 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(更多面板源).toContain('.gengduo-rukou {')
   })
 
-  it('字数计数器删除，展开按钮存在且切换事件接回 composable', () => {
+  it('字数计数器删除，右端绝对定位小按钮替代文字按钮，默认隐藏', () => {
     expect(聊天页源).not.toContain('zifu-jishu')
     expect(聊天页源).not.toContain('.zifu-chaochu')
     expect(聊天页源).not.toContain('.shuru-dibu-hang')
+    expect(输入区源).not.toContain('>展开<')
+    expect(输入区源).not.toContain('>收起<')
     expect(输入区源).toContain('class="zhan-kai-anniu"')
+    expect(输入区源).toContain(':class="{ \'yi-zhan-kai\': zhanKai, \'ke-jian\': !danHangDang }"')
+    expect(输入区源).toContain('data-testid="zhan-kai-anniu"')
+    expect(输入区源).toContain('@click="emit(\'qie-huan-zhan-kai\')"')
     expect(输入区源).toContain("emit('qie-huan-zhan-kai')")
+    expect(输入区源).toContain(":aria-label=\"zhanKai ? huoQuFanYi('guanLiJianKong', 'shouQi') : huoQuFanYi('guanLiJianKong', 'zhanKai')\"")
     expect(输入区源).toContain("huoQuFanYi('guanLiJianKong', 'zhanKai')")
     expect(输入区源).toContain("huoQuFanYi('guanLiJianKong', 'shouQi')")
     expect(huoQuFanYi('guanLiJianKong', 'zhanKai')).toBe('展开')
     expect(huoQuFanYi('guanLiJianKong', 'shouQi')).toBe('收起')
-    expect(取规则(输入区源, '.zhan-kai-anniu')).toContain('width: var(--shuru-anniu-re-ku)')
-    expect(取规则(输入区源, '.zhan-kai-anniu')).toContain('height: var(--shuru-danxing-gao-du)')
-    expect(取规则(输入区源, '.zhan-kai-anniu::before')).toContain('width: var(--shuru-anniu-re-ku)')
-    expect(取规则(输入区源, '.zhan-kai-anniu::before')).toContain('height: var(--shuru-anniu-re-ku)')
-    for (const 页 of [聊天页源, 好友页源]) {
-      expect(页).toContain(':zhan-kai="shuRuKuangZhanKai"')
-      expect(页).toContain('@qie-huan-zhan-kai="qieHuanZhanKaiDang"')
-      expect(页).toContain('qieHuanZhanKaiDang } = use输入区展开档')
-    }
+    const 按钮 = 取规则(输入区源, '.zhan-kai-anniu')
+    expect(按钮).toContain('position: absolute')
+    expect(按钮).toContain('right: var(--shuru-zhan-kai-anniu-you-jian-ju)')
+    expect(按钮).toContain('bottom: var(--shuru-kuang-shang-xia-neidian)')
+    expect(按钮).toContain('width: var(--shuru-zhan-kai-anniu-chicun)')
+    expect(按钮).toContain('height: var(--shuru-zhan-kai-anniu-chicun)')
+    expect(按钮).toContain('opacity: 0')
+    expect(按钮).toContain('pointer-events: none')
+    expect(按钮).not.toContain('position: relative')
+    expect(按钮).not.toContain('flex: 0 0 auto')
+    expect(取规则(输入区源, '.zhan-kai-anniu.ke-jian')).toContain('opacity: 1')
+    expect(取规则(输入区源, '.zhan-kai-anniu.ke-jian')).toContain('pointer-events: auto')
   })
 
-  it('基础态与展开态两档 max-height 用不同令牌', () => {
-    expect(取规则(输入区源, '.shuru-kuang')).toContain('max-height: var(--shuru-danxing-zui-da-gao-du, 120px)')
+  it('默认单行最多三行自动增高，右端滚动，展开由按钮手动控制', () => {
+    expect(取规则(输入区源, '.shuru-kuang')).toContain('min-height: var(--shuru-danxing-gao-du)')
+    expect(取规则(输入区源, '.shuru-kuang')).toContain('max-height: var(--shuru-danxing-zui-da-gao-du)')
+    expect(取规则(输入区源, '.shuru-kuang')).toContain('overflow-y: auto')
+    expect(取规则(输入区源, '.shuru-kuang')).toContain('padding-right: var(--shuru-zhan-kai-anniu-zhan-wei-kuan)')
     expect(取规则(输入区源, '.shuru-kuang.zhan-kai')).toContain('max-height: var(--shuru-zhan-kai-gao-du)')
     const 浅色 = 按档解析全部('light', 声明块清单())
     const 基础原值 = 浅色.get('--shuru-danxing-zui-da-gao-du') ?? ''
     const 展开原值 = 浅色.get('--shuru-zhan-kai-gao-du') ?? ''
+    expect(基础原值).toContain('var(--shuru-kuang-hangao)')
     expect(基础原值).not.toBe(展开原值)
     expect(求几何算式(基础原值)).toBeGreaterThan(0)
     expect(展开原值).toContain('0.5')
+    expect(求几何算式(浅色.get('--shuru-zhan-kai-anniu-chicun') ?? '')).toBeGreaterThan(0)
+    expect(求几何算式(浅色.get('--shuru-zhan-kai-anniu-zhan-wei-kuan') ?? '')).toBeGreaterThan(0)
+    for (const 页 of [聊天页源, 好友页源]) {
+      expect(页).toContain(':zhan-kai="shuRuKuangZhanKai"')
+      expect(页).toContain('@qie-huan-zhan-kai="qieHuanZhanKaiDang"')
+      expect(页).toContain('@nei-rong-bian-hua="shuRuQuDuoHang = $event"')
+      expect(页).toContain('qieHuanZhanKaiDang } = use输入区展开档')
+    }
+  })
+
+  it('软折行溢出也显示展开按钮，判据用真实高度而非硬换行符', () => {
+    expect(输入区源).toContain('const duoHang = ref(false)')
+    expect(输入区源).toContain('duoHang.value = jieGuo')
+    expect(输入区源).toContain('duoHang.value = shiFouDuoHang()')
+    const 单行判定 = /const danHangDang = computed\(([\s\S]*?)\n\)/.exec(输入区源)?.[1] ?? ''
+    expect(单行判定).toContain('duoHang.value')
+    expect(输入区源).toContain('scrollHeight')
+  })
+
+  it('多行与图片不自动展开，手动展开后回到单行才收起', async () => {
+    const 展开档源 = 读('composables/use输入区展开档.ts')
+    expect(展开档源).not.toMatch(/if \(yiLai\.youTuPianKuai\.value \|\| yiLai\.duoHang\?\.value\)\s*\{\s*shuRuKuangZhanKai\.value = true/)
+    expect(展开档源).toContain('if (shuRuKuangZhanKai.value && danHangDang())')
+    const 文本 = ref('第一行\n第二行')
+    const 有图 = ref(false)
+    const 多行 = ref(true)
+    const 展开档 = use输入区展开档({ shuRuNeiRong: 文本, youTuPianKuai: 有图, duoHang: 多行 })
+    expect(展开档.danHangDang()).toBe(false)
+    await nextTick()
+    expect(展开档.shuRuKuangZhanKai.value).toBe(false)
+    展开档.qieHuanZhanKaiDang()
+    expect(展开档.shuRuKuangZhanKai.value).toBe(true)
+    文本.value = '单行'
+    多行.value = false
+    await nextTick()
+    expect(展开档.shuRuKuangZhanKai.value).toBe(false)
+  })
+
+  it('展开档单一真源由两页接线，聊天页非输入区状态保持原样', () => {
+    for (const 页 of [聊天页源, 好友页源]) {
+      expect(页).toContain("import { use输入区展开档 } from '@/composables/use输入区展开档'")
+      expect(页).toContain('youTuPianKuai: daiFaYouTuPian')
+      expect(页).toContain('duoHang: shuRuQuDuoHang')
+    }
+    expect(聊天页源).toContain('guanBiWeiJiGanYu()')
+    expect(聊天页源).toContain('qieHuanLuYinMoShi')
+    expect(聊天页源).toContain('qieHuanEmojiMianBan')
   })
 
   it('发送与加号并存常驻，发送态由禁用滤镜表达且收起扩展面板', () => {
@@ -276,6 +338,17 @@ describe('共享大图预览承担会话内连续翻看', () => {
     await 包.get('.tupian-yulan-guanbi').trigger('click')
     expect(包.emitted('guan-bi')).toHaveLength(2)
     包.unmount()
+  })
+
+  it('图片周围空白区域可点击关闭，点击图片本身不关闭', () => {
+    const 源 = readFileSync(resolve(根, 'components/聊天/图片预览.vue'), 'utf8')
+    const 容器 = /\.tupian-yulan-shi\s*\{([^}]*)\}/.exec(源)?.[1] ?? ''
+    expect(容器).toContain('pointer-events: none')
+    const 图 = /\.tupian-yulan-da-tu\s*\{([^}]*)\}/.exec(源)?.[1] ?? ''
+    expect(图).toContain('pointer-events: auto')
+    const 长图 = /\.tupian-yulan-shi--chang-tu\s*\{([^}]*)\}/.exec(源)?.[1] ?? ''
+    expect(长图).toContain('pointer-events: auto')
+    expect(源).toContain('@click.self="guanBi"')
   })
 
   it('单张不显示页码，下标为空时不渲染遮罩', () => {

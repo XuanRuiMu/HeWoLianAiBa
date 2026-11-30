@@ -15,6 +15,8 @@ function 玩梗决策(gengDuo: Partial<BiaoQingZaiTiJueCe> = {}): BiaoQingZaiTiJ
     quXiang: '正常',
     renSheQiZhi: ['沙雕搞怪'],
     yong_hu_xin_xiao_xi: '哈哈哈哈笑死我了',
+    faTuQuanZhong: 1,
+    gangFaGuoTu: false,
     ...gengDuo,
   }
 }

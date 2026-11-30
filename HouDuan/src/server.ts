@@ -89,11 +89,13 @@ yingYong.use(cors({
     }
     try {
       const biaoJi = new URL(qiuYuan)
-      if (
-        peiZhi.huanJing !== 'production' &&
-        (biaoJi.hostname === 'localhost' || biaoJi.hostname === '127.0.0.1') &&
-        (biaoJi.protocol === 'http:' || biaoJi.protocol === 'https:')
-      ) {
+      const shiHttp = biaoJi.protocol === 'http:' || biaoJi.protocol === 'https:'
+      const shiBenJi = biaoJi.hostname === 'localhost' || biaoJi.hostname === '127.0.0.1' || biaoJi.hostname === '::1'
+      const shiJuYuWang = /^(10|127)\./.test(biaoJi.hostname)
+        || /^192\.168\./.test(biaoJi.hostname)
+        || /^172\.(1[6-9]|2\d|3[01])\./.test(biaoJi.hostname)
+        || biaoJi.hostname.endsWith('.local')
+      if (peiZhi.huanJing !== 'production' && shiHttp && (shiBenJi || shiJuYuWang)) {
         huiDiao(null, true)
         return
       }

@@ -102,7 +102,7 @@ describe('FP29 角色创建落库后并发', () => {
 
     expect(回调).toHaveBeenCalledTimes(1)
     expect(保存消息Mock).toHaveBeenCalledTimes(1)
-    expect((结果 as Record<string, unknown>).yao_kai_kou).toBe(true)
+    expect((结果 as unknown as Record<string, unknown>).yao_kai_kou).toBe(true)
   })
 
   it('未传落库后回调时与旧行为一致：只生成开场白不报错', async () => {
@@ -113,6 +113,6 @@ describe('FP29 角色创建落库后并发', () => {
     })
     const 结果 = await baoCunJiaoSe('u-test', 造角色() as never)
     expect(kaiChangBaiMock).toHaveBeenCalledTimes(1)
-    expect((结果 as Record<string, unknown>).yao_kai_kou).toBe(false)
+    expect((结果 as unknown as Record<string, unknown>).yao_kai_kou).toBe(false)
   })
 })

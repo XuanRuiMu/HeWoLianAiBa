@@ -124,12 +124,14 @@ watch(
   width: 100%;
   height: 100%;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .tupian-yulan-shi--chang-tu {
   align-items: flex-start;
   overflow-y: auto;
   overscroll-behavior: contain;
+  pointer-events: auto;
 }
 
 .tupian-yulan-da-tu {
@@ -137,6 +139,7 @@ watch(
   max-height: calc(var(--shi-jiao-kou-gao-du) * 0.92);
   object-fit: contain;
   border-radius: var(--yuanjiao-xiao);
+  pointer-events: auto;
 }
 
 .tupian-yulan-shi--chang-tu .tupian-yulan-da-tu {

@@ -155,9 +155,11 @@
         :biao-qing-biao-ti="huoQuFanYi('duoMeiTi', 'biaoQingMianBan')"
         :geng-duo-biao-ti="huoQuFanYi('duoMeiTi', 'gengDuo')"
         :lu-yin-huoyue="luYinMoShi"
+        :lu-yin-dai-ji="luYinMoShi && !luYinZhong"
         :biao-qing-huoyue="biaoQingMianBanZhanKai"
         :geng-duo-huoyue="gengDuoMianBanZhanKai"
         @dian-ji-lu-yin="dianJiLuYinQiehuan"
+        @zhun-bei="zhunBeiLuYin"
         @dian-ji-biao-qing="qieHuanBiaoQingMianBan"
         @dian-ji-geng-duo="qieHuanGengDuoMianBan"
         @fa-song="faSong"
@@ -885,7 +887,11 @@ function guanBiTuPianYuLan(): void {
 const biaoQingMianBanZhanKai = ref(false)
 const gengDuoMianBanZhanKai = ref(false)
 const dingZaiDiBu = ref(true)
-const biaoQingMianBanRongQi = { shuRuNeiRong, xiaoxiQuYuRef, dingZaiDiBu }
+const biaoQingMianBanRongQi = {
+  chaRuWenZi: chaRuShuRuQuWenBen,
+  xiaoxiQuYuRef,
+  dingZaiDiBu,
+}
 const youKeFaSong = computed(
   () => (shuRuNeiRong.value.trim().length > 0 || daiFaYouTuPian.value) && !faSongZhong.value,
 )
@@ -1265,7 +1271,9 @@ const {
   luYinBoXing,
   qieHuanLuYinMoShi,
   guanBiLuYinMoShi,
+  zhunBeiLuYin,
   qingLiLuYinZiYuan,
+  wanChengLuYin,
   kaiShiLuYin,
   dianJiLuYin,
   songKaiLuYin,
@@ -1356,6 +1364,7 @@ async function cheHui(xiaoXiId: string) {
 }
 
 onMounted(async () => {
+  document.addEventListener('visibilitychange', chuLiYeMianKeJianXing)
   await 设置仓库.jiaZai()
   caoGaoYiHuiFu.value = huiFuCaoGao()
   try {
@@ -1382,12 +1391,21 @@ onMounted(async () => {
   }, XiaoXiPeiZhi.haoYouLunXunJianGeHaoMiao)
 })
 
+function chuLiYeMianKeJianXing(): void {
+  if (document.visibilityState === 'visible') return
+  if (!luYinZhong.value) return
+  void wanChengLuYin(false).then(() => {
+    luYinMoShi.value = false
+  })
+}
+
 onBeforeUnmount(() => {
   会话标题.qingKong()
   if (lunXunDingShi.value !== null) {
     window.clearInterval(lunXunDingShi.value)
     lunXunDingShi.value = null
   }
+  document.removeEventListener('visibilitychange', chuLiYeMianKeJianXing)
   tingZhiYinPinBoFang()
   qingLiLuYinZiYuan()
   huiShouYuLanURL()
