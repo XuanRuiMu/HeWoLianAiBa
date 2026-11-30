@@ -14,6 +14,7 @@ export interface ZongJieFenKuai {
   biaoTi: string
   neiRong: string
   jingGao: boolean
+  jieJu: boolean
 }
 
 interface Use复盘依赖 {
@@ -82,6 +83,8 @@ export function use复盘(yiLai: Use复盘依赖) {
     if (!wenBen) return null
 
     const ziDuanMingChen = [
+      huoQuFanYi('zhanJi', 'jieJuLeiXing'),
+      huoQuFanYi('zhanJi', 'jieJuYuanYin'),
       huoQuFanYi('zhanJi', 'duiXiangLeiXing'),
       huoQuFanYi('zhanJi', 'yongHuBiaoXian'),
       huoQuFanYi('zhanJi', 'guanJianZhuanZheDian'),
@@ -109,6 +112,9 @@ export function use复盘(yiLai: Use复盘依赖) {
         jingGao:
           dangQianBiaoTi === huoQuFanYi('zhanJi', 'duiXiangLeiXing') &&
           dangQianNeiRong.includes(huoQuFanYi('zhanJi', 'zhaXing')),
+        jieJu:
+          dangQianBiaoTi === huoQuFanYi('zhanJi', 'jieJuLeiXing') ||
+          dangQianBiaoTi === huoQuFanYi('zhanJi', 'jieJuYuanYin'),
       })
     }
 
@@ -129,6 +135,14 @@ export function use复盘(yiLai: Use复盘依赖) {
 
     return jieGuo.length > 0 ? jieGuo : null
   })
+
+  const fuPanJieJuFenKuai = computed<ZongJieFenKuai[]>(() =>
+    (fuPanZongJieFenKuai.value ?? []).filter((fenKuai) => fenKuai.jieJu),
+  )
+
+  const fuPanQiTaFenKuai = computed<ZongJieFenKuai[]>(() =>
+    (fuPanZongJieFenKuai.value ?? []).filter((fenKuai) => !fenKuai.jieJu),
+  )
 
   function yingYongWuLiaoTianJiLu(): void {
     fuPanWuLiaoTianJiLu.value = true
@@ -216,6 +230,8 @@ export function use复盘(yiLai: Use复盘依赖) {
     huoQuPiZhuByXiaoXiId,
     huoQuQingGanLeiXing,
     fuPanZongJieFenKuai,
+    fuPanJieJuFenKuai,
+    fuPanQiTaFenKuai,
     jiaZaiFuPanShuJu,
     fuPanShiBai,
     fuPanDuan,

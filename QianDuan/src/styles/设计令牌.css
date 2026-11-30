@@ -80,6 +80,7 @@
   --shuru-danxing-gao-du: 35px;
   --shuru-tubiao-chicun: var(--shuru-danxing-gao-du);
   --shuru-danxing-zui-da-gao-du: calc(var(--shuru-kuang-zihao) * var(--shuru-kuang-hangao) + var(--shuru-kuang-shang-xia-neidian) * 2);
+  --shuru-tiao-zong-gao: calc(var(--shuru-danxing-zui-da-gao-du) + var(--shuru-kuang-biankuang) * 2);
   --shuru-zhan-kai-anniu-chicun: calc(var(--shuru-danxing-gao-du) * 0.6);
   --shuru-zhan-kai-anniu-you-jian-ju: var(--jiange-xiao);
   --shuru-zhan-kai-anniu-zhan-wei-kuan: calc(var(--shuru-danxing-gao-du) * 0.6 + var(--shuru-kuang-zuo-you-neidian) * 2);
@@ -719,4 +720,3 @@
   --liuli-jishu-wenben: #ffffff;
   --liuli-lengxian: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
 }
-

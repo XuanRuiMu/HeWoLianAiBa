@@ -1,28 +1,11 @@
 <template>
   <div class="zhanji-yemian">
     <main
-      ref="gundongRongQi"
       class="zhanji-liebiao"
       :class="{
         'tuo-zhuai-zhong': tuoZhuaiZhong,
-        'zi-ding-yi-gundong-tiao': xianShiZiDingYiGundongTiao,
       }"
-      @scroll="gengXinGundongTiao"
     >
-      <div
-        v-if="xianShiZiDingYiGundongTiao"
-        class="zhanji-gundong-tiao"
-        aria-hidden="true"
-        @pointerdown="onGundongTiaoAnXia"
-      >
-        <div
-          class="zhanji-gundong-huakuai"
-          :style="{
-            height: `${gundongHuaKuaiGaoDu}px`,
-            transform: `translateY(${gundongHuaKuaiWeiZhi}px)`,
-          }"
-        ></div>
-      </div>
       <ZhanJiFenLeiGuanLi
         v-if="zhanKu.fenLeiKeYong"
         :fen-lei-lie-biao="zhanKu.fenLeiLieBiao"
@@ -181,6 +164,8 @@
             :model-value="xianShiDangAnLieBiao"
             :disabled="!shiFouShouDongPaiXu || zhanKu.paiXuZhong || zhanKu.caoZuoZhong"
             :animation="ZhanJiLuoWei.tuoZhuaiHaoMiao"
+            :delay="拖拽长按毫秒"
+            :delay-on-touch-only="true"
             :filter="'.gouxuan-anniu, .caozuo-anniu, .yi-dong-fenlei, .paiXu-cao-zuo'"
             :prevent-on-filter="false"
             ghost-class="sortable-ghost"
@@ -198,7 +183,10 @@
               v-for="dangAn in xianShiDangAnLieBiao"
               :key="dangAn.id"
               class="zhanji-kapian"
-              :class="{ xuanZhong: xuanZhongIds.has(dangAn.id) }"
+              :class="{
+                xuanZhong: xuanZhongIds.has(dangAn.id),
+                'zhanji-kapian--fu-zheng': fuZhengId === dangAn.id,
+              }"
               :data-id="dangAn.id"
               tabindex="0"
               @keydown.up.self.prevent="yidongJiLu(dangAn.id, -1)"
@@ -230,7 +218,11 @@
                 </button>
                 <div class="zhanji-zuo">
                   <div class="zhanji-wei">
-                    <TouXiang :tou-xiang="null" :mo-ren-zi="MoRenZi.jiaose" />
+                    <TouXiang
+                      :tou-xiang="dangAn.tou_xiang"
+                      :mo-ren-zi="touXiangMoRenZi(dangAn)"
+                      shen-fen="jiaose"
+                    />
                   </div>
                   <div class="zhanji-xinxi">
                     <div class="jiaose-mingcheng">{{ dangAn.jiao_se_ming_zi }}</div>
@@ -299,7 +291,19 @@
                       @keydown.enter.prevent.stop="yidongJiLu(dangAn.id, -1)"
                       @keydown.space.prevent.stop="yidongJiLu(dangAn.id, -1)"
                     >
-                      ↑
+                      <svg
+                        class="paiXu-tubiao"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 19V5" />
+                        <path d="M5.5 11.5 12 5l6.5 6.5" />
+                      </svg>
                     </button>
                     <button
                       type="button"
@@ -312,7 +316,19 @@
                       @keydown.enter.prevent.stop="yidongJiLu(dangAn.id, 1)"
                       @keydown.space.prevent.stop="yidongJiLu(dangAn.id, 1)"
                     >
-                      ↓
+                      <svg
+                        class="paiXu-tubiao"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14" />
+                        <path d="M5.5 12.5 12 19l6.5-6.5" />
+                      </svg>
                     </button>
                   </div>
                   <button
@@ -362,7 +378,7 @@ import { VueDraggable } from 'vue-draggable-plus'
 import { piLiangShanChuDangAn, shanChuDangAn } from '@/api/聊天'
 import type { 档案详情 } from '@/types/类型定义'
 import { huoQuFanYi } from '@/config/翻译表'
-import { quXian, ZhanJiLuoWei } from '@/config/设计令牌'
+import { quXian, ZhanJiLuoWei, 拖拽长按毫秒 } from '@/config/设计令牌'
 import TouXiang, { MoRenZi } from '@/components/头像.vue'
 import RequestError from '@/components/请求错误.vue'
 import {
@@ -403,115 +419,10 @@ const fenLeiYeMa = ref(1)
 const tuoZhuaiZhong = ref(false)
 const tuoZhuaiQianIdShunXu = ref<string[]>([])
 const yuLanShunXu = ref<档案详情[]>([])
+const fuZhengId = ref<string | null>(null)
 const jiLuCaoZuoZhong = ref(false)
 const tiShiXinXi = ref('')
 const luoWeiJuBing = ref<HTMLElement | null>(null)
-const gundongRongQi = ref<HTMLElement | null>(null)
-const xianShiZiDingYiGundongTiao = ref(false)
-const neiRongKeGundong = ref(false)
-const gundongRongQiGaoDu = ref(0)
-const gundongNeiRongGaoDu = ref(0)
-const gundongWeiZhi = ref(0)
-
-const ziDingYiHuaKuaiZuiXiaoGao = 28
-
-function gengXinGundongJiHe(): void {
-  const rongQi = gundongRongQi.value
-  if (!rongQi) {
-    neiRongKeGundong.value = false
-    return
-  }
-  gundongRongQiGaoDu.value = rongQi.clientHeight
-  gundongNeiRongGaoDu.value = rongQi.scrollHeight
-  gundongWeiZhi.value = rongQi.scrollTop
-  neiRongKeGundong.value = rongQi.scrollHeight - rongQi.clientHeight > 1
-}
-
-const gundongHuaKuaiGaoDu = computed(() => {
-  if (!neiRongKeGundong.value || gundongNeiRongGaoDu.value <= 0) return 0
-  const biLi = Math.min(1, gundongRongQiGaoDu.value / gundongNeiRongGaoDu.value)
-  return Math.max(ziDingYiHuaKuaiZuiXiaoGao, gundongRongQiGaoDu.value * biLi)
-})
-
-const gundongHuaKuaiWeiZhi = computed(() => {
-  if (!neiRongKeGundong.value) return 0
-  const keHuaDong = Math.max(0, gundongRongQiGaoDu.value - gundongHuaKuaiGaoDu.value)
-  const zongKeHuaDong = Math.max(1, gundongNeiRongGaoDu.value - gundongRongQiGaoDu.value)
-  return Math.min(keHuaDong, Math.max(0, (gundongWeiZhi.value / zongKeHuaDong) * keHuaDong))
-})
-
-function panDingXianShiZiDingYiGundongTiao(): void {
-  if (typeof window === 'undefined') {
-    xianShiZiDingYiGundongTiao.value = false
-    return
-  }
-  const zhangKuo = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 1023px)').matches : false
-  const chuMo = typeof window.matchMedia === 'function' ? window.matchMedia('(hover: none) and (pointer: coarse)').matches : false
-  xianShiZiDingYiGundongTiao.value = zhangKuo || chuMo
-}
-
-let ziDingYiGundongGuanBi: (() => void) | null = null
-
-function tuoDongZiDingYiGundongTiao(shiJian: PointerEvent): void {
-  const rongQi = gundongRongQi.value
-  if (!rongQi || !neiRongKeGundong.value) return
-  shiJian.preventDefault()
-  const tiao = shiJian.currentTarget as HTMLElement
-  const juXing = tiao.getBoundingClientRect()
-  const huaKuaiGao = gundongHuaKuaiGaoDu.value
-  const keHuaDong = Math.max(1, juXing.height - huaKuaiGao)
-  const dangQian = Math.min(keHuaDong, Math.max(0, shiJian.clientY - juXing.top - huaKuaiGao / 2))
-  const zongKeHuaDong = Math.max(1, gundongNeiRongGaoDu.value - gundongRongQiGaoDu.value)
-  rongQi.scrollTop = (dangQian / keHuaDong) * zongKeHuaDong
-
-  const yiDong = (dongZuo: PointerEvent): void => {
-    const xinJuXing = tiao.getBoundingClientRect()
-    const xinWeiZhi = Math.min(keHuaDong, Math.max(0, dongZuo.clientY - xinJuXing.top - huaKuaiGao / 2))
-    rongQi.scrollTop = (xinWeiZhi / keHuaDong) * zongKeHuaDong
-  }
-  const jieShu = (): void => {
-    window.removeEventListener('pointermove', yiDong)
-    window.removeEventListener('pointerup', jieShu)
-    window.removeEventListener('pointercancel', jieShu)
-    ziDingYiGundongGuanBi = null
-  }
-  ziDingYiGundongGuanBi = jieShu
-  window.addEventListener('pointermove', yiDong)
-  window.addEventListener('pointerup', jieShu)
-  window.addEventListener('pointercancel', jieShu)
-}
-
-function onGundongTiaoAnXia(shiJian: PointerEvent): void {
-  tuoDongZiDingYiGundongTiao(shiJian)
-}
-
-function gengXinGundongTiao(): void {
-  const rongQi = gundongRongQi.value
-  if (!rongQi) return
-  gundongWeiZhi.value = rongQi.scrollTop
-}
-
-let gundongGuanChaQi: ResizeObserver | null = null
-
-function qiDongGundongGuanCha(): void {
-  if (typeof ResizeObserver === 'undefined') return
-  const rongQi = gundongRongQi.value
-  if (!rongQi) return
-  gundongGuanChaQi = new ResizeObserver(() => gengXinGundongJiHe())
-  gundongGuanChaQi.observe(rongQi)
-  for (const zi of Array.from(rongQi.children)) {
-    if (!(zi instanceof HTMLElement) || zi.classList.contains('zhanji-gundong-tiao')) continue
-    gundongGuanChaQi.observe(zi)
-  }
-}
-
-function tingZhiGundongGuanCha(): void {
-  gundongGuanChaQi?.disconnect()
-  gundongGuanChaQi = null
-  ziDingYiGundongGuanBi?.()
-  ziDingYiGundongGuanBi = null
-}
-
 function shiFouJianDongXiao(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -822,6 +733,10 @@ function xianShiShiJian(dangAn: 档案详情): string {
 
 function jieGuoShiFouJieShu(dangAn: 档案详情): boolean {
   return !!dangAn.jie_guo_lei_xing_yuan && dangAn.jie_guo_lei_xing_yuan !== 'jinxing_zhong'
+}
+
+function touXiangMoRenZi(dangAn: 档案详情): string {
+  return (dangAn.jiao_se_ming_zi ?? '').trim().slice(0, 1) || MoRenZi.jiaose
 }
 
 function xingGeWenBen(dangAn: 档案详情): string | null {
@@ -1176,7 +1091,15 @@ interface TuoZhuaiJieShuShiJian {
   newDraggableIndex?: number
 }
 
+interface TuoZhuaiKaiShiShiJian {
+  item?: HTMLElement
+  oldIndex?: number
+  oldDraggableIndex?: number
+}
+
 let tuoZhuaiXuanZhongBuDi: number | null = null
+let fuZhengDingShi: ReturnType<typeof setTimeout> | null = null
+let tuoZhuaiKaPianId: string | null = null
 
 function buTiFuZhiTuoZhuaiXuanZhong(): void {
   const keShi = document.querySelector<HTMLSelectElement>('.sortable-drag .yi-dong-fenlei')
@@ -1198,12 +1121,46 @@ function qiDongTuoZhuaiXuanZhongBuDi(): void {
   tuoZhuaiXuanZhongBuDi = requestAnimationFrame(diBu)
 }
 
-function onTuoZhuaiKaiShi(): void {
+function quTuoZhuaiKaPianId(shiJian?: TuoZhuaiKaiShiShiJian): string | null {
+  const benTi = shiJian?.item?.getAttribute('data-id') ?? null
+  if (benTi) return benTi
+  const mingZhong = document
+    .querySelector<HTMLElement>('.zhanji-kapian.sortable-chosen')
+    ?.getAttribute('data-id')
+  if (mingZhong) return mingZhong
+  const suoYin = shiJian?.oldDraggableIndex ?? shiJian?.oldIndex
+  if (typeof suoYin === 'number' && suoYin >= 0) {
+    return xianShiDangAnLieBiao.value[suoYin]?.id ?? null
+  }
+  return null
+}
+
+function onTuoZhuaiKaiShi(shiJian?: TuoZhuaiKaiShiShiJian): void {
   if (!shiFouShouDongPaiXu.value || zhanKu.paiXuZhong || zhanKu.caoZuoZhong) return
   tuoZhuaiZhong.value = true
   tuoZhuaiQianIdShunXu.value = xianShiDangAnLieBiao.value.map((dangAnXiang) => dangAnXiang.id)
   yuLanShunXu.value = [...xianShiDangAnLieBiao.value]
+  tuoZhuaiKaPianId = quTuoZhuaiKaPianId(shiJian)
+  qingChuFuZheng()
   qiDongTuoZhuaiXuanZhongBuDi()
+}
+
+function qingChuFuZheng(): void {
+  if (fuZhengDingShi !== null) {
+    clearTimeout(fuZhengDingShi)
+    fuZhengDingShi = null
+  }
+  fuZhengId.value = null
+}
+
+function boFangFuZheng(recordId: string | null): void {
+  if (!recordId || shiFouJianDongXiao()) return
+  if (fuZhengDingShi !== null) clearTimeout(fuZhengDingShi)
+  fuZhengId.value = recordId
+  fuZhengDingShi = setTimeout(() => {
+    fuZhengDingShi = null
+    fuZhengId.value = null
+  }, ZhanJiLuoWei.qingXieHaoMiao)
 }
 
 function onTuoZhuaiGengXin(lieBiao: 档案详情[]): void {
@@ -1234,6 +1191,7 @@ async function tiJiaoWanZhengPaiXu(recordIds: string[], boFangDongHua = true): P
 function onTuoZhuaiJieShu(shiJian?: TuoZhuaiJieShuShiJian): void {
   let yeIds = yuLanShunXu.value.map((dangAnXiang) => dangAnXiang.id)
   const yuanIds = [...tuoZhuaiQianIdShunXu.value]
+  let luoWeiId: string | null = tuoZhuaiKaPianId
   if (yeIds.join('|') === yuanIds.join('|')) {
     const jiuSuoYin = shiJian?.oldDraggableIndex ?? shiJian?.jiuSuoYin
     const xinSuoYin = shiJian?.newDraggableIndex ?? shiJian?.xinSuoYin
@@ -1248,10 +1206,21 @@ function onTuoZhuaiJieShu(shiJian?: TuoZhuaiJieShuShiJian): void {
       const [moved] = yuanIds.splice(jiuSuoYin, 1)
       yuanIds.splice(xinSuoYin, 0, moved)
       yeIds = yuanIds
+      luoWeiId = moved ?? luoWeiId
+    }
+  } else {
+    const xinSuoYin = shiJian?.newDraggableIndex ?? shiJian?.xinSuoYin
+    const jiuSuoYin = shiJian?.oldDraggableIndex ?? shiJian?.jiuSuoYin
+    if (typeof xinSuoYin === 'number' && xinSuoYin >= 0 && xinSuoYin < yeIds.length) {
+      luoWeiId = yeIds[xinSuoYin] ?? luoWeiId
+    } else if (typeof jiuSuoYin === 'number' && jiuSuoYin >= 0 && jiuSuoYin < yuanIds.length) {
+      luoWeiId = yuanIds[jiuSuoYin] ?? luoWeiId
     }
   }
   tuoZhuaiZhong.value = false
   window.getSelection()?.removeAllRanges()
+  boFangFuZheng(luoWeiId)
+  tuoZhuaiKaPianId = null
   const quanBuIds = zhuanHuanDangQianYe(yeIds)
   void tiJiaoWanZhengPaiXu(quanBuIds, false).finally(() => {
     yuLanShunXu.value = []
@@ -1272,18 +1241,13 @@ async function yidongJiLu(recordId: string, fangXiang: -1 | 1): Promise<void> {
 
 onMounted(() => {
   if (zhanKu.fenLeiZhuangTai === 'weiKaiShi' && !zhanKu.jiaZaiZhong) void zhanKu.jiaZai()
-  panDingXianShiZiDingYiGundongTiao()
-  void nextTick(() => {
-    gengXinGundongJiHe()
-    qiDongGundongGuanCha()
-  })
 })
 
 onUnmounted(() => {
   qingKongFenXiangFuZu()
   zhanKu.qingKong()
   tuoZhuaiZhong.value = false
-  tingZhiGundongGuanCha()
+  qingChuFuZheng()
 })
 
 defineExpose({
@@ -1304,44 +1268,10 @@ defineExpose({
   boFangLuoWeiDongHua,
   duQuKaPianWeiZhi,
   shiFouJianDongXiao,
-  gengXinGundongJiHe,
-  panDingXianShiZiDingYiGundongTiao,
-  xianShiZiDingYiGundongTiao,
 })
 </script>
 
 <style scoped>
-.zhanji-liebiao {
-  position: relative;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--gundong-tiao-huakuai) transparent;
-}
-
-.zhanji-gundong-tiao {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 20;
-  width: 22px;
-  height: 100%;
-  touch-action: none;
-}
-
-.zhanji-gundong-huakuai {
-  position: absolute;
-  top: 0;
-  right: 6px;
-  width: var(--gundong-tiao-kuan-du);
-  border-radius: var(--gundong-tiao-kuan-du);
-  background: var(--gundong-tiao-huakuai);
-  box-shadow: 0 0 0 1px var(--gundong-tiao-guidao);
-}
-
-.zhanji-liebiao.zi-ding-yi-gundong-tiao::-webkit-scrollbar {
-  display: none;
-}
-
 .zhanji-yemian {
   display: flex;
   flex-direction: column;
@@ -1354,8 +1284,9 @@ defineExpose({
 }
 
 .zhanji-liebiao {
+  position: relative;
   flex: 1;
-  
+
   margin-top: var(--jiange-zhong);
   padding: 0 var(--jiange-zhong) var(--jiange-zhong);
   display: flex;
@@ -1366,7 +1297,6 @@ defineExpose({
   scrollbar-width: thin;
   scrollbar-color: var(--gundong-tiao-huakuai) transparent;
 }
-
 
 .zhanji-liebiao::-webkit-scrollbar-track {
   background: transparent;
@@ -1739,6 +1669,7 @@ defineExpose({
 .zhanji-kapian {
   display: block;
   cursor: grab;
+  --tuo-zhuai-qing-xie: 220ms;
 }
 
 .zhanji-kapian-nei {
@@ -1754,6 +1685,7 @@ defineExpose({
     transform 0.15s ease,
     box-shadow 0.15s ease,
     border-color 0.15s ease;
+  transform: rotate(0deg) scale(1);
 }
 
 .zhanji-kapian:hover > .zhanji-kapian-nei {
@@ -2059,8 +1991,8 @@ defineExpose({
   box-shadow:
     0 20px 50px rgba(0, 0, 0, 0.5),
     6px 6px 0 rgba(255, 213, 0, 0.35);
-  
-  animation: kapian-qishou-qingxie 220ms var(--quxian-huan-ying) both;
+
+  animation: kapian-qishou-qingxie var(--tuo-zhuai-qing-xie) var(--quxian-huan-ying) both;
 }
 
 @keyframes kapian-qishou-qingxie {
@@ -2069,6 +2001,19 @@ defineExpose({
   }
   to {
     transform: rotate(2deg) scale(1.02);
+  }
+}
+
+.zhanji-kapian--fu-zheng > .zhanji-kapian-nei {
+  animation: kapian-luo-wei-fu-zheng var(--tuo-zhuai-qing-xie) var(--quxian-huan-ying) both;
+}
+
+@keyframes kapian-luo-wei-fu-zheng {
+  from {
+    transform: rotate(2deg) scale(1.02);
+  }
+  to {
+    transform: rotate(0deg) scale(1);
   }
 }
 
@@ -2139,6 +2084,13 @@ defineExpose({
   font-family: inherit;
   font-size: 20px;
   font-weight: 900;
+}
+
+.paiXu-tubiao {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex: none;
 }
 
 .paiXu-anniu:hover:not(:disabled) {
@@ -2414,24 +2366,13 @@ defineExpose({
   }
 }
 
-@media (hover: none) and (pointer: coarse), (max-width: 1023px) {
+@media (hover: none) and (pointer: coarse) {
   .zhanji-liebiao {
-    overflow-y: scroll;
-    scrollbar-width: auto;
-    scrollbar-color: var(--gundong-tiao-huakuai) var(--gundong-tiao-guidao);
+    scrollbar-width: none;
   }
 
   .zhanji-liebiao::-webkit-scrollbar {
-    width: var(--gundong-tiao-kuan-du);
-  }
-
-  .zhanji-liebiao::-webkit-scrollbar-thumb {
-    background: var(--gundong-tiao-huakuai);
-    border-radius: var(--gundong-tiao-kuan-du);
-  }
-
-  .zhanji-liebiao::-webkit-scrollbar-track {
-    background: var(--gundong-tiao-guidao);
+    display: none;
   }
 }
 
@@ -2445,6 +2386,10 @@ defineExpose({
   }
   
   .zhanji-kapian.sortable-drag > .zhanji-kapian-nei {
+    animation: none !important;
+    transform: none !important;
+  }
+  .zhanji-kapian--fu-zheng > .zhanji-kapian-nei {
     animation: none !important;
     transform: none !important;
   }

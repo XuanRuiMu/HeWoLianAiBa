@@ -5,7 +5,8 @@ import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 
 export const JingSuHaoMiao = 60
 export const GuoDuChaoShiHaoMiao = 8000
-export const GuoDuRuChangHaoMiao = 2000
+export const GuoDuRuChangHaoMiao = 1000
+export const GuoDuTuiChangShouWeiHaoMiao = 120
 
 export type YuQuRenWu = (to: RouteLocationNormalized) => unknown
 
@@ -156,7 +157,7 @@ export async function kaiShiLuYouYuQu(
         tuiChangShiChang: yiBoFang,
         dongJieJinDu: yiBoFang / GuoDuRuChangHaoMiao,
       }
-      void dengDaiHaoMiao(yiBoFang + 240).then(() => jieShuGuoDu(banBen))
+      void dengDaiHaoMiao(yiBoFang + GuoDuTuiChangShouWeiHaoMiao).then(() => jieShuGuoDu(banBen))
     }
   }
 }

@@ -54,8 +54,22 @@ describe('FP8 语音载体在AI输入中的渲染', () => {
     expect(jieGuo).not.toContain('狗叫')
   })
 
-  it('已撤回语音仍渲染撤回占位，不受新逻辑影响', () => {
-    expect(zhanShiXiaoXiZhengWen(zaoYuYinXiang({ yi_che_hui: true }))).toBe('[用户撤回了一条语音]')
+  it('已撤回语音同时给出秒数、无法识别与撤回标记', () => {
+    expect(zhanShiXiaoXiZhengWen(zaoYuYinXiang({ yi_che_hui: true }))).toBe(
+      '[语音(3秒)：无法识别具体内容（已撤回）]',
+    )
+  })
+
+  it('已撤回语音缺时长时仍保留无法识别与撤回标记', () => {
+    expect(
+      zhanShiXiaoXiZhengWen(zaoYuYinXiang({ yi_che_hui: true, meiTiShiChangHaoMiao: null })),
+    ).toBe('[语音：无法识别具体内容（已撤回）]')
+  })
+
+  it('已撤回语音带原文时原文进入同一条撤回标记里', () => {
+    expect(
+      zhanShiXiaoXiZhengWen(zaoYuYinXiang({ yi_che_hui: true, yuanShiNeiRong: '刚那句是骂你的' })),
+    ).toBe('[语音(3秒)：刚那句是骂你的（已撤回）]')
   })
 
   it('文字消息渲染不受本次改动影响', () => {

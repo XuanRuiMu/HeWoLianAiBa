@@ -4,6 +4,7 @@ import { fanYi, huoQuFanYi } from '@/config/翻译表'
 import {
   GuoDuChaoShiHaoMiao,
   GuoDuRuChangHaoMiao,
+  GuoDuTuiChangShouWeiHaoMiao,
   JingSuHaoMiao,
   anJingHua,
   cunYuQuJiaoJie,
@@ -59,10 +60,11 @@ afterEach(() => {
 })
 
 describe('FP-6 路由预取竞速与「加载完成驱动」过渡状态机', () => {
-  it('导出常量：竞速窗口 60ms、兜底超时 8000ms、入场时长 2000ms', () => {
+  it('导出常量：竞速窗口 60ms、兜底超时 8000ms、入场时长 1000ms、退场收尾 120ms', () => {
     expect(JingSuHaoMiao).toBe(60)
     expect(GuoDuChaoShiHaoMiao).toBe(8000)
-    expect(GuoDuRuChangHaoMiao).toBe(2000)
+    expect(GuoDuRuChangHaoMiao).toBe(1000)
+    expect(GuoDuTuiChangShouWeiHaoMiao).toBe(120)
   })
 
   it('幂等命中：任务在竞速窗口内全部完成，状态保持 guanBi 且文案为空', async () => {
@@ -112,14 +114,14 @@ describe('FP-6 路由预取竞速与「加载完成驱动」过渡状态机', ()
     const ruChang = { ...guoDuZhuangTai.value }
     expect(ruChang.jieDuan).toBe('ruChang')
 
-    await vi.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(600)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
     renWu.duiXian('wan')
     await yunXing
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
-    expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(1000)
-    expect(guoDuZhuangTai.value.dongJieJinDu).toBe(1000 / GuoDuRuChangHaoMiao)
+    expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(600)
+    expect(guoDuZhuangTai.value.dongJieJinDu).toBe(600 / GuoDuRuChangHaoMiao)
     expect(guoDuZhuangTai.value.banBen).toBe(ruChang.banBen)
     expect(guoDuZhuangTai.value.wenAn).toBe(ruChang.wenAn)
     expect(guoDuZhuangTai.value.ruChangQiDian).toBe(ruChang.ruChangQiDian)
@@ -131,13 +133,13 @@ describe('FP-6 路由预取竞速与「加载完成驱动」过渡状态机', ()
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
     await vi.advanceTimersByTimeAsync(500)
     renWu.duiXian('wan')
-    // 全程不推进时间：若函数要等退场动画（退场时长 + 240），此处会挂起直至超时
+    // 全程不推进时间：若函数要等退场动画（退场时长 + 120），此处会挂起直至超时
     await yunXing
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(500)
   })
 
-  it('提前完成：竞速窗口后仅 0.3 秒加载完成 → 退场时长 300、冻结进度 0.15', async () => {
+  it('提前完成：竞速窗口后仅 0.3 秒加载完成 → 退场时长 300、冻结进度 0.3', async () => {
     const { renWu, yunXing } = 启动慢预取()
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
     await vi.advanceTimersByTimeAsync(300)
@@ -148,7 +150,7 @@ describe('FP-6 路由预取竞速与「加载完成驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.dongJieJinDu).toBe(300 / GuoDuRuChangHaoMiao)
   })
 
-  it('入场播满 2 秒仍未完成 → 一直保持 ruChang，完成后退场时长封顶 2000、进度封顶 1', async () => {
+  it('入场播满 1 秒仍未完成 → 一直保持 ruChang，完成后退场时长封顶 1000、进度封顶 1', async () => {
     const { renWu, yunXing } = 启动慢预取('tongZhi')
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
@@ -163,7 +165,7 @@ describe('FP-6 路由预取竞速与「加载完成驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.dongJieJinDu).toBe(1)
   })
 
-  it('八秒兜底超时强制放行 → tuiChang 且退场时长封顶 2000，任务未失败故不上报', async () => {
+  it('八秒兜底超时强制放行 → tuiChang 且退场时长封顶 1000，任务未失败故不上报', async () => {
     const peiZhi: YuJiaZaiPeiZhi = {
       wenAn: 'guoWangZhanJi',
       renWu: [() => new Promise(() => undefined)],
@@ -258,7 +260,7 @@ describe('FP-6 路由预取竞速与「加载完成驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
   })
 
-  it('退场后兜底定时器按 tuiChangShiChang + 240 毫秒关闭过渡，快进后回到 guanBi', async () => {
+  it('退场后兜底定时器按 tuiChangShiChang + 120 毫秒关闭过渡，快进后回到 guanBi', async () => {
     const { renWu, yunXing } = 启动慢预取('tongZhi')
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
     await vi.advanceTimersByTimeAsync(300)
@@ -268,7 +270,7 @@ describe('FP-6 路由预取竞速与「加载完成驱动」过渡状态机', ()
     const shiChang = guoDuZhuangTai.value.tuiChangShiChang
     expect(shiChang).toBe(300)
 
-    await vi.advanceTimersByTimeAsync(shiChang + 239)
+    await vi.advanceTimersByTimeAsync(shiChang + GuoDuTuiChangShouWeiHaoMiao - 1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
     await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
@@ -341,6 +343,58 @@ describe('FP-6 过渡组件接入（源码级·不锁死结构）', () => {
     const 源 = 读源('components/页面过渡载入.vue')
     expect(源).not.toMatch(/from '@\/assets\//)
     expect(源).not.toMatch(/\b[1-9]\d{2,3}ms\b/)
+  })
+})
+
+describe('FP-6 墨水过渡节奏等比缩放（Y8）', () => {
+  it('段内节奏与入场总时长同源，三段不截断', async () => {
+    const { 节奏, 取段进度 } = await import('@/components/页面过渡/过渡渲染')
+    expect(节奏.入场总时长).toBe(GuoDuRuChangHaoMiao)
+    expect(节奏.单段时长).toBe(550)
+    expect(节奏.错开).toBe(150)
+
+    const 末段收束 = 节奏.错开 * 2 + 节奏.单段时长
+    expect(末段收束, '末段必须在入场总时长内播完，否则第三段被截断').toBeLessThan(
+      节奏.入场总时长,
+    )
+
+    expect(取段进度(1, 0)).toBe(1)
+    expect(取段进度(1, 1)).toBe(1)
+    expect(取段进度(1, 2)).toBe(1)
+    expect(取段进度(0, 0)).toBe(0)
+    expect(取段进度(0, 1)).toBe(0)
+    expect(取段进度(0, 2)).toBe(0)
+  })
+
+  it('段进度区间映射仍成立：首段立即起播、末段在错开点起播、单调不减', async () => {
+    const { 取段进度, 节奏 } = await import('@/components/页面过渡/过渡渲染')
+    expect(取段进度(1 / 节奏.入场总时长, 0)).toBeGreaterThan(0)
+    expect(取段进度(节奏.错开 / 节奏.入场总时长, 0)).toBeGreaterThan(0)
+    expect(取段进度(节奏.错开 / 节奏.入场总时长, 1)).toBeCloseTo(0, 6)
+    expect(取段进度((节奏.错开 * 2) / 节奏.入场总时长, 2)).toBeCloseTo(0, 6)
+    expect(
+      取段进度((节奏.错开 * 2 + 节奏.单段时长) / 节奏.入场总时长, 2),
+      '末段在错开点起播后整段时长处必须正好播满',
+    ).toBeCloseTo(1, 6)
+
+    let 上一 = -1
+    for (let 步 = 0; 步 <= 20; 步++) {
+      const 值 = 取段进度(步 / 20, 2)
+      expect(值).toBeGreaterThanOrEqual(上一)
+      上一 = 值
+    }
+  })
+
+  it('时长不做裸字面量：节奏对象从入场总时长派生，退场收尾走具名常量', () => {
+    const 渲染源 = 读源('components/页面过渡/过渡渲染.ts')
+    expect(渲染源).toContain('入场总时长: GuoDuRuChangHaoMiao')
+    expect(渲染源).not.toMatch(/单段时长:\s*\d/)
+    expect(渲染源).not.toMatch(/错开:\s*\d/)
+
+    const 预取源 = 读源('router/预取.ts')
+    expect(预取源).toContain('export const GuoDuTuiChangShouWeiHaoMiao = 120')
+    expect(预取源).toContain('dengDaiHaoMiao(yiBoFang + GuoDuTuiChangShouWeiHaoMiao)')
+    expect(预取源).not.toMatch(/yiBoFang \+ \d/)
   })
 })
 

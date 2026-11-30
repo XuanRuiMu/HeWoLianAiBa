@@ -85,19 +85,30 @@ describe('主聊天本轮焦点与背景一致', () => {
     expect(jieGuo.xiaoXiLieBiao[1]).toBe(liShi[1])
   })
 
-  it('撤回占位不当作有效表达，系统消息也留在背景', async () => {
+  it('撤回消息进入本轮焦点，系统消息留在背景', async () => {
     const { quBenLunLianFaJiaoDian, gouJianBenLunJiaoDianZhanShi, fenGeZuiXinYongHuXiaoXi } = await import('../对话渲染')
     const liShi = [
       zaoXiang('r', 'jiaose', '上回话'),
-      zaoXiang('u0', 'yonghu', '撤回原内容', { yi_che_hui: true }),
+      zaoXiang('u0', 'yonghu', '对方撤回了一条消息', { yi_che_hui: true, yuanShiNeiRong: '撤回原内容' }),
       zaoXiang('sys', 'xitong', '这不是用户发言'),
       zaoXiang('u1', 'yonghu', '只留下新意图'),
       zaoXiang('u2', 'yonghu', '好了'),
     ]
     const jieGuo = quBenLunLianFaJiaoDian(liShi)!
-    expect(jieGuo.xiaoXiLieBiao.map((xiang) => xiang.id)).toEqual(['u1', 'u2'])
-    expect(gouJianBenLunJiaoDianZhanShi(liShi, jieGuo)).toBe('只留下新意图\n好了')
-    expect(fenGeZuiXinYongHuXiaoXi(liShi).背景.map((xiang) => xiang.id)).toEqual(['r', 'u0', 'sys'])
+    expect(jieGuo.xiaoXiLieBiao.map((xiang) => xiang.id)).toEqual(['u0', 'u1', 'u2'])
+    expect(gouJianBenLunJiaoDianZhanShi(liShi, jieGuo)).toBe('（已撤回）撤回原内容\n只留下新意图\n好了')
+    expect(fenGeZuiXinYongHuXiaoXi(liShi).背景.map((xiang) => xiang.id)).toEqual(['r'])
     expect(quBenLunLianFaJiaoDian([liShi[2]])).toBeNull()
+  })
+
+  it('整轮只发了一条又撤回时，焦点仍落在这条撤回消息上而不是空', async () => {
+    const { quBenLunLianFaJiaoDian, gouJianBenLunJiaoDianZhanShi } = await import('../对话渲染')
+    const liShi = [
+      zaoXiang('r', 'jiaose', '上回话'),
+      zaoXiang('u0', 'yonghu', '说错的那句', { yi_che_hui: true, yuanShiNeiRong: '说错的那句' }),
+    ]
+    const jieGuo = quBenLunLianFaJiaoDian(liShi)
+    expect(jieGuo).not.toBeNull()
+    expect(gouJianBenLunJiaoDianZhanShi(liShi, jieGuo!)).toBe('（已撤回）说错的那句')
   })
 })

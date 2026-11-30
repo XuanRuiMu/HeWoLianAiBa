@@ -7,6 +7,7 @@ const 聊天页源 = readFileSync(resolve(__dirname, '../views/聊天页面.vue'
 const 好友页源 = readFileSync(resolve(__dirname, '../views/好友聊天.vue'), 'utf8')
 const 翻译源 = readFileSync(resolve(__dirname, '../config/翻译表.ts'), 'utf8')
 const 令牌源 = readFileSync(resolve(__dirname, '../styles/设计令牌.css'), 'utf8')
+const 表情包库源 = readFileSync(resolve(__dirname, '../utils/表情包库.ts'), 'utf8')
 
 function 取规则(源: string, 选择器: string): string {
   const 转义 = 选择器.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -34,8 +35,9 @@ describe('FP-06 表情面板单一真源、连续混排与统一尺寸契约', (
     expect(聊天模板).toContain('<BiaoQingMianBan')
     expect(聊天模板).toMatch(/:zhan-kai="[^"]*emojiMianBanZhanKai"/)
     expect(聊天模板).toContain('@fa-song-biao-qing-bao="faSongBiaoQing"')
-    expect(聊天模板).toContain('@jia-ru-tie-zhi="jiaRuDaiFaTieZhi"')
+    expect(聊天模板).not.toContain('@jia-ru-tie-zhi')
     expect(好友模板).toContain('<BiaoQingMianBan')
+    expect(好友模板).not.toContain('@jia-ru-tie-zhi')
     expect(聊天模板).not.toContain('class="mianban-biaoti-qu"')
     expect(聊天模板).not.toContain('class="emoji-biaoqing-wangge"')
     expect(取脚本(聊天页源)).not.toContain('use表情面板')
@@ -58,7 +60,7 @@ describe('FP-06 表情面板单一真源、连续混排与统一尺寸契约', (
     }
   })
 
-  it('管理、发送与加入待发能力收敛进组件，聊天页经 emit 完整接线', () => {
+  it('管理、发送与发送失败能力收敛进组件，聊天页经 emit 完整接线', () => {
     const 组件脚本 = 取脚本(组件源)
     const 聊天模板 = 取模板(聊天页源)
     for (const 处理函数 of [
@@ -73,11 +75,11 @@ describe('FP-06 表情面板单一真源、连续混排与统一尺寸契约', (
     expect(组件脚本).toMatch(/const faChu = defineEmits(?:<[^]*?>)?\(/)
     for (const 签发 of [
       "'fa-song-biao-qing-bao'",
-      "'jia-ru-tie-zhi'",
       "'she-zhi-cuo-wu'",
     ]) {
       expect(组件脚本).toContain(签发)
     }
+    expect(组件脚本).not.toContain('jia-ru-tie-zhi')
     expect(
       取模板(组件源),
       '表情面板必须能通过 Esc 主动请求关闭，否则父层 @guan-bi 是死接线',
@@ -85,14 +87,20 @@ describe('FP-06 表情面板单一真源、连续混排与统一尺寸契约', (
     for (const 接线 of [
       '@guan-bi="emojiMianBanZhanKai = false"',
       '@fa-song-biao-qing-bao="faSongBiaoQing"',
-      '@jia-ru-tie-zhi="jiaRuDaiFaTieZhi"',
       '@she-zhi-cuo-wu=',
     ]) {
       expect(聊天模板, `聊天页未接线：${接线}`).toContain(接线)
     }
     const 聊天脚本 = 取脚本(聊天页源)
     expect(聊天脚本).toContain('async function faSongBiaoQing(')
-    expect(聊天脚本).toContain('async function jiaRuDaiFaTieZhi(')
+    for (const 已下线 of ['jiaRuDaiFaTieZhi', 'xuanRanBiaoQingBao']) {
+      expect(聊天脚本, `聊天页残留内置表情链路：${已下线}`).not.toContain(已下线)
+      expect(取脚本(好友页源), `好友页残留内置表情链路：${已下线}`).not.toContain(已下线)
+    }
+    expect(取脚本(组件源)).not.toContain('BiaoQingBaoLieBiao')
+    expect(表情包库源).not.toContain('BiaoQingBaoLieBiao')
+    expect(表情包库源).not.toContain('xuanRanBiaoQingBao')
+    expect(表情包库源, 'EmojiZitiDui 被战报海报复用，必须保留').toContain('export const EmojiZitiDui')
   })
 
   it('emoji 与微信小表情在单一网格连续混排，无二级标题或分区容器', () => {
@@ -147,7 +155,11 @@ describe('FP-06 表情面板单一真源、连续混排与统一尺寸契约', (
     expect(模板.slice(标题位置, 内容位置)).toContain('mianban-tab')
     expect(模板).toContain('class="biaoqingbao-quyu"')
     expect(模板).toContain('woDeBiaoQing')
-    expect(模板).toContain('neiZhiBiaoQing')
+    expect(模板).not.toContain('neiZhiBiaoQing')
+    expect(模板).toContain('hunPaiBiaoQingLieBiao')
+    expect(模板).toContain("v-show=\"emojiTab === 'emoji'\"")
+    expect(取脚本(组件源)).toContain('weiXinBiaoQingLieBiao')
+    expect(翻译源).not.toContain('neiZhiBiaoQing')
     expect(取规则(组件源, '.emoji-mianban')).toContain('max-height: var(--biaoqing-mianban-gao-du)')
     expect(取规则(组件源, '.mianban-neirong')).toContain('overflow-y: auto')
     expect(取规则(组件源, '.mianban-neirong')).toContain('min-height: 0')

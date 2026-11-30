@@ -13,6 +13,7 @@ import { 解析结局类型, 解析结局文案 } from '../utils/结局'
 import { 归一角色性别 } from '../utils/性别'
 import { huoQuJunShiJiLuLieBiao, type 军师记录项 } from './军师缓存'
 import type { FuPanDuan, FuPanDuanFenZu, FuPanPiZhuDingWei } from './复盘消息整理'
+import { zhongXinQianMingMeiTiURL } from './媒体存储'
 
 export interface 复盘时间线条目 {
   shi_jian: string
@@ -47,6 +48,7 @@ export interface 档案列表项 {
   yong_hu_id: string
   jiao_se_id: string
   jiao_se_ming_zi: string
+  tou_xiang: string | null
   shi_fou_zha_xing?: boolean
   tou_xiang_biao_ji: string
   jie_guo_lei_xing: string
@@ -767,6 +769,7 @@ export async function huoQuDangAnLieBiao(
             d."结果类型", d."是否封存", d."好感度总分", d."关系阶段",
             d."聊天天数", d."消息总数", d."创建时间", r."MBTI", r."性别", r."结局文案",
             r."随机性格",
+            r."头像",
             d."最后消息时间", d."模式", d."分类ID", d."排序"
       FROM "游戏档案" d
       LEFT JOIN "角色" r ON r."ID" = d."角色ID"
@@ -819,6 +822,10 @@ export async function huoQuDangAnLieBiao(
       yong_hu_id: String(shuJuHang.用户ID),
       jiao_se_id: String(shuJuHang.角色ID),
       jiao_se_ming_zi: String(shuJuHang.微信昵称 || huoQuFanYi('zhanJi', 'weiZhiWeiXin')),
+      tou_xiang: zhongXinQianMingMeiTiURL(
+        shuJuHang.头像 ? String(shuJuHang.头像) : null,
+        String(shuJuHang.用户ID),
+      ),
       shi_fou_zha_xing: youXiJieShu ? Boolean(shuJuHang.是否渣型) : undefined,
       tou_xiang_biao_ji:
         youXiJieShu && Boolean(shuJuHang.是否渣型)
@@ -865,6 +872,7 @@ export async function huoQu档案详情(
             d."聊天天数", d."消息总数", d."创建时间",
             r."MBTI", r."性别", r."结局文案",
             r."随机性格",
+            r."头像",
             d."复盘内容", d."复盘数据",
             d."最后消息时间", d."分类ID", d."排序"
       FROM "游戏档案" d
@@ -921,6 +929,10 @@ export async function huoQu档案详情(
     yong_hu_id: String(shuJuHang.用户ID),
     jiao_se_id: String(shuJuHang.角色ID),
     jiao_se_ming_zi: String(shuJuHang.微信昵称 || huoQuFanYi('zhanJi', 'weiZhiWeiXin')),
+    tou_xiang: zhongXinQianMingMeiTiURL(
+      shuJuHang.头像 ? String(shuJuHang.头像) : null,
+      String(shuJuHang.用户ID),
+    ),
     shi_fou_zha_xing: youXiJieShu ? Boolean(shuJuHang.是否渣型) : undefined,
     tou_xiang_biao_ji:
       youXiJieShu && Boolean(shuJuHang.是否渣型)

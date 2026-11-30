@@ -133,23 +133,6 @@
               </button>
             </div>
           </section>
-
-          <section class="biaoqingbao-fenqu">
-            <div class="fenqu-biaoti-hang">
-              <span class="fenqu-biaoti">{{ huoQuFanYi('duoMeiTi', 'neiZhiBiaoQing') }}</span>
-            </div>
-            <div class="biaoqingbao-wangge">
-              <button
-                v-for="tieZhi in BiaoQingBaoLieBiao"
-                :key="tieZhi.id"
-                class="biaoqingbao-xiangmu"
-                @click="faChu('jia-ru-tie-zhi', tieZhi)"
-              >
-                <span class="biaoqingbao-emoji">{{ tieZhi.emoji }}</span>
-                <span class="biaoqingbao-wenzi">{{ tieZhi.wenZi }}</span>
-              </button>
-            </div>
-          </section>
         </div>
       </div>
 
@@ -171,7 +154,6 @@ import { 使用表情仓库 } from '@/stores/表情'
 import { 使用用户仓库 } from '@/stores/用户'
 import { use表情面板 } from '@/composables/use表情面板'
 import { use表情提交 } from '@/composables/use表情提交'
-import { BiaoQingBaoLieBiao, type BiaoQingBaoDingYi } from '@/utils/表情包库'
 import type { BiaoQingXiang } from '@/api/表情'
 
 export interface BiaoQingMianBanRongQi {
@@ -189,7 +171,6 @@ const shuRu = defineProps<{
 const faChu = defineEmits<{
   'guan-bi': []
   'fa-song-biao-qing-bao': [biaoQing: BiaoQingXiang]
-  'jia-ru-tie-zhi': [tieZhi: BiaoQingBaoDingYi]
   'she-zhi-cuo-wu': [xinXi: string]
 }>()
 
@@ -440,11 +421,6 @@ onBeforeUnmount(qingLiEmojiZiYuan)
   min-width: 0;
 }
 
-.biaoqingbao-fenqu + .biaoqingbao-fenqu {
-  padding-top: var(--jiange-xiao);
-  border-top: 0.5px solid var(--biankuang-fenqu);
-}
-
 .fenqu-biaoti-hang {
   position: sticky;
   top: 0;
@@ -455,6 +431,7 @@ onBeforeUnmount(qingLiEmojiZiYuan)
   gap: var(--jiange-6);
   padding: var(--jiange-4) var(--jiange-2);
   background: var(--beijing-ciuse);
+  border-bottom: 0.5px solid var(--biankuang-fenqu);
 }
 
 .fenqu-biaoti {
@@ -544,11 +521,6 @@ onBeforeUnmount(qingLiEmojiZiYuan)
   height: var(--biaoqingbao-suolue-gao);
   object-fit: contain;
   display: block;
-}
-
-.biaoqingbao-emoji {
-  font-size: 34px;
-  line-height: 1.2;
 }
 
 .biaoqingbao-wenzi {

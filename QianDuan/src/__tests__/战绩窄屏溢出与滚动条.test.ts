@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { 声明块清单, 按档解析全部, 求几何算式 } from './主题令牌真源'
+import { 拖拽长按毫秒 } from '@/config/设计令牌'
 
 const 块们 = 声明块清单()
 const 浅色表 = 按档解析全部('light', 块们)
@@ -118,42 +119,55 @@ describe('过往战绩窄屏卡片操作区零横向溢出', () => {
   })
 })
 
-describe('过往战绩非桌面端可见滚动条', () => {
-  it('判据不嗅探 UA，触屏与窄视口两条并列', () => {
-    const 头 = 媒体头清单().find((一) => 一.includes(触屏判据))
-    expect(头, '缺少触屏媒体查询').toBeDefined()
-    expect(头).toContain(窄视口判据)
-    expect(战绩源).not.toMatch(/navigator\.userAgent/i)
+describe('过往战绩滚动条：手绘实现已彻底删除，只剩一套原生机制', () => {
+  const 脚本 = /<script[^>]*>([\s\S]*?)<\/script>/.exec(战绩源)?.[1] ?? ''
+  const 模板 = /<template>([\s\S]*)<\/template>/.exec(战绩源)?.[1] ?? ''
+
+  it('模板里不再有手绘滚动条 DOM，也没有滚动条拖拽事件', () => {
+    expect(模板).not.toContain('zhanji-gundong-tiao')
+    expect(模板).not.toContain('zhanji-gundong-huakuai')
+    expect(模板).not.toContain('zi-ding-yi-gundong-tiao')
+    expect(模板).not.toContain('onGundongTiaoAnXia')
+    expect(模板).not.toContain('gengXinGundongTiao')
   })
 
-  it('滚动容器在非桌面端常驻滚动条，配色走 --gundong-tiao-* 令牌', () => {
-    const 体 = 规则体(媒体上下文(触屏判据), '.zhanji-liebiao')
-    expect(声明(体, 'overflow-y')).toBe('scroll')
-    expect(声明(体, 'scrollbar-width')).toBe('auto')
-    expect(声明(体, 'scrollbar-color')).toBe('var(--gundong-tiao-huakuai) var(--gundong-tiao-guidao)')
-    expect(体).not.toMatch(/\d+px/)
+  it('脚本里不再有滚动条几何计算、拖拽换算与尺寸观察', () => {
+    expect(脚本).not.toContain('ResizeObserver')
+    expect(脚本).not.toContain('scrollTop =')
+    expect(脚本).not.toContain('gengXinGundongJiHe')
+    expect(脚本).not.toContain('panDingXianShiZiDingYiGundongTiao')
+    expect(脚本).not.toContain('tuoDongZiDingYiGundongTiao')
+    expect(脚本).not.toContain('tingZhiGundongGuanCha')
+    expect(脚本).not.toContain('(hover: none) and (pointer: coarse)')
+    expect(脚本).not.toContain('(max-width: 1023px)')
   })
 
-  it('滑块/轨道/宽度复用项目既有滚动条令牌，不自造一套', () => {
-    const 上下文 = 媒体上下文(触屏判据)
-    expect(声明(规则体(上下文, '.zhanji-liebiao::-webkit-scrollbar'), 'width')).toBe(
-      'var(--gundong-tiao-kuan-du)',
-    )
-    const 滑块 = 规则体(上下文, '.zhanji-liebiao::-webkit-scrollbar-thumb')
-    expect(声明(滑块, 'background')).toBe('var(--gundong-tiao-huakuai)')
-    expect(声明(滑块, 'border-radius')).toBe('var(--gundong-tiao-kuan-du)')
-    expect(声明(规则体(上下文, '.zhanji-liebiao::-webkit-scrollbar-track'), 'background')).toBe(
-      'var(--gundong-tiao-guidao)',
-    )
+  it('样式里不再有手绘滚动条规则，也没有双套并存的类名', () => {
+    expect(战绩样式).not.toContain('.zhanji-gundong-tiao')
+    expect(战绩样式).not.toContain('.zhanji-gundong-huakuai')
+    expect(战绩样式).not.toContain('zi-ding-yi-gundong-tiao')
   })
 
-  it('桌面端保持现状：基线仍是 auto 溢出 + thin 滚动条 + 透明轨道', () => {
+  it('列表本身仍然可滚：基线 overflow-y:auto + 原生 thin 滚动条', () => {
     const 基线 = 规则体(基线上下文(), '.zhanji-liebiao')
     expect(声明(基线, 'overflow-y')).toBe('auto')
     expect(声明(基线, 'scrollbar-width')).toBe('thin')
     expect(声明(规则体(基线上下文(), '.zhanji-liebiao::-webkit-scrollbar-track'), 'background')).toBe(
       'transparent',
     )
+  })
+
+  it('触屏下不画任何滚动条，滚动仍靠手指自然滑动', () => {
+    const 头 = 媒体头清单().find((一) => 一.includes(触屏判据))
+    expect(头, '缺少触屏媒体查询').toBeDefined()
+    expect(头, '触屏判据不得夹带窄视口（电脑端窄窗口仍要保留原生滚动条）').not.toContain(窄视口判据)
+    expect(战绩源).not.toMatch(/navigator\.userAgent/i)
+    const 体 = 规则体(媒体上下文(触屏判据), '.zhanji-liebiao')
+    expect(声明(体, 'scrollbar-width')).toBe('none')
+    expect(声明(体, 'overflow-y'), '触屏不得把滚动容器改成非滚动').toBeNull()
+    expect(
+      声明(规则体(媒体上下文(触屏判据), '.zhanji-liebiao::-webkit-scrollbar'), 'display'),
+    ).toBe('none')
   })
 
   it('滚动条令牌明暗成对：深浅档颜色不塌陷、宽度两档一致', () => {
@@ -165,25 +179,6 @@ describe('过往战绩非桌面端可见滚动条', () => {
     expect(浅色表.get('--gundong-tiao-kuan-du')).toBe('8px')
     expect(深色表.get('--gundong-tiao-kuan-du')).toBe('8px')
     expect(求几何算式('var(--gundong-tiao-kuan-du)', 块们)).toBeGreaterThan(0)
-  })
-
-  it('iOS Safari 不给系统滚动条时给出可拖动的自定义滚动条兜底', () => {
-    expect(战绩源).toContain('ref="gundongRongQi"')
-    expect(战绩源).toContain('class="zhanji-gundong-tiao"')
-    expect(战绩源).toContain('class="zhanji-gundong-huakuai"')
-    expect(战绩源).toContain('@pointerdown="onGundongTiaoAnXia"')
-    expect(战绩源).toContain('zi-ding-yi-gundong-tiao')
-    const 脚本 = /<script[^>]*>([\s\S]*?)<\/script>/.exec(战绩源)?.[1] ?? ''
-    expect(脚本).toContain('(max-width: 1023px)')
-    expect(脚本).toContain('(hover: none) and (pointer: coarse)')
-    expect(脚本).toContain('rongQi.scrollTop =')
-    expect(脚本).toContain('ResizeObserver')
-    expect(声明(规则体(战绩样式, '.zhanji-gundong-tiao'), 'touch-action')).toBe('none')
-    expect(声明(规则体(战绩样式, '.zhanji-gundong-huakuai'), 'width')).toBe(
-      'var(--gundong-tiao-kuan-du)',
-    )
-    expect(战绩样式).toContain('.zhanji-liebiao.zi-ding-yi-gundong-tiao::-webkit-scrollbar')
-    expect(声明(规则体(战绩样式, '.zhanji-liebiao.zi-ding-yi-gundong-tiao::-webkit-scrollbar'), 'display')).toBe('none')
   })
 })
 
@@ -215,6 +210,40 @@ describe('过往战绩拖动排序结束不重播动画', () => {
   })
 })
 
+describe('过往战绩长按才拖动（短按与滑动不进入拖拽）', () => {
+  const 模板 = /<template>([\s\S]*)<\/template>/.exec(战绩源)?.[1] ?? ''
+  const 拖拽块 = 模板.slice(模板.indexOf('<VueDraggable'), 模板.indexOf('>', 模板.indexOf('<VueDraggable')))
+
+  it('VueDraggable 带长按延迟与仅触屏生效，手碰一下就拖是旧病根', () => {
+    expect(拖拽块, '找不到 VueDraggable 开标签').toContain('VueDraggable')
+    expect(拖拽块).toContain(':delay="拖拽长按毫秒"')
+    expect(拖拽块).toContain(':delay-on-touch-only="true"')
+  })
+
+  it('本页延迟走设计令牌常量，模板不写裸毫秒', () => {
+    expect(拖拽长按毫秒).toBe(300)
+    expect(战绩源).toContain("import { quXian, ZhanJiLuoWei, 拖拽长按毫秒 } from '@/config/设计令牌'")
+    expect(战绩源).not.toMatch(/:delay="\d+"/)
+  })
+
+  it('三处拖拽同一长按节奏：背景与气泡的现有取值必须等于共享常量 300', () => {
+    for (const 相对 of ['components/聊天背景设置.vue', 'components/气泡主题选择器.vue']) {
+      const 源 = readFileSync(resolve(__dirname, '..', 相对), 'utf8')
+      const 取值 = /:delay="(\d+)"/.exec(源)
+      expect(取值, `${相对} 缺 :delay`).not.toBeNull()
+      expect(Number((取值 as RegExpExecArray)[1]), `${相对} 长按毫秒与共享常量不一致`).toBe(拖拽长按毫秒)
+      expect(源).toContain(':delay-on-touch-only="true"')
+    }
+  })
+
+  it('长按配置不挤掉既有拖拽能力：动画、过滤与落位事件仍在', () => {
+    expect(拖拽块).toContain(':animation="ZhanJiLuoWei.tuoZhuaiHaoMiao"')
+    expect(拖拽块).toContain(':filter=')
+    expect(战绩源).toContain('@start="onTuoZhuaiKaiShi"')
+    expect(战绩源).toContain('@end="onTuoZhuaiJieShu"')
+  })
+})
+
 describe('过往战绩上下箭头手机端居中', () => {
   const 脚本 = /<script[^>]*>([\s\S]*?)<\/script>/.exec(战绩源)?.[1] ?? ''
   const 基线 = 规则体(基线上下文(), '.paiXu-anniu')
@@ -234,5 +263,20 @@ describe('过往战绩上下箭头手机端居中', () => {
     expect(声明(规则体(基线上下文(), '.fen-ye-zu'), 'align-items')).toBe('center')
     expect(声明(规则体(基线上下文(), '.fen-ye-anniu'), 'line-height')).toBe('1')
     expect(声明(规则体(基线上下文(), '.paiXu-anniu--shouWei:disabled'), 'box-shadow')).toBe('none')
+  })
+
+  it('箭头是几何居中的 SVG，不再依赖字形上下留白', () => {
+    const 模板 = /<template>([\s\S]*)<\/template>/.exec(战绩源)?.[1] ?? ''
+    expect(模板).not.toMatch(/>\s*↑\s*</)
+    expect(模板).not.toMatch(/>\s*↓\s*</)
+    expect(模板.match(/class="paiXu-tubiao"/g)).toHaveLength(2)
+    expect(模板).toContain('<path d="M12 19V5" />')
+    expect(模板).toContain('<path d="M12 5v14" />')
+    const 箭头样式 = 规则体(基线上下文(), '.paiXu-tubiao')
+    expect(声明(箭头样式, 'width')).toBe('20px')
+    expect(声明(箭头样式, 'height')).toBe('20px')
+    expect(声明(箭头样式, 'display')).toBe('block')
+    expect(声明(箭头样式, 'flex')).toBe('none')
+    expect(规则体(基线上下文(), '.paiXu-anniu')).not.toMatch(/margin/)
   })
 })

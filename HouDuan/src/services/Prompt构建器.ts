@@ -37,7 +37,9 @@ function huoQuShiLiBiao(): FengGeShiLiBiao {
 }
 import { 内部转展示 } from '../utils/性别'
 import {
+  CheHuiXinXiZhuRuJiLv,
   ZaiTiBiaoJiShuoMing,
+  gouJianBenLunCheHuiShiShi,
   gouJianLiShiYuBenLunFenQu,
   zhanShiLiShiWenBen,
   zhanShiXiaoXiZhengWen,
@@ -334,6 +336,7 @@ function gouJianDiWuCeng(shuRu: AIYinQingShuRu): string {
     最多条数: 背景.length,
   })
   const zhaiYaoHang = yaSuoQiYong && shuRu.ji_yi_zhai_yao ? `${shuRu.ji_yi_zhai_yao}\n` : ''
+  const cheHuiShiShi = gouJianBenLunCheHuiShiShi(shuRu.dui_hua_li_shi, shuRu.benLunJiaoDianId)
 
   return [
     '【刚才聊了什么】',
@@ -341,6 +344,7 @@ function gouJianDiWuCeng(shuRu: AIYinQingShuRu): string {
     '时间只是帮你判断情境和节奏，你回复的时候不要带时间戳，也别把上面的格式或「称呼：」这类字段记法带进回复里。',
     '对方问的东西、提到的人，上文里有的，先接上文的答；你自己刚说过的事，也别改口。',
     `${zhaiYaoHang}${liShiWenBen || '还没聊过天'}`,
+    ...(cheHuiShiShi ? ['', cheHuiShiShi] : []),
   ].join('\n')
 }
 
@@ -1017,7 +1021,6 @@ function gouJianGuanHuaiDuiHuaCeng(shuRu: GuanHuaiTiShiShuRu): string[] {
   if (zuiJin.length === 0) return []
   const hang = zuiJin.map((xiaoXi) => {
     const faSongZhe = xiaoXi.fa_song_zhe_lei_xing === 'jiaose' ? shuRu.jiao_se.wei_xin_ming : '对方'
-    if (xiaoXi.yi_che_hui) return `${faSongZhe}(${xiaoXi.shi_jian}): [这条已撤回]`
     return `${faSongZhe}(${xiaoXi.shi_jian}): ${zhanShiXiaoXiZhengWen(xiaoXi)}`
   })
   const youCheHui = zuiJin.some((xiaoXi) => xiaoXi.yi_che_hui)
@@ -1025,7 +1028,7 @@ function gouJianGuanHuaiDuiHuaCeng(shuRu: GuanHuaiTiShiShuRu): string[] {
     '【你们最近聊的】',
     '最近的消息，格式是“发送者(HH:MM): 内容”。',
     ...hang,
-    ...(youCheHui ? ['标着已撤回的那条，原文你没有看到，别猜它当时说了什么，也别向 TA 问起撤回的内容。'] : []),
+    ...(youCheHui ? [CheHuiXinXiZhuRuJiLv] : []),
   ]
 }
 

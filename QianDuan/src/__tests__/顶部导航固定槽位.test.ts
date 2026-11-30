@@ -54,9 +54,12 @@ function 声明值(样式: string, 选择器: string, 属性: string): string[] 
 const 样式 = 取样式块(菜单源)
 const 模板 = 取模板块(菜单源)
 
-describe('要求3 顶部导航：聊天类页面三按钮进更多菜单，其余页面保留固定槽位', () => {
-  it('返回/主页/撤销固定槽位仅渲染于非聊天类页面，聊天类页面从主栏移除', () => {
-    expect(模板).toMatch(/<div[\s\S]{0,120}v-if="!shiLiaoTianLei"[\s\S]{0,80}class="fanhui-cao-wei"/)
+describe('要求3 顶部导航：三按钮在所有页面参与统一空间判断，放不下才收进更多菜单', () => {
+  it('返回/主页/撤销固定槽位在全部页面渲染，不得按页面类型整体移除', () => {
+    expect(模板).not.toMatch(/v-if="!shiLiaoTianLei"[\s\S]{0,80}class="fanhui-cao-wei"/)
+    expect(模板).toMatch(
+      /class="fanhui-cao-wei"[\s\S]{0,120}:class="\{ yincang: !导航三钮可见 \|\| !mingLingKeJian\('fanHui'\) \}"/,
+    )
     expect(声明值(样式, '.fanhui-cao-wei', 'width')).toEqual(['var(--daohanglan-cao-wei-kuan)'])
     expect(声明值(样式, '.fanhui-cao-wei', 'flex')).toEqual(['none'])
     expect(声明值(样式, '.fanhui-cao-wei.yincang', 'display')).toEqual(['none'])
@@ -112,14 +115,14 @@ describe('要求3 顶部导航：聊天类页面三按钮进更多菜单，其�
     }
   })
 
-  it('桌面三栏等宽居中，聊天类页面标题相对导航栏绝对居中', () => {
+  it('桌面三栏等宽居中，标题回流且由左右等宽留白维持光学居中', () => {
     expect(声明值(样式, '.caidan-neirong', 'grid-template-columns')).toEqual([
       'minmax(0, 1fr) auto minmax(0, 1fr)',
     ])
     expect(声明值(样式, '.caidan-zhong', 'justify-content')).toEqual(['center'])
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'position')).toEqual(['absolute'])
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'left')).toEqual(['50%'])
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'transform')).toEqual(['translate(-50%, -50%)'])
+    expect(声明值(样式, '.liaotian-biaoti-zu', 'position')).toEqual([])
+    expect(声明值(样式, '.liaotian-biaoti-zu', 'left')).toEqual([])
+    expect(声明值(样式, '.liaotian-biaoti-zu', 'transform')).toEqual([])
   })
 })
 
@@ -157,8 +160,13 @@ describe('要求3 顶部导航：非聊天页中间完全空出', () => {
     }
   })
 
-  it('会话名仍是中间唯一内容，且受自身 max-width 约束不外溢', () => {
-    expect(模板).toMatch(/<div class="caidan-zhong">\s*<div v-if="xianShiHuiHuaMing"/)
+  it('中区只有军师按钮与标题组，标题受自身 max-width 约束不外溢', () => {
+    const 中区 = 模板.slice(
+      模板.indexOf('<div class="caidan-zhong">'),
+      模板.indexOf('<div class="caidan-you">'),
+    )
+    expect(中区).toContain('class="junshi-anniu"')
+    expect(中区).toContain('class="liaotian-biaoti-zu"')
     expect(声明值(样式, '.jiaose-mingcheng-caidan', 'overflow')).toEqual(['visible'])
     expect(声明值(样式, '.jiaose-mingcheng-caidan', 'text-overflow')).toEqual([])
     expect(声明值(样式, '.jiaose-mingcheng-caidan', 'white-space')).toEqual(['normal'])
@@ -166,13 +174,23 @@ describe('要求3 顶部导航：非聊天页中间完全空出', () => {
     expect(样式).not.toMatch(/@media\s*\(max-width:\s*374px\)\s*\{\s*\.jiaose-mingcheng-caidan/)
   })
 
-  it('会话名在任何视口都完整显示并相对整条导航栏居中', () => {
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'position')).toEqual(['absolute'])
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'left')).toEqual(['50%'])
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'transform')).toEqual(['translate(-50%, -50%)'])
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'width')).toEqual(['max-content'])
+  it('会话名在回流布局中光学居中：军师左侧、等宽隐形占位右侧', () => {
+    expect(声明值(样式, '.liaotian-biaoti-zu', 'max-width')).toEqual([
+      'var(--liaotian-biaoti-kuan)',
+    ])
     expect(声明值(样式, '.jiaose-mingcheng-caidan', 'word-break')).toEqual(['break-all'])
-    expect(声明值(样式, '.caidan-zhong', 'pointer-events')).toEqual(['none'])
+    expect(声明值(样式, '.caidan-zhong', 'pointer-events')).toEqual([])
+    expect(声明值(样式, '.junshi-dui-chen', 'visibility')).toEqual(['hidden'])
+    const 中区 = 模板.slice(
+      模板.indexOf('<div class="caidan-zhong">'),
+      模板.indexOf('<div class="caidan-you">'),
+    )
+    const 军师位 = 中区.indexOf('class="junshi-anniu"')
+    const 标题位 = 中区.indexOf('class="liaotian-biaoti-zu"')
+    const 占位位 = 中区.indexOf('class="junshi-dui-chen"')
+    expect(军师位).toBeGreaterThanOrEqual(0)
+    expect(标题位).toBeGreaterThan(军师位)
+    expect(占位位).toBeGreaterThan(标题位)
   })
 })
 
@@ -234,7 +252,7 @@ describe('要求1 头像槽位跨页面结构一致', () => {
     }
   })
 
-  it('非聊天页中间无任何子元素，聊天页保留个人固定槽位且中间只放会话名容器', async () => {
+  it('非聊天页中区无内容，聊天页三钮在主栏参与空间判断且玄仍在右区', async () => {
     const 战绩 = await 挂载于('guoWangZhanJi')
     const 气泡 = await 挂载于('qiPaoSheZhi')
     const 聊天 = await 挂载于('liaoTian')
@@ -244,7 +262,7 @@ describe('要求1 头像槽位跨页面结构一致', () => {
         expect(壳.get('.caidan-zhong').text()).toBe('')
       }
       expect(聊天.get('.caidan-zhong').element.children).toHaveLength(0)
-      expect(聊天.find('.fanhui-cao-wei').exists()).toBe(false)
+      expect(聊天.find('.fanhui-cao-wei').exists(), '聊天页三钮不得被结构性移除').toBe(true)
       expect(聊天.get('.caidan-you').element.contains(聊天.get('.yonghu-xuanxiang').element)).toBe(true)
       expect(聊天.find('.qita-xuanxiang').exists()).toBe(true)
     } finally {
@@ -316,7 +334,7 @@ describe('要求7 撤销键与主页键行为', () => {
   })
 })
 
-describe('FP-04 聊天顶栏真实宽度状态机', () => {
+describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得下绝不收', () => {
   async function 挂载几何菜单(名字: 'liaoTian' | 'zhuJieMian' = 'liaoTian') {
     vi.useFakeTimers()
     vi.stubGlobal('requestAnimationFrame', (回调: FrameRequestCallback) =>
@@ -375,27 +393,11 @@ describe('FP-04 聊天顶栏真实宽度状态机', () => {
     const 壳 = mount(全局菜单, { global: { plugins: [pinia, router] }, attachTo: document.body })
     const 内容 = 壳.get('.caidan-neirong').element as HTMLElement
     let 可用宽度 = 250
-    const 存在可见 = (选择器: string): boolean => {
-      const 元素 = 内容.querySelector<HTMLElement>(选择器)
-      return !!元素 && !元素.classList.contains('yincang')
-    }
     Object.defineProperty(内容, 'clientWidth', { configurable: true, get: () => 可用宽度 })
-    Object.defineProperty(内容, 'scrollWidth', {
-      configurable: true,
-      get: () => {
-        let 需求宽度 = 80 + 120 + 36
-        if (内容.querySelector('.yonghu-xuanxiang')) 需求宽度 += 100
-        if (内容.querySelector('.duifang-shuru-tishi')) 需求宽度 += 40
-        if (内容.querySelector('.junshi-kaiGuanWeiQueRen')) 需求宽度 += 40
-        if (存在可见('.junshi-anniu')) 需求宽度 += 60
-        if (存在可见('.zhuti-qiehuan-anniu')) 需求宽度 += 36
-        if (存在可见('.tongzhi-anniu')) 需求宽度 += 36
-        if (存在可见('.banben-wenben')) 需求宽度 += 50
-        return 需求宽度
-      },
-    })
+    内容.getBoundingClientRect = () =>
+      ({ left: 0, right: 可用宽度, width: 可用宽度, top: 0, bottom: 52, height: 52, x: 0, y: 0 }) as DOMRect
     const 等待测量 = async (): Promise<void> => {
-      for (let 次数 = 0; 次数 < 12; 次数 += 1) {
+      for (let 次数 = 0; 次数 < 8; 次数 += 1) {
         await vi.advanceTimersByTimeAsync(60)
         await nextTick()
       }
@@ -428,154 +430,128 @@ describe('FP-04 聊天顶栏真实宽度状态机', () => {
     }
   }
 
-  function 期望可见集合(壳: VueWrapper, 数量: number, 路由: 'liaoTian' | 'zhuJieMian' = 'liaoTian'): void {
-    expect(壳.find('.junshi-anniu').exists()).toBe(数量 >= 1)
-    const 槽位 = 壳.find('.fanhui-cao-wei')
-    if (路由 === 'zhuJieMian') {
-      expect(槽位.exists(), '非聊天页必须保留固定槽位').toBe(true)
-      expect(槽位.get('.fanhui-anniu').classes()).not.toContain('yincang')
-      expect(槽位.get('.chexiao-anniu').classes()).not.toContain('yincang')
-      expect(槽位.get('.zhuye-anniu').classes()).not.toContain('yincang')
-    } else {
-      expect(槽位.exists(), '聊天页三按钮应移入更多菜单，主栏不再有固定槽位').toBe(false)
-      expect(壳.find('.caidan-zuo .fanhui-anniu').exists()).toBe(false)
-      expect(壳.find('.caidan-zuo .chexiao-anniu').exists()).toBe(false)
-      expect(壳.find('.caidan-zuo .zhuye-anniu').exists()).toBe(false)
-    }
-    expect(
-      壳.get('.yonghu-xuanxiang').classes().includes('yincang'),
-      '用户个人菜单入口必须永久可见，不随收纳隐藏',
-    ).toBe(false)
-    expect(壳.find('.zhuti-qiehuan-anniu').exists()).toBe(数量 >= 3)
-    expect(壳.find('.tongzhi-anniu').exists()).toBe(数量 >= 4)
-    expect(壳.find('.banben-wenben').exists()).toBe(数量 >= 5)
+  interface 可见状态 {
+    军师: boolean
+    三钮: boolean
+    主题: boolean
+    通知: boolean
+    版本: boolean
   }
 
-  it('窄屏一次收敛到最小集合，空间增加后严格恢复军师与个人信息，三钮始终固定', async () => {
+  function 期望可见(壳: VueWrapper, 状态: 可见状态): void {
+    expect(壳.find('.junshi-anniu').exists(), '中区军师按钮').toBe(状态.军师)
+    expect(
+      壳.get('.fanhui-cao-wei').classes().includes('yincang'),
+      '返回/主页/撤销固定槽位',
+    ).toBe(!状态.三钮)
+    expect(壳.find('.zhuti-qiehuan-anniu').exists(), '主题').toBe(状态.主题)
+    expect(壳.find('.tongzhi-anniu').exists(), '通知').toBe(状态.通知)
+    expect(壳.find('.banben-wenben').exists(), '版本号').toBe(状态.版本)
+    expect(壳.find('.qita-xuanxiang').exists(), '更多入口永不被收').toBe(true)
+    expect(
+      壳.get('.yonghu-xuanxiang').classes().includes('yincang'),
+      '玄入口永不被收',
+    ).toBe(false)
+  }
+
+  function 档状态(档: number, 聊天: boolean): 可见状态 {
+    return {
+      军师: 聊天 && 档 <= 3,
+      三钮: 档 <= 4,
+      主题: 档 <= 2,
+      通知: 档 <= 1,
+      版本: 档 <= 0,
+    }
+  }
+
+  it('宽屏聊天页把全部按钮放在外面，一个都不收，三钮不再走聊天页特权', async () => {
     const 环境 = await 挂载几何菜单()
     try {
+      环境.设置宽度(900)
       await 环境.稳定测量()
-      期望可见集合(环境.壳, 0)
+      期望可见(环境.壳, 档状态(0, true))
+      expect(环境.壳.get('.caidan-zhong').element.children.length).toBeGreaterThanOrEqual(2)
       expect(环境.壳.get('.jiaose-mingcheng-caidan').text()).toBe('一个用于验证布局稳定性的很长对象名称')
-      expect(环境.壳.find('.qita-xuanxiang').exists()).toBe(true)
-      环境.设置宽度(400)
-      await 环境.稳定测量()
-      期望可见集合(环境.壳, 2)
     } finally {
       环境.清理()
     }
   })
 
-  it('双向跨越多档都严格按优先级收敛，重复测量不抖动也不留轮询', async () => {
+  it('窄屏按低优先级先收：版本→通知→主题→军师→返回，只收真正换得下空间的档', async () => {
     const 环境 = await 挂载几何菜单()
     try {
-      for (const [宽度, 数量] of [
-        [520, 5],
-        [480, 4],
-        [440, 3],
-        [400, 2],
-        [250, 0],
-        [400, 2],
-        [440, 3],
-        [480, 4],
-        [520, 5],
+      for (const [宽度, 档] of [
+        [900, 0],
+        [800, 1],
+        [700, 2],
+        [500, 4],
+        [300, 5],
       ] as const) {
         环境.设置宽度(宽度)
         await 环境.稳定测量()
-        期望可见集合(环境.壳, 数量)
-        expect(环境.壳.attributes('data-shou-na-dang')).toBe(String(5 - 数量))
+        期望可见(环境.壳, 档状态(档, true))
       }
-      const 稳定档位 = 环境.壳.attributes('data-shou-na-dang')
+    } finally {
+      环境.清理()
+    }
+  })
+
+  it('空间回涨严格恢复：来回跨越多个档位不抖动，重复测量结果不变且不留定时器', async () => {
+    const 环境 = await 挂载几何菜单()
+    try {
+      const 序列 = [
+        [900, 0],
+        [700, 2],
+        [300, 5],
+        [700, 2],
+        [900, 0],
+      ] as const
+      for (const [宽度, 档] of 序列) {
+        环境.设置宽度(宽度)
+        await 环境.稳定测量()
+        期望可见(环境.壳, 档状态(档, true))
+      }
+      const 首次维度 = 环境.壳.get('.caidan-zhong').element.children.length
       await 环境.稳定测量()
       await 环境.稳定测量()
-      expect(环境.壳.attributes('data-shou-na-dang')).toBe(稳定档位)
-      期望可见集合(环境.壳, 5)
+      expect(环境.壳.get('.caidan-zhong').element.children.length).toBe(首次维度)
+      期望可见(环境.壳, 档状态(0, true))
       expect(vi.getTimerCount()).toBe(0)
     } finally {
       环境.清理()
     }
   })
 
-  it('玄按钮恒显不随收纳隐藏，返回槽位收起时把残留焦点交给永久更多按钮', async () => {
+  it('被收进菜单的按钮在更多菜单里都有等价入口，还放得下时菜单不重复放', async () => {
     const 环境 = await 挂载几何菜单()
     try {
-      环境.设置宽度(520)
+      环境.设置宽度(900)
       await 环境.稳定测量()
-      const 玄 = 环境.壳.get('.yonghu-xuanxiang')
-      expect(玄.attributes('aria-hidden')).toBe('false')
-      expect(玄.attributes('tabindex')).toBe('0')
-      环境.设置宽度(250)
-      await 环境.稳定测量()
-      expect(环境.壳.get('nav').attributes('data-shou-na-dang')).toBe('5')
-      期望可见集合(环境.壳, 0)
-      expect(环境.壳.get('.yonghu-xuanxiang').attributes('aria-hidden')).toBe('false')
+      await 环境.壳.get('.qita-xuanxiang').trigger('keydown', { key: 'ArrowDown' })
+      await nextTick()
+      await nextTick()
+      for (const 标识 of ['jun-shi', 'zhu-ti', 'tong-zhi', 'ban-ben']) {
+        expect(
+          document.querySelector(`[data-testid="qita-caidan-${标识}"]`),
+          `主栏已显示时菜单不应重复 ${标识}`,
+        ).toBeNull()
+      }
+      for (const 标识 of ['fan-hui', 'zhu-ye', 'che-xiao']) {
+        expect(document.querySelector(`[data-testid="qita-caidan-${标识}"]`)).toBeNull()
+      }
+      document.querySelector<HTMLElement>('.qita-caidan-fuceng')?.remove()
     } finally {
       环境.清理()
     }
   })
 
-  it('卸载后观察回调与待执行帧全部失效，不再产生测量任务', async () => {
-    const 环境 = await 挂载几何菜单()
-    try {
-      await 环境.稳定测量()
-      环境.壳.unmount()
-      expect(vi.getTimerCount()).toBe(0)
-      环境.触发尺寸变化()
-      expect(vi.getTimerCount()).toBe(0)
-    } finally {
-      环境.清理()
-    }
-  })
-
-  it('容器 scrollWidth 漏报 flex-end 左溢出时仍按子项真实 rect 收起版本', async () => {
-    const 环境 = await 挂载几何菜单()
-    try {
-      环境.设置宽度(520)
-      const 右区 = 环境.壳.get('.caidan-you').element as HTMLElement
-      Object.defineProperty(右区, 'clientWidth', { configurable: true, get: () => 300 })
-      Object.defineProperty(右区, 'scrollWidth', { configurable: true, get: () => 300 })
-      const 原始矩形 = HTMLElement.prototype.getBoundingClientRect
-      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
-        if (this === 右区) {
-          return { left: 200, right: 500, width: 300, top: 0, bottom: 52, height: 52, x: 200, y: 0 } as DOMRect
-        }
-        if (this.classList.contains('banben-wenben')) {
-          return { left: 490, right: 560, width: 70, top: 0, bottom: 36, height: 36, x: 490, y: 0 } as DOMRect
-        }
-        return 原始矩形.call(this)
-      })
-      await 环境.稳定测量()
-      期望可见集合(环境.壳, 4)
-      expect(环境.壳.find('.banben-wenben').exists()).toBe(false)
-    } finally {
-      环境.清理()
-    }
-  })
-
-  it('长名字只在标题自身省略，不误判为顶栏溢出或挤掉可操作项', async () => {
-    const 环境 = await 挂载几何菜单()
-    try {
-      环境.设置宽度(520)
-      const 标题 = 环境.壳.get('.jiaose-mingcheng-caidan').element as HTMLElement
-      Object.defineProperty(标题, 'clientWidth', { configurable: true, get: () => 80 })
-      Object.defineProperty(标题, 'scrollWidth', { configurable: true, get: () => 1000 })
-      await 环境.稳定测量()
-      期望可见集合(环境.壳, 5)
-      expect(标题.textContent).toBe('一个用于验证布局稳定性的很长对象名称')
-      expect(声明值(样式, '.jiaose-mingcheng-caidan', 'overflow')).toEqual(['visible'])
-      expect(声明值(样式, '.jiaose-mingcheng-caidan', 'text-overflow')).toEqual([])
-    } finally {
-      环境.清理()
-    }
-  })
-
-  it('最小顶栏把五项命令与聊天页三钮全部归入可键盘操作的更多菜单，军师命令同源并关闭浮层', async () => {
+  it('最小顶栏把五项命令与三钮全部归入可键盘操作的更多菜单，军师命令同源并关闭浮层', async () => {
     const 环境 = await 挂载几何菜单()
     const 军师事件 = vi.fn()
     window.addEventListener('junshi-zhankai', 军师事件)
     try {
       await 环境.稳定测量()
-      期望可见集合(环境.壳, 0)
+      期望可见(环境.壳, 档状态(5, true))
       await 环境.壳.get('.qita-xuanxiang').trigger('keydown', { key: 'ArrowDown' })
       await nextTick()
       await nextTick()
@@ -604,42 +580,81 @@ describe('FP-04 聊天顶栏真实宽度状态机', () => {
     }
   })
 
-  it('最小宽度下主页三钮仍固定可见，更多菜单不再重复主页入口', async () => {
+  it('非聊天页同样先收低优先级，宽屏三钮可见且菜单不重复主页入口', async () => {
     const 环境 = await 挂载几何菜单('zhuJieMian')
     try {
+      环境.设置宽度(760)
       await 环境.稳定测量()
-      期望可见集合(环境.壳, 0, 'zhuJieMian')
-      expect(环境.壳.get('nav').attributes('data-shou-na-dang')).toBe('5')
+      期望可见(环境.壳, 档状态(0, false))
       await 环境.壳.get('.qita-xuanxiang').trigger('keydown', { key: 'ArrowDown' })
       await nextTick()
       await nextTick()
       expect(document.querySelector('[data-testid="qita-caidan-zhu-ye"]')).toBeNull()
       await 环境.壳.get('.zhuye-anniu').trigger('click')
       expect(刷新当前页面).toHaveBeenCalledTimes(1)
+      document.querySelector<HTMLElement>('.qita-caidan-fuceng')?.remove()
+
+      环境.设置宽度(700)
+      await 环境.稳定测量()
+      期望可见(环境.壳, 档状态(0, false))
+
+      环境.设置宽度(600)
+      await 环境.稳定测量()
+      期望可见(环境.壳, 档状态(1, false))
+
+      环境.设置宽度(300)
+      await 环境.稳定测量()
+      期望可见(环境.壳, 档状态(5, false))
+
+      环境.设置宽度(760)
+      await 环境.稳定测量()
+      期望可见(环境.壳, 档状态(0, false))
     } finally {
       环境.清理()
     }
   })
 
-  it('非聊天页仍按优先级逐档收敛命令与固定槽位，不因聊天页改造丢失覆盖', async () => {
-    const 环境 = await 挂载几何菜单('zhuJieMian')
+  it('卸载后观察回调与待执行帧全部失效，不再产生测量任务', async () => {
+    const 环境 = await 挂载几何菜单()
     try {
-      环境.设置宽度(520)
       await 环境.稳定测量()
-      expect(环境.壳.get('nav').attributes('data-shou-na-dang')).toBe('0')
-      expect(环境.壳.find('.fenqu-biaoti').exists()).toBe(false)
-      const 槽位 = 环境.壳.find('.fanhui-cao-wei')
-      expect(槽位.exists(), '非聊天页必须保留固定槽位').toBe(true)
-      expect(槽位.get('.fanhui-anniu').classes()).not.toContain('yincang')
-      expect(槽位.get('.zhuye-anniu').classes()).not.toContain('yincang')
+      环境.壳.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+      环境.触发尺寸变化()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      环境.清理()
+    }
+  })
 
-      环境.设置宽度(250)
+  it('标题再长也只在自身收窄，不参与判定挤掉可操作项', async () => {
+    const 环境 = await 挂载几何菜单()
+    try {
+      环境.设置宽度(900)
+      const 标题 = 环境.壳.get('.jiaose-mingcheng-caidan').element as HTMLElement
+      Object.defineProperty(标题, 'clientWidth', { configurable: true, get: () => 80 })
+      Object.defineProperty(标题, 'scrollWidth', { configurable: true, get: () => 1000 })
       await 环境.稳定测量()
-      expect(环境.壳.get('nav').attributes('data-shou-na-dang')).toBe('5')
+      期望可见(环境.壳, 档状态(0, true))
+      expect(标题.textContent).toBe('一个用于验证布局稳定性的很长对象名称')
+      expect(声明值(样式, '.jiaose-mingcheng-caidan', 'overflow')).toEqual(['visible'])
+      expect(声明值(样式, '.jiaose-mingcheng-caidan', 'text-overflow')).toEqual([])
+    } finally {
+      环境.清理()
+    }
+  })
 
-      环境.设置宽度(520)
+  it('中区军师按钮出现时计入需求，宽度不够就收掉低优先级而不是让标题溢出', async () => {
+    const 环境 = await 挂载几何菜单()
+    try {
+      环境.设置宽度(900)
       await 环境.稳定测量()
-      expect(环境.壳.get('nav').attributes('data-shou-na-dang')).toBe('0')
+      期望可见(环境.壳, 档状态(0, true))
+      expect(环境.壳.find('.junshi-anniu').exists()).toBe(true)
+      环境.设置宽度(500)
+      await 环境.稳定测量()
+      expect(环境.壳.find('.junshi-anniu').exists()).toBe(false)
+      expect(环境.壳.get('.fanhui-cao-wei').classes()).not.toContain('yincang')
     } finally {
       环境.清理()
     }
@@ -648,17 +663,20 @@ describe('FP-04 聊天顶栏真实宽度状态机', () => {
   it('特征开关错误动态出现和消失时无需尺寸回调也按优先级重测', async () => {
     const 环境 = await 挂载几何菜单()
     try {
-      环境.设置宽度(520)
+      环境.设置宽度(900)
       await 环境.稳定测量()
-      期望可见集合(环境.壳, 5)
+      期望可见(环境.壳, 档状态(0, true))
       teZhengKaiGuanCuoWu.value = chuangJianQianTaiCuoWu({ code: QianTaiDaiMa.WANG_LUO })
       await 环境.等待测量()
       expect(环境.壳.find('.junshi-kaiGuanWeiQueRen').exists()).toBe(true)
-      期望可见集合(环境.壳, 4)
+      expect(
+        环境.壳.find('.banben-wenben').exists() && 环境.壳.find('.tongzhi-anniu').exists(),
+        '错误条占用右侧宽度后必须先收低优先级',
+      ).toBe(false)
       teZhengKaiGuanCuoWu.value = null
       await 环境.等待测量()
       expect(环境.壳.find('.junshi-kaiGuanWeiQueRen').exists()).toBe(false)
-      期望可见集合(环境.壳, 5)
+      期望可见(环境.壳, 档状态(0, true))
     } finally {
       环境.清理()
     }
@@ -667,20 +685,20 @@ describe('FP-04 聊天顶栏真实宽度状态机', () => {
   it('对方输入提示动态出现和消失时无需尺寸回调也按优先级重测', async () => {
     const 环境 = await 挂载几何菜单()
     try {
-      环境.设置宽度(520)
+      环境.设置宽度(900)
       await 环境.稳定测量()
-      期望可见集合(环境.壳, 5)
+      期望可见(环境.壳, 档状态(0, true))
       const 聊天 = 使用聊天仓库(环境.pinia)
       聊天.aiZhuangTai = 'zheng_zai_shu_ru'
       await 环境.等待测量()
       expect(环境.壳.find('.duifang-shuru-tishi').exists()).toBe(true)
       expect(环境.壳.get('.duifang-shuru-tishi').text()).toBe('对方正在输入...')
-      期望可见集合(环境.壳, 4)
+      期望可见(环境.壳, 档状态(0, true))
       聊天.aiZhuangTai = 'kong_xian'
       await vi.advanceTimersByTimeAsync(1000)
       await 环境.等待测量()
       expect(环境.壳.find('.duifang-shuru-tishi').exists()).toBe(false)
-      期望可见集合(环境.壳, 5)
+      期望可见(环境.壳, 档状态(0, true))
     } finally {
       环境.清理()
     }
@@ -725,8 +743,10 @@ describe('FP-04 聊天顶栏真实宽度状态机', () => {
 })
 
 describe('R2/R4 导航收叙根因回归', () => {
-  it('P1 三入口不参与收纳序列，玄恒显且排在右区最后', () => {
-    expect(菜单源).toMatch(/const mingLingShunXu = \['fanHui', 'junShi', 'zhuTi', 'tongZhi', 'banBen'\] as const/)
+  it('P1 三入口不参与收纳序列，按低优先级先收排列，玄恒显且排在右区最后', () => {
+    expect(菜单源).toMatch(
+      /const mingLingShunXu = \['banBen', 'tongZhi', 'zhuTi', 'junShi', 'fanHui'\] as const/,
+    )
     expect(菜单源).not.toMatch(/mingLingKeJian\('geRen'\)/)
     expect(模板).toMatch(/aria-hidden="false"[\s\S]{0,120}tabindex="0"/)
     const 右区 = 模板.slice(模板.indexOf('<div class="caidan-you">'))
@@ -750,9 +770,33 @@ describe('R2/R4 导航收叙根因回归', () => {
     expect(菜单源).toContain("import { DaoHangPeiZhi, yingYongBanBen } from '@/config/站点配置'")
     expect(菜单源).not.toMatch(/Math\.max\(88,/)
     const 配置 = readFileSync(resolve(源码根, 'config/站点配置.ts'), 'utf8')
-    for (const 键 of ['biaoTiZuiXiaoKuanDu', 'biaoTiYuLiang', 'shouNaRongCha', 'shouNaDangWeiShu']) {
+    for (const 键 of [
+      'biaoTiZuiXiaoKuanDu',
+      'biaoTiYuLiang',
+      'shouNaRongCha',
+      'shouNaDangWeiShu',
+      'anNiuChiCun',
+      'neiJianGe',
+      'lieJianGe',
+      'junShiKuanDu',
+      'banBenKuanDu',
+      'yongHuKuanDu',
+      'xinXiTiaoKuanDu',
+    ]) {
       expect(配置).toContain(键)
     }
     expect(配置).toMatch(/shouNaDangWeiShu:\s*5/)
+  })
+
+  it('收纳判据是需求求和，不再用 scrollWidth / rect 越界把布局当尺子', () => {
+    expect(菜单源).not.toContain('scrollWidth')
+    expect(菜单源).not.toContain('quYuRect')
+    expect(菜单源).toMatch(/function 取需求\(档: number\)/)
+    expect(菜单源).toMatch(/需\.侧 \* 2/)
+    expect(菜单源).not.toMatch(/while \(jiHeKeRongNa\(\)/)
+  })
+
+  it('data-shou-na-dang 无 CSS 消费者时不再挂在导航根节点上', () => {
+    expect(模板).not.toContain('data-shou-na-dang')
   })
 })

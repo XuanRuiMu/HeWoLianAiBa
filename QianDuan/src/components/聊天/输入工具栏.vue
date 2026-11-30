@@ -20,18 +20,19 @@
     <div class="shuru-zhuti-qu" :class="{ 'yin-cang': luYinDaiJi }">
       <slot />
     </div>
-    <button
-      type="button"
-      class="yuyin-zhunbei-an"
-      :class="{ 'xian-shi': luYinDaiJi }"
-      :aria-pressed="luYinHuoyue"
-      @pointerdown="chuLiAnXia"
-      @pointermove="chuLiYiDong"
-      @pointerup="chuLiSongKai"
-      @pointercancel="chuLiQuXiao"
-    >
-      {{ 待机按钮文案 }}
-    </button>
+    <div class="yuyin-zhunbei-waike" :class="{ 'xian-shi': luYinDaiJi }">
+      <button
+        type="button"
+        class="yuyin-zhunbei-an"
+        :aria-pressed="luYinHuoyue"
+        @pointerdown="chuLiAnXia"
+        @pointermove="chuLiYiDong"
+        @pointerup="chuLiSongKai"
+        @pointercancel="chuLiQuXiao"
+      >
+        {{ 待机按钮文案 }}
+      </button>
+    </div>
     <button
       type="button"
       class="biaoqing-anniu"
@@ -204,14 +205,30 @@ function chuLiQuXiao(): void {
   color: var(--zhuse);
 }
 
-.yuyin-zhunbei-an {
+.yuyin-zhunbei-waike {
   position: relative;
   display: none;
   flex: 1;
   min-width: 0;
-  height: var(--shuru-danxing-gao-du);
-  padding: var(--shuru-kuang-shang-xia-neidian) var(--shuru-kuang-zuo-you-neidian);
+  min-height: var(--shuru-tiao-zong-gao);
   border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);
+  border-radius: var(--shuru-kuang-yuanjiao);
+  background: var(--beijing-kaopian);
+  box-sizing: border-box;
+}
+
+.yuyin-zhunbei-waike.xian-shi {
+  display: flex;
+}
+
+.yuyin-zhunbei-an {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--shuru-kuang-shang-xia-neidian) var(--shuru-kuang-zuo-you-neidian);
+  border: none;
   border-radius: var(--shuru-kuang-yuanjiao);
   background: transparent;
   color: var(--wenben-zhuse);
@@ -220,7 +237,6 @@ function chuLiQuXiao(): void {
   line-height: var(--shuru-kuang-hangao);
   letter-spacing: 0.12em;
   box-sizing: border-box;
-  text-align: center;
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -238,10 +254,6 @@ function chuLiQuXiao(): void {
 
 .shuru-zhuti-qu.yin-cang {
   display: none;
-}
-
-.yuyin-zhunbei-an.xian-shi {
-  display: block;
 }
 
 .yuyin-zhunbei-an:active {
@@ -299,4 +311,5 @@ function chuLiQuXiao(): void {
     letter-spacing: 0.16em;
   }
 }
+
 </style>

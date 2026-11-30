@@ -1,6 +1,11 @@
 <template>
-  <nav class="quanju-caidan" :class="{ 'shi-liaotian': shiLiaoTianLei }" :data-shou-na-dang="shouNaDang">
-    <div ref="caiDanNeiRongYuan" class="caidan-neirong" :data-fu-zhi-ming="xianShiJiaoSeMing">
+  <nav class="quanju-caidan" :class="{ 'shi-liaotian': shiLiaoTianLei }">
+    <div
+      ref="caiDanNeiRongYuan"
+      class="caidan-neirong"
+      :data-fu-zhi-ming="xianShiJiaoSeMing"
+      :style="{ '--liaotian-biaoti-kuan': `${标题KuanDu}px` }"
+    >
       <div class="caidan-zuo">
         <button
           ref="qitaChuFaQi"
@@ -21,7 +26,6 @@
           </span>
         </button>
         <div
-          v-if="!shiLiaoTianLei"
           class="fanhui-cao-wei"
           :class="{ yincang: !导航三钮可见 || !mingLingKeJian('fanHui') }"
         >
@@ -68,12 +72,26 @@
       </div>
 
       <div class="caidan-zhong">
+        <button
+          v-if="xianShiJunShi"
+          class="junshi-anniu"
+          :title="huoQuFanYi('caidan', 'junShiZhiDao')"
+          :aria-label="huoQuFanYi('caidan', 'junShiZhiDao')"
+          @click="tongZhiJunShiZhiDao"
+        >
+          <span class="junshi-wenzi-quan">{{ huoQuFanYi('caidan', 'junShiZhiDao') }}</span>
+          <span class="junshi-wenzi-duan">{{ huoQuFanYi('caidan', 'junShi') }}</span>
+        </button>
         <div v-if="xianShiHuiHuaMing" class="liaotian-biaoti-zu">
           <span class="jiaose-mingcheng-caidan" :title="xianShiHuiHuaMing">{{ xianShiHuiHuaMing }}</span>
           <span v-if="xianShiDuiFangShuRu" class="duifang-shuru-tishi bu-ke-xuan-ze">
             {{ duiFangShuRuWenAn }}
           </span>
         </div>
+        <span v-if="xianShiJunShi" class="junshi-dui-chen" aria-hidden="true">
+          <span class="junshi-wenzi-quan">{{ huoQuFanYi('caidan', 'junShiZhiDao') }}</span>
+          <span class="junshi-wenzi-duan">{{ huoQuFanYi('caidan', 'junShi') }}</span>
+        </span>
       </div>
 
       <div class="caidan-you">
@@ -89,16 +107,6 @@
             @chong-shi="chongShiKaiGuan"
           />
         </div>
-        <button
-          v-if="xianShiJunShi"
-          class="junshi-anniu"
-          :title="huoQuFanYi('caidan', 'junShiZhiDao')"
-          :aria-label="huoQuFanYi('caidan', 'junShiZhiDao')"
-          @click="tongZhiJunShiZhiDao"
-        >
-          <span class="junshi-wenzi-quan">{{ huoQuFanYi('caidan', 'junShiZhiDao') }}</span>
-          <span class="junshi-wenzi-duan">{{ huoQuFanYi('caidan', 'junShi') }}</span>
-        </button>
         <button
           v-if="xianShiZhuTi"
           class="zhuti-qiehuan-anniu dian-ji-qu-44"
@@ -291,7 +299,7 @@
             @scroll.passive="qitaGunDongTiao.同步()"
             @keydown="caidanGunDongJianPan"
           >
-            <template v-if="shiLiaoTianLei">
+            <template v-if="导航三钮可见 && !mingLingKeJian('fanHui')">
               <div role="group" :aria-label="huoQuFanYi('caidan', 'gengDuo')">
                 <button
                   type="button"
@@ -419,7 +427,7 @@
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'junShiZhiDao') }}</span>
             </button>
             <button
-              v-if="!zhuTiKeZaiDingLan"
+              v-if="!xianShiZhuTi"
               type="button"
               role="menuitem"
               class="qita-caidan-xiangmu"
@@ -458,7 +466,7 @@
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'tongZhi') }}</span>
               <span v-if="通知仓库.weiDuShu > 0" class="qita-caidan-shu">{{ xianShiTongZhiShu }}</span>
             </button>
-            <div v-if="!banBenKeZaiDingLan" class="qita-caidan-banben" data-testid="qita-caidan-ban-ben">
+            <div v-if="!xianShiBanBen" class="qita-caidan-banben" data-testid="qita-caidan-ban-ben">
               {{ huoQuFanYi('caidan', 'banBenHao') }} {{ banBenHao }}
             </div>
             <div class="qita-caidan-fenge" role="separator" />
@@ -816,9 +824,6 @@ const xianShiTongZhi = computed(
   () => !!用户仓库.dangQianYongHu && mingLingKeJian('tongZhi'),
 )
 const xianShiBanBen = computed(() => mingLingKeJian('banBen'))
-const zhuTiKeZaiDingLan = computed(() => xianShiZhuTi.value && !shiLiaoTianLei.value)
-const banBenKeZaiDingLan = computed(() => xianShiBanBen.value && !shiLiaoTianLei.value)
-
 const xianShiJiaoSeMing = computed(
   () => 聊天仓库.jiaoSeXinXi?.wei_xin_ming || huoQuFanYi('liaoTian', 'duiFang'),
 )
@@ -1182,106 +1187,104 @@ watch(
 使用浮层关闭(qitaFuCeng, qitaChuFaQi, () => qitaCaiDanZhanKai.value, 关闭QitaCaiDan)
 
 const caiDanNeiRongYuan = ref<HTMLElement | null>(null)
-const mingLingShunXu = ['fanHui', 'junShi', 'zhuTi', 'tongZhi', 'banBen'] as const
+const mingLingShunXu = ['banBen', 'tongZhi', 'zhuTi', 'junShi', 'fanHui'] as const
+type 命令 = (typeof mingLingShunXu)[number]
 const shouNaDang = ref(0)
-const jiHeRongCha = DaoHangPeiZhi.shouNaRongCha
+const 标题KuanDu = ref<number>(DaoHangPeiZhi.biaoTiShouNaKuanDu)
 
 let shouNaGuanCha: ResizeObserver | null = null
 let shouNaZhen: number | null = null
-let shouNaCeLiangZhong = false
-let shouNaXuYaoChongCe = false
 let shouNaYiXieZai = false
 
-function mingLingKeJian(mingLing: (typeof mingLingShunXu)[number]): boolean {
-  return mingLingShunXu.indexOf(mingLing) < mingLingShunXu.length - shouNaDang.value
+function mingLingKeJian(mingLing: 命令): boolean {
+  return mingLingShunXu.indexOf(mingLing) >= shouNaDang.value
 }
 
-function gengXinBiaoTiKuanDu(): void {
-  const yuan = caiDanNeiRongYuan.value
-  if (!yuan) return
-  const zuo = yuan.querySelector<HTMLElement>('.caidan-zuo')
-  const you = yuan.querySelector<HTMLElement>('.caidan-you')
-  if (!zuo || !you) return
-  const zongKuan = yuan.clientWidth
-  if (zongKuan <= 0) return
-  const zuoKuan = zuo.scrollWidth
-  const youKuan = you.scrollWidth
-  const yuLiang = zongKuan - zuoKuan - youKuan - DaoHangPeiZhi.biaoTiYuLiang
-  const biaoTiKuan = Math.max(DaoHangPeiZhi.biaoTiZuiXiaoKuanDu, yuLiang)
-  yuan.style.setProperty('--liaotian-biaoti-kuan', `${biaoTiKuan}px`)
-}
+const ceLiangHuanCun = new Map<string, number>()
 
-function jiHeKeRongNa(): boolean {
-  const yuan = caiDanNeiRongYuan.value
-  if (!yuan || yuan.clientWidth <= 0) return true
-  if (yuan.scrollWidth > yuan.clientWidth + jiHeRongCha) return false
-  const quYus = yuan.querySelectorAll<HTMLElement>('.caidan-zuo, .caidan-zhong, .caidan-you')
-  for (const quYu of quYus) {
-    if (quYu.clientWidth <= 0) continue
-    if (quYu.scrollWidth > quYu.clientWidth + jiHeRongCha) return false
-    const quYuRect = quYu.getBoundingClientRect()
-    if (quYuRect.width <= 0) continue
-    for (const ziYuanSu of Array.from(quYu.children)) {
-      if (!(ziYuanSu instanceof HTMLElement)) continue
-      if (ziYuanSu.classList.contains('liaotian-biaoti-zu')) continue
-      const rect = ziYuanSu.getBoundingClientRect()
-      if (rect.width <= 0) continue
-      if (rect.left < quYuRect.left - jiHeRongCha || rect.right > quYuRect.right + jiHeRongCha) {
-        return false
-      }
+function 取需宽(选择器: string, yuSuan: number): number {
+  const 元素 = caiDanNeiRongYuan.value?.querySelector<HTMLElement>(选择器)
+  if (元素) {
+    const kuanDu = 元素.getBoundingClientRect().width
+    if (kuanDu > 0) {
+      ceLiangHuanCun.set(选择器, kuanDu)
+      return kuanDu
     }
   }
-  return true
+  return ceLiangHuanCun.get(选择器) ?? yuSuan
 }
 
-async function wenDingShouNa(): Promise<void> {
+function 计算可用宽(): number {
+  const 元素 = caiDanNeiRongYuan.value
+  if (!元素 || 元素.clientWidth <= 0) return 0
+  const 样式 = getComputedStyle(元素)
+  const 内边距 = (parseFloat(样式.paddingLeft) || 0) + (parseFloat(样式.paddingRight) || 0)
+  return 元素.clientWidth - 内边距
+}
+
+function 取需求(档: number): { 中: number; 侧: number } {
+  const 三钮宽 = DaoHangPeiZhi.anNiuChiCun * 3 + DaoHangPeiZhi.neiJianGe * 2
+  const 三钮可见 = 导航三钮可见.value && 档 <= mingLingShunXu.indexOf('fanHui')
+  const 左内容 = DaoHangPeiZhi.anNiuChiCun + (三钮可见 ? DaoHangPeiZhi.neiJianGe + 三钮宽 : 0)
+
+  const 军师可见 = 档 <= mingLingShunXu.indexOf('junShi') && junShiKeYong.value
+  const 军师宽 = 军师可见 ? 取需宽('.junshi-anniu', DaoHangPeiZhi.junShiKuanDu) : 0
+
+  const 右项: number[] = []
+  const 错误可见 =
+    shiLiaoTianYe.value &&
+    !!聊天仓库.jiaoSeXinXi &&
+    junShiKaiQi.value &&
+    !!teZhengKaiGuanCuoWu.value
+  if (错误可见) 右项.push(取需宽('.junshi-kaiGuanWeiQueRen', DaoHangPeiZhi.xinXiTiaoKuanDu))
+  if (档 <= mingLingShunXu.indexOf('zhuTi')) {
+    右项.push(取需宽('.zhuti-qiehuan-anniu', DaoHangPeiZhi.anNiuChiCun))
+  }
+  if (档 <= mingLingShunXu.indexOf('tongZhi') && 用户仓库.dangQianYongHu) {
+    右项.push(取需宽('.tongzhi-anniu', DaoHangPeiZhi.anNiuChiCun))
+  }
+  if (档 <= mingLingShunXu.indexOf('banBen')) {
+    右项.push(取需宽('.banben-wenben', DaoHangPeiZhi.banBenKuanDu))
+  }
+  右项.push(取需宽('.yonghu-xuanxiang', DaoHangPeiZhi.yongHuKuanDu))
+
+  const 右内容 = 右项.reduce((和, 项) => 和 + 项, 0) + DaoHangPeiZhi.neiJianGe * (右项.length - 1)
+  const 侧 = Math.max(左内容, 右内容)
+  const 中 =
+    (军师宽 > 0 ? (军师宽 + DaoHangPeiZhi.neiJianGe) * 2 : 0) + DaoHangPeiZhi.biaoTiZuiXiaoKuanDu
+  return { 中, 侧 }
+}
+
+function 中列容差(需: { 中: number; 侧: number }): number {
+  return 需.侧 * 2 + DaoHangPeiZhi.lieJianGe * 2 + 需.中
+}
+
+function 重算收纳(): void {
   if (shouNaYiXieZai) return
-  if (shouNaCeLiangZhong) {
-    shouNaXuYaoChongCe = true
-    return
+  const 可用宽 = 计算可用宽()
+  if (可用宽 <= 0) return
+  let 档 = 0
+  let 当前 = 取需求(0)
+  while (档 < mingLingShunXu.length) {
+    当前 = 取需求(档)
+    if (中列容差(当前) <= 可用宽 - DaoHangPeiZhi.shouNaRongCha) break
+    档 += 1
   }
-  shouNaCeLiangZhong = true
-  try {
-    do {
-      shouNaXuYaoChongCe = false
-      await nextTick()
-      if (shouNaYiXieZai) return
-      while (!jiHeKeRongNa() && shouNaDang.value < mingLingShunXu.length) {
-        shouNaDang.value += 1
-        await nextTick()
-      }
-      gengXinBiaoTiKuanDu()
-      await nextTick()
-      while (jiHeKeRongNa() && shouNaDang.value > 0) {
-        const yuanDang = shouNaDang.value
-        shouNaDang.value -= 1
-        await nextTick()
-        gengXinBiaoTiKuanDu()
-        await nextTick()
-        if (jiHeKeRongNa()) continue
-        shouNaDang.value = yuanDang
-        await nextTick()
-        gengXinBiaoTiKuanDu()
-        await nextTick()
-        break
-      }
-    } while (shouNaXuYaoChongCe && !shouNaYiXieZai)
-  } finally {
-    shouNaCeLiangZhong = false
-    if (shouNaXuYaoChongCe && !shouNaYiXieZai) paiDingShiCeLiang()
-  }
+  if (档 > mingLingShunXu.length) 档 = mingLingShunXu.length
+  shouNaDang.value = 档
+  const 剩余 = 可用宽 - 中列容差(当前) - DaoHangPeiZhi.biaoTiYuLiang
+  标题KuanDu.value = Math.min(
+    DaoHangPeiZhi.biaoTiShouNaKuanDu,
+    Math.max(DaoHangPeiZhi.biaoTiZuiXiaoKuanDu, DaoHangPeiZhi.biaoTiZuiXiaoKuanDu + 剩余),
+  )
 }
 
 function paiDingShiCeLiang(): void {
   if (shouNaYiXieZai) return
-  if (shouNaCeLiangZhong) {
-    shouNaXuYaoChongCe = true
-    return
-  }
   if (shouNaZhen !== null) return
   shouNaZhen = requestAnimationFrame(() => {
     shouNaZhen = null
-    void wenDingShouNa()
+    重算收纳()
   })
 }
 
@@ -1352,7 +1355,7 @@ onBeforeUnmount(() => {
 :where(.quanju-caidan) {
   --daohanglan-anniu-chi: 36px;
   --daohanglan-cao-wei-kuan: calc(var(--daohanglan-anniu-chi) * 3 + var(--jiange-xiao) * 2);
-  --liaotian-biaoti-kuan: calc(100vw - 300px);
+  --liaotian-biaoti-kuan: 260px;
 }
 
 .quanju-caidan {
@@ -1463,9 +1466,22 @@ onBeforeUnmount(() => {
 }
 
 .caidan-zhong {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: var(--jiange-xiao);
+  min-width: 0;
+}
+
+.junshi-dui-chen {
+  visibility: hidden;
   pointer-events: none;
-  position: relative;
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  padding: var(--jiange-6) calc(var(--jiange-12) + var(--jiange-2));
+  border: none;
+  white-space: nowrap;
 }
 
 .caidan-you {
@@ -1492,6 +1508,8 @@ onBeforeUnmount(() => {
   padding: var(--jiange-6) var(--jiange-12);
   border-radius: 10px;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .yonghu-xuanxiang.yincang {
@@ -1530,6 +1548,8 @@ onBeforeUnmount(() => {
   font-weight: 600;
   color: var(--daohanglan-wenben);
   max-width: 120px;
+  min-width: 0;
+  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1562,18 +1582,18 @@ onBeforeUnmount(() => {
 }
 
 .liaotian-biaoti-zu {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: max-content;
-  max-width: var(--liaotian-biaoti-kuan);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--jiange-2);
   min-width: 0;
+  max-width: var(--liaotian-biaoti-kuan);
+  flex: 0 1 auto;
+}
+
+.jiaose-mingcheng-caidan {
+  pointer-events: none;
 }
 
 .duifang-shuru-tishi {
@@ -2091,7 +2111,6 @@ onBeforeUnmount(() => {
   .quanju-caidan {
     height: var(--daohanglan-gao-du-zhai);
     min-height: var(--daohanglan-gao-du-zhai);
-    --liaotian-biaoti-kuan: calc(100vw - 220px);
   }
 
   .caidan-neirong {

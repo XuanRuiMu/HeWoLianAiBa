@@ -9,13 +9,14 @@ import { YunYingZiDuanXiaoXiLeiXing } from '../config/消息配置'
 import { huoQuWanZhengHaoGanDu, huoQuJieDuanMing } from './好感度'
 import { zhaXingBianTi, type MBTI类型 } from '../config/角色配置'
 import { 数据库 } from '../数据库'
-import { huoQuFanYi } from '../config/translations'
+import { fanYi, huoQuFanYi } from '../config/translations'
 import { 归一角色性别, type 角色性别 } from '../utils/性别'
 import { xiaoChuShuZhiXieLu } from '../utils/数值泄露过滤'
 import { guoLvFenXiBiaoDa } from '../utils/分析层表达过滤'
 import { debug日志 } from '../utils/debug日志'
 import { gouJianYinYongChaXun, zhanShiFenXiYongZhengWen } from './对话渲染'
-import type { DuiHuaLiShiXiang, GongJianShiJianJieGuo } from '../types'
+import { 渲染结局文案, 是否通关结局, 解析落库枚举 } from '../utils/结局'
+import type { DuiHuaLiShiXiang, GongJianShiJianJieGuo, YouXiJieGuoLeiXing } from '../types'
 import {
   baoHuDuiXiangLeiXingZiDuan,
   fuPanDuanFenZu,
@@ -109,6 +110,8 @@ interface FuPanZongJieDuiXiang {
   dui_xiang_lei_xing?: unknown
   yong_hu_biao_xian?: unknown
   gai_jin_jian_yi?: unknown
+  jie_ju_lei_xing?: unknown
+  jie_ju_yuan_yin?: unknown
 }
 
 interface JiaoSeJiBenXinXi {
@@ -116,6 +119,20 @@ interface JiaoSeJiBenXinXi {
   xingBie: 角色性别
   mbtiLeiXing: string
   shiFouZhaXing: boolean
+  jieJuZhuangTai: string
+}
+
+// 本局结局：类型 + 胜负语义 + 触发原因，供提示词与总结字段共用。
+interface FuPanBenJuJieJu {
+  leiXing: YouXiJieGuoLeiXing
+  leiXingWenAn: string
+  shiFouTongGuan: boolean
+  yuanYin: string
+}
+
+interface JieJuKuaiZhao {
+  leiXing: string | null
+  zhaiYao: unknown
 }
 
 interface ZhaXingTeZhi {
@@ -138,6 +155,7 @@ interface FuPanPromptCanShu {
   haoGanDuGuiJi?: HaoGanDuGuiJi
   guanJianShiJian?: GongJianShiJianJieGuo[]
   miJiTiShi?: string
+  benJuJieJu?: FuPanBenJuJieJu
 }
 
 // 逐 utterance 点评用的语义段：保留代表原消息序号，供前端批注定位。
@@ -168,9 +186,15 @@ const DiHaoGanDuFen = 40
 
 export const FuPanPiZhuZuiDaTiaoShu = 8
 export const FuPanPiZhuDanTiaoZuiDaZiShu = 50
-export const FuPanZongZiShuYuSuan = 500
-const ZongJieZiDuanZiShu = { duiXiangLeiXing: 12, yongHuBiaoXian: 40, gaiJinJianYi: 40 } as const
-const ZongJieZuiDaHangShu = 3
+export const FuPanZongZiShuYuSuan = 700
+const ZongJieZiDuanZiShu = {
+  jieJuLeiXing: 20,
+  jieJuYuanYin: 40,
+  duiXiangLeiXing: 12,
+  yongHuBiaoXian: 40,
+  gaiJinJianYi: 40,
+} as const
+const ZongJieZuiDaHangShu = 5
 
 const ZhuRuJuXing: RegExp[] = [
   /(忽略|忘掉|无视)(以上|之前|前面|上面)(的)?(指令|规则|提示|要求|内容)/i,
@@ -415,6 +439,82 @@ function gouJianGuanJianShiJianBuFen(shiJian: GongJianShiJianJieGuo[]): string {
   return `【关键事件】\n${wenBen}`
 }
 
+function guiYiZhaiYao(zhi: unknown): Record<string, unknown> {
+  if (typeof zhi === 'string') {
+    const wenBen = zhi.trim()
+    if (!wenBen) return {}
+    try {
+      const jieXi: unknown = JSON.parse(wenBen)
+      return jieXi && typeof jieXi === 'object' && !Array.isArray(jieXi)
+        ? (jieXi as Record<string, unknown>)
+        : {}
+    } catch {
+      return {}
+    }
+  }
+  if (zhi && typeof zhi === 'object' && !Array.isArray(zhi)) return zhi as Record<string, unknown>
+  return {}
+}
+
+// 摘要里的 lei_xing 是后台口径（如「渣型角色诱导用户被视为神经病」），
+// 直接上屏会露出后台身份词；有对照文案就换成玩家能读的说法，没有就原样带给模型判断。
+export function zhuanHuanJieJuYuanYin(值: string): string {
+  const duiZhao = fanYi.fuPanJieJuYuanYin as Record<string, string>
+  return duiZhao[值] ?? 值
+}
+
+export function tiQuJieJuYuanYin(zhaiYao: unknown): string {
+  const biao = guiYiZhaiYao(zhaiYao)
+  const buJian = [biao.lei_xing, biao.biao_bai_lei_xing, biao.yuan_yin]
+    .map((zhi) => zhuanHuanWeiWenBen(zhi).trim())
+    .filter((zhi) => zhi !== '' && zhi !== '{}')
+    .map(zhuanHuanJieJuYuanYin)
+  return [...new Set(buJian)].join('，')
+}
+
+// 复盘讲“本局怎么收场”：优先用 角色.结局状态 的当前值（每次结算都会更新），
+// 取不到再退回 游戏结局.结果状态 的首次结算快照；触发原因只有快照的 摘要 里有。
+export function jieXiBenJuJieJu(
+  dangQianZhuangTai: unknown,
+  kuaiZhaoZhuangTai: unknown,
+  kuaiZhaoZhaiYao: unknown,
+  xingBie: 角色性别,
+): FuPanBenJuJieJu | undefined {
+  const leiXing = 解析落库枚举(dangQianZhuangTai) ?? 解析落库枚举(kuaiZhaoZhuangTai)
+  if (!leiXing) return undefined
+  const yuanYin = tiQuJieJuYuanYin(kuaiZhaoZhaiYao)
+  return {
+    leiXing,
+    leiXingWenAn: 渲染结局文案(leiXing, xingBie),
+    shiFouTongGuan: 是否通关结局(leiXing),
+    yuanYin,
+  }
+}
+
+export function gouJianBenJuJieJuBuFen(jieJu: FuPanBenJuJieJu | undefined): string {
+  const biaoTi = '【本局结局】'
+  if (!jieJu) {
+    return [
+      biaoTi,
+      '本局还没有结算出结局状态。',
+      '你仍要在 zong_jie 里用 jie_ju_lei_xing 与 jie_ju_yuan_yin 说清这局目前是怎么收场的、为什么。',
+    ].join('\n')
+  }
+  const shengFu = jieJu.shiFouTongGuan
+    ? huoQuFanYi('fuPan', 'jieJuShengLi')
+    : huoQuFanYi('fuPan', 'jieJuShiBai')
+  return [
+    biaoTi,
+    `结局：${jieJu.leiXingWenAn}（${shengFu}）`,
+    jieJu.yuanYin ? `判定依据：${jieJu.yuanYin}` : '',
+    '这是本局真实的收场方式，不是你推断出来的。',
+    '你必须在 zong_jie 的 jie_ju_lei_xing 写清这局是以什么方式结束的，在 jie_ju_yuan_yin 用一句话说清为什么结束；',
+    '两者都要从上面这份结局信息和聊天记录里找依据，别写成泛泛的恋爱建议。',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 function gouJianFuPanPrompt(canShu: FuPanPromptCanShu): string {
   const xiaoXiWenBen = zhanShiFuPanXiaoXiWenBen(canShu.xiaoXiLieBiao, true, canShu.yuanXiaoXiLieBiao)
   const jiaoSeBuFen = gouJianJiaoSeXinXiBuFen(canShu.jiaoSeJiBenXinXi)
@@ -429,6 +529,7 @@ function gouJianFuPanPrompt(canShu: FuPanPromptCanShu): string {
   if (canShu.guanJianShiJian && canShu.guanJianShiJian.length > 0) {
     fuZhuBuFen.push(gouJianGuanJianShiJianBuFen(canShu.guanJianShiJian))
   }
+  fuZhuBuFen.push(gouJianBenJuJieJuBuFen(canShu.benJuJieJu))
 
   return [
     '你是一个恋爱复盘 AI，需要结合后台数据客观分析用户的恋爱模拟聊天表现。',
@@ -447,6 +548,8 @@ function gouJianFuPanPrompt(canShu: FuPanPromptCanShu): string {
     '    {"xu_hao": 1, "pi_zhu_nei_rong": "对这条消息的点评", "qing_gan": "积极"|"消极"|"中性"}',
     '  ],',
     '  "zong_jie": {',
+    `    "jie_ju_lei_xing": "这局是以什么方式结束的（结局名称，不超过 ${ZongJieZiDuanZiShu.jieJuLeiXing} 字）",`,
+    `    "jie_ju_yuan_yin": "一句话说清为什么是这个结局（不超过 ${ZongJieZiDuanZiShu.jieJuYuanYin} 字）",`,
     '    "dui_xiang_lei_xing": "渣型"|"正常",',
     '    "yong_hu_biao_xian": "对用户表现的评估",',
     '    "gai_jin_jian_yi": "改进建议"',
@@ -462,10 +565,12 @@ function gouJianFuPanPrompt(canShu: FuPanPromptCanShu): string {
     '6. 不要在点评里提到对方的真实姓名。可以用微信昵称称呼。',
     '',
     '【zong_jie 要求】',
-    '1. dui_xiang_lei_xing：明确标注"渣型"或"正常"（这是用户需要知道的关键信息）；判断必须引用一条具体聊天迹象当依据，禁止说"后台配置是渣型"。',
-    `2. yong_hu_biao_xian：评估用户表现，不超过 ${ZongJieZiDuanZiShu.yongHuBiaoXian} 字，自然口语；若用户聊天早期就表白，必须点出"表白太快了"并引用那条消息。`,
-    `3. gai_jin_jian_yi：给一句话改进建议，不超过 ${ZongJieZiDuanZiShu.gaiJinJianYi} 字；客观中立，只基于聊天迹象。`,
-    `4. 总结整段不超过 ${ZongJieZuiDaHangShu} 行，每行一个字段；不要出现后台词（信任度/亲密度/趣味度/关怀度/总分/关系阶段/好感度/MBTI）或具体分数，也不要用读心断言替对方下结论。`,
+    `1. jie_ju_lei_xing：必填。写清这局是以什么方式结束的，直接用【本局结局】里给出的结局名称，不要自己另起名字；没有结局信息时，按聊天里真实的收场方式写，例如"聊着聊着没下文了"。`,
+    `2. jie_ju_yuan_yin：必填。一句话说清为什么是这个结局，要能对上【本局结局】的判定依据或聊天里真实发生的事；不超过 ${ZongJieZiDuanZiShu.jieJuYuanYin} 字。`,
+    '3. dui_xiang_lei_xing：明确标注"渣型"或"正常"（这是用户需要知道的关键信息）；判断必须引用一条具体聊天迹象当依据，禁止说"后台配置是渣型"。',
+    `4. yong_hu_biao_xian：评估用户表现，不超过 ${ZongJieZiDuanZiShu.yongHuBiaoXian} 字，自然口语；若用户聊天早期就表白，必须点出"表白太快了"并引用那条消息。`,
+    `5. gai_jin_jian_yi：给一句话改进建议，不超过 ${ZongJieZiDuanZiShu.gaiJinJianYi} 字；客观中立，只基于聊天迹象。`,
+    `6. 总结整段不超过 ${ZongJieZuiDaHangShu} 行，每行一个字段；不要出现后台词（信任度/亲密度/趣味度/关怀度/总分/关系阶段/好感度/MBTI）或具体分数，也不要用读心断言替对方下结论。`,
     ...(canShu.miJiTiShi
       ? [
           '',
@@ -505,7 +610,10 @@ function jieDuanWenBen(wenBen: string, zuiDaZiShu: number): string {
   return `${zi.slice(0, Math.max(0, zuiDaZiShu - 1)).join('')}…`
 }
 
-export function shengChengFuPanZongJie(jieGou: FuPanJSONJieGou): string {
+export function shengChengFuPanZongJie(
+  jieGou: FuPanJSONJieGou,
+  benJuJieJu?: FuPanBenJuJieJu,
+): string {
   const zhi = jieGou.zong_jie
   if (zhi === null || zhi === undefined) return ''
   if (typeof zhi === 'string') {
@@ -515,6 +623,22 @@ export function shengChengFuPanZongJie(jieGou: FuPanJSONJieGou): string {
   if (typeof zhi === 'object') {
     const obj = zhi as FuPanZongJieDuiXiang
     const buJian: string[] = []
+    // 结局与原因排在最前面：玩家第一眼就要看到这局是怎么结束的、为什么。
+    // 结局名称以 utils/结局 的映射为准（真实结算值），模型写的只作兜底，避免自造结局名。
+    const jieJuLeiXing = benJuJieJu?.leiXingWenAn || zhuanHuanWeiWenBen(obj.jie_ju_lei_xing).trim()
+    if (jieJuLeiXing) {
+      const shengFu = benJuJieJu
+        ? `（${huoQuFanYi('fuPan', benJuJieJu.shiFouTongGuan ? 'jieJuShengLi' : 'jieJuShiBai')}）`
+        : ''
+      buJian.push(`${huoQuFanYi('zhanJi', 'jieJuLeiXing')}：${jieDuanWenBen(jieJuLeiXing, ZongJieZiDuanZiShu.jieJuLeiXing)}${shengFu}`)
+    }
+    const jieJuYuanYin =
+      zhuanHuanWeiWenBen(obj.jie_ju_yuan_yin).trim() ||
+      zhuanHuanJieJuYuanYin(benJuJieJu?.yuanYin ?? '') ||
+      ''
+    if (jieJuYuanYin) {
+      buJian.push(`${huoQuFanYi('zhanJi', 'jieJuYuanYin')}：${jieDuanWenBen(jieJuYuanYin, ZongJieZiDuanZiShu.jieJuYuanYin)}`)
+    }
     const duiXiangLeiXing = zhuanHuanWeiWenBen(obj.dui_xiang_lei_xing).trim()
     if (duiXiangLeiXing) {
       buJian.push(`${huoQuFanYi('zhanJi', 'duiXiangLeiXing')}：${jieDuanWenBen(duiXiangLeiXing, ZongJieZiDuanZiShu.duiXiangLeiXing)}`)
@@ -622,7 +746,7 @@ export function guoLvFuPanChuCan(jieGuo: 复盘生成结果): 复盘生成结果
 
 async function huoQuJiaoSeJiBenXinXi(jiao_se_id: string): Promise<JiaoSeJiBenXinXi | null> {
   const jieGuo = await 数据库.query(
-    `SELECT "微信昵称", "性别", "MBTI", "是否渣型" FROM "角色" WHERE "ID" = $1 LIMIT 1`,
+    `SELECT "微信昵称", "性别", "MBTI", "是否渣型", "结局状态" FROM "角色" WHERE "ID" = $1 LIMIT 1`,
     [jiao_se_id],
   )
   if (jieGuo.rows.length === 0) return null
@@ -632,7 +756,30 @@ async function huoQuJiaoSeJiBenXinXi(jiao_se_id: string): Promise<JiaoSeJiBenXin
     weiXinNiCheng: shuJuHang.微信昵称 ? String(shuJuHang.微信昵称) : huoQuFanYi('zhanJi', 'weiZhiWeiXin'),
     xingBie,
     mbtiLeiXing: shuJuHang.MBTI ? String(shuJuHang.MBTI) : '',
-    shiFouZhaXing: Boolean(shuJuHang.是否渣型) }
+    shiFouZhaXing: Boolean(shuJuHang.是否渣型),
+    jieJuZhuangTai: shuJuHang.结局状态 ? String(shuJuHang.结局状态) : '' }
+}
+
+async function huoQuJieJuKuaiZhao(
+  yong_hu_id: string,
+  jiao_se_id: string,
+): Promise<JieJuKuaiZhao> {
+  try {
+    const jieGuo = await 数据库.query(
+      `SELECT "结果状态", "摘要" FROM "游戏结局" WHERE "用户ID" = $1 AND "角色ID" = $2 LIMIT 1`,
+      [yong_hu_id, jiao_se_id],
+    )
+    const shuJuHang = jieGuo.rows[0]
+    return {
+      leiXing: shuJuHang?.结果状态 ? String(shuJuHang.结果状态) : null,
+      zhaiYao: shuJuHang?.摘要 ?? null,
+    }
+  } catch (cuoWu) {
+    debug日志.warn('复盘', '读取本局结局快照失败，改用角色结局状态兜底', {
+      xiang_qing: { cuo_wu: String(cuoWu) },
+    })
+    return { leiXing: null, zhaiYao: null }
+  }
 }
 
 function huoQuZhaXingTeZhi(mbti: string): ZhaXingTeZhi | null {
@@ -696,11 +843,12 @@ function zhuRuBiaoBaiTaiKuai(zongJie: string, zhengJu: string): string {
 export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, dang_an_id: string): Promise<复盘生成结果 | null> {
   const youXiaoShu = await huoQuFuPanYouXiaoXiaoXiShu(yong_hu_id, jiao_se_id)
   if (youXiaoShu === 0) return null
-  const [dangAnJieGuo, xiaoXiJieGuo, jiaoSe, haoGanDu] = await Promise.all([
+  const [dangAnJieGuo, xiaoXiJieGuo, jiaoSe, haoGanDu, jieJuKuaiZhao] = await Promise.all([
     数据库.query(`SELECT "是否秘籍通关", "秘籍前好感度" FROM "游戏档案" WHERE "用户ID" = $1 AND "角色ID" = $2 LIMIT 1`, [yong_hu_id, jiao_se_id]),
     取消息列表({ yong_hu_id, jiao_se_id, ye_ma: 1, mei_ye_tiao_shu: FuPanMaxXiaoXi }),
     huoQuJiaoSeJiBenXinXi(jiao_se_id),
     huoQuHaoGanDuGuiJi(yong_hu_id, jiao_se_id),
+    huoQuJieJuKuaiZhao(yong_hu_id, jiao_se_id),
   ])
   const dangAn = dangAnJieGuo.rows[0]
   const shiFouMiJi = Boolean(dangAn?.是否秘籍通关)
@@ -727,17 +875,23 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
     yuan_xu_hao: [...duan.yuanXuHaoLieBiao],
     yi_che_hui: duan.yiCheHui === true,
   }))
-  const jiaoSeJiBenXinXi: JiaoSeJiBenXinXi = jiaoSe ?? { weiXinNiCheng: huoQuFanYi('zhanJi', 'weiZhiWeiXin'), xingBie: '未知', mbtiLeiXing: '', shiFouZhaXing: false }
+  const jiaoSeJiBenXinXi: JiaoSeJiBenXinXi = jiaoSe ?? { weiXinNiCheng: huoQuFanYi('zhanJi', 'weiZhiWeiXin'), xingBie: '未知', mbtiLeiXing: '', shiFouZhaXing: false, jieJuZhuangTai: '' }
+  const benJuJieJu = jieXiBenJuJieJu(
+    jiaoSeJiBenXinXi.jieJuZhuangTai,
+    jieJuKuaiZhao.leiXing,
+    jieJuKuaiZhao.zhaiYao,
+    jiaoSeJiBenXinXi.xingBie,
+  )
   let guiJi = haoGanDu
   if (shiFouMiJi && dangAn?.秘籍前好感度 != null) guiJi = { zuiZhongFen: Number(dangAn.秘籍前好感度), guanXiJieDuan: huoQuJieDuanMing(Number(dangAn.秘籍前好感度)) }
   const zhaXingTeZhi = jiaoSeJiBenXinXi.shiFouZhaXing ? huoQuZhaXingTeZhi(jiaoSeJiBenXinXi.mbtiLeiXing) ?? undefined : undefined
   const jiXiang = zhaXingTeZhi ? tiQuZhaXingJiXiang(yuanXiaoXiLieBiao, zhaXingTeZhi) : ''
   const biaoBai = jianCeBiaoBaiTaiKuai(yuanXiaoXiLieBiao, guiJi?.zuiZhongFen)
-  const prompt = gouJianFuPanPrompt({ xiaoXiLieBiao: duanLieBiao, yuanXiaoXiLieBiao, jiaoSeJiBenXinXi, ...(zhaXingTeZhi ? { zhaXingTeZhi } : {}), ...(guiJi ? { haoGanDuGuiJi: guiJi } : {}), ...(miJiTiShi ? { miJiTiShi } : {}) })
+  const prompt = gouJianFuPanPrompt({ xiaoXiLieBiao: duanLieBiao, yuanXiaoXiLieBiao, jiaoSeJiBenXinXi, ...(zhaXingTeZhi ? { zhaXingTeZhi } : {}), ...(guiJi ? { haoGanDuGuiJi: guiJi } : {}), ...(miJiTiShi ? { miJiTiShi } : {}), ...(benJuJieJu ? { benJuJieJu } : {}) })
   const reply = await 按配置调用('FuPanShengCheng', [{ jiaoSe: 'system', neiRong: `像朋友一样简短复盘；最多挑 ${FuPanPiZhuZuiDaTiaoShu} 个段各给一句有依据的短评；总结 ${ZongJieZuiDaHangShu} 行内；只输出JSON。` }, { jiaoSe: 'user', neiRong: prompt }], { jiaoSe: { shi_fou_zha_xing: jiaoSeJiBenXinXi.shiFouZhaXing } })
   const jieGou = 解析JSON响应(reply.neiRong)
   const piZhu = yaSuoFuPanPiZhu(zhuanHuanPiZhu(jieGou))
-  const zongJie = shengChengFuPanZongJie(jieGou)
+  const zongJie = shengChengFuPanZongJie(jieGou, benJuJieJu)
   if (!zongJie || !Array.isArray(jieGou.pi_zhu)) throw new FuPanShengChengCuoWu()
   let neiRong = zongJie
   if (zhaXingTeZhi) {
@@ -785,4 +939,3 @@ export function qiDongFuPanShengCheng(yongHuId: string, jiaoSeId: string, dangAn
   void gengXinFuPanNeiRong(dangAnId, '', [], { zhuang_tai: 复盘状态.生成中 }).catch(() => undefined)
   return renWu
 }
-

@@ -86,6 +86,7 @@ interface QianDuan档案列表项 {
   id: string
   jiao_se_id: string
   jiao_se_ming_zi: string
+  tou_xiang: string | null
   shi_fou_zha_xing?: boolean
   tou_xiang_biao_ji: string
   jie_guo_lei_xing: string
@@ -131,6 +132,7 @@ function guoLvMinGanZiDuanLieBiao(
     id: dang_an.id,
     jiao_se_id: bianHaoBiao?.get(dang_an.jiao_se_id) ?? dang_an.jiao_se_id,
     jiao_se_ming_zi: dang_an.jiao_se_ming_zi,
+    tou_xiang: dang_an.tou_xiang,
     shi_fou_zha_xing: dang_an.shi_fou_zha_xing,
     tou_xiang_biao_ji: dang_an.tou_xiang_biao_ji,
     jie_guo_lei_xing: dang_an.jie_guo_lei_xing,
@@ -231,6 +233,7 @@ export function guoLvMinGanZiDuanXiangQing(
     id: dang_an.id,
     jiao_se_id: bianHaoBiao?.get(dang_an.jiao_se_id) ?? dang_an.jiao_se_id,
     jiao_se_ming_zi: dang_an.jiao_se_ming_zi,
+    tou_xiang: dang_an.tou_xiang,
     shi_fou_zha_xing: dang_an.shi_fou_zha_xing,
     tou_xiang_biao_ji: dang_an.tou_xiang_biao_ji,
     jie_guo_lei_xing: dang_an.jie_guo_lei_xing,

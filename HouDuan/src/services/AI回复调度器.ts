@@ -33,13 +33,18 @@ import { 按ID查用户 } from './认证'
 import { 撤回角色消息 } from './消息'
 import { huoQuHuoJieXiShiPinMiaoShu } from './视频理解'
 import { huoQuYinPinShiJianMiaoShu } from './语音理解'
-import { zhanShiXiaoXiZhengWen, quBenLunLianFaJiaoDian, gouJianYinYongChaXun } from './对话渲染'
+import {
+  miaoShuCheHuiYaoSu,
+  quBenLunCheHuiXiang,
+  quBenLunLianFaJiaoDian,
+  zhanShiXiaoXiZhengWen,
+  gouJianYinYongChaXun,
+} from './对话渲染'
 import {
   jianCeYongHuXiaoXiBingChuLi,
   chuLiAIHuiFuHouJieShuJianCha,
   chuLiYouXiJieShu,
   结算暂存神经病,
-  触发消息已全部撤回,
 } from './胜利失败条件'
 import { jiaoSeShiFouBeiDuoShe } from './夺舍'
 import { XiaoXiPeiZhi } from '../config/消息配置'
@@ -769,22 +774,6 @@ private 当地现在小时(): number {
       return
     }
 
-    if (await this.本轮驱动消息已撤回(轮次)) {
-      await this.标记本轮消息已读(轮次.驱动消息ID)
-      this.处理中 = false
-      this.取消控制器 = null
-      if (处理ID === this.当前处理ID) this.发布AI状态('kong_xian')
-      debug日志.info('AI调度器', '本轮驱动消息已被撤回，按真人反应不回复', {
-        xiang_qing: {
-          yong_hu_id: this.用户ID,
-          jiao_se_id: this.角色ID,
-          lun_ci: 处理ID,
-          驱动消息ID: 轮次.驱动消息ID ?? null,
-        },
-      })
-      return
-    }
-
     const beiDuoShe = await jiaoSeShiFouBeiDuoShe(this.角色ID)
     if (beiDuoShe) {
       this.处理中 = false
@@ -1211,6 +1200,7 @@ private 当地现在小时(): number {
     }
     const chongTuXinXi = await huoQuChongTuXinXi(this.用户ID, this.角色ID).catch(() => null)
     const 最新消息文本 = await this.获取最新消息文本(历史消息, 轮次.驱动消息ID)
+    this.记录撤回要素注入(历史消息, 轮次, 最新消息文本)
     const 是第一轮 = !历史消息.some((m) => m.fa_song_zhe_lei_xing === 'jiaose')
     const 最新消息内容 = String(最新消息文本 || '')
     const 本轮连发数 = this.自上一条角色消息以来的用户消息计数
@@ -1274,23 +1264,29 @@ private 当地现在小时(): number {
     return yunXingAIYinQing(输入, 信号)
   }
 
-  private async 本轮驱动消息已撤回(轮次: LunCiShangXiaWen): Promise<boolean> {
-    const 驱动ID = (轮次.驱动消息ID || '').trim()
-    if (!驱动ID) return false
-    if (!(await 触发消息已全部撤回([驱动ID]))) return false
-    try {
-      const 新消息 = await 数据库.query<{ ge_shu: string }>(
-        `SELECT COUNT(*)::text AS ge_shu FROM "消息"
-         WHERE "用户ID" = $1 AND "角色ID" = $2 AND "发送者" = 'yonghu'
-           AND "已撤回" = false
-           AND "创建时间" > COALESCE((SELECT "创建时间" FROM "消息" WHERE "ID" = $3), NOW())
-        `,
-        [this.用户ID, this.角色ID, 驱动ID],
-      )
-      return Number(新消息.rows[0]?.ge_shu ?? '0') === 0
-    } catch {
-      return false
-    }
+  private 记录撤回要素注入(
+    历史消息: DuiHuaLiShiXiang[],
+    轮次: LunCiShangXiaWen,
+    最新消息文本: string,
+  ): void {
+    const cheHuiLie = quBenLunCheHuiXiang(历史消息, 轮次.驱动消息ID)
+    if (cheHuiLie.length === 0) return
+    debug日志.debug('AI调度器', '撤回要素已注入上下文，回复与否交给 AI 自行判断', {
+      xiang_qing: {
+        yong_hu_id: this.用户ID,
+        jiao_se_id: this.角色ID,
+        lun_ci: 轮次.处理ID,
+        che_hui_tiao_shu: cheHuiLie.length,
+        zhu_ru_yao_su: cheHuiLie.map((xiang) => ({
+          xiao_xi_id: xiang.id ?? null,
+          载体: miaoShuCheHuiYaoSu(xiang).载体,
+          秒数: miaoShuCheHuiYaoSu(xiang).秒数,
+          无法辨认: miaoShuCheHuiYaoSu(xiang).无法辨认,
+          原文长度: miaoShuCheHuiYaoSu(xiang).原文.length,
+        })),
+        最新消息文本: 最新消息文本.slice(0, 200),
+      },
+    })
   }
 
   private async 获取最新消息文本(

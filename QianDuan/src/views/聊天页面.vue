@@ -265,8 +265,14 @@
       >
         <div class="fupan-zongjie-biaoti">{{ huoQuFanYi('zhanJi', 'fuPanZongJie') }}</div>
         <template v-if="fuPanZongJieFenKuai">
+          <div v-if="fuPanJieJuFenKuai.length > 0" class="fupan-jieju-kuai" data-testid="fu-pan-jie-ju">
+            <div v-for="fenKuai in fuPanJieJuFenKuai" :key="'jieju-' + fenKuai.biaoTi" class="fupan-jieju-hang">
+              <span class="fupan-jieju-biaoqian">{{ fenKuai.biaoTi }}</span>
+              <span class="fupan-jieju-neirong">{{ fenKuai.neiRong }}</span>
+            </div>
+          </div>
           <div
-            v-for="(fenKuai, suoYin) in fuPanZongJieFenKuai"
+            v-for="(fenKuai, suoYin) in fuPanQiTaFenKuai"
             :key="'zongjie-' + suoYin"
             class="fupan-zongjie-fenkuai"
             :class="{ 'jinggao-fenkuai': fenKuai.jingGao }"
@@ -277,7 +283,7 @@
             </div>
             <div class="fupan-zongjie-fenkuai-neirong">{{ fenKuai.neiRong }}</div>
           </div>
-          <div v-if="fuPanZongJieFenKuai[0]?.jingGao" class="fupan-zongjie-jinggao-tishi">
+          <div v-if="fuPanQiTaFenKuai[0]?.jingGao" class="fupan-zongjie-jinggao-tishi">
             {{ huoQuFanYi('zhanJi', 'zhaXingJingGao') }}
           </div>
         </template>
@@ -386,7 +392,6 @@
         :que-ren-shou-quan="queRenTuPianShouQuan"
         @guan-bi="emojiMianBanZhanKai = false"
         @fa-song-biao-qing-bao="faSongBiaoQing"
-        @jia-ru-tie-zhi="jiaRuDaiFaTieZhi"
         @she-zhi-cuo-wu="聊天仓库.sheZhiCuoWu"
       />
 
@@ -535,7 +540,6 @@ import {
 } from '@/config/消息配置'
 import { yaSuoTuPiang } from '@/utils/图片压缩'
 import { queDingMiDengJian } from '@/utils/发件箱'
-import { xuanRanBiaoQingBao, type BiaoQingBaoDingYi } from '@/utils/表情包库'
 import type { BiaoQingXiang } from '@/api/表情'
 import type { 消息, DuoMeiTiLeiXing } from '@/types/类型定义'
 import JunShiZhiDao from '@/components/军师指导.vue'
@@ -578,12 +582,8 @@ import { use语音播放 } from '@/composables/use语音播放'
 import { use粘贴图片 } from '@/composables/use粘贴图片'
 import { use待发图文, type BianJiQiDuan, type DaiFaGuangBiao } from '@/composables/use待发图文'
 import { use输入区展开档 } from '@/composables/use输入区展开档'
-import {
-  BiaoQingBaoMeiTiLeiBie,
-  huoQuXianShiKuai,
-  shiChunTuXiaoXi,
-  shiXuYaoKuaiXuanRan,
-} from '@/utils/消息内容块'
+import { use气泡全选 } from '@/composables/use气泡全选'
+import { huoQuXianShiKuai, shiChunTuXiaoXi, shiXuYaoKuaiXuanRan } from '@/utils/消息内容块'
 import { CaoGaoJian, useCaoGao } from '@/composables/use草稿'
 
 defineOptions({
@@ -955,6 +955,8 @@ const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang } = use输入�
   duoHang: shuRuQuDuoHang,
 })
 
+use气泡全选()
+
 function chuLiShuRuQuBianJi(duan: BianJiQiDuan[], xianShiXuanRanIds: string[]): void {
   daiFaTongBuCongBianJiQi(duan, xianShiXuanRanIds)
   chuLiShuRuBianHua()
@@ -981,6 +983,8 @@ const {
   huoQuQingGanLeiXing,
   fuPanZongJie,
   fuPanZongJieFenKuai,
+  fuPanJieJuFenKuai,
+  fuPanQiTaFenKuai,
   fuPanJiaZaiZhong,
   fuPanWuLiaoTianJiLu,
   fuPanShiBai,
@@ -1186,21 +1190,6 @@ async function chuLiWenJianXuanZe(event: Event) {
   gunDongDaoDiBu()
 }
 
-async function jiaRuDaiFaTieZhi(tieZhi: BiaoQingBaoDingYi) {
-  if (!聊天仓库.dangQianHuiHuaId) return
-  emojiMianBanZhanKai.value = false
-  try {
-    const blob = await xuanRanBiaoQingBao(tieZhi.emoji, tieZhi.wenZi)
-    const wenJian = new File([blob], `${tieZhi.id}.png`, { type: blob.type || 'image/png' })
-    const jieGuo = chaRuDaiFaTuPian(wenJian, BiaoQingBaoMeiTiLeiBie)
-    if (jieGuo.yuanYin === 'chao_xian') {
-      聊天仓库.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'kuaiChaoXian'))
-    }
-  } catch {
-    聊天仓库.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'biaoQingBaoXuanRanShiBai'))
-  }
-}
-
 const {
   tiShi: biaoQingCaoZuoTiShi,
   xianShi: xianShiBiaoQingTiShi,
@@ -1234,22 +1223,6 @@ function huoQuWenJianDaXiaoWenBen(xiaoXi: 消息): string {
   const MB = 1024 * 1024
   if (ziJie >= MB) return `${(ziJie / MB).toFixed(1)}MB`
   return `${Math.max(1, Math.round(ziJie / 1024))}KB`
-}
-
-function chuLiQuanXuanAnJian(shiJian: KeyboardEvent): void {
-  const shiQuanXuan =
-    (shiJian.ctrlKey || shiJian.metaKey) && !shiJian.altKey && shiJian.key?.toLowerCase() === 'a'
-  if (!shiQuanXuan) return
-  if (shiJian.target instanceof HTMLElement && shiJian.target.closest('[data-testid="tuwen-shuruqu"]')) return
-  const muBiao = shiJian.target instanceof HTMLElement ? shiJian.target : null
-  const qiPao = muBiao?.closest('.qipao-waike') ?? null
-  if (!qiPao) return
-  shiJian.preventDefault()
-  const fanWei = document.createRange()
-  fanWei.selectNodeContents(qiPao)
-  const xuanQu = window.getSelection()
-  xuanQu?.removeAllRanges()
-  xuanQu?.addRange(fanWei)
 }
 
 function chuLiWenDangDianJi(event: MouseEvent) {  const target = event.target as HTMLElement | null
@@ -2034,6 +2007,36 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: var(--beijing-kaopian, rgba(255, 255, 255, 0.5));
   border: 0.5px solid var(--shuru-quyu-biankuang, rgba(0, 0, 0, 0.08));
+}
+
+.fupan-jieju-kuai {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-4);
+  padding: var(--jiange-10) var(--jiange-12);
+  margin-bottom: var(--jiange-10);
+  border-radius: 8px;
+  background: rgba(108, 92, 231, 0.12);
+  border-left: 3px solid var(--yanse-zhanji, #6c5ce7);
+}
+
+.fupan-jieju-hang {
+  display: flex;
+  align-items: baseline;
+  gap: var(--jiange-4);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.fupan-jieju-biaoqian {
+  flex: none;
+  font-weight: 700;
+  color: var(--yanse-zhanji, #6c5ce7);
+}
+
+.fupan-jieju-neirong {
+  color: var(--wenben-zhuse);
 }
 
 .fupan-zongjie-fenkuai:last-of-type {

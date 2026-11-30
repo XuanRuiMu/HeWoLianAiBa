@@ -10,7 +10,10 @@ export type QuXianLeiXing = keyof typeof quXian
 export const ZhanJiLuoWei = {
   shiChangHaoMiao: 320,
   tuoZhuaiHaoMiao: 320,
+  qingXieHaoMiao: 220,
 } as const
+
+export const 拖拽长按毫秒 = 300
 
 
 export const 主页入场 = {

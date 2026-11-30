@@ -346,6 +346,7 @@ export interface DangAnXiangQing {
   id: string
   jiao_se_id: string
   jiao_se_ming_zi: string
+  tou_xiang: string | null
   shi_fou_zha_xing?: boolean
   tou_xiang_biao_ji?: string
   jie_guo_lei_xing: string

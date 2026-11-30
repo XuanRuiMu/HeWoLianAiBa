@@ -44,11 +44,12 @@ describe('A5 表情包在历史上下文里带短名', () => {
     expect(jieGuo).toBe('[表情包:熊猫头无语]')
   })
 
-  it('撤回表情包仍走撤回文案，不暴露短名', () => {
+  it('撤回表情包仍走撤回标记，不暴露短名', () => {
     const jieGuo = zhanShiXiaoXiZhengWen(
       zaoXiang({ fa_song_zhe_lei_xing: 'yonghu', yi_che_hui: true, meiTiLeiBie: 'biaoqingshu' }),
     )
-    expect(jieGuo).toBe('[用户撤回了一个表情包]')
+    expect(jieGuo).toBe('[表情包（已撤回）]')
+    expect(jieGuo).not.toContain('熊猫头')
   })
 
   it('混排文字里的贴纸标记不被当成纯表情包改写', () => {

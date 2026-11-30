@@ -796,6 +796,8 @@ defineExpose({
   align-items: flex-end;
   position: relative;
   border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);
+  min-height: var(--shuru-tiao-zong-gao);
+  box-sizing: border-box;
 }
 
 .shuru-kuang {

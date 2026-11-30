@@ -201,7 +201,6 @@
         :que-ren-shou-quan="queRenTuPianShouQuan"
         @guan-bi="biaoQingMianBanZhanKai = false"
         @fa-song-biao-qing-bao="faSongBiaoQingBao"
-        @jia-ru-tie-zhi="jiaRuDaiFaTieZhi"
         @she-zhi-cuo-wu="jiuDiTiShi"
       />
       <GengDuoMianBan
@@ -289,6 +288,7 @@ import { yaSuoTuPiang } from '@/utils/图片压缩'
 import { use粘贴图片 } from '@/composables/use粘贴图片'
 import { use待发图文, type BianJiQiDuan, type DaiFaGuangBiao } from '@/composables/use待发图文'
 import { use输入区展开档 } from '@/composables/use输入区展开档'
+import { use气泡全选 } from '@/composables/use气泡全选'
 import { use图片授权门 } from '@/composables/use图片授权门'
 import { fuZhiWenBen, use长按菜单, type CaiDanXiaoXi } from '@/composables/use长按菜单'
 import { use添加到表情 } from '@/composables/use添加到表情'
@@ -305,7 +305,6 @@ import {
   keTiJiaoKuai,
   BiaoQingBaoMeiTiLeiBie,
 } from '@/utils/消息内容块'
-import { xuanRanBiaoQingBao, type BiaoQingBaoDingYi } from '@/utils/表情包库'
 import type { BiaoQingXiang } from '@/api/表情'
 import { use语音转文字 } from '@/composables/use语音转文字'
 import { use语音播放 } from '@/composables/use语音播放'
@@ -941,19 +940,6 @@ async function faSongBiaoQingBao(biaoQing: BiaoQingXiang): Promise<void> {
   )
 }
 
-async function jiaRuDaiFaTieZhi(tieZhi: BiaoQingBaoDingYi): Promise<void> {
-  biaoQingMianBanZhanKai.value = false
-  gengDuoMianBanZhanKai.value = false
-  try {
-    const blob = await xuanRanBiaoQingBao(tieZhi.emoji, tieZhi.wenZi)
-    const wenJian = new File([blob], `${tieZhi.id}.png`, { type: blob.type || 'image/png' })
-    const jieGuo = chaRuDaiFaTuPian(wenJian, BiaoQingBaoMeiTiLeiBie)
-    if (jieGuo.yuanYin === 'chao_xian') jiuDiTiShi(huoQuFanYi('duoMeiTi', 'kuaiChaoXian'))
-  } catch {
-    jiuDiTiShi(huoQuFanYi('duoMeiTi', 'biaoQingBaoXuanRanShiBai'))
-  }
-}
-
 function chuLiXiaoXiGunDong(): void {
   dingZaiDiBu.value = shiZaiDiBu()
   if (weiDuXinShu.value > 0 && dingZaiDiBu.value) weiDuXinShu.value = 0
@@ -1082,6 +1068,8 @@ const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang } = use输入�
   youTuPianKuai: daiFaYouTuPian,
   duoHang: shuRuQuDuoHang,
 })
+
+use气泡全选()
 
 function chuLiShuRuQuBianJi(duan: BianJiQiDuan[], xianShiXuanRanIds: string[]): void {
   daiFaTongBuCongBianJiQi(duan, xianShiXuanRanIds)

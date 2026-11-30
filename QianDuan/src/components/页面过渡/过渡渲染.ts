@@ -2,7 +2,14 @@ import { 建全部 } from './墨带几何'
 import { 烧穿GLSL } from './烧穿着色器'
 import { GuoDuRuChangHaoMiao } from '@/router/预取'
 
-export const 节奏 = { 入场总时长: GuoDuRuChangHaoMiao, 单段时长: 1100, 错开: 300 }
+const 单段时长占比 = 0.55
+const 错开占比 = 0.15
+
+export const 节奏 = {
+  入场总时长: GuoDuRuChangHaoMiao,
+  单段时长: Math.round(GuoDuRuChangHaoMiao * 单段时长占比),
+  错开: Math.round(GuoDuRuChangHaoMiao * 错开占比),
+}
 
 export interface 配色方案 {
   底: string

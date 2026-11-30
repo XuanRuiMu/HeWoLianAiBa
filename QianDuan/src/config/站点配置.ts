@@ -6,6 +6,13 @@ export const DaoHangPeiZhi = {
   biaoTiZuiXiaoKuanDu: 88,
   biaoTiYuLiang: 16,
   biaoTiShouNaKuanDu: 260,
+  anNiuChiCun: 36,
+  neiJianGe: 8,
+  lieJianGe: 12,
+  junShiKuanDu: 96,
+  banBenKuanDu: 62,
+  yongHuKuanDu: 116,
+  xinXiTiaoKuanDu: 220,
   shouNaRongCha: 1,
   shouNaDangWeiShu: 5,
 } as const

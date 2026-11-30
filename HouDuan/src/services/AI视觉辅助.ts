@@ -1,6 +1,7 @@
 import fs from 'fs'
 import { huoQuBenDiLuJing, tiQuMeiTiSha } from './媒体存储'
 import { shiDanChunBiaoQingBao, tiQuBiaoQingBaoDuanMing } from './表情包标记'
+import { huoQuFanYi } from '../config/translations'
 import type { 对话块 } from '../utils/通用模型调用'
 import type { DuiHuaLiShiXiang } from '../types'
 
@@ -10,6 +11,13 @@ export interface MeiTiZhanShiXuanXiang {
   yuanShiWenJianMing?: string | null
   mime?: string | null
   neiRong?: string | null
+  yuanWen?: string | null
+}
+
+function miaoShuShiChang(shiChangHaoMiao?: number | null): string {
+  const haoMiao = shiChangHaoMiao == null ? NaN : Number(shiChangHaoMiao)
+  if (!Number.isFinite(haoMiao) || haoMiao <= 0) return ''
+  return `(${Math.round(haoMiao / 1000)}秒)`
 }
 
 const BiaoQingBaoQianZhui = '[表情包'
@@ -44,24 +52,31 @@ export function meiTiZhanShiWenBen(
 ): string | null {
   if (!leiBie) return null
   const yiCheHui = Boolean(xuanXiang?.yiCheHui)
+  const cheHuiBiaoJi = huoQuFanYi('liaoTian', 'yiCheHuiYuanWenQianZhui')
   switch (leiBie) {
     case 'tupian':
-      return yiCheHui ? '[用户撤回了一张图片]' : '[图片]'
+      return yiCheHui ? `[图片${cheHuiBiaoJi}]` : '[图片]'
     case 'biaoqingshu': {
-      if (yiCheHui) return '[用户撤回了一个表情包]'
+      if (yiCheHui) return `[表情包${cheHuiBiaoJi}]`
       return biaoQingBaoZhanShiWenBen(xuanXiang?.neiRong) ?? '[表情包]'
     }
     case 'yuyin': {
-      if (yiCheHui) return '[用户撤回了一条语音]'
+      if (yiCheHui) {
+        const shiChang = miaoShuShiChang(xuanXiang?.shiChangHaoMiao)
+        const yuanWen = (xuanXiang?.yuanWen || '').trim()
+        const neiRong = yuanWen || huoQuFanYi('liaoTian', 'yuYinWuFaShiBie')
+        return `[语音${shiChang}：${neiRong}${cheHuiBiaoJi}]`
+      }
       const haoMiao = xuanXiang?.shiChangHaoMiao
       if (haoMiao == null || !Number.isFinite(Number(haoMiao))) return '[语音]'
       return `[语音(${Math.round(Number(haoMiao) / 1000)}秒)]`
     }
     case 'wenjian': {
       if (yiCheHui) {
+        const shiChang = miaoShuShiChang(xuanXiang?.shiChangHaoMiao)
         return shiShiPinNeiRong(xuanXiang?.mime, xuanXiang?.yuanShiWenJianMing)
-          ? '[用户撤回了一个视频]'
-          : '[用户撤回了一个文件]'
+          ? `[视频${shiChang}${cheHuiBiaoJi}]`
+          : `[文件:${xuanXiang?.yuanShiWenJianMing || ''}${cheHuiBiaoJi}]`
       }
       if (shiShiPinNeiRong(xuanXiang?.mime, xuanXiang?.yuanShiWenJianMing)) {
         const haoMiao = xuanXiang?.shiChangHaoMiao

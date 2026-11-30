@@ -26,7 +26,6 @@ export interface ShiPinKeDuCanShu {
   shiChangHaoMiao?: number | null
   zhuanXieWenBen?: string | null
   huaMianMiaoShu?: string | null
-  yiCheHui?: boolean
   shiPinZanBuZhiChi?: boolean
 }
 
@@ -44,7 +43,6 @@ function geShiHuaMiao(miao?: number | null): string {
 
 export function gouJianShiPinKeDuWenBen(canShu: ShiPinKeDuCanShu): string {
   if (canShu.shiPinZanBuZhiChi === true) return '[视频：暂时不支持视频识别]'
-  if (canShu.yiCheHui) return '[用户撤回了一个视频]'
   const ming = qingXi(canShu.wenJianMing, 100) || '视频'
   const shiChang = geShiHuaMiao(canShu.shiChangHaoMiao)
   const huaMian = qingXi(canShu.huaMianMiaoShu, 200)
