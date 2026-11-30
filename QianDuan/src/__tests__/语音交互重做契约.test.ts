@@ -131,7 +131,9 @@ describe('语音交互重做', () => {
   it('输入工具栏在语音待机态把文本输入框替换为按住说话按钮', () => {
     expect(工具栏源).toContain('luYinDaiJi')
     expect(工具栏源).toContain('yuyin-zhunbei-an')
-    expect(工具栏源).toContain('anZhuShuoHuaWenZi')
+    expect(工具栏源).toContain('待机按钮文案')
+    expect(工具栏源).toContain('预测触摸设备')
+    expect(工具栏源).toContain("dianJiShuoHua")
   })
 
   it('页面切走与卸载都清理录音资源，聊天页空白点击不影响待机态', () => {

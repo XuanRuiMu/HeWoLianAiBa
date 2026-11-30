@@ -63,9 +63,17 @@ export function use录音(yiLai: Use录音依赖) {
     luYinMoShi.value = false
   }
 
-  function zhunBeiLuYin(shiJian: PointerEvent): void {
-    if (luYinMoShi.value) return
-    if (录音交互方式(shiJian) === 'anZhu') luYinMoShi.value = true
+  function zhunBeiLuYin(shiJian?: PointerEvent): void {
+    if (luYinZhong.value || luYinQiBuChuLiZhong) return
+    const fangShi = shiJian ? 录音交互方式(shiJian) : 'dianJi'
+    if (fangShi === 'anZhu') {
+      // 手机：这里只负责进入待机态，真正的开始录音由语音录音条的 pointerdown 触发
+      luYinMoShi.value = true
+      return
+    }
+    // 电脑：进入待机态并立即开始录音，点击结束后发送
+    luYinMoShi.value = true
+    void kaiShiLuYin()
   }
 
   function tingZhiFenXi() {

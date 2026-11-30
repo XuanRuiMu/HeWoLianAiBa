@@ -27,7 +27,7 @@
       :aria-pressed="luYinHuoyue"
       @pointerdown="emit('zhunBei', $event)"
     >
-      {{ anZhuShuoHuaWenZi }}
+      {{ 待机按钮文案 }}
     </button>
     <button
       type="button"
@@ -71,7 +71,9 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
+import { 预测触摸设备 } from '@/utils/录音交互'
 
 withDefaults(
   defineProps<{
@@ -94,7 +96,11 @@ withDefaults(
   },
 )
 
-const anZhuShuoHuaWenZi = huoQuFanYi('duoMeiTi', 'anZhuShuoHua')
+const 触屏设备 = 预测触摸设备()
+
+const 待机按钮文案 = computed(() =>
+  触屏设备 ? huoQuFanYi('duoMeiTi', 'anZhuShuoHua') : huoQuFanYi('duoMeiTi', 'dianJiShuoHua'),
+)
 
 const emit = defineEmits<{
   (e: 'dian-ji-lu-yin'): void
