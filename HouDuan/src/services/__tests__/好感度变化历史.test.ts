@@ -43,6 +43,51 @@ describe('好感度累计变化持久化读取', () => {
     expect(参数).toEqual(['u-1', 'j-1'])
   })
 
+  it('只查询表里真实存在的列，不引用来源等表外字段', async () => {
+    查询.mockResolvedValueOnce({ rows: [] })
+    await huoQuHaoGanDuLeiJiBianHua('u-4', 'j-4')
+    const [语句] = 查询.mock.calls[0] as [string]
+    const 表列 = new Set([
+      '好感度变化历史',
+      'ID',
+      '用户ID',
+      '角色ID',
+      '信任度变化',
+      '亲密度变化',
+      '趣味度变化',
+      '关怀度变化',
+      '总分变化',
+      '变化后信任度',
+      '变化后亲密度',
+      '变化后趣味度',
+      '变化后关怀度',
+      '变化后总分',
+      '创建时间',
+      '来源',
+    ])
+    const 引用列 = [...语句.replace(/\bAS\s+"[^"]*"/g, '').matchAll(/"([^"]+)"/g)].map((piPei) => piPei[1])
+    expect(引用列.length).toBeGreaterThan(0)
+    for (const 列 of 引用列) expect(表列.has(列)).toBe(true)
+    expect(语句).not.toContain('information_schema')
+  })
+
+  it('来源过滤依赖迁移 065 提供的来源列，只统计聊天产生的变化', async () => {
+    查询.mockResolvedValueOnce({ rows: [] })
+    await huoQuHaoGanDuLeiJiBianHua('u-5', 'j-5')
+    const [语句] = 查询.mock.calls[0] as [string]
+    expect(语句).toContain(`"来源" = 'liaotian'`)
+    const 迁移 = readFileSync(
+      resolve(__dirname, '../../../QianYi/migrations/065_好感度变化来源.sql'),
+      'utf8',
+    )
+    expect(迁移).toContain('ADD COLUMN IF NOT EXISTS "来源" TEXT NOT NULL DEFAULT')
+    const 触发器 = readFileSync(
+      resolve(__dirname, '../../../QianYi/migrations/065_好感度变化来源.sql'),
+      'utf8',
+    )
+    expect(触发器).toContain("current_setting('app.hao_gan_du_lai_yuan', true)")
+  })
+
   it('没有历史时返回稳定零值，不返回 null 或字符串', async () => {
     查询.mockResolvedValueOnce({ rows: [] })
     expect(await huoQuHaoGanDuLeiJiBianHua('u-2', 'j-2')).toEqual({

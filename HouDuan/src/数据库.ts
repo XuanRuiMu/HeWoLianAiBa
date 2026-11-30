@@ -2,6 +2,7 @@ import { debug日志 } from './utils/debug日志'
 import { Pool } from 'pg'
 import { peiZhi } from './config'
 import { biaoJiWeiJiuXu, biaoJiYiJiuXu } from './utils/依赖就绪'
+import { 是否依赖可用性错误 } from './utils/依赖错误'
 
 const chi = new Pool({
   connectionString: peiZhi.shuJuKuLianJie,
@@ -26,10 +27,16 @@ async function jiLuJieGuo<T>(caoZuo: () => Promise<T>): Promise<T> {
     biaoJiYiJiuXu('postgres')
     return jieGuo
   } catch (cuoWu) {
-    biaoJiWeiJiuXu('postgres', cuoWu)
-    debug日志.error('数据库连接池', '数据库访问失败，已标记为未就绪', {
-      xiang_qing: { cuo_wu: zhaiYaoCuoWu(cuoWu) },
-    })
+    if (是否依赖可用性错误(cuoWu)) {
+      biaoJiWeiJiuXu('postgres', cuoWu)
+      debug日志.error('数据库连接池', '数据库连接不可用，已标记为未就绪', {
+        xiang_qing: { cuo_wu: zhaiYaoCuoWu(cuoWu) },
+      })
+    } else {
+      debug日志.error('数据库查询', '语句执行失败，连接仍可用', {
+        xiang_qing: { cuo_wu: zhaiYaoCuoWu(cuoWu) },
+      })
+    }
     throw cuoWu
   }
 }

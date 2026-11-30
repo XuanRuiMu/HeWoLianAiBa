@@ -79,6 +79,22 @@ export async function 启动前强校验(): Promise<void> {
     })
   }
 
+  if (shuJuKuJiuXu) {
+    const { 查找缺失结构 } = await import('./启动结构自检')
+    const queShi = await 查找缺失结构()
+    if (queShi.length > 0) {
+      debug日志.error('启动校验', '数据库缺少代码依赖的结构，拒绝启动，请先执行对应迁移', {
+        xiang_qing: {
+          que_shi: queShi.map((xiang) => `${xiang.biao}.${xiang.lie}`),
+          lai_yuan_qian_yi: queShi.map((xiang) => xiang.laiYuanQianYi),
+        },
+      })
+      process.exit(1)
+      return
+    }
+    debug日志.info('启动校验', '必需数据结构校验通过')
+  }
+
   await 加载审核词库()
 }
 

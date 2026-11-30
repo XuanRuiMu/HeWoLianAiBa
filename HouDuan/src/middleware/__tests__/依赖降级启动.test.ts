@@ -8,6 +8,11 @@ const huanJing = vi.hoisted(() => ({
   redis: false,
   ciKu: true,
   cuoWuRiZhi: [] as string[],
+  queShiJieGou: [] as Array<{ biao: string; lie: string; laiYuanQianYi: string }>,
+}))
+
+vi.mock('../../启动结构自检', () => ({
+  查找缺失结构: vi.fn(async () => huanJing.queShiJieGou),
 }))
 
 vi.mock('../../utils/debug日志', () => ({
@@ -244,6 +249,22 @@ describe('FP-DEG 配置非法拒绝启动 / 依赖不可用降级启动', () => 
       expect(tuiChu).not.toHaveBeenCalled()
       expect(huoQuJiuXuKuaiZhao().词库).toBe(false)
     } finally {
+      tuiChu.mockRestore()
+    }
+  })
+
+  it('数据库缺少代码依赖的结构时拒绝启动，不带着坏结构对外服务', async () => {
+    huanJing.postgres = true
+    huanJing.redis = true
+    huanJing.ciKu = true
+    huanJing.queShiJieGou = [{ biao: '好感度变化历史', lie: '来源', laiYuanQianYi: '065' }]
+    const tuiChu = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    try {
+      await 启动前强校验()
+      expect(tuiChu).toHaveBeenCalledWith(1)
+      expect(huanJing.cuoWuRiZhi.some((hang) => hang.includes('拒绝启动'))).toBe(true)
+    } finally {
+      huanJing.queShiJieGou = []
       tuiChu.mockRestore()
     }
   })

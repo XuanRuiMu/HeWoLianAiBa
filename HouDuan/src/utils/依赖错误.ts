@@ -41,7 +41,6 @@ export function 依赖对应错误码(依赖: 依赖名称): CuoWuDaiMa {
 const PostgresDaiMa = new Set([
   '28P01',
   '3D000',
-  '42P01',
   '57P03',
   '53300',
   '08000',
@@ -70,20 +69,41 @@ const LianJieCuoWuDaiMa = new Set([
   'EAI_AGAIN',
 ])
 
+const LianJieWenAn = /Cannot use a pool after calling end|Connection terminated|client has encountered a connection error|server closed the connection unexpectedly|Connection terminated unexpectedly|Client was closed and is not queryable|timeout exceeded when trying to connect/i
+
+function quDaiMa(值: object): string {
+  const 代码 = (值 as { code?: unknown }).code
+  return typeof 代码 === 'string' ? 代码 : ''
+}
+
+function quWenAn(值: object): string {
+  const 文案 = (值 as { message?: unknown }).message
+  return typeof 文案 === 'string' ? 文案 : ''
+}
+
+export function 是否依赖可用性错误(值: unknown): boolean {
+  if (是依赖不可用错误(值)) return true
+  if (typeof 值 !== 'object' || 值 === null) return false
+  const 代码 = quDaiMa(值)
+  if (PostgresDaiMa.has(代码) || RedisDaiMa.has(代码) || LianJieCuoWuDaiMa.has(代码)) return true
+  return LianJieWenAn.test(quWenAn(值))
+}
+
 export function 推断依赖来源(值: unknown): 依赖名称 | null {
   if (是依赖不可用错误(值)) return 值.依赖
   if (typeof 值 !== 'object' || 值 === null) return null
-  const 对象 = 值 as { code?: unknown; severity?: unknown; message?: unknown; syscall?: unknown }
-  const 代码 = typeof 对象.code === 'string' ? 对象.code : ''
-  const 文案 = typeof 对象.message === 'string' ? 对象.message : ''
-  if (PostgresDaiMa.has(代码) || typeof 对象.severity === 'string') return 'postgres'
+  const 代码 = quDaiMa(值)
+  const 文案 = quWenAn(值)
+  if (PostgresDaiMa.has(代码)) return 'postgres'
   if (RedisDaiMa.has(代码)) return 'redis'
   if (LianJieCuoWuDaiMa.has(代码)) {
     if (/:5432|postgres/i.test(文案)) return 'postgres'
     if (/:6379|rediss?:\/\//i.test(文案)) return 'redis'
     return null
   }
-  if (/redis|NOAUTH|WRONGPASS/i.test(文案)) return 'redis'
-  if (/postgres|pg_|42P01|relation .* does not exist/i.test(文案)) return 'postgres'
+  if (LianJieWenAn.test(文案)) {
+    if (/redis|NOAUTH|WRONGPASS/i.test(文案)) return 'redis'
+    return 'postgres'
+  }
   return null
 }
