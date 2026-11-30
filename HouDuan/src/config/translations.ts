@@ -269,6 +269,8 @@ export const fanYi = {
   },
   zhanJi: {
     weiZhiWeiXin: '未知微信',
+    jieJuLeiXing: '本局结局',
+    jieJuYuanYin: '结局原因',
     duiXiangLeiXing: '对象类型',
     yongHuBiaoXian: '用户表现',
     gaiJinJianYi: '改进建议',
@@ -292,6 +294,8 @@ export const fanYi = {
   },
   fuPan: {
     zhaXingJingShiBiaoTi: '⚠️【渣型警示】⚠️',
+    jieJuShengLi: '胜利',
+    jieJuShiBai: '失败',
     miJiShengMing: '（本局使用了秘籍通关，以上复盘仅针对秘籍使用前的真实表现进行。）',
     miJiShengMingGuanJianCi: '仅针对秘籍使用前的真实表现',
     biaoBaiTaiKuaiMiaoShu: '表白太快了：{0}出现得太早，关系还没铺垫开',
@@ -359,6 +363,24 @@ export const fanYi = {
     '不像真人说话': '{TA}觉得你发来的那些不像人在说话。',
     '不符合我的条件': '{TA}觉得你不是{TA}要的那种人。',
     '情商太低': '{TA}觉得跟你聊不下去。',
+  },
+  fuPanJieJuYuanYin: {
+    用户向渣型表白: '你向TA表白了',
+    用户主动表白成功: '你先开口，TA答应了',
+    过早表白: '你还太早表白，关系没铺开',
+    用户与渣型互删: '你和TA互相删了好友',
+    用户与正常角色互删: '你和TA互相删了好友',
+    用户识破渣型: '你看穿了TA的套路',
+    用户错误识破正常角色: '你误会了TA',
+    渣型角色诱导用户被视为神经病: '你发的东西让TA彻底看不懂',
+    正常角色判定用户为神经病: '你发的东西让TA觉得莫名其妙',
+    对方删除用户: 'TA把你删了',
+    '对方删除用户（提示词注入）': 'TA把你删了',
+    好感度归零: '你把这局的分耗光了',
+    用户接受渣型表白: '你接了TA的表白',
+    AI主动表白成功: 'TA先表白，你答应了',
+    用户拒绝正常角色表白: 'TA表白了，你没答应',
+    用户主动放弃挑战: '你自己放弃了这局',
   },
   jieGuoShiBaiChi: {
     shi_bai_bei_qi_pian: [
