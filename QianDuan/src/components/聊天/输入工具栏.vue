@@ -35,6 +35,22 @@
     </div>
     <button
       type="button"
+      class="zhan-kai-anniu"
+      :class="{ 'ke-jian': keZhanKai, 'yi-zhan-kai': zhanKai }"
+      :aria-label="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
+      :aria-hidden="!keZhanKai"
+      :tabindex="keZhanKai ? 0 : -1"
+      :title="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
+      data-testid="zhan-kai-anniu"
+      @click="emit('qie-huan-zhan-kai')"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 10.2 12 4.6l6 5.6" />
+        <path d="M6 13.8l6 5.6 6-5.6" />
+      </svg>
+    </button>
+    <button
+      type="button"
       class="biaoqing-anniu"
       :class="{ huoyue: biaoQingHuoyue }"
       :title="biaoQingBiaoTi"
@@ -50,6 +66,7 @@
       </svg>
     </button>
     <button
+      v-if="xianShiFaSong"
       type="button"
       class="fasong-anniu"
       :disabled="!keFaSong"
@@ -58,6 +75,7 @@
       {{ faSongWenZi }}
     </button>
     <button
+      v-if="xianShiJiaHao"
       type="button"
       class="gengduo-plus-anniu"
       :class="{ huoyue: gengDuoHuoyue }"
@@ -77,19 +95,24 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
+import { use输入端 } from '@/composables/use输入端'
 import { huoQuJiaoHuLaiYuan, sheZhiJiaoHuLaiYuan, 录音交互方式, 预测触摸设备 } from '@/utils/录音交互'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     keFaSong?: boolean
     faSongWenZi: string
     luYinBiaoTi: string
     biaoQingBiaoTi: string
     gengDuoBiaoTi: string
+    zhanKaiBiaoTi: string
+    shouQiBiaoTi: string
     luYinHuoyue?: boolean
     biaoQingHuoyue?: boolean
     gengDuoHuoyue?: boolean
     luYinDaiJi?: boolean
+    zhanKai?: boolean
+    keZhanKai?: boolean
   }>(),
   {
     keFaSong: false,
@@ -97,6 +120,8 @@ withDefaults(
     biaoQingHuoyue: false,
     gengDuoHuoyue: false,
     luYinDaiJi: false,
+    zhanKai: false,
+    keZhanKai: false,
   },
 )
 
@@ -106,6 +131,11 @@ const 待机按钮文案 = computed(() => {
     ? huoQuFanYi('duoMeiTi', 'anZhuShuoHua')
     : huoQuFanYi('duoMeiTi', 'dianJiShuoHua')
 })
+
+const { shiShouJiDuan } = use输入端()
+
+const xianShiFaSong = computed(() => !shiShouJiDuan.value || props.keFaSong)
+const xianShiJiaHao = computed(() => !shiShouJiDuan.value || !props.keFaSong)
 
 const emit = defineEmits<{
   (e: 'dian-ji-lu-yin'): void
@@ -117,6 +147,7 @@ const emit = defineEmits<{
   (e: 'dian-ji-biao-qing'): void
   (e: 'dian-ji-geng-duo'): void
   (e: 'fa-song'): void
+  (e: 'qie-huan-zhan-kai'): void
 }>()
 
 const 按住中 = { zhi: false }
@@ -233,6 +264,39 @@ function chuLiQuXiao(): void {
   color: var(--zhuse);
 }
 
+.zhan-kai-anniu {
+  position: relative;
+  width: var(--shuru-tubiao-chicun);
+  height: var(--shuru-tubiao-chicun);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--shuru-fu-anniu-se);
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, color 140ms ease;
+}
+
+.zhan-kai-anniu.ke-jian {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.zhan-kai-anniu svg {
+  width: var(--shuru-tubiao-glyph-chicun);
+  height: var(--shuru-tubiao-glyph-chicun);
+  transition: transform 140ms ease;
+}
+
+.zhan-kai-anniu.yi-zhan-kai svg {
+  transform: scaleY(-1);
+}
+
 .yuyin-zhunbei-waike {
   position: relative;
   display: none;
@@ -276,6 +340,7 @@ function chuLiQuXiao(): void {
 .shuru-zhuti-qu {
   position: relative;
   display: flex;
+  align-items: flex-end;
   flex: 1;
   min-width: 0;
 }
@@ -332,4 +397,5 @@ function chuLiQuXiao(): void {
   cursor: not-allowed;
   filter: brightness(var(--fasong-anniu-jinyong-liang-du));
 }
+
 </style>

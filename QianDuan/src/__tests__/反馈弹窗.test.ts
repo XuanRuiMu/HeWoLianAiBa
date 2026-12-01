@@ -69,7 +69,7 @@ async function guaZaiTanChuang(routeName: string) {
     attachTo: document.body,
   })
   const 反馈仓库 = 使用反馈仓库()
-  反馈仓库.daKaiTanChuang()
+  反馈仓库.daKaiFanKui()
   await nextTick()
   await nextTick()
   return { wrapper, 反馈仓库, tuiSong }
@@ -143,6 +143,50 @@ describe('反馈弹窗', () => {
     await flushPromises()
     expect(fankuiApiJia.huoQuWoDeFanKui).toHaveBeenCalledWith(1)
     expect(wrapper.find('[data-testid="fankui-wode-liebiao"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('提交失败展示错误态且按钮恢复可用', async () => {
+    const { wrapper } = await guaZaiTanChuang('zhuJieMian')
+    使用用户仓库().dangQianYongHu = jiaYongHu()
+    await nextTick()
+    await wrapper.find('[data-testid="fankui-fenlei-qiTa"]').trigger('click')
+    await wrapper.find('[data-testid="fankui-buzou-xiayibu"]').trigger('click')
+    await wrapper.find('[data-testid="fankui-zhengwen"]').setValue('这一段正文超过十个字，但提交会失败')
+    await wrapper.find('[data-testid="fankui-buzou-queren"]').trigger('click')
+    fankuiApiJia.tiJiaoFanKui.mockRejectedValue(new Error('接口炸了'))
+    await wrapper.find('[data-testid="fankui-tijiao"]').trigger('click')
+    await flushPromises()
+    const cuoWu = wrapper.find('[data-testid="fankui-tijiao-cuowu"]')
+    expect(cuoWu.exists()).toBe(true)
+    expect(cuoWu.attributes('role')).toBe('alert')
+    expect(wrapper.find('[data-testid="fankui-chenggong"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="fankui-tijiao"]').attributes('disabled')).toBeUndefined()
+    expect(使用反馈仓库().tiJiaoZhong).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('提交中提交按钮禁用，重复点击不再发请求', async () => {
+    const { wrapper } = await guaZaiTanChuang('zhuJieMian')
+    使用用户仓库().dangQianYongHu = jiaYongHu()
+    await nextTick()
+    await wrapper.find('[data-testid="fankui-fenlei-qiTa"]').trigger('click')
+    await wrapper.find('[data-testid="fankui-buzou-xiayibu"]').trigger('click')
+    await wrapper.find('[data-testid="fankui-zhengwen"]').setValue('这一段正文超过十个字，提交会比较慢')
+    await wrapper.find('[data-testid="fankui-buzou-queren"]').trigger('click')
+    let 放行: (zhi: { id: string }) => void = () => {}
+    fankuiApiJia.tiJiaoFanKui.mockImplementation(
+      () => new Promise<{ id: string }>((resolve) => { 放行 = resolve }),
+    )
+    await wrapper.find('[data-testid="fankui-tijiao"]').trigger('click')
+    await nextTick()
+    expect(wrapper.find('[data-testid="fankui-tijiao"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-testid="fankui-tijiao"]').trigger('click')
+    await nextTick()
+    expect(fankuiApiJia.tiJiaoFanKui).toHaveBeenCalledTimes(1)
+    放行({ id: 'abcd9999' })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="fankui-chenggong"]').exists()).toBe(true)
     wrapper.unmount()
   })
 

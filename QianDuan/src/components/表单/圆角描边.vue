@@ -2,6 +2,7 @@
   <svg
     ref="根"
     class="yuan-jiao-miao-bian"
+    :class="{ 'miao-bian-ke-jian': 可见 }"
     :viewBox="'0 0 ' + 宽 + ' ' + 高"
     aria-hidden="true"
     focusable="false"
@@ -24,6 +25,7 @@ const 宽 = ref(0)
 const 高 = ref(0)
 const 圆角 = ref(0)
 const 描边宽 = ref(2)
+const 可见 = ref(属性.激活)
 let 观察: ResizeObserver | null = null
 
 const 曲线 = 'cubic-bezier(0.4, 0, 0.2, 1)'
@@ -70,11 +72,17 @@ function 描边(起: number, 止: number, 时长: number): void {
   if (!路们) return
   路们.forEach((路) => {
     路.getAnimations().forEach((动) => 动.cancel())
-    路.animate([{ strokeDashoffset: 起 }, { strokeDashoffset: 止 }], {
+    const 动画 = 路.animate([{ strokeDashoffset: 起 }, { strokeDashoffset: 止 }], {
       duration: 减动效() ? 0 : 时长,
       easing: 曲线,
       fill: 'forwards',
     })
+    const 收尾 = 动画?.finished
+    if (止 >= 1 && 收尾 && typeof 收尾.then === 'function') {
+      收尾.then(() => {
+        if (!属性.激活) 可见.value = false
+      }).catch(() => undefined)
+    }
   })
 }
 
@@ -98,9 +106,16 @@ defineExpose({ 播放入场 })
 watch(
   () => 属性.激活,
   (开) => {
-    if (开) return
+    if (开) {
+      可见.value = true
+      return
+    }
     const 退回 = 读时长('--miao-bian-tui-chu-shi-chang')
-    if (退回 !== null) 描边(0, 1, 退回)
+    if (退回 === null) {
+      可见.value = false
+      return
+    }
+    描边(0, 1, 退回)
   },
 )
 
@@ -183,5 +198,10 @@ const 右路 = computed(() => {
   stroke-linejoin: round;
   stroke-dasharray: 1 1;
   stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.miao-bian-ke-jian .miao-bian {
+  opacity: 1;
 }
 </style>

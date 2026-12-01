@@ -135,6 +135,18 @@ describe('反馈仓库附件', () => {
 })
 
 describe('反馈仓库提交与列表', () => {
+  it('打开与关闭是同一份布尔状态', () => {
+    const 仓库 = 使用反馈仓库()
+    expect(仓库.tanChuangXianShi).toBe(false)
+    仓库.daKaiFanKui()
+    expect(仓库.tanChuangXianShi).toBe(true)
+    仓库.guanBiFanKui()
+    expect(仓库.tanChuangXianShi).toBe(false)
+    仓库.daKaiFanKui()
+    仓库.daKaiFanKui()
+    expect(仓库.tanChuangXianShi).toBe(true)
+  })
+
   it('提交成功后清空附件并返回编号', async () => {
     const 仓库 = 使用反馈仓库()
     仓库.tianJiaFuJian(wenBenXiaoXi('m9', '随反馈附上'))
@@ -149,6 +161,46 @@ describe('反馈仓库提交与列表', () => {
     expect(fankuiApiJia.tiJiaoFanKui).toHaveBeenCalledTimes(1)
     expect(仓库.fuJianXiaoXi).toHaveLength(0)
     expect(仓库.biaoQingXuanZe).toHaveLength(0)
+  })
+
+  it('提交中重复调用被拒绝且不重复发请求', async () => {
+    const 仓库 = 使用反馈仓库()
+    let 放行: (zhi: { id: string }) => void = () => {}
+    fankuiApiJia.tiJiaoFanKui.mockImplementation(
+      () => new Promise<{ id: string }>((resolve) => { 放行 = resolve }),
+    )
+    const shouCi = 仓库.tiJiao({
+      ye_mian_biao_shi: 'zhuJieMian',
+      fen_lei: 'qiTa',
+      zheng_wen: '正文内容超过十个字，先提交这一条',
+    })
+    expect(仓库.tiJiaoZhong).toBe(true)
+    await expect(
+      仓库.tiJiao({
+        ye_mian_biao_shi: 'zhuJieMian',
+        fen_lei: 'qiTa',
+        zheng_wen: '正文内容超过十个字，重复提交',
+      }),
+    ).rejects.toThrow()
+    expect(fankuiApiJia.tiJiaoFanKui).toHaveBeenCalledTimes(1)
+    放行({ id: 'abc-0000' })
+    await expect(shouCi).resolves.toBe('abc-0000')
+    expect(仓库.tiJiaoZhong).toBe(false)
+  })
+
+  it('提交失败时向上抛出并复位提交中，附件保留供重试', async () => {
+    const 仓库 = 使用反馈仓库()
+    仓库.tianJiaFuJian(wenBenXiaoXi('m10', '失败时不能丢附件'))
+    fankuiApiJia.tiJiaoFanKui.mockRejectedValue(new Error('网络断了'))
+    await expect(
+      仓库.tiJiao({
+        ye_mian_biao_shi: 'zhuJieMian',
+        fen_lei: 'qiTa',
+        zheng_wen: '正文内容超过十个字，这次会失败',
+      }),
+    ).rejects.toThrow()
+    expect(仓库.tiJiaoZhong).toBe(false)
+    expect(仓库.fuJianXiaoXi).toHaveLength(1)
   })
 
   it('我的反馈分页追加且翻页停止', async () => {
@@ -170,6 +222,21 @@ describe('反馈仓库提交与列表', () => {
     expect(仓库.woDeHaiYouGengDuo).toBe(false)
     await 仓库.jiaZaiWoDe()
     expect(fankuiApiJia.huoQuWoDeFanKui).toHaveBeenCalledTimes(2)
+  })
+
+  it('列表加载失败置错误态，重试成功后恢复', async () => {
+    const 仓库 = 使用反馈仓库()
+    fankuiApiJia.huoQuWoDeFanKui.mockRejectedValueOnce(new Error('断网'))
+    await expect(仓库.jiaZaiWoDe(true)).rejects.toThrow()
+    expect(仓库.woDeJiaZaiShiBai).toBe(true)
+    expect(仓库.woDeJiaZaiZhong).toBe(false)
+    fankuiApiJia.huoQuWoDeFanKui.mockResolvedValueOnce({
+      lie_biao: [{ id: 'f9', fen_lei: 'qiTa', zhuang_tai: 'xinJian', zheng_wen_zhai_yao: 'c', guan_li_bei_zhu: null, chuang_jian_shi_jian: '2026-11-22T02:00:00Z' }],
+      hai_you_geng_duo: false,
+    })
+    await 仓库.jiaZaiWoDe()
+    expect(仓库.woDeJiaZaiShiBai).toBe(false)
+    expect(仓库.woDeLieBiao.map((xiang) => xiang.id)).toEqual(['f9'])
   })
 })
 

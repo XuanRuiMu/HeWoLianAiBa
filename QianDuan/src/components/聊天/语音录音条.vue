@@ -40,10 +40,8 @@
             />
           </span>
         </div>
-        <span class="luyin-jishi">{{ luYinMiao }}s</span>
-        <p class="luyin-fa-song-ti-shi">
-          {{ anZhuMoShi ? huoQuFanYi('duoMeiTi', 'songKaiFaYuYin') : huoQuFanYi('duoMeiTi', 'dianJiJieShuFaSong') }}
-        </p>
+        <span class="luyin-jishi" role="timer">{{ luYinMiao }}s</span>
+        <p class="luyin-fa-song-ti-shi">{{ 提示文案 }}</p>
       </div>
       <div class="luyin-caozuo-hang" @click.stop>
         <button
@@ -81,6 +79,7 @@ import {
 const shuXing = defineProps<{
   luYinMoShi: boolean
   luYinZhong: boolean
+  luYinAnXiaZhong?: boolean
   luYinShangHuaQuXiao: boolean
   luYinHuaDongZhuanWenZi?: boolean
   luYinBoXing: number[]
@@ -100,7 +99,9 @@ const emit = defineEmits<{
 
 const anZhuMoShi = ref(预测触摸设备())
 const juTiZaiLuYin = ref(false)
-const zaiLuYin = computed(() => Boolean(shuXing.luYinZhong || juTiZaiLuYin.value))
+const zaiLuYin = computed(() =>
+  Boolean(shuXing.luYinZhong || shuXing.luYinAnXiaZhong || juTiZaiLuYin.value),
+)
 const quXiaoAnRef = ref<HTMLButtonElement | null>(null)
 const zhuanWenZiAnRef = ref<HTMLButtonElement | null>(null)
 
@@ -122,6 +123,13 @@ const daiJiWenAn = computed(() =>
 )
 
 const anZhuWenAn = computed(() => {
+  if (!anZhuMoShi.value) return huoQuFanYi('duoMeiTi', 'dianJiJieShuFaSong')
+  if (shuXing.luYinShangHuaQuXiao) return huoQuFanYi('duoMeiTi', 'shangHuaQuXiao')
+  if (shuXing.luYinHuaDongZhuanWenZi) return huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi')
+  return huoQuFanYi('duoMeiTi', 'songKaiFaYuYin')
+})
+
+const 提示文案 = computed(() => {
   if (!anZhuMoShi.value) return huoQuFanYi('duoMeiTi', 'dianJiJieShuFaSong')
   if (shuXing.luYinShangHuaQuXiao) return huoQuFanYi('duoMeiTi', 'shangHuaQuXiao')
   if (shuXing.luYinHuaDongZhuanWenZi) return huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi')
@@ -267,6 +275,12 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
 }
 
 .luyin-huifan-ceng {
+  --luyin-zhezhao: rgba(0, 0, 0, 0.86);
+  --luyin-caozuo-tianchong: #1b1b1b;
+  --luyin-caozuo-wenben: #f2f2f2;
+  --luyin-caozuo-yuanjiao: 28px;
+  --luyin-caozuo-gao: calc(var(--jiange-da) * 2.75);
+  --luyin-tishi-zihao: var(--ziti-zhong);
   position: fixed;
   inset: 0;
   z-index: var(--ceng-shouquan);
@@ -274,10 +288,8 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: calc(var(--jiange-da) * 3);
-  padding: calc(var(--anquan-quyu-shang) + var(--jiange-da)) var(--jiange-da)
-    calc(var(--anquan-quyu-xia) + var(--jiange-da));
-  background: var(--zhezhao-beijing);
+  padding: var(--jiange-da);
+  background: var(--luyin-zhezhao);
   box-sizing: border-box;
   touch-action: none;
 }
@@ -289,25 +301,19 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
   flex-direction: column;
   align-items: center;
   gap: var(--jiange-zhong);
-  width: min(100%, calc(var(--jiange-da) * 17 + var(--jiange-12)));
-  margin-block: auto;
-  pointer-events: none;
+  max-width: 100%;
 }
 
 .luyin-bo-xing-qi-pao {
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--jiange-xiao);
-  min-width: min(58vw, calc(var(--jiange-da) * 8 + var(--jiange-xiao)));
-  height: calc(var(--jiange-da) * 3 + var(--jiange-4));
-  padding: var(--jiange-xiao) var(--jiange-da);
-  border-radius: var(--yuanjiao-da);
-  background: var(--chenggong-yanse);
-  color: #072b18;
-  box-shadow: 0 var(--jiange-10) calc(var(--jiange-da) + var(--jiange-4)) rgba(0, 0, 0, 0.24);
+  width: var(--luyin-qipao-kuan);
+  height: var(--luyin-qipao-gao);
+  border-radius: var(--luyin-qipao-yuanjiao);
+  background: var(--luyin-qipao-tianchong);
+  color: var(--luyin-bo-xing-se);
   transition:
     background var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun),
     transform var(--moshi-kapian-dong-xiao) var(--quxian-huan-ying);
@@ -316,19 +322,18 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
 .luyin-bo-xing-qi-pao::after {
   content: '';
   position: absolute;
-  bottom: calc(var(--jiange-10) * -1);
+  top: 100%;
   left: 50%;
   width: 0;
   height: 0;
   transform: translateX(-50%);
-  border-left: var(--jiange-10) solid transparent;
-  border-right: var(--jiange-10) solid transparent;
-  border-top: var(--jiange-10) solid var(--chenggong-yanse);
+  border-left: calc(var(--luyin-qipao-wei-kuan) / 2) solid transparent;
+  border-right: calc(var(--luyin-qipao-wei-kuan) / 2) solid transparent;
+  border-top: var(--luyin-qipao-wei-gao) solid var(--luyin-qipao-tianchong);
 }
 
 .luyin-bo-xing-qi-pao.yao-qu-xiao {
   background: var(--cuowu-yanse);
-  color: #3b0d0d;
   transform: scale(0.96);
 }
 
@@ -339,72 +344,88 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
 .luyin-bo-xing-zu {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--jiange-2);
-  width: 100%;
-  height: calc(var(--jiange-zhong) * 2 + var(--jiange-2));
+  justify-content: space-between;
+  width: var(--luyin-bo-xing-kuan);
+  height: var(--luyin-bo-xing-gao);
 }
 
 .luyin-dianping-tiao {
-  width: var(--jiange-3);
-  min-height: var(--jiange-4);
-  border-radius: var(--yuanjiao-da);
+  width: var(--luyin-bo-xing-tiao-kuan);
+  min-height: var(--luyin-bo-xing-tiao-kuan);
+  border-radius: calc(var(--luyin-bo-xing-tiao-kuan) / 2);
   background: currentColor;
-  opacity: 0.82;
   transform-origin: center;
   transition: height var(--moshi-kapian-dong-xiao) linear;
 }
 
 .luyin-jishi {
-  color: var(--fasong-anniu-wenben);
-  font-size: var(--ziti-da);
-  text-shadow: 0 var(--jiange-1) var(--jiange-xiao) rgba(0, 0, 0, 0.6);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: calc(var(--jiange-1) * -1);
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .luyin-fa-song-ti-shi {
-  margin: var(--jiange-6) 0 0;
+  margin: 0;
   color: var(--fasong-anniu-wenben);
-  font-size: var(--ziti-da);
+  font-size: var(--ziti-zhong);
   letter-spacing: 0.08em;
   text-align: center;
   text-shadow: 0 var(--jiange-1) var(--jiange-xiao) rgba(0, 0, 0, 0.6);
 }
 
 .luyin-caozuo-hang {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  left: var(--jiange-da);
+  right: var(--jiange-da);
+  bottom: calc(var(--anquan-quyu-xia) + var(--jiange-da));
+  z-index: 2;
   display: flex;
   align-items: stretch;
   justify-content: space-between;
   gap: var(--jiange-10);
-  width: 100%;
 }
 
 .luyin-caozuo-an {
   flex: 1;
-  min-height: calc(var(--jiange-da) * 3 + var(--jiange-4) + var(--jiange-2));
+  min-height: var(--luyin-caozuo-gao);
   padding: var(--jiange-xiao) var(--jiange-zhong);
-  border: var(--jiange-1) solid var(--tanchuang-biankuang);
-  border-radius: calc(var(--yuanjiao-da) * 1.5);
-  background: var(--tanchuang-beijing);
-  color: var(--tanchuang-biaoti);
-  font-size: var(--ziti-zhong);
+  border: none;
+  border-radius: var(--luyin-caozuo-yuanjiao);
+  background: var(--luyin-caozuo-tianchong);
+  color: var(--luyin-caozuo-wenben);
+  font-size: var(--luyin-tishi-zihao);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  backdrop-filter: var(--boli-mohu);
+  touch-action: none;
   transition:
-    transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
     background var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun),
-    border-color var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
+    transform var(--moshi-kapian-dong-xiao) var(--quxian-huan-ying);
 }
 
-.luyin-caozuo-an:active,
-.luyin-caozuo-an.huo-yue {
+.luyin-caozuo-an.quxiao.huo-yue {
+  background: var(--cuowu-yanse);
   transform: scale(0.97);
+}
+
+.luyin-caozuo-an.zhuanwenzi.huo-yue {
   background: var(--chenggong-yanse);
-  color: var(--fasong-anniu-wenben);
-  border-color: var(--chenggong-yanse);
+  color: var(--xiaoxi-yonghu-wenben);
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luyin-caozuo-an,
+  .luyin-caozuo-an.quxiao.huo-yue,
+  .luyin-caozuo-an.zhuanwenzi.huo-yue {
+    transform: none;
+  }
 }
 
 .luyin-anzhu-an {
@@ -422,39 +443,6 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
   touch-action: none;
 }
 
-@media (orientation: landscape) and (max-height: 520px) {
-  .luyin-huifan-ceng {
-    gap: var(--jiange-zhong);
-    flex-direction: row;
-    justify-content: space-evenly;
-  }
-
-  .luyin-nei-rong {
-    width: min(46%, calc(var(--jiange-da) * 13 + var(--jiange-xiao)));
-  }
-
-  .luyin-bo-xing-qi-pao {
-    min-width: 0;
-    width: 100%;
-    height: calc(var(--jiange-da) * 2 + var(--jiange-xiao) + var(--jiange-4));
-  }
-
-  .luyin-caozuo-hang {
-    width: min(46%, calc(var(--jiange-da) * 13 + var(--jiange-xiao)));
-  }
-
-  .luyin-caozuo-an {
-    min-height: calc(var(--jiange-da) * 2 + var(--jiange-xiao) + var(--jiange-xiao));
-  }
-}
-
-@media (min-width: 768px) {
-  .luyin-nei-rong,
-  .luyin-caozuo-hang {
-    width: calc(var(--jiange-da) * 17 + var(--jiange-12));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .luyin-bo-xing-qi-pao {
     transition: none;
@@ -466,15 +454,6 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
 
   .luyin-dianping-tiao {
     transition: none;
-  }
-
-  .luyin-caozuo-an {
-    transition: none;
-  }
-
-  .luyin-caozuo-an:active,
-  .luyin-caozuo-an.huo-yue {
-    transform: none;
   }
 }
 </style>

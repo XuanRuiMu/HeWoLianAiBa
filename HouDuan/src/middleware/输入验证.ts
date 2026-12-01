@@ -41,10 +41,29 @@ export const 反馈消息类型集合: readonly string[] = ['wenben', 'xitong', 
 export const 反馈发送者类型集合: readonly string[] = ['yonghu', 'jiaose', 'xitong']
 
 export const 反馈标签按分类: Readonly<Record<string, readonly string[]>> = {
-  aiLiaoTian: ['回复质量差', '人设不符', '记忆错乱', '态度不当', '重复敷衍'],
-  biaoQingBao: ['表情不合时宜', '表情显示异常', '想要新表情', '发送失败'],
-  yuYin: ['语音质量差', '转写不准', '频率不当', '时长不当'],
+  aiLiaoTian: [
+    'biaoQianHuiFuZhiLiangCha',
+    'biaoQianRenSheBuFu',
+    'biaoQianJiYiCuoLuan',
+    'biaoQianTaiDuBuDang',
+    'biaoQianZhongFuFuYan',
+  ],
+  biaoQingBao: [
+    'biaoQianBiaoQingBuHeShiYi',
+    'biaoQianBiaoQingXianShiYiChang',
+    'biaoQianXiangYaoXinBiaoQing',
+    'biaoQianBiaoQingFaSongShiBai',
+  ],
+  yuYin: [
+    'biaoQianYuYinZhiLiangCha',
+    'biaoQianZhuanXieBuZhun',
+    'biaoQianYuYinPinLvBuDang',
+    'biaoQianYuYinShiChangBuDang',
+  ],
 }
+
+export const 反馈正文最少字数 = 10
+export const 反馈正文最多字数 = 1000
 
 export function 反馈页面允许分类(页面标识: string): readonly string[] {
   return 反馈聊天页面集合.includes(页面标识) ? 反馈聊天分类集合 : 反馈通用分类集合
@@ -116,7 +135,10 @@ export function 验证反馈提交内容(内容: FanKuiTiJiaoNeiRong): string | 
   if (typeof 内容.zheng_wen !== 'string' || maDianChangDu(内容.zheng_wen) < 1) {
     return 'fanKuiZhengWenBiXu'
   }
-  if (maDianChangDu(内容.zheng_wen) > 1000) {
+  if (maDianChangDu(内容.zheng_wen.trim()) < 反馈正文最少字数) {
+    return 'fanKuiZhengWenTaiDuan'
+  }
+  if (maDianChangDu(内容.zheng_wen) > 反馈正文最多字数) {
     return 'fanKuiNeiRongChaoXian'
   }
   if (内容.man_yi_du !== undefined && (typeof 内容.man_yi_du !== 'number' || !Number.isInteger(内容.man_yi_du) || 内容.man_yi_du < 1 || 内容.man_yi_du > 5)) {
@@ -124,7 +146,7 @@ export function 验证反馈提交内容(内容: FanKuiTiJiaoNeiRong): string | 
   }
   const 允许标签 = 反馈标签按分类[内容.fen_lei]
   if (内容.biao_qian.length > 5) return 'fanKuiBiaoQianBuHeFa'
-  if (!内容.biao_qian.every((项) => typeof 项 === 'string' && maDianChangDu(项) <= 20)) return 'fanKuiBiaoQianBuHeFa'
+  if (!内容.biao_qian.every((项) => typeof 项 === 'string')) return 'fanKuiBiaoQianBuHeFa'
   if (!允许标签) {
     if (内容.biao_qian.length > 0) return 'fanKuiBiaoQianBuHeFa'
   } else if (!内容.biao_qian.every((项) => 允许标签.includes(项))) {

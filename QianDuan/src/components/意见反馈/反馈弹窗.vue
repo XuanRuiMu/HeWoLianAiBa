@@ -693,7 +693,7 @@ function quDengLu(): void {
 }
 
 function guanBi(): void {
-  反馈仓库.guanBiTanChuang()
+  反馈仓库.guanBiFanKui()
 }
 
 function geShiHuaShiJian(shiJian: string): string {

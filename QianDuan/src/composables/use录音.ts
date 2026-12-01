@@ -24,6 +24,7 @@ interface Use录音依赖 {
 export function use录音(yiLai: Use录音依赖) {
   const luYinMoShi = ref(false)
   const luYinZhong = ref(false)
+  const luYinAnXiaZhong = ref(false)
   const luYinMiao = ref(0)
   const luYinShangHuaQuXiao = ref(false)
   const luYinHuaDongZhuanWenZi = ref(false)
@@ -226,6 +227,7 @@ export function use录音(yiLai: Use录音依赖) {
     }
     tingZhiYuReLiuPian()
     luYinZhong.value = false
+    luYinAnXiaZhong.value = false
     luYinShangHuaQuXiao.value = false
     luYinHuaDongZhuanWenZi.value = false
   }
@@ -329,10 +331,12 @@ export function use录音(yiLai: Use录音依赖) {
   async function kaiShiLuYin() {
     if (luYinZhong.value || luYinQiBuChuLiZhong) return
     luYinQiBuChuLiZhong = true
+    luYinAnXiaZhong.value = true
     const benCiDaiCi = ++kaiShiDaiCi
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinFeiAnQuanShangXiaWen'))
       luYinQiBuChuLiZhong = false
+      luYinAnXiaZhong.value = false
       return
     }
     let liuPian: MediaStream
@@ -345,12 +349,14 @@ export function use录音(yiLai: Use录音依赖) {
     } catch {
       yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinShiBai'))
       luYinQiBuChuLiZhong = false
+      luYinAnXiaZhong.value = false
       return
     }
     yuReLiuPian = null
     if (benCiDaiCi !== kaiShiDaiCi) {
       liuPian.getTracks().forEach((guiDao) => guiDao.stop())
       luYinQiBuChuLiZhong = false
+      luYinAnXiaZhong.value = false
       return
     }
 
@@ -408,6 +414,7 @@ export function use录音(yiLai: Use录音依赖) {
 
   function songKaiLuYin(mingZhong?: 录音命中结果) {
     if (!luYinZhong.value) {
+      luYinAnXiaZhong.value = false
       kaiShiDaiCi++
       luYinQiBuChuLiZhong = false
       return
@@ -446,6 +453,7 @@ export function use录音(yiLai: Use录音依赖) {
   return {
     luYinMoShi,
     luYinZhong,
+    luYinAnXiaZhong,
     luYinMiao,
     luYinShangHuaQuXiao,
     luYinHuaDongZhuanWenZi,

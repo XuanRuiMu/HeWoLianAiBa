@@ -217,7 +217,7 @@ const emit = defineEmits<{
 
 .chehui-tishi {
   font-size: var(--ziti-xiao);
-  color: var(--wenben-tishi);
+  color: var(--xiaoxi-chehui-tishi-wenben);
   text-align: center;
   padding: var(--jiange-4) 0;
   display: flex;
@@ -237,10 +237,9 @@ const emit = defineEmits<{
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--wenben-zhuse);
+  color: var(--xiaoxi-chehui-lianjie-wenben);
   font-family: inherit;
   font-size: var(--ziti-xiao);
-  font-weight: 600;
   line-height: inherit;
   cursor: pointer;
   touch-action: manipulation;

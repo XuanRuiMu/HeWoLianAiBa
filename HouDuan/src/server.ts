@@ -27,6 +27,7 @@ import haoYouLuYou from './routes/好友'
 import yongHuSheZhiLuYou from './routes/用户设置'
 import biaoQingLuYou from './routes/我的表情包'
 import ziLiaoLuYou from './routes/资料'
+import yiJianFanKuiLuYou from './routes/意见反馈'
 import { chengGongXiangYing, shiBaiXiangYing } from './utils/xiangying'
 import { 全YuZhanCuoWuChuLi } from './middleware/错误处理'
 import { 依赖闸门中间件 } from './middleware/依赖闸门'
@@ -195,6 +196,7 @@ yingYong.use('/api/好友', haoYouLuYou)
 yingYong.use('/api/用户设置', yongHuSheZhiLuYou)
 yingYong.use('/api/表情', biaoQingLuYou)
 yingYong.use('/api/资料', ziLiaoLuYou)
+yingYong.use('/api/反馈', yiJianFanKuiLuYou)
 
 yingYong.use((_qingQiu, xiangYing) => {
   try {

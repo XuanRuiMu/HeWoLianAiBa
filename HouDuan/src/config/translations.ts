@@ -525,6 +525,7 @@ export const fanYi = {
     fanKuiYeMianBuHeFa: '反馈页面标识不合法，请重新进入页面提交',
     fanKuiFenLeiWuXiao: '反馈分类与当前页面不匹配，请重新选择',
     fanKuiZhengWenBiXu: '反馈内容不能为空',
+    fanKuiZhengWenTaiDuan: '反馈内容至少需要10个字',
     fanKuiNeiRongChaoXian: '反馈内容不能超过1000字',
     fanKuiBiaoQianBuHeFa: '反馈标签不符合要求，请重新选择',
     fanKuiYinYongBuHeFa: '引用的消息不符合要求，请重新选择',

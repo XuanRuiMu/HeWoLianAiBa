@@ -231,6 +231,15 @@ const luYou: RouteRecordRaw[] = [
   },
 ]
 
+if (import.meta.env.DEV) {
+  luYou.splice(luYou.length - 1, 0, {
+    path: '/guo-du-zhan-shi',
+    name: 'guoDuZhanShi',
+    component: () => import('@/views/过渡展示.vue'),
+    meta: { xuYaoDengLu: false },
+  })
+}
+
 const router = createRouter({
   history: createWebHistory(),
   routes: luYou,

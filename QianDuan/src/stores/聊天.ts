@@ -382,6 +382,27 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
   let linShiXiaoXiXuHao = 0
   const faSongShiBaiJiHe = ref(new Set<string>())
   const faSongRenWuBiao = new Map<string, Promise<消息 | null>>()
+  const cheHuiTaiZhang = new Set<string>()
+  const CheHuiTaiZhangShangXian = 50
+
+  function jiLuCheHuiTaiZhang(keHuDuanId?: string | null): void {
+    if (!keHuDuanId) return
+    cheHuiTaiZhang.add(keHuDuanId)
+    while (cheHuiTaiZhang.size > CheHuiTaiZhangShangXian) {
+      const zuiJiu = cheHuiTaiZhang.values().next().value
+      if (!zuiJiu) break
+      cheHuiTaiZhang.delete(zuiJiu)
+    }
+  }
+
+  function shiZaiCheHuiTaiZhang(keHuDuanId?: string | null): boolean {
+    return !!keHuDuanId && cheHuiTaiZhang.has(keHuDuanId)
+  }
+
+  function buFaFuWuQiCheHui(huiHuaId?: string | null, xiaoXiId?: string | null): void {
+    if (!huiHuaId || !xiaoXiId) return
+    void cheHuiXiaoXiApi(huiHuaId, xiaoXiId).catch(() => undefined)
+  }
   const chongBian = chuangJianCheHuiChongBian({
     huoQuYuanWen: (xiaoXiId) =>
       huoQuCheHuiChongBianYuanWen(dangQianHuiHuaId.value || '', xiaoXiId),
@@ -1001,6 +1022,10 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
   }
 
   function duiQiLeDaXiangXiaoXi(乐观消息: 消息, fuWuQiXiaoXi: 消息, jiaGong?: (x: 消息) => 消息): boolean {
+    if (shiZaiCheHuiTaiZhang(乐观消息.ke_hu_duan_id)) {
+      buFaFuWuQiCheHui(乐观消息.hui_hua_id, fuWuQiXiaoXi.id)
+      return false
+    }
     if (乐观消息.hui_hua_id && 乐观消息.hui_hua_id !== dangQianHuiHuaId.value) return false
     const fuWuMiDengJian = fuWuQiXiaoXi.mi_deng_jian
     const shiBenTiao =
@@ -1084,7 +1109,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       }
       return xiaoXi
     } catch (cuoWu: unknown) {
-      if (乐观消息.hui_hua_id === dangQianHuiHuaId.value) {
+      if (乐观消息.hui_hua_id === dangQianHuiHuaId.value && !shiZaiCheHuiTaiZhang(乐观消息.ke_hu_duan_id)) {
         标记发送失败(乐观消息)
         sheZhiCuoWu(归一前台错误(cuoWu).yingXiang)
         void zengLaZuiXinXiaoXi(乐观消息.hui_hua_id, '发送消息失败')
@@ -1227,7 +1252,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       return fuWuQiXiaoXi
     } catch (cuoWu: unknown) {
       console.error('发送多媒体消息失败', cuoWu)
-      if (xiaoXi.hui_hua_id === dangQianHuiHuaId.value) {
+      if (xiaoXi.hui_hua_id === dangQianHuiHuaId.value && !shiZaiCheHuiTaiZhang(xiaoXi.ke_hu_duan_id)) {
         标记发送失败(xiaoXi)
         if (xiaoXi.ke_hu_duan_id) 记录媒体重发(xiaoXi.ke_hu_duan_id, shangXiaWen)
         sheZhiCuoWu(归一前台错误(cuoWu).yingXiang)
@@ -1265,7 +1290,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       return fuWuQiXiaoXi
     } catch (cuoWu: unknown) {
       console.error('发送图文混排消息失败', cuoWu)
-      if (xiaoXi.hui_hua_id === dangQianHuiHuaId.value) {
+      if (xiaoXi.hui_hua_id === dangQianHuiHuaId.value && !shiZaiCheHuiTaiZhang(xiaoXi.ke_hu_duan_id)) {
         标记发送失败(xiaoXi)
         sheZhiCuoWu(归一前台错误(cuoWu).yingXiang)
       }
@@ -1525,22 +1550,39 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
 
   async function cheHuiXiaoXi(xiaoXiId: string) {
     if (!dangQianHuiHuaId.value) return
-    try {
-      await cheHuiXiaoXiApi(dangQianHuiHuaId.value, xiaoXiId)
-      const suoYin = xiaoXiLieBiao.value.findIndex((m) => m.id === xiaoXiId)
-      if (suoYin !== -1) {
-        const gengXinXiaoXi = {
-          ...xiaoXiLieBiao.value[suoYin],
-          yi_che_hui: true,
-          nei_rong: huoQuFanYi('liaoTian', 'ninCheHuiLeYiTiaoXiaoXi'),
-        }
-        xiaoXiLieBiao.value[suoYin] = gengXinXiaoXi
-        jiLuKeChongBian(gengXinXiaoXi)
+    const suoYin = xiaoXiLieBiao.value.findIndex((m) => m.id === xiaoXiId)
+    const muBiao = suoYin === -1 ? null : xiaoXiLieBiao.value[suoYin]
+    const benDiWeiDaFuWuQi =
+      !!muBiao && (shiBenDiLinShiXiaoXi(muBiao) || muBiao.fa_song_zhong === true)
+    if (benDiWeiDaFuWuQi) {
+      jiLuCheHuiTaiZhang(muBiao.ke_hu_duan_id || muBiao.id)
+      chongBian.jiLuChongBianYuanWen(
+        xiaoXiId,
+        typeof muBiao.nei_rong === 'string' ? muBiao.nei_rong : '',
+      )
+    } else {
+      try {
+        await cheHuiXiaoXiApi(dangQianHuiHuaId.value, xiaoXiId)
+      } catch (e) {
+        console.warn('撤回消息失败', e)
+        return
       }
-    } catch (e) {
-
-      console.warn('撤回消息失败', e)
     }
+    const gengXinSuoYin = xiaoXiLieBiao.value.findIndex((m) => m.id === xiaoXiId)
+    if (gengXinSuoYin === -1) return
+    const yuanXiaoXi = xiaoXiLieBiao.value[gengXinSuoYin]
+    const gengXinXiaoXi = {
+      ...yuanXiaoXi,
+      yi_che_hui: true,
+      fa_song_zhong: false,
+      nei_rong: huoQuFanYi('liaoTian', 'ninCheHuiLeYiTiaoXiaoXi'),
+    }
+    xiaoXiLieBiao.value[gengXinSuoYin] = gengXinXiaoXi
+    if (benDiWeiDaFuWuQi) {
+      清除发送失败(yuanXiaoXi.ke_hu_duan_id)
+      移除媒体重发(yuanXiaoXi.ke_hu_duan_id)
+    }
+    jiLuKeChongBian(gengXinXiaoXi)
   }
 
   function qingKongZhuangTai() {

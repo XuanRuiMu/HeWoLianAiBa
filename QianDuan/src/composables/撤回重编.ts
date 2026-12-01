@@ -112,6 +112,7 @@ export interface CheHuiChongBian {
   xiaoZhunShiKe: () => number | null
   shuaXinShiJianXiaoZhun: (fuWuQiHaoMiao: number | null | undefined) => void
   jiLuKeChongBian: (xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean) => void
+  jiLuChongBianYuanWen: (xiaoXiId: string, yuanWen: string) => void
   quChongBianYuanWen: (xiaoXiId: string) => Promise<string | null>
   qingKong: () => void
 }
@@ -202,6 +203,11 @@ export function chuangJianCheHuiChongBian(yiLai: CheHuiChongBianYiLai): CheHuiCh
     panXiaoXi(xiaoXi, shiBenRen)
   }
 
+  function jiLuChongBianYuanWen(xiaoXiId: string, yuanWen: string): void {
+    if (!xiaoXiId || typeof yuanWen !== 'string') return
+    jianCunYuanWen(xiaoXiId, yuanWen)
+  }
+
   function jianCunYuanWen(xiaoXiId: string, yuanWen: string): void {
     yuanWenJiLu.set(xiaoXiId, yuanWen)
     while (yuanWenJiLu.size > ChongBianYuanWenShangXian) {
@@ -252,6 +258,7 @@ export function chuangJianCheHuiChongBian(yiLai: CheHuiChongBianYiLai): CheHuiCh
     xiaoZhunShiKe,
     shuaXinShiJianXiaoZhun,
     jiLuKeChongBian,
+    jiLuChongBianYuanWen,
     quChongBianYuanWen,
     qingKong,
   }

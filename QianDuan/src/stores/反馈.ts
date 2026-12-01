@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { huoQuWoDeFanKui, tiJiaoFanKui } from '@/api/意见反馈'
 import type { BiaoQingXiang } from '@/api/表情'
 import { huoQuFanYi } from '@/config/翻译表'
-import { 归一前台错误 } from '@/utils/前台错误'
+import { 归一前台错误, chuangJianQianTaiCuoWu } from '@/utils/前台错误'
 import { shiBenDiLinShiXiaoXi } from '@/utils/消息内容块'
 import type {
   BiaoQingBaoYinYongKuaiZhao,
@@ -224,16 +224,18 @@ export const 使用反馈仓库 = defineStore('反馈', () => {
     biaoQingXuanZe.value = []
   }
 
-  function daKaiTanChuang(): void {
+  function daKaiFanKui(): void {
     tanChuangXianShi.value = true
   }
 
-  function guanBiTanChuang(): void {
+  function guanBiFanKui(): void {
     tanChuangXianShi.value = false
   }
 
   async function tiJiao(biaoDan: FanKuiTiJiao): Promise<string> {
-    if (tiJiaoZhong.value) return ''
+    if (tiJiaoZhong.value) {
+      throw chuangJianQianTaiCuoWu({ yingXiang: huoQuFanYi('yiJianFanKui', 'tiJiaoChongFuZhong') })
+    }
     tiJiaoZhong.value = true
     try {
       const jieGuo = await tiJiaoFanKui(biaoDan)
@@ -309,8 +311,8 @@ export const 使用反馈仓库 = defineStore('反馈', () => {
     yiChuBiaoQing,
     shiBiaoQingXuanZe,
     qingKongBiaoQing,
-    daKaiTanChuang,
-    guanBiTanChuang,
+    daKaiFanKui,
+    guanBiFanKui,
     tiJiao,
     jiaZaiWoDe,
     chongZhiWoDe,

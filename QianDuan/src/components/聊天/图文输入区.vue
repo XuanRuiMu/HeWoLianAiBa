@@ -27,15 +27,6 @@
       @compositionstart="kaiShiZuHe"
       @compositionend="jieShuZuHe"
     />
-    <button
-      type="button"
-      class="zhan-kai-anniu"
-      :class="{ 'yi-zhan-kai': zhanKai, 'ke-jian': !danHangDang }"
-      :aria-label="zhanKai ? huoQuFanYi('guanLiJianKong', 'shouQi') : huoQuFanYi('guanLiJianKong', 'zhanKai')"
-      :title="zhanKai ? huoQuFanYi('guanLiJianKong', 'shouQi') : huoQuFanYi('guanLiJianKong', 'zhanKai')"
-      data-testid="zhan-kai-anniu"
-      @click="emit('qie-huan-zhan-kai')"
-    />
   </div>
 </template>
 
@@ -75,7 +66,6 @@ const emit = defineEmits<{
   (e: 'tuo-fang', shiJian: DragEvent): void
   (e: 'shan-chu', kuaiId: string): void
   (e: 'yi-dong', congId: string, daoXiaBiao: number): void
-  (e: 'qie-huan-zhan-kai'): void
   (e: 'nei-rong-bian-hua', duoHang: boolean): void
 }>()
 
@@ -88,15 +78,6 @@ let chengXuJuJiaoZhong = false
 
 const buYouNeiRong = computed(
   () => props.kuaiLieBiao.length === 0 && props.wenBen === '',
-)
-
-const duoHang = ref(false)
-
-const danHangDang = computed(
-  () =>
-    !props.wenBen.includes('\n') &&
-    !props.kuaiLieBiao.some((kuai) => kuai.lei_xing === XiaoXiKuaiLeiXingZhi.tuPian) &&
-    !duoHang.value,
 )
 
 function keWenBen(jieDian: Node | null | undefined): boolean {
@@ -545,7 +526,6 @@ function xuanRan(): void {
   yiXuanRanQianMing = qianMing()
   yiXuanRanKuaiIds = props.kuaiLieBiao.map((kuai) => kuai.id)
   if (yuJieGuan) fuYuanGuangBiao(keYongGuangBiao(cao, xianCha))
-  duoHang.value = shiFouDuoHang()
 }
 
 function jieGouXiangDeng(duan: BianJiQiDuan[]): boolean {
@@ -565,9 +545,7 @@ function shiFouDuoHang(): boolean {
   const shangNei = parseFloat(fengGe.paddingTop) || 0
   const xiaNei = parseFloat(fengGe.paddingBottom) || 0
   const neiRongGao = cao.scrollHeight - shangNei - xiaNei
-  const jieGuo = neiRongGao > danHangGao + 1
-  duoHang.value = jieGuo
-  return jieGuo
+  return neiRongGao > danHangGao + 1
 }
 
 function chuLiBianJi(): void {
@@ -803,7 +781,6 @@ defineExpose({
   border-radius: var(--shuru-kuang-yuanjiao);
   display: flex;
   align-items: flex-end;
-  position: relative;
   border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);
   min-height: var(--shuru-tiao-zong-gao);
   box-sizing: border-box;
@@ -826,9 +803,44 @@ defineExpose({
   position: relative;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  padding-right: var(--shuru-zhan-kai-anniu-zhan-wei-kuan);
   overflow-y: auto;
   resize: none;
+}
+
+.shuru-kuang::-webkit-scrollbar {
+  width: var(--gundong-tiao-kuan-du);
+  height: var(--gundong-tiao-kuan-du);
+}
+
+.shuru-kuang::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.shuru-kuang::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: var(--gundong-tiao-kuan-du);
+}
+
+.shuru-kuang:hover::-webkit-scrollbar-thumb,
+.shuru-kuang:focus::-webkit-scrollbar-thumb {
+  background: var(--gundong-tiao-huakuai);
+}
+
+.shuru-kuang:hover::-webkit-scrollbar-track,
+.shuru-kuang:focus::-webkit-scrollbar-track {
+  background: var(--gundong-tiao-guidao);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .shuru-kuang {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .shuru-kuang:hover,
+  .shuru-kuang:focus {
+    scrollbar-color: var(--gundong-tiao-huakuai) var(--gundong-tiao-guidao);
+  }
 }
 
 .shuru-kuang.wei-kong {
@@ -854,50 +866,6 @@ defineExpose({
   max-height: var(--shuru-zhan-kai-gao-du);
 }
 
-.zhan-kai-anniu {
-  position: absolute;
-  right: var(--shuru-zhan-kai-anniu-you-jian-ju);
-  bottom: var(--shuru-kuang-shang-xia-neidian);
-  width: var(--shuru-zhan-kai-anniu-chicun);
-  height: var(--shuru-zhan-kai-anniu-chicun);
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--shuru-fu-anniu-se);
-  opacity: 0;
-  pointer-events: none;
-  cursor: pointer;
-  transition: opacity 140ms ease, transform 140ms ease;
-  z-index: 2;
-}
-
-.zhan-kai-anniu.ke-jian {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.zhan-kai-anniu::before,
-.zhan-kai-anniu::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--shuru-zhan-kai-tubiao-chicun);
-  height: 1.5px;
-  background: currentColor;
-  border-radius: 999px;
-  transform: translate(-50%, -50%);
-  transition: transform 140ms ease;
-}
-
-.zhan-kai-anniu::after {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
-.zhan-kai-anniu.yi-zhan-kai::after {
-  transform: translate(-50%, -50%) rotate(0deg);
-}
-
 .shuru-kuang.wei-kong::before {
   content: attr(data-zhan-wei);
   color: var(--shuru-zhanwei-se);
@@ -915,7 +883,6 @@ defineExpose({
 @media (max-width: 360px) {
   .shuru-kuang {
     padding-inline: var(--jiange-xiao);
-    padding-right: var(--shuru-zhan-kai-anniu-zhan-wei-kuan);
   }
 
   .shuru-kuang.wei-kong::before {

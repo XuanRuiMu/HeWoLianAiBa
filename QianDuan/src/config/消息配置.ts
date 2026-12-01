@@ -14,7 +14,7 @@ export const XiaoXiPeiZhi = {
 
 export const DuoMeiTiPeiZhi = {
   yuYinZuiDaMiao: 60,
-  yuYinZuiDuanMiao: 1,
+  yuYinZuiDuanMiao: 0.5,
   tuPianQiPaoZuiDaKuanPx: 180,
   biaoQingBaoChiCunPx: 120,
   yuYinMeiMiaoKuanPx: 16,

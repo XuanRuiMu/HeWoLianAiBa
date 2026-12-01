@@ -341,6 +341,10 @@
         :lu-yin-dai-ji="luYinMoShi && !luYinZhong"
         :biao-qing-huoyue="emojiMianBanZhanKai"
         :geng-duo-huoyue="gengDuoMianBanZhanKai"
+        :zhan-kai-biao-ti="huoQuFanYi('liaoTian', 'zhanKai')"
+        :shou-qi-biao-ti="huoQuFanYi('liaoTian', 'shouQi')"
+        :zhan-kai="shuRuKuangZhanKai"
+        :ke-zhan-kai="zhanKaiKeJian"
         @dian-ji-lu-yin="qieHuanLuYinMoShi"
         @zhun-bei="zhunBeiLuYin"
         @kai-shi="kaiShiLuYin"
@@ -349,6 +353,7 @@
         @qu-xiao="quXiaoLuYin"
         @dian-ji-biao-qing="qieHuanEmojiMianBan"
         @dian-ji-geng-duo="qieHuanGengDuoMianBan"
+        @qie-huan-zhan-kai="qieHuanZhanKaiDang"
         @fa-song="faSong"
       >
         <template #yin-yong>
@@ -367,7 +372,6 @@
           :zhan-wei-fu="huoQuFanYi('liaoTian', 'shuRuXiaoXi')"
           :zui-da-chang-du="XiaoXiPeiZhi.zuiDaXiaoXiChangDu"
           :zhan-kai="shuRuKuangZhanKai"
-          @qie-huan-zhan-kai="qieHuanZhanKaiDang"
           @nei-rong-bian-hua="shuRuQuDuoHang = $event"
           @geng-xin-guang-biao="daiFaGengXinGuangBiao"
           @bian-ji="chuLiShuRuQuBianJi"
@@ -487,6 +491,7 @@
     <YuYinLuYinTiao
       :lu-yin-mo-shi="luYinMoShi"
       :lu-yin-zhong="luYinZhong"
+      :lu-yin-an-xia-zhong="luYinAnXiaZhong"
       :lu-yin-shang-hua-qu-xiao="luYinShangHuaQuXiao"
       :lu-yin-hua-dong-zhuan-wen-zi="luYinHuaDongZhuanWenZi"
       :lu-yin-bo-xing="luYinBoXing"
@@ -844,6 +849,7 @@ const { tianJiaTuPianDaoBiaoQing } = use添加到表情({
 const {
   luYinMoShi,
   luYinZhong,
+  luYinAnXiaZhong,
   luYinMiao,
   luYinShangHuaQuXiao,
   luYinHuaDongZhuanWenZi,
@@ -950,11 +956,13 @@ watch(
 )
 
 const shuRuQuDuoHang = ref(false)
-const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang } = use输入区展开档({
+const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang, danHangDang } = use输入区展开档({
   shuRuNeiRong,
   youTuPianKuai: daiFaYouTuPian,
   duoHang: shuRuQuDuoHang,
 })
+
+const zhanKaiKeJian = computed(() => !danHangDang())
 
 use气泡全选()
 

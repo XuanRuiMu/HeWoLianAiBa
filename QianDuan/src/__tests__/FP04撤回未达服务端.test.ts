@@ -1,0 +1,164 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { 使用聊天仓库 } from '@/stores/聊天'
+import {
+  biaoJiYiDu,
+  cheHuiXiaoXi,
+  faSongXiaoXi,
+  huoQuCheHuiChongBianYuanWen,
+  huoQuJiaoSeXiangQing,
+  huoQuXiaoXi,
+} from '@/api/聊天'
+import { huoQuFanYi } from '@/config/翻译表'
+import type { 消息 } from '@/types/类型定义'
+
+vi.mock('@/api/聊天', async (yuanShi) => {
+  const 实际 = await yuanShi<typeof import('@/api/聊天')>()
+  return {
+    ...实际,
+    faSongXiaoXi: vi.fn(),
+    cheHuiXiaoXi: vi.fn(),
+    huoQuCheHuiChongBianYuanWen: vi.fn(),
+    huoQuXiaoXi: vi.fn(),
+    huoQuJiaoSeXiangQing: vi.fn(),
+    biaoJiYiDu: vi.fn(),
+  }
+})
+
+function 延迟信使<T>() {
+  let 兑付!: (zhi: T) => void
+  let 婉拒!: (yin: unknown) => void
+  const 约定 = new Promise<T>((兑, 拒) => {
+    兑付 = 兑
+    婉拒 = 拒
+  })
+  return { 约定, 兑付, 婉拒 }
+}
+
+function 服务端消息(fuGai: Partial<消息> = {}): 消息 {
+  return {
+    id: 'fu-wu-qi-xin',
+    hui_hua_id: 'hui-1',
+    fa_song_zhe_id: 'yong-1',
+    fa_song_zhe_lei_xing: 'yonghu',
+    nei_rong: '',
+    lei_xing: 'wenben',
+    shi_jian_chuo: Date.now(),
+    yi_du: false,
+    ...fuGai,
+  }
+}
+
+async function 等待微任务(ciShu = 6) {
+  for (let ci = 0; ci < ciShu; ci++) await Promise.resolve()
+}
+
+async function 载入会话(仓库: ReturnType<typeof 使用聊天仓库>) {
+  vi.mocked(huoQuXiaoXi).mockResolvedValue({
+    lie_biao: [],
+    zong_shu: 0,
+    hai_you_geng_duo: false,
+    fuWuQiShiJianChuo: Date.now(),
+  } as never)
+  vi.mocked(huoQuJiaoSeXiangQing).mockResolvedValue({
+    jiao_se: null,
+    dang_an_zhuang_tai: null,
+  } as never)
+  vi.mocked(biaoJiYiDu).mockResolvedValue(undefined as never)
+  await 仓库.jiaZaiXiaoXi('hui-1')
+}
+
+function 本人消息(仓库: ReturnType<typeof 使用聊天仓库>): 消息 {
+  const 项 = 仓库.xiaoXiLieBiao.find((m) => m.fa_song_zhe_lei_xing === 'yonghu')
+  expect(项).toBeDefined()
+  return 项 as 消息
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  localStorage.clear()
+  sessionStorage.clear()
+  vi.clearAllMocks()
+  vi.mocked(cheHuiXiaoXi).mockResolvedValue(undefined)
+})
+
+describe('FP-04 未达服务端的消息可以直接撤回', () => {
+  it('发送中撤回：不打服务端接口，本地收敛为撤回态并保留可重编原文', async () => {
+    const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
+    vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    const 发送 = 仓库.faSongXiaoXi('还没到服务端')
+    await 等待微任务()
+    const 乐观 = 本人消息(仓库)
+    expect(乐观.id.startsWith('linshi-')).toBe(true)
+    expect(乐观.ke_hu_duan_id).toBe(乐观.id)
+    expect(乐观.fa_song_zhong).toBe(true)
+
+    await 仓库.cheHuiXiaoXi(乐观.id)
+
+    expect(cheHuiXiaoXi).not.toHaveBeenCalled()
+    const 撤回后 = 本人消息(仓库)
+    expect(撤回后.id).toBe(乐观.id)
+    expect(撤回后.yi_che_hui).toBe(true)
+    expect(撤回后.fa_song_zhong).toBe(false)
+    expect(撤回后.nei_rong).toBe(huoQuFanYi('liaoTian', 'ninCheHuiLeYiTiaoXiaoXi'))
+    expect([...仓库.chongBianKeYongJiHe]).toContain(乐观.id)
+    expect(await 仓库.dianJiChongXinBianJi(乐观.id)).toBe('还没到服务端')
+    expect(huoQuCheHuiChongBianYuanWen).not.toHaveBeenCalled()
+
+    const 密等键 = (vi.mocked(faSongXiaoXi).mock.calls[0][0] as { miDengJian: string }).miDengJian
+    在途.兑付({
+      xiaoXi: 服务端消息({ id: 'fu-1', nei_rong: '还没到服务端', mi_deng_jian: 密等键 }),
+      shiMiJi: false,
+    } as never)
+    await 发送
+
+    const 行 = 仓库.xiaoXiLieBiao.filter((m) => m.fa_song_zhe_lei_xing === 'yonghu')
+    expect(行).toHaveLength(1)
+    expect(行[0].id).toBe(乐观.id)
+    expect(行[0].yi_che_hui).toBe(true)
+    expect(行[0].nei_rong).toBe(huoQuFanYi('liaoTian', 'ninCheHuiLeYiTiaoXiaoXi'))
+    expect(cheHuiXiaoXi).toHaveBeenCalledTimes(1)
+    expect(cheHuiXiaoXi).toHaveBeenCalledWith('hui-1', 'fu-1')
+  })
+
+  it('撤回后在途发送失败不弹错、不进重试集合，撤回态不变', async () => {
+    const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
+    vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    const 发送 = 仓库.faSongXiaoXi('会失败的消息')
+    await 等待微任务()
+    const 乐观 = 本人消息(仓库)
+    const 客户端句柄 = 乐观.ke_hu_duan_id as string
+    await 仓库.cheHuiXiaoXi(乐观.id)
+
+    在途.婉拒(new Error('网络断了'))
+    await 发送
+
+    expect(仓库.cuoWuXinXi).toBeNull()
+    expect(仓库.faSongShiBaiJiHe.has(客户端句柄)).toBe(false)
+    expect(本人消息(仓库).yi_che_hui).toBe(true)
+    expect(本人消息(仓库).fa_song_zhong).toBe(false)
+    expect(cheHuiXiaoXi).not.toHaveBeenCalled()
+  })
+
+  it('已落库的消息仍走服务端撤回，请求失败不改本地', async () => {
+    vi.mocked(cheHuiXiaoXi).mockRejectedValueOnce(new Error('服务端拒绝'))
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    仓库.xiaoXiLieBiao = [
+      服务端消息({
+        id: 'fu-yi-cun',
+        ke_hu_duan_id: 'linshi-jiu',
+        nei_rong: '已落库',
+        shi_jian_chuo: Date.now() - 1000,
+      }),
+    ]
+    await 仓库.cheHuiXiaoXi('fu-yi-cun')
+    expect(cheHuiXiaoXi).toHaveBeenCalledWith('hui-1', 'fu-yi-cun')
+    expect(本人消息(仓库).yi_che_hui).toBeFalsy()
+    expect(本人消息(仓库).nei_rong).toBe('已落库')
+  })
+})
