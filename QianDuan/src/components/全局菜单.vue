@@ -68,8 +68,9 @@
           </span>
         </button>
         <button
-          v-if="xianShiJunShi"
+          v-if="junShiKeYong"
           class="junshi-anniu"
+          :class="{ 'junshi-shou-qi': !xianShiJunShi }"
           :title="huoQuFanYi('caidan', 'junShiZhiDao')"
           :aria-label="huoQuFanYi('caidan', 'junShiZhiDao')"
           @click="tongZhiJunShiZhiDao"
@@ -1247,7 +1248,7 @@ function 取需求(档: number): { 中: number; 侧: number } {
     }
   }
   if (档 <= mingLingShunXu.indexOf('junShi') && junShiKeYong.value) {
-    左项.push(取需宽('.junshi-anniu', DaoHangPeiZhi.junShiKuanDu))
+    左项.push(取需宽('.junshi-anniu', 0))
   }
 
   const 右项: number[] = []
@@ -1652,6 +1653,14 @@ onBeforeUnmount(() => {
 
 .junshi-anniu:hover {
   background: var(--junshi-anniu-hover-beijing);
+}
+
+.junshi-anniu.junshi-shou-qi {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .junshi-wenzi-duan {

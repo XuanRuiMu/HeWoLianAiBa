@@ -9,7 +9,6 @@ export const DaoHangPeiZhi = {
   anNiuChiCun: 36,
   neiJianGe: 8,
   lieJianGe: 12,
-  junShiKuanDu: 96,
   banBenKuanDu: 62,
   yongHuKuanDu: 116,
   xinXiTiaoKuanDu: 220,

@@ -133,6 +133,18 @@ describe('要求3 顶部导航：三按钮在所有页面参与统一空间判�
     expect(菜单源).not.toContain('fanhui-cao-wei')
   })
 
+  it('军师按钮常驻 DOM，收起只做不可见处理，收纳判据才能量到真实宽度', () => {
+    expect(模板).toMatch(/v-if="junShiKeYong"[\s\S]{0,160}class="junshi-anniu"/)
+    expect(模板).toMatch(/class="junshi-anniu"[\s\S]{0,120}:class="\{ 'junshi-shou-qi': !xianShiJunShi \}"/)
+    expect(模板, '军师不得再用会从 DOM 摘掉的渲染条件').not.toMatch(/v-if="xianShiJunShi"/)
+    const 收起规则 = '.junshi-anniu.junshi-shou-qi'
+    expect(声明值(样式, 收起规则, 'position')).toEqual(['absolute'])
+    expect(声明值(样式, 收起规则, 'visibility')).toEqual(['hidden'])
+    expect(声明值(样式, 收起规则, 'pointer-events')).toEqual(['none'])
+    expect(声明值(样式, 收起规则, 'display'), '不得用 display:none 让宽度量不到').toEqual([])
+    expect(声明值(样式, 收起规则, 'width')).toEqual([])
+  })
+
   it('桌面三栏等宽居中，标题回流且由左右等宽留白维持光学居中', () => {
     expect(声明值(样式, '.caidan-neirong', 'grid-template-columns')).toEqual([
       'minmax(0, 1fr) auto minmax(0, 1fr)',
@@ -390,6 +402,33 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
     }
     vi.stubGlobal('ResizeObserver', 可控尺寸观察器)
     const 元素宽表 = new Map<string, number>()
+    const 桌面元素宽: Array<[string, number]> = [
+      ['qita-xuanxiang', 36],
+      ['fanhui-anniu', 36],
+      ['zhuye-anniu', 36],
+      ['chexiao-anniu', 36],
+      ['junshi-anniu', 96],
+      ['yonghu-xuanxiang', 116],
+      ['zhuti-qiehuan-anniu', 36],
+      ['tongzhi-anniu', 36],
+      ['banben-wenben', 62],
+    ]
+    const 手机元素宽: Array<[string, number]> = [
+      ['qita-xuanxiang', 36],
+      ['fanhui-anniu', 36],
+      ['zhuye-anniu', 36],
+      ['chexiao-anniu', 36],
+      ['junshi-anniu', 46],
+      ['yonghu-xuanxiang', 115],
+      ['zhuti-qiehuan-anniu', 36],
+      ['tongzhi-anniu', 36],
+      ['banben-wenben', 62],
+    ]
+    const 应用宽表 = (表: Array<[string, number]>): void => {
+      元素宽表.clear()
+      for (const [类名, 宽] of 表) 元素宽表.set(类名, 宽)
+    }
+    应用宽表(手机元素宽)
     const 原型取矩形 = Element.prototype.getBoundingClientRect
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
@@ -468,6 +507,7 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
       触发尺寸变化: (): void => 触发尺寸变化(),
       设置宽度: (宽度: number): void => {
         可用宽度 = 宽度
+        应用宽表(宽度 >= 768 ? 桌面元素宽 : 手机元素宽)
       },
       设置元素宽: (类名: string, 宽: number): void => {
         元素宽表.set(类名, 宽)
@@ -494,7 +534,16 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
   }
 
   function 期望可见(壳: VueWrapper, 状态: 可见状态): void {
-    expect(壳.find('.junshi-anniu').exists(), '左组军师按钮').toBe(状态.军师)
+    const 军师按钮 = 壳.find('.junshi-anniu')
+    if (状态.军师) {
+      expect(军师按钮.exists(), '军师按钮').toBe(true)
+      expect(军师按钮.classes(), '军师不得被收起').not.toContain('junshi-shou-qi')
+    } else {
+      expect(
+        军师按钮.exists() ? 军师按钮.classes().includes('junshi-shou-qi') : true,
+        '军师收起时必须仍留在 DOM 里（否则量不到真实宽度）',
+      ).toBe(true)
+    }
     expect(壳.get('.fanhui-anniu').classes().includes('yincang'), '返回').toBe(!状态.返回)
     expect(壳.get('.zhuye-anniu').classes().includes('yincang'), '主页').toBe(!状态.主页撤销)
     expect(壳.get('.chexiao-anniu').classes().includes('yincang'), '撤销').toBe(!状态.主页撤销)
@@ -519,18 +568,6 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
     }
   }
 
-  const 手机实测宽: Array<[string, number]> = [
-    ['qita-xuanxiang', 36],
-    ['fanhui-anniu', 36],
-    ['zhuye-anniu', 36],
-    ['chexiao-anniu', 36],
-    ['junshi-anniu', 46],
-    ['yonghu-xuanxiang', 102],
-    ['zhuti-qiehuan-anniu', 36],
-    ['tongzhi-anniu', 36],
-    ['banben-wenben', 62],
-  ]
-
   it('宽屏聊天页把全部按钮放在外面，一个都不收，中区只留标题', async () => {
     const 环境 = await 挂载几何菜单()
     try {
@@ -551,14 +588,15 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
     try {
       for (const [宽度, 档] of [
         [900, 0],
-        [658, 1],
-        [600, 4],
-        [450, 5],
-        [330, 6],
+        [650, 1],
+        [500, 4],
+        [350, 5],
+        [320, 6],
       ] as const) {
         环境.设置宽度(宽度)
         await 环境.稳定测量()
         期望可见(环境.壳, 档状态(档, true))
+        expect(环境.壳.find('.junshi-anniu').exists(), '聊天页军师常驻 DOM').toBe(true)
       }
     } finally {
       环境.清理()
@@ -570,9 +608,9 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
     try {
       const 序列 = [
         [900, 0],
-        [450, 5],
-        [330, 6],
-        [450, 5],
+        [500, 4],
+        [320, 6],
+        [500, 4],
         [900, 0],
       ] as const
       for (const [宽度, 档] of 序列) {
@@ -727,7 +765,6 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
   it('390px 手机：军师留在顶栏左组，收回的是主页撤销与返回，两个入口进更多菜单', async () => {
     const 环境 = await 挂载几何菜单()
     try {
-      for (const [类名, 宽] of 手机实测宽) 环境.设置元素宽(类名, 宽)
       环境.设置宽度(369)
       await 环境.稳定测量()
       期望可见(环境.壳, 档状态(5, true))
@@ -748,12 +785,9 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
 
       环境.设置宽度(320)
       await 环境.稳定测量()
-      期望可见(环境.壳, 档状态(5, true))
-      expect(环境.壳.find('.junshi-anniu').exists(), '320px 级宽度仍保留军师').toBe(true)
-
-      环境.设置宽度(200)
-      await 环境.稳定测量()
-      expect(环境.壳.find('.junshi-anniu').exists(), '真放不下时军师最后才收').toBe(false)
+      期望可见(环境.壳, 档状态(6, true))
+      expect(环境.壳.find('.junshi-anniu').exists(), '真放不下才收，但仍在 DOM').toBe(true)
+      expect(环境.壳.get('.junshi-anniu').classes()).toContain('junshi-shou-qi')
     } finally {
       环境.清理()
     }
@@ -904,7 +938,6 @@ describe('R2/R4 导航收叙根因回归', () => {
       'anNiuChiCun',
       'neiJianGe',
       'lieJianGe',
-      'junShiKuanDu',
       'banBenKuanDu',
       'yongHuKuanDu',
       'xinXiTiaoKuanDu',
@@ -913,6 +946,8 @@ describe('R2/R4 导航收叙根因回归', () => {
     }
     expect(配置).toMatch(/shouNaDangWeiShu:\s*6/)
     expect(菜单源, '收纳档位数必须由配置驱动').toMatch(/档 < DaoHangPeiZhi\.shouNaDangWeiShu/)
+    expect(菜单源, '军师宽度只认实测，不留宽屏预算').toContain("取需宽('.junshi-anniu', 0)")
+    expect(配置, '不得再保留会与窄屏实测打架的军师预算').not.toContain('junShiKuanDu')
   })
 
   it('收纳判据是需求求和，不再用 scrollWidth / rect 越界把布局当尺子', () => {
