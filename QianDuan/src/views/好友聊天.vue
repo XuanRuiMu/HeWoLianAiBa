@@ -1373,9 +1373,7 @@ onMounted(async () => {
 function chuLiYeMianKeJianXing(): void {
   if (document.visibilityState === 'visible') return
   if (!luYinZhong.value) return
-  void wanChengLuYin(false).then(() => {
-    luYinMoShi.value = false
-  })
+  void wanChengLuYin(false)
 }
 
 onBeforeUnmount(() => {

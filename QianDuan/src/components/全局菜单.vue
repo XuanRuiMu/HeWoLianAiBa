@@ -86,7 +86,7 @@
       </div>
 
       <div class="caidan-zhong">
-        <div v-if="xianShiHuiHuaMing" class="liaotian-biaoti-zu">
+        <div v-if="元素可见('biaoTi')" class="liaotian-biaoti-zu" data-ding-lan-yuan="biaoTi">
           <span class="jiaose-mingcheng-caidan" :title="xianShiHuiHuaMing">{{ xianShiHuiHuaMing }}</span>
           <span v-if="xianShiDuiFangShuRu" class="duifang-shuru-tishi bu-ke-xuan-ze">
             {{ duiFangShuRuWenAn }}
@@ -95,7 +95,7 @@
       </div>
 
       <div class="caidan-you">
-        <div v-if="错误条可见" class="junshi-kaiGuanWeiQueRen">
+        <div v-if="元素可见('cuoTiao')" class="junshi-kaiGuanWeiQueRen" data-ding-lan-yuan="cuoTiao">
           <RequestError
             :cuo-wu="teZhengKaiGuanCuoWu"
             mi-xi
@@ -1220,7 +1220,9 @@ const 条件判定: Record<顶栏显示条件, () => boolean> = {
   wuTiaoJian: () => true,
   yiDengLu: () => !!用户仓库.dangQianYongHu,
   feiDengLuYe: () => 导航三钮可见.value,
+  youHuiHuaMing: () => !!xianShiHuiHuaMing.value,
   liaoTianJunShi: () => junShiKeYong.value,
+  liaoTianJunShiCuoWu: () => 错误条可见.value,
   youCaoDiBeiJing: () => shiYongCaoDiBeiJing.value,
 }
 
@@ -1351,19 +1353,21 @@ function 重算收纳(): void {
   const 组间距 = 读取间距('.caidan-zuo', DaoHangPeiZhi.neiJianGe)
   const 标题目标 = 标题需求宽()
   const 侧容宽 = Math.max(0, (可用宽 - 列间距 * 2 - 标题目标) / 2)
-  const 错误条宽 = 错误条可见.value
-    ? 取需宽('.junshi-kaiGuanWeiQueRen', DaoHangPeiZhi.xinXiTiaoKuanDu)
-    : 0
-  const 右容宽 = Math.max(0, 侧容宽 - (错误条宽 > 0 ? 错误条宽 + 组间距 : 0))
-  const 左 = 装填侧栏('左', 侧容宽, 组间距)
-  const 右 = 装填侧栏('右', 右容宽, 组间距)
-  const 右实宽 = 右.宽 + (错误条宽 > 0 ? 错误条宽 + 组间距 : 0)
-  const 侧实宽 = Math.max(左.宽, 右实宽)
-  const 余宽 = 可用宽 - 列间距 * 2 - 侧实宽 * 2
+  let 左 = 装填侧栏('左', 侧容宽, 组间距)
+  let 右 = 装填侧栏('右', 侧容宽, 组间距)
+  let 余宽 = 可用宽 - 列间距 * 2 - Math.max(左.宽, 右.宽) * 2
+  let 标题可留 = 标题目标 > 0 && 余宽 > 0
+  if (!标题可留 && 标题目标 > 0) {
+    const 空侧容宽 = Math.max(0, (可用宽 - 列间距 * 2) / 2)
+    左 = 装填侧栏('左', 空侧容宽, 组间距)
+    右 = 装填侧栏('右', 空侧容宽, 组间距)
+    余宽 = 可用宽 - 列间距 * 2 - Math.max(左.宽, 右.宽) * 2
+  }
   const 新可见 = new Set([...左.标识, ...右.标识])
+  if (标题可留) 新可见.add('biaoTi')
   const 焦点标识 = 当前焦点标识()
   可见集.value = 新可见
-  标题KuanDu.value = 标题目标 <= 0 ? 0 : 计算标题宽(余宽)
+  标题KuanDu.value = 标题可留 ? 计算标题宽(余宽) : 0
   if (焦点标识 && !新可见.has(焦点标识)) void nextTick(() => qitaChuFaQi.value?.focus())
 }
 

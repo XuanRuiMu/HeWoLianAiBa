@@ -274,18 +274,13 @@ export function use录音(yiLai: Use录音依赖) {
     const kuaiLieBiao = luYinKuaiLieBiao
     const mime = luYinQi.mimeType || 'audio/webm'
 
-    if (!faSong) {
-      luYinMoShi.value = false
-      return
-    }
+    if (!faSong) return
     if (!luYinMoShi.value) luYinMoShi.value = true
 
     if (yongShiHaoMiao < DuoMeiTiPeiZhi.yuYinZuiDuanMiao * 1000) {
       yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'shuoHuaTaiDuan'))
-      luYinMoShi.value = false
       return
     }
-    luYinMoShi.value = false
     if (kuaiLieBiao.length === 0) return
     const erJinZhiDuiXiang = new Blob(kuaiLieBiao, { type: mime })
     const kuoZhanMing = mime.includes('mp4')
@@ -317,6 +312,7 @@ export function use录音(yiLai: Use录音依赖) {
       wenJianMing: `yuyin-${Date.now()}.${kuoZhanMing}`,
     }
     if (zhuanWenZi && yiLai.faSongZhuanWenZi) {
+      luYinMoShi.value = false
       const yiChengGong = await yiLai.faSongZhuanWenZi(erJinZhiDuiXiang, fuJia)
       if (!yiChengGong) {
         yiLai.sheZhiCuoWu(huoQuFanYi('liaoTian', 'yuYinZhuanWenZiShiBai'))
@@ -391,7 +387,6 @@ export function use录音(yiLai: Use录音依赖) {
     }
     luYinQi.onerror = () => {
       void wanChengLuYin(false).then(() => {
-        luYinMoShi.value = false
         yiLai.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'luYinShiBai'))
       })
     }

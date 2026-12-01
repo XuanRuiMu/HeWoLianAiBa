@@ -1331,9 +1331,7 @@ function chuLiYeMianKeJianXing() {
     return
   }
   if (luYinZhong.value) {
-    void wanChengLuYin(false).then(() => {
-      luYinMoShi.value = false
-    })
+    void wanChengLuYin(false)
   }
 }
 
