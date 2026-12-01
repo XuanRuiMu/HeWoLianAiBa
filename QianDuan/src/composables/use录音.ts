@@ -2,10 +2,8 @@ import { ref } from 'vue'
 import { DuoMeiTiPeiZhi, LuYinPeiZhi } from '@/config/消息配置'
 import { huoQuFanYi } from '@/config/翻译表'
 import { ceLiangYinPinShiChang } from '@/composables/use语音播放'
-import { sheZhiJiaoHuLaiYuan, 录音交互方式 } from '@/utils/录音交互'
+import { sheZhiJiaoHuLaiYuan, type 录音命中结果 } from '@/utils/录音交互'
 
-const LuYinShangHuaQuXiaoJuLi = 80
-const LuYinHuaDongZhuanWenZiJuLi = 100
 const LuYinTingZhiDengDaiHaoMiao = 2000
 const LuYinCaiYangJianGeHaoMiao = 60
 const LuYinQiangDuFangDa = 4
@@ -44,8 +42,6 @@ export function use录音(yiLai: Use录音依赖) {
   let luYinKuaiLieBiao: Blob[] = []
   let luYinJiShiQi: ReturnType<typeof setInterval> | null = null
   let luYinKaiShiHaoMiao = 0
-  let luYinQiDianY: number | null = null
-  let luYinQiDianX: number | null = null
   let luYinQiBuChuLiZhong = false
   let benCiJieSuanZhong = false
   let kaiShiDaiCi = 0
@@ -232,8 +228,6 @@ export function use录音(yiLai: Use录音依赖) {
     luYinZhong.value = false
     luYinShangHuaQuXiao.value = false
     luYinHuaDongZhuanWenZi.value = false
-    luYinQiDianY = null
-    luYinQiDianX = null
   }
 
   function dengDaiLuYinTingZhi(luYinQi: MediaRecorder): Promise<void> {
@@ -401,8 +395,6 @@ export function use录音(yiLai: Use录音依赖) {
     luYinZhong.value = true
     luYinShangHuaQuXiao.value = false
     luYinHuaDongZhuanWenZi.value = false
-    luYinQiDianY = null
-    luYinQiDianX = null
     kaiShiFenXi(liuPian)
     luYinQi.start()
 
@@ -414,11 +406,15 @@ export function use录音(yiLai: Use录音依赖) {
     }, 1000)
   }
 
-  function songKaiLuYin() {
+  function songKaiLuYin(mingZhong?: 录音命中结果) {
     if (!luYinZhong.value) {
       kaiShiDaiCi++
       luYinQiBuChuLiZhong = false
       return
+    }
+    if (mingZhong) {
+      luYinShangHuaQuXiao.value = Boolean(mingZhong.shangHuaQuXiao)
+      luYinHuaDongZhuanWenZi.value = Boolean(mingZhong.zhuanWenZi)
     }
     void wanChengLuYin(!luYinShangHuaQuXiao.value, luYinHuaDongZhuanWenZi.value)
   }
@@ -440,27 +436,11 @@ export function use录音(yiLai: Use录音依赖) {
     void wanChengLuYin(false)
   }
 
-  function chuLiLuYinYiDong(event: PointerEvent) {
+  function chuLiLuYinYiDong(mingZhong: 录音命中结果 | PointerEvent | null | undefined): void {
     if (!luYinZhong.value) return
-    if (luYinQiDianY === null || luYinQiDianX === null) {
-      luYinQiDianY = event.clientY
-      luYinQiDianX = event.clientX
-      return
-    }
-    const shangHua = luYinQiDianY - event.clientY > LuYinShangHuaQuXiaoJuLi
-    const hengHua = event.clientX - luYinQiDianX > LuYinHuaDongZhuanWenZiJuLi
-    if (shangHua) {
-      luYinShangHuaQuXiao.value = true
-      luYinHuaDongZhuanWenZi.value = false
-      return
-    }
-    if (hengHua) {
-      luYinHuaDongZhuanWenZi.value = true
-      luYinShangHuaQuXiao.value = false
-      return
-    }
-    luYinShangHuaQuXiao.value = false
-    luYinHuaDongZhuanWenZi.value = false
+    if (!mingZhong || !('shangHuaQuXiao' in mingZhong)) return
+    luYinShangHuaQuXiao.value = Boolean(mingZhong.shangHuaQuXiao)
+    luYinHuaDongZhuanWenZi.value = Boolean(mingZhong.zhuanWenZi)
   }
 
   return {

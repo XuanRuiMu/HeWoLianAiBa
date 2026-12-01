@@ -75,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { huoQuJiaoHuLaiYuan, sheZhiJiaoHuLaiYuan, 录音交互方式, 预测触摸设备 } from '@/utils/录音交互'
 
@@ -120,6 +120,37 @@ const emit = defineEmits<{
 }>()
 
 const 按住中 = { zhi: false }
+let 松手监听: (() => void) | null = null
+let 取消监听: (() => void) | null = null
+
+function 摘收尾监听(): void {
+  if (松手监听) {
+    window.removeEventListener('pointerup', 松手监听)
+    松手监听 = null
+  }
+  if (取消监听) {
+    window.removeEventListener('pointercancel', 取消监听)
+    取消监听 = null
+  }
+}
+
+function 挂收尾监听(): void {
+  摘收尾监听()
+  const 收尾 = (shiFouSongKai: boolean): void => {
+    const 按住过 = 按住中.zhi
+    按住中.zhi = false
+    摘收尾监听()
+    if (!按住过) return
+    if (shiFouSongKai) emit('songKai')
+    else emit('quXiao')
+  }
+  松手监听 = () => 收尾(true)
+  取消监听 = () => 收尾(false)
+  window.addEventListener('pointerup', 松手监听)
+  window.addEventListener('pointercancel', 取消监听)
+}
+
+onBeforeUnmount(摘收尾监听)
 
 function chuLiAnXia(shiJian: PointerEvent): void {
   sheZhiJiaoHuLaiYuan(shiJian)
@@ -128,12 +159,7 @@ function chuLiAnXia(shiJian: PointerEvent): void {
     return
   }
   按住中.zhi = true
-  try {
-    ;(shiJian.currentTarget as HTMLElement | null)?.setPointerCapture?.(shiJian.pointerId)
-  } catch {
-    按住中.zhi = false
-  }
-  if (!按住中.zhi) return
+  挂收尾监听()
   emit('kaiShi')
 }
 
@@ -145,12 +171,14 @@ function chuLiYiDong(shiJian: PointerEvent): void {
 function chuLiSongKai(): void {
   if (!按住中.zhi) return
   按住中.zhi = false
+  摘收尾监听()
   emit('songKai')
 }
 
 function chuLiQuXiao(): void {
   if (!按住中.zhi) return
   按住中.zhi = false
+  摘收尾监听()
   emit('quXiao')
 }
 </script>
@@ -304,12 +332,4 @@ function chuLiQuXiao(): void {
   cursor: not-allowed;
   filter: brightness(var(--fasong-anniu-jinyong-liang-du));
 }
-
-@media (max-width: 480px) {
-  .lu-yin-dai-ji .yuyin-zhunbei-an {
-    font-size: var(--ziti-da);
-    letter-spacing: 0.16em;
-  }
-}
-
 </style>

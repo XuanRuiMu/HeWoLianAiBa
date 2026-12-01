@@ -181,9 +181,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { 使用认证表单仓库 } from '@/stores/认证表单'
+import { 使用用户仓库 } from '@/stores/用户'
 import type { MBTI类型, 性格选择 } from '@/types/类型定义'
 import { 性格选择映射 } from '@/types/类型定义'
 import { huoQuFanYi } from '@/config/翻译表'
@@ -192,9 +193,11 @@ import XingBieGouXuan from '@/components/表单/性别勾选框.vue'
 import XingBieXuanZeBuZhou from '@/components/资料设置/性别选择步骤.vue'
 import { congTongYongTiShiCiTuiCeXingGe } from '@/utils/通用提示词性格'
 import { 使用通用性别框体配色 } from '@/composables/use性别框体配色'
+import { 用户形态 } from '@/utils/性别'
 import { track } from '@/utils/埋点'
 
 const 仓库 = 使用认证表单仓库()
+const 用户仓库 = 使用用户仓库()
 const router = useRouter()
 
 if (仓库.huoQuZiLiaoSheZhiYiWanCheng()) {
@@ -211,8 +214,15 @@ const 当前步骤 = computed({
 const ziLiaoShuJu = 仓库.ziLiaoShuJu
 const 步骤方向 = ref<'qian' | 'hou'>('qian')
 
-watch(() => 仓库.ziLiaoDangQianBuZhou, 仓库.baoCunZiLiaoZhuangTai)
-watch(() => ({ ...仓库.ziLiaoShuJu }), 仓库.baoCunZiLiaoZhuangTai, { deep: true })
+let 预填期间不写盘 = false
+
+function 落盘资料状态(): void {
+  if (预填期间不写盘) return
+  仓库.baoCunZiLiaoZhuangTai()
+}
+
+watch(() => 仓库.ziLiaoDangQianBuZhou, 落盘资料状态)
+watch(() => ({ ...仓库.ziLiaoShuJu }), 落盘资料状态, { deep: true })
 
 const {
   自身色档: 主色档,
@@ -228,10 +238,37 @@ function 计算最远可达步骤(): number {
   return 3
 }
 
-const 最远可达步骤 = 计算最远可达步骤()
-if (仓库.ziLiaoDangQianBuZhou > 最远可达步骤) {
-  仓库.ziLiaoDangQianBuZhou = 最远可达步骤
+function 落定起手步骤(): void {
+  const 起手步骤 = 计算最远可达步骤()
+  if (仓库.ziLiaoDangQianBuZhou === 起手步骤) return
+  仓库.ziLiaoDangQianBuZhou = 起手步骤
 }
+
+function 预填账号默认性别(): void {
+  const 账号 = 用户仓库.dangQianYongHu
+  if (!账号) return
+  const 账号自身性别 = 用户形态(账号.mo_ren_xing_bie)
+  const 账号对象性别 = 用户形态(账号.mu_biao_xing_bie)
+  const 缺自身性别 = ziLiaoShuJu.xingBie === null && 账号自身性别 !== null
+  const 缺对象性别 = ziLiaoShuJu.muBiaoXingBie === null && 账号对象性别 !== null
+  if (!缺自身性别 && !缺对象性别) return
+  预填期间不写盘 = true
+  try {
+    if (缺自身性别) ziLiaoShuJu.xingBie = 账号自身性别
+    if (缺对象性别) ziLiaoShuJu.muBiaoXingBie = 账号对象性别
+    落定起手步骤()
+  } finally {
+    void nextTick(() => {
+      预填期间不写盘 = false
+    })
+  }
+}
+
+onMounted(预填账号默认性别)
+
+watch(() => 用户仓库.dangQianYongHu, 预填账号默认性别)
+
+落定起手步骤()
 
 const 步骤过渡名称 = computed(() =>
   步骤方向.value === 'qian' ? 'buZhou-qianJin' : 'buZhou-houTui',
@@ -1087,4 +1124,3 @@ async function kaiShiLiaoTian() {
   }
 }
 </style>
-

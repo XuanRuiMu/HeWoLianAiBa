@@ -171,6 +171,32 @@ describe('文本输入框与语音待机框外高完全相等', () => {
     }
   })
 
+  it('窄屏不再给语音待机按钮换字号与字距，任何断点下与文本框同字同高', () => {
+    const 按钮 = 取规则(输入栏源, '.yuyin-zhunbei-an')
+    const 文本框 = 取规则(输入区源, '.shuru-kuang')
+    expect(取声明(按钮, 'font-size'), '语音按钮必须吃文本框字号令牌').toBe(
+      'var(--shuru-kuang-zihao)',
+    )
+    expect(取声明(文本框, 'font-size'), '文本框必须吃同一字号令牌').toBe(
+      取声明(按钮, 'font-size'),
+    )
+    expect(取声明(按钮, 'line-height')).toBe('var(--shuru-kuang-hangao)')
+    expect(求几何('var(--ziti-da)'), '旧覆盖确实比文本框字号更大，会撑高外壳').toBeGreaterThan(
+      求几何('var(--shuru-kuang-zihao)'),
+    )
+    for (const 断点 of [...输入栏源.matchAll(/@media[^{]*\{/g)]) {
+      const 起 = (断点.index ?? 0) + 断点[0].length
+      const 段 = 取块体(输入栏源, 起)
+      expect(段.length, `${断点[0].trim()} 块体解析失败`).toBeGreaterThan(0)
+      expect(段, `${断点[0].trim()} 内改了语音待机按钮字号或字距，窄屏会两行撑高`).not.toMatch(
+        /\.yuyin-zhunbei-an[^{}]*\{[^}]*(?:font-size|letter-spacing)\s*:/,
+      )
+    }
+    expect(输入栏源, '480px 断点内不得再出现语音按钮覆盖').not.toMatch(
+      /@media\s*\(\s*max-width:\s*480px\s*\)/,
+    )
+  })
+
   it('挂载两态实测：外壳可视外高相等且都等于总高令牌，边框盒模型推导一致', () => {
     const 文本 = mount(图文输入区, {
       props: {

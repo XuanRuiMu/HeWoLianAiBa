@@ -2,6 +2,34 @@ export const 粗指针媒体查询 = '(hover: none) and (pointer: coarse)'
 
 export type 录音交互方式 = 'anZhu' | 'dianJi'
 
+export interface 录音命中结果 {
+  shangHuaQuXiao: boolean
+  zhuanWenZi: boolean
+}
+
+export interface 矩形盒 {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  width: number
+  height: number
+}
+
+export function 点落在矩形内(
+  dian: { x: number; y: number } | null | undefined,
+  juXing: 矩形盒 | null | undefined,
+): boolean {
+  if (!dian || !juXing) return false
+  if (!(juXing.width > 0) || !(juXing.height > 0)) return false
+  return (
+    dian.x >= juXing.left &&
+    dian.x <= juXing.right &&
+    dian.y >= juXing.top &&
+    dian.y <= juXing.bottom
+  )
+}
+
 export function 是触摸指针(shiJian: { pointerType?: string } | null | undefined): boolean {
   return shiJian?.pointerType === 'touch'
 }

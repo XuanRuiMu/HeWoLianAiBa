@@ -6,10 +6,22 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import { 使用通用性别框体配色 } from '@/composables/use性别框体配色'
 import { 使用认证表单仓库 } from '@/stores/认证表单'
+import { 使用用户仓库 } from '@/stores/用户'
+import type { 用户 } from '@/types/类型定义'
 import 资料设置向导 from '@/views/资料设置向导.vue'
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRoute: () => ({ name: 'ziLiaoSheZhi', hash: '', params: {} }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  onBeforeRouteLeave: () => undefined,
+  createWebHistory: () => ({}),
+  createRouter: () => ({
+    beforeEach: vi.fn(),
+    onError: vi.fn(),
+    push: vi.fn(async () => {}),
+    replace: vi.fn(async () => {}),
+  }),
+  RouterLink: { name: 'RouterLink', render: () => null },
 }))
 
 const 源码根 = resolve(__dirname, '..')
@@ -27,6 +39,30 @@ function 挂载向导(pinia: Pinia): VueWrapper {
 
 function 取样式(卡: { attributes: (名: string) => string | undefined }): string {
   return 卡.attributes('style') ?? ''
+}
+
+function 建用户(默认性别: { mo_ren_xing_bie: 用户['mo_ren_xing_bie']; mu_biao_xing_bie: 用户['mu_biao_xing_bie'] }): 用户 {
+  return {
+    id: 'u-1',
+    shou_ji_hao: '13800000000',
+    yong_hu_ming: 'ceshi',
+    ni_cheng: '测试用户',
+    mu_biao_xing_bie: null,
+    mo_ren_xing_bie: null,
+    xing_ge_xuan_ze: null,
+    ren_she_biao_qian: null,
+    yun_xu_zha_nan_zha_nv: false,
+    tou_xiang: null,
+    sheng_ri: null,
+    qian_ming: null,
+    jiao_se: null,
+    neng_li: [],
+    huo_yue_ren_she_id: null,
+    hai_wang_fen_shu: 0,
+    chuang_jian_shi_jian: '',
+    geng_xin_shi_jian: '',
+    ...默认性别,
+  } as unknown as 用户
 }
 
 beforeEach(() => {
@@ -177,16 +213,75 @@ describe('向导不预选、不跳步，两步共用通用配色', () => {
   })
 })
 
-describe('向导不再读取账号默认性别，个人资料规则保持独立', () => {
+describe('向导读取账号默认性别，个人资料规则保持独立', () => {
   const 向导 = 读('views/资料设置向导.vue')
 
-  it('挂载时不再回填默认值，也不再自动设置步骤', () => {
-    expect(向导).not.toContain('mo_ren_xing_bie')
-    expect(向导).not.toContain('mu_biao_xing_bie')
-    expect(向导).not.toContain('onMounted')
+  it('挂载时用账号默认值预填两处，两步齐了起手就在第三步且不写盘', async () => {
+    const { pinia, 仓库 } = 建仓库()
+    使用用户仓库().dangQianYongHu = 建用户({
+      mo_ren_xing_bie: 'male',
+      mu_biao_xing_bie: '女',
+    })
+    const 落盘 = vi.spyOn(仓库, 'baoCunZiLiaoZhuangTai')
+    const 包 = 挂载向导(pinia)
+
+    expect(仓库.ziLiaoShuJu.xingBie).toBe('male')
+    expect(仓库.ziLiaoShuJu.muBiaoXingBie).toBe('female')
+    expect(仓库.ziLiaoDangQianBuZhou).toBe(3)
+    await nextTick()
+    expect(包.find('.mbti-wangGe').exists()).toBe(true)
+    expect(落盘, '预填不得写盘').not.toHaveBeenCalled()
+  })
+
+  it('本地草稿优先：已有选择时预填不覆盖，也不写盘', async () => {
+    const { pinia, 仓库 } = 建仓库()
+    仓库.ziLiaoShuJu.xingBie = 'female'
+    仓库.ziLiaoDangQianBuZhou = 2
+    使用用户仓库().dangQianYongHu = 建用户({
+      mo_ren_xing_bie: 'male',
+      mu_biao_xing_bie: '男',
+    })
+    const 落盘 = vi.spyOn(仓库, 'baoCunZiLiaoZhuangTai')
+    挂载向导(pinia)
+
+    expect(仓库.ziLiaoShuJu.xingBie).toBe('female')
+    expect(仓库.ziLiaoShuJu.muBiaoXingBie).toBe('male')
+    expect(仓库.ziLiaoDangQianBuZhou).toBe(3)
+    await nextTick()
+    expect(落盘).not.toHaveBeenCalled()
+  })
+
+  it('账号晚到也能预填：用户装载后补齐默认值并落到第三步', async () => {
+    const { pinia, 仓库 } = 建仓库()
+    const 用户仓库 = 使用用户仓库()
+    挂载向导(pinia)
+    expect(仓库.ziLiaoShuJu.xingBie).toBeNull()
+    expect(仓库.ziLiaoDangQianBuZhou).toBe(1)
+
+    用户仓库.dangQianYongHu = 建用户({
+      mo_ren_xing_bie: 'female',
+      mu_biao_xing_bie: 'male',
+    })
+    await nextTick()
+
+    expect(仓库.ziLiaoShuJu.xingBie).toBe('female')
+    expect(仓库.ziLiaoShuJu.muBiaoXingBie).toBe('male')
+    expect(仓库.ziLiaoDangQianBuZhou).toBe(3)
+  })
+
+  it('解析复用用户形态，起手步骤复用最远可达步骤，不出现字面量兜底', () => {
+    expect(向导).toContain('用户形态(账号.mo_ren_xing_bie)')
+    expect(向导).toContain('用户形态(账号.mu_biao_xing_bie)')
+    expect(向导).toContain('ziLiaoShuJu.xingBie === null')
+    expect(向导).toContain('ziLiaoShuJu.muBiaoXingBie === null')
+    expect(向导).toContain('onMounted(预填账号默认性别)')
+    expect(向导).toContain('watch(() => 用户仓库.dangQianYongHu, 预填账号默认性别)')
+    expect(向导).toContain('const 起手步骤 = 计算最远可达步骤()')
+    expect(向导).toContain('if (预填期间不写盘) return')
+    expect(向导.match(/预填账号默认性别/g)?.length).toBe(3)
     expect(向导).not.toContain('queBaoShenFenJiuXu')
-    expect(向导).not.toContain('当前步骤.value = 2')
-    expect(向导).not.toContain('当前步骤.value = 3')
+    expect(向导).not.toContain("'male'")
+    expect(向导).not.toContain("'female'")
   })
 
   it('普通模式入口不再携带无人消费的 moshi 查询参数', () => {

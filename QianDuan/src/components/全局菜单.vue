@@ -25,53 +25,48 @@
             </svg>
           </span>
         </button>
-        <div
-          class="fanhui-cao-wei"
+        <button
+          class="fanhui-anniu dian-ji-qu-44"
           :class="{ yincang: !导航三钮可见 || !mingLingKeJian('fanHui') }"
+          :title="huoQuFanYi('caidan', 'fanHui')"
+          :aria-label="huoQuFanYi('caidan', 'fanHui')"
+          @click="fanHuiShangYiYe"
         >
-          <button
-            class="fanhui-anniu dian-ji-qu-44"
-            :title="huoQuFanYi('caidan', 'fanHui')"
-            :aria-label="huoQuFanYi('caidan', 'fanHui')"
-            @click="fanHuiShangYiYe"
-          >
-            <span class="fanhui-jiantou" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
-            </span>
-          </button>
-          <button
-            class="zhuye-anniu dian-ji-qu-44"
-            :title="huoQuFanYi('caidan', 'zhuYe')"
-            :aria-label="huoQuFanYi('caidan', 'zhuYe')"
-            @click="fanHuiShouYe"
-          >
-            <span class="zhuye-tubiao" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 11.5 12 4l8 7.5" />
-                <path d="M6 10.5V20h12v-9.5" />
-              </svg>
-            </span>
-          </button>
-          <button
-            class="chexiao-anniu dian-ji-qu-44"
-            :disabled="!可撤销"
-            :aria-disabled="!可撤销"
-            :title="huoQuFanYi('caidan', 'cheXiao')"
-            :aria-label="huoQuFanYi('caidan', 'cheXiao')"
-            @click="撤销上一步"
-          >
-            <span class="chexiao-jiantou" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 5l7 7-7 7" />
-              </svg>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <div class="caidan-zhong">
+          <span class="fanhui-jiantou" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </span>
+        </button>
+        <button
+          class="zhuye-anniu dian-ji-qu-44"
+          :class="{ yincang: !导航三钮可见 || !mingLingKeJian('zhuYeCheXiao') }"
+          :title="huoQuFanYi('caidan', 'zhuYe')"
+          :aria-label="huoQuFanYi('caidan', 'zhuYe')"
+          @click="fanHuiShouYe"
+        >
+          <span class="zhuye-tubiao" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 11.5 12 4l8 7.5" />
+              <path d="M6 10.5V20h12v-9.5" />
+            </svg>
+          </span>
+        </button>
+        <button
+          class="chexiao-anniu dian-ji-qu-44"
+          :class="{ yincang: !导航三钮可见 || !mingLingKeJian('zhuYeCheXiao') }"
+          :disabled="!可撤销"
+          :aria-disabled="!可撤销"
+          :title="huoQuFanYi('caidan', 'cheXiao')"
+          :aria-label="huoQuFanYi('caidan', 'cheXiao')"
+          @click="撤销上一步"
+        >
+          <span class="chexiao-jiantou" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </span>
+        </button>
         <button
           v-if="xianShiJunShi"
           class="junshi-anniu"
@@ -82,16 +77,15 @@
           <span class="junshi-wenzi-quan">{{ huoQuFanYi('caidan', 'junShiZhiDao') }}</span>
           <span class="junshi-wenzi-duan">{{ huoQuFanYi('caidan', 'junShi') }}</span>
         </button>
+      </div>
+
+      <div class="caidan-zhong">
         <div v-if="xianShiHuiHuaMing" class="liaotian-biaoti-zu">
           <span class="jiaose-mingcheng-caidan" :title="xianShiHuiHuaMing">{{ xianShiHuiHuaMing }}</span>
           <span v-if="xianShiDuiFangShuRu" class="duifang-shuru-tishi bu-ke-xuan-ze">
             {{ duiFangShuRuWenAn }}
           </span>
         </div>
-        <span v-if="xianShiJunShi" class="junshi-dui-chen" aria-hidden="true">
-          <span class="junshi-wenzi-quan">{{ huoQuFanYi('caidan', 'junShiZhiDao') }}</span>
-          <span class="junshi-wenzi-duan">{{ huoQuFanYi('caidan', 'junShi') }}</span>
-        </span>
       </div>
 
       <div class="caidan-you">
@@ -299,9 +293,10 @@
             @scroll.passive="qitaGunDongTiao.同步()"
             @keydown="caidanGunDongJianPan"
           >
-            <template v-if="导航三钮可见 && !mingLingKeJian('fanHui')">
+            <template v-if="导航三钮可见 && (!mingLingKeJian('fanHui') || !mingLingKeJian('zhuYeCheXiao'))">
               <div role="group" :aria-label="huoQuFanYi('caidan', 'gengDuo')">
                 <button
+                  v-if="!mingLingKeJian('fanHui')"
                   type="button"
                   role="menuitem"
                   class="qita-caidan-xiangmu fanhui-anniu"
@@ -317,6 +312,7 @@
                   <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'fanHui') }}</span>
                 </button>
                 <button
+                  v-if="!mingLingKeJian('zhuYeCheXiao')"
                   type="button"
                   role="menuitem"
                   class="qita-caidan-xiangmu zhuye-anniu"
@@ -333,6 +329,7 @@
                   <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'zhuYe') }}</span>
                 </button>
                 <button
+                  v-if="!mingLingKeJian('zhuYeCheXiao')"
                   type="button"
                   role="menuitem"
                   class="qita-caidan-xiangmu chexiao-anniu"
@@ -388,21 +385,6 @@
                 <span class="qita-caidan-wenzi">{{ huoQuFanYi('sheZhi', 'shengYinBiaoTi') }}</span>
               </button>
             </div>
-            <button
-              type="button"
-              role="menuitem"
-              class="qita-caidan-xiangmu"
-              data-testid="qita-caidan-ge-ren"
-              @click="tiaoZhuanZhangHao()"
-            >
-              <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="8" r="3.5" />
-                  <path d="M5 20a7 7 0 0 1 14 0" />
-                </svg>
-              </span>
-              <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'zhangHaoSheZhi') }}</span>
-            </button>
             <button
               v-if="junShiKeYong && !xianShiJunShi"
               type="button"
@@ -491,45 +473,23 @@
                 <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'yinSiZhengCe') }}</span>
               </button>
             </div>
-            <template v-if="shiLiaoTianLei && 用户仓库.dangQianYongHu">
+            <template v-if="用户仓库.令牌 && !用户仓库.dangQianYongHu">
               <div class="qita-caidan-fenge" role="separator" />
-              <div class="qita-caidan-fenzu" aria-hidden="true">{{ huoQuFanYi('caidan', 'zhangHaoFenZu') }}</div>
-              <div role="group" :aria-label="huoQuFanYi('caidan', 'zhangHaoFenZu')">
-                <button type="button" role="menuitem" class="qita-caidan-xiangmu" @click="jinRuHaoYou">
-                  <span class="qita-caidan-tubiao" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="9" cy="7.5" r="3.5" />
-                      <path d="M3 20a6 6 0 0 1 12 0" />
-                      <path d="M16.5 5.2a3.2 3.2 0 0 1 0 6.2" />
-                      <path d="M17.5 14.4A5.6 5.6 0 0 1 21 19.6" />
-                    </svg>
-                  </span>
-                  <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'haoYou') }}</span>
-                </button>
-                <button type="button" role="menuitem" class="qita-caidan-xiangmu" @click="jinRuZhanJi">
-                  <span class="qita-caidan-tubiao" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M5 5h14v14H5z" />
-                      <path d="M8.5 15.5v-4M12 15.5v-7M15.5 15.5v-2.5" />
-                    </svg>
-                  </span>
-                  <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'guoWangZhanJi') }}</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="qita-caidan-xiangmu qita-caidan-xiangmu--weixian"
-                  @click="zhiXingTuiChu"
-                >
-                  <span class="qita-caidan-tubiao" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-                      <path d="M10 8l-4 4 4 4M6 12h9" />
-                    </svg>
-                  </span>
-                  <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'tuiChuDengLu') }}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                role="menuitem"
+                class="qita-caidan-xiangmu qita-caidan-xiangmu--weixian"
+                data-testid="qita-caidan-tui-chu"
+                @click="zhiXingTuiChu"
+              >
+                <span class="qita-caidan-tubiao" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                    <path d="M10 8l-4 4 4 4M6 12h9" />
+                  </svg>
+                </span>
+                <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'tuiChuDengLu') }}</span>
+              </button>
             </template>
           </div>
           <div ref="qitaGunDongGuiDao" class="caidan-gundong-guidao" aria-hidden="true">
@@ -1187,7 +1147,14 @@ watch(
 使用浮层关闭(qitaFuCeng, qitaChuFaQi, () => qitaCaiDanZhanKai.value, 关闭QitaCaiDan)
 
 const caiDanNeiRongYuan = ref<HTMLElement | null>(null)
-const mingLingShunXu = ['banBen', 'tongZhi', 'zhuTi', 'junShi', 'fanHui'] as const
+const mingLingShunXu = [
+  'banBen',
+  'tongZhi',
+  'zhuTi',
+  'zhuYeCheXiao',
+  'fanHui',
+  'junShi',
+] as const
 type 命令 = (typeof mingLingShunXu)[number]
 const shouNaDang = ref(0)
 const 标题KuanDu = ref<number>(DaoHangPeiZhi.biaoTiShouNaKuanDu)
@@ -1214,6 +1181,46 @@ function 取需宽(选择器: string, yuSuan: number): number {
   return ceLiangHuanCun.get(选择器) ?? yuSuan
 }
 
+const 标题探针类名 = 'jiaose-mingcheng-caidan-biaozhun-kuan'
+let 标题CeLiang: { wenBen: string; kuan: number } | null = null
+
+function 量标题自然宽(): number {
+  const 元素 = caiDanNeiRongYuan.value?.querySelector<HTMLElement>('.jiaose-mingcheng-caidan')
+  const 文 = 元素?.textContent?.trim() ?? ''
+  if (!元素 || !文 || typeof document === 'undefined') return 0
+  if (标题CeLiang?.wenBen === 文) return 标题CeLiang.kuan
+  const 样式 = getComputedStyle(元素)
+  const 探针 = document.createElement('span')
+  探针.className = 标题探针类名
+  探针.textContent = 文
+  探针.style.cssText = [
+    'position:fixed',
+    'left:-10000px',
+    'top:0',
+    'visibility:hidden',
+    'pointer-events:none',
+    'white-space:nowrap',
+    'word-break:normal',
+    `font-family:${样式.fontFamily}`,
+    `font-size:${样式.fontSize}`,
+    `font-weight:${样式.fontWeight}`,
+    `letter-spacing:${样式.letterSpacing}`,
+  ].join(';')
+  document.body.appendChild(探针)
+  const 宽 = 探针.getBoundingClientRect().width
+  探针.remove()
+  标题CeLiang = { wenBen: 文, kuan: 宽 }
+  return 宽
+}
+
+function 标题需求宽(): number {
+  if (!xianShiHuiHuaMing.value) return 0
+  return Math.min(
+    DaoHangPeiZhi.biaoTiShouNaKuanDu,
+    Math.max(DaoHangPeiZhi.biaoTiZuiXiaoKuanDu, 量标题自然宽()),
+  )
+}
+
 function 计算可用宽(): number {
   const 元素 = caiDanNeiRongYuan.value
   if (!元素 || 元素.clientWidth <= 0) return 0
@@ -1222,13 +1229,26 @@ function 计算可用宽(): number {
   return 元素.clientWidth - 内边距
 }
 
-function 取需求(档: number): { 中: number; 侧: number } {
-  const 三钮宽 = DaoHangPeiZhi.anNiuChiCun * 3 + DaoHangPeiZhi.neiJianGe * 2
-  const 三钮可见 = 导航三钮可见.value && 档 <= mingLingShunXu.indexOf('fanHui')
-  const 左内容 = DaoHangPeiZhi.anNiuChiCun + (三钮可见 ? DaoHangPeiZhi.neiJianGe + 三钮宽 : 0)
+function 求和(项: number[]): number {
+  return (
+    项.reduce((和, 值) => 和 + 值, 0) + DaoHangPeiZhi.neiJianGe * Math.max(0, 项.length - 1)
+  )
+}
 
-  const 军师可见 = 档 <= mingLingShunXu.indexOf('junShi') && junShiKeYong.value
-  const 军师宽 = 军师可见 ? 取需宽('.junshi-anniu', DaoHangPeiZhi.junShiKuanDu) : 0
+function 取需求(档: number): { 中: number; 侧: number } {
+  const 左项: number[] = [取需宽('.qita-xuanxiang', DaoHangPeiZhi.anNiuChiCun)]
+  if (导航三钮可见.value) {
+    if (档 <= mingLingShunXu.indexOf('fanHui')) {
+      左项.push(取需宽('.fanhui-anniu', DaoHangPeiZhi.anNiuChiCun))
+    }
+    if (档 <= mingLingShunXu.indexOf('zhuYeCheXiao')) {
+      左项.push(取需宽('.zhuye-anniu', DaoHangPeiZhi.anNiuChiCun))
+      左项.push(取需宽('.chexiao-anniu', DaoHangPeiZhi.anNiuChiCun))
+    }
+  }
+  if (档 <= mingLingShunXu.indexOf('junShi') && junShiKeYong.value) {
+    左项.push(取需宽('.junshi-anniu', DaoHangPeiZhi.junShiKuanDu))
+  }
 
   const 右项: number[] = []
   const 错误可见 =
@@ -1246,13 +1266,10 @@ function 取需求(档: number): { 中: number; 侧: number } {
   if (档 <= mingLingShunXu.indexOf('banBen')) {
     右项.push(取需宽('.banben-wenben', DaoHangPeiZhi.banBenKuanDu))
   }
-  右项.push(取需宽('.yonghu-xuanxiang', DaoHangPeiZhi.yongHuKuanDu))
+  const 用户宽 = 取需宽('.yonghu-xuanxiang', 用户仓库.dangQianYongHu ? DaoHangPeiZhi.yongHuKuanDu : 0)
+  if (用户宽 > 0) 右项.push(用户宽)
 
-  const 右内容 = 右项.reduce((和, 项) => 和 + 项, 0) + DaoHangPeiZhi.neiJianGe * (右项.length - 1)
-  const 侧 = Math.max(左内容, 右内容)
-  const 中 =
-    (军师宽 > 0 ? (军师宽 + DaoHangPeiZhi.neiJianGe) * 2 : 0) + DaoHangPeiZhi.biaoTiZuiXiaoKuanDu
-  return { 中, 侧 }
+  return { 中: 标题需求宽(), 侧: Math.max(求和(左项), 求和(右项)) }
 }
 
 function 中列容差(需: { 中: number; 侧: number }): number {
@@ -1264,13 +1281,13 @@ function 重算收纳(): void {
   const 可用宽 = 计算可用宽()
   if (可用宽 <= 0) return
   let 档 = 0
-  let 当前 = 取需求(0)
-  while (档 < mingLingShunXu.length) {
-    当前 = 取需求(档)
-    if (中列容差(当前) <= 可用宽 - DaoHangPeiZhi.shouNaRongCha) break
+  let 当前 = 取需求(档)
+  let 放得下 = 中列容差(当前) <= 可用宽 - DaoHangPeiZhi.shouNaRongCha
+  while (!放得下 && 档 < DaoHangPeiZhi.shouNaDangWeiShu) {
     档 += 1
+    当前 = 取需求(档)
+    放得下 = 中列容差(当前) <= 可用宽 - DaoHangPeiZhi.shouNaRongCha
   }
-  if (档 > mingLingShunXu.length) 档 = mingLingShunXu.length
   shouNaDang.value = 档
   const 剩余 = 可用宽 - 中列容差(当前) - DaoHangPeiZhi.biaoTiYuLiang
   标题KuanDu.value = Math.min(
@@ -1305,12 +1322,13 @@ watch(
 watch(
   shouNaDang,
   () => {
-    if (mingLingKeJian('fanHui')) return
-    const huoDongYuanSu = document.activeElement
-    const fanHuiCaoWei = caiDanNeiRongYuan.value?.querySelector<HTMLElement>('.fanhui-cao-wei')
-    const xuYaoZhuanYiJiaoDian =
-      (!!fanHuiCaoWei && !!huoDongYuanSu && fanHuiCaoWei.contains(huoDongYuanSu))
-    if (xuYaoZhuanYiJiaoDian) void nextTick(() => qitaChuFaQi.value?.focus())
+    const 活动元素 = document.activeElement
+    if (!活动元素) return
+    const 藏起 = caiDanNeiRongYuan.value?.querySelectorAll<HTMLElement>(
+      '.fanhui-anniu.yincang, .zhuye-anniu.yincang, .chexiao-anniu.yincang',
+    )
+    const 焦点被藏 = Array.from(藏起 ?? []).some((项) => 项 === 活动元素)
+    if (焦点被藏) void nextTick(() => qitaChuFaQi.value?.focus())
   },
   { flush: 'sync' },
 )
@@ -1354,7 +1372,6 @@ onBeforeUnmount(() => {
 <style scoped>
 :where(.quanju-caidan) {
   --daohanglan-anniu-chi: 36px;
-  --daohanglan-cao-wei-kuan: calc(var(--daohanglan-anniu-chi) * 3 + var(--jiange-xiao) * 2);
   --liaotian-biaoti-kuan: 260px;
 }
 
@@ -1400,18 +1417,6 @@ onBeforeUnmount(() => {
 .caidan-zuo {
   justify-content: flex-start;
   gap: var(--jiange-xiao);
-}
-
-.fanhui-cao-wei {
-  display: flex;
-  align-items: center;
-  flex: none;
-  width: var(--daohanglan-cao-wei-kuan);
-  gap: var(--jiange-xiao);
-}
-
-.fanhui-cao-wei.yincang {
-  display: none;
 }
 
 .fanhui-anniu,
@@ -1471,17 +1476,6 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: var(--jiange-xiao);
   min-width: 0;
-}
-
-.junshi-dui-chen {
-  visibility: hidden;
-  pointer-events: none;
-  flex: none;
-  font-size: 13px;
-  font-weight: 500;
-  padding: var(--jiange-6) calc(var(--jiange-12) + var(--jiange-2));
-  border: none;
-  white-space: nowrap;
 }
 
 .caidan-you {
@@ -1653,6 +1647,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   font-weight: 500;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .junshi-anniu:hover {

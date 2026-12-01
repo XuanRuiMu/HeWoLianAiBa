@@ -166,7 +166,7 @@ describe('FP04 可见按钮同一次按住手势', () => {
     vi.unstubAllGlobals()
   })
 
-  it('触摸按下真实可见按钮直接启动录音并捕获后续指针序列', async () => {
+  it('触摸按下真实可见按钮直接启动录音，不依赖指针捕获也能收到后续指针', async () => {
     vi.stubGlobal('matchMedia', (ti: string) => ({
       matches: ti === 粗指针媒体查询值,
       media: ti,
@@ -180,7 +180,7 @@ describe('FP04 可见按钮同一次按住手势', () => {
     await 包.vm.$nextTick()
     expect(包.emitted('kaiShi')).toHaveLength(1)
     expect(包.emitted('zhunBei')).toBeUndefined()
-    expect(探针.setPointerCapture).toHaveBeenCalledWith(7)
+    expect(探针.setPointerCapture).not.toHaveBeenCalled()
     派发完整指针(按钮.element, 'pointermove', 'touch', 240, 300)
     派发完整指针(按钮.element, 'pointerup', 'touch', 240, 300)
     expect(包.emitted('yiDong')).toHaveLength(1)

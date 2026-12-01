@@ -1,9 +1,83 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
+import type { 用户 } from '@/types/类型定义'
 import { huoQuFanYi } from '@/config/翻译表'
 
+vi.mock('vue-router', () => ({
+  useRoute: () => ({ name: 'zhangHaoAnQuan', hash: '', params: {} }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  onBeforeRouteLeave: () => undefined,
+  createWebHistory: () => ({}),
+  createRouter: () => ({
+    beforeEach: vi.fn(),
+    onError: vi.fn(),
+    push: vi.fn(async () => {}),
+    replace: vi.fn(async () => {}),
+  }),
+  RouterLink: { name: 'RouterLink', render: () => null },
+}))
+
+vi.mock('@/api/认证', () => ({
+  dengLu: vi.fn(),
+  zhuCe: vi.fn(),
+  huoQuYongHuXinXi: vi.fn(),
+  zhuXiaoZhangHao: vi.fn(),
+  gengGaiYongHuMing: vi.fn(),
+  gengGaiMiMa: vi.fn(),
+  gengGaiMoRenXingBie: vi.fn(async () => ({ mo_ren_xing_bie: 'male' })),
+  gengGaiMoRenDuiXiangXingBie: vi.fn(async () => ({ mu_biao_xing_bie: 'male' })),
+  faSongMa: vi.fn(),
+  YanZhengMaYongTu: { chongZhiMiMa: 'chongZhiMiMa' },
+}))
+
+vi.mock('@/api/资料', () => ({
+  baoCunQianMing: vi.fn(),
+  shangChuanTouXiang: vi.fn(),
+  huoQuFengJinZhuangTai: vi.fn(async () => null),
+  tiJiaoShenSu: vi.fn(),
+  KeJianXingLieBiao: ['suo_you_ren', 'jin_hao_you', 'jin_bu_fen_ren'],
+  shiHeFaKeJianXing: () => false,
+}))
+
+vi.mock('@/api/社交', () => ({ huoQuHaoYouLieBiao: vi.fn(async () => []) }))
+
+vi.mock('@/router/预取', () => ({ quYuQuJiaoJie: () => null }))
+
+import 账号与安全页 from '@/views/账号与安全.vue'
+import { 使用用户仓库 } from '@/stores/用户'
+
 const dangQianMuLu = __dirname
+
+function 建账号(性别: {
+  mo_ren_xing_bie: 用户['mo_ren_xing_bie']
+  mu_biao_xing_bie: 用户['mu_biao_xing_bie']
+}): 用户 {
+  return {
+    id: 'u-1',
+    shou_ji_hao: '13800000000',
+    yong_hu_ming: 'ceshi',
+    ni_cheng: '测试用户',
+    mu_biao_xing_bie: null,
+    mo_ren_xing_bie: null,
+    xing_ge_xuan_ze: null,
+    ren_she_biao_qian: null,
+    yun_xu_zha_nan_zha_nv: false,
+    tou_xiang: null,
+    sheng_ri: null,
+    qian_ming: null,
+    jiao_se: null,
+    neng_li: [],
+    huo_yue_ren_she_id: null,
+    hai_wang_fen_shu: 0,
+    chuang_jian_shi_jian: '',
+    geng_xin_shi_jian: '',
+    ...性别,
+  } as unknown as 用户
+}
 
 function du(relativePath: string): string {
   return readFileSync(resolve(dangQianMuLu, relativePath), 'utf8')
@@ -98,11 +172,25 @@ describe('FP06 账号设置：离页静默保存', () => {
     expect(保存段).not.toContain("baoCunChengGong")
   })
 
-  it('需求10：挂载时记录快照并显示服务端最新值', () => {
-    const 挂载段 = 账号页.slice(账号页.indexOf('onMounted(() => {'), 账号页.indexOf('onBeforeUnmount(() => {'))
-    expect(挂载段).toContain("moRenXingBieXuanZhong.value = 用户形态(用户仓库.dangQianYongHu?.mo_ren_xing_bie)")
-    expect(挂载段).toContain('xingBieFuWuQiKuaiZhao.moRenXingBie = moRenXingBieXuanZhong.value')
-    expect(挂载段).toContain('xingBieFuWuQiKuaiZhao.moRenDuiXiang = moRenDuiXiangXuanZhong.value')
+  it('需求10：挂载与 watch 共用同一回填函数，用户晚到也回填两张卡', () => {
+    const 回填段 = 账号页.slice(
+      账号页.indexOf('function 回填默认性别卡'),
+      账号页.indexOf('function xingBieYouWeiBaoCun'),
+    )
+    expect(回填段).toContain('const 账号 = 用户仓库.dangQianYongHu')
+    expect(回填段).toContain('if (!账号) return')
+    expect(回填段).toContain('用户形态(账号.mo_ren_xing_bie)')
+    expect(回填段).toContain('用户形态(账号.mu_biao_xing_bie)')
+    expect(回填段).toContain('moRenXingBieXuanZhong.value = 服务端自身性别')
+    expect(回填段).toContain('moRenDuiXiangXuanZhong.value = 服务端对象性别')
+    expect(回填段).toContain('xingBieFuWuQiKuaiZhao.moRenXingBie = 服务端自身性别')
+    expect(回填段).toContain('xingBieFuWuQiKuaiZhao.moRenDuiXiang = 服务端对象性别')
+    const 调用段 = 账号页.slice(
+      账号页.indexOf('onMounted(() => {'),
+      账号页.indexOf('onBeforeUnmount(() => {'),
+    )
+    expect(调用段.match(/回填默认性别卡\(\)/g)?.length).toBe(2)
+    expect(调用段).toContain('() => 用户仓库.dangQianYongHu')
   })
 
   it('需求10：用户仓库支持性别字段同步', () => {
@@ -142,5 +230,49 @@ describe('FP06 账号设置：头像形状统一为聊天页圆角方形', () =>
     )
     expect(基准段).toContain('border-radius: 6px')
     expect(基准段).toContain('overflow: hidden')
+  })
+})
+
+describe('FP06 账号设置：默认性别卡在用户晚到时回填', () => {
+  async function 挂载账号页(账号: 用户 | null) {
+    localStorage.clear()
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const 用户仓库 = 使用用户仓库()
+    用户仓库.dangQianYongHu = 账号
+    const 包 = mount(账号与安全页, { global: { plugins: [pinia] }, shallow: true })
+    await flushPromises()
+    return { 包, 用户仓库 }
+  }
+
+  it('用户先空后到：直达刷新装载账号后两张卡自动回填', async () => {
+    const { 包, 用户仓库 } = await 挂载账号页(null)
+    expect(包.findAll('.xingbie-kapian.beiXuanZhong')).toHaveLength(0)
+
+    用户仓库.dangQianYongHu = 建账号({ mo_ren_xing_bie: 'female', mu_biao_xing_bie: '男' })
+    await nextTick()
+
+    const 选中 = 包.findAll('.xingbie-kapian.beiXuanZhong')
+    expect(选中).toHaveLength(2)
+    expect(选中.map((卡) => 卡.attributes('data-xuan-xing-bie'))).toEqual(['nv', 'nan'])
+    包.unmount()
+  })
+
+  it('用户已点选但未保存时，账号再次刷新不覆盖本地选择', async () => {
+    const { 包, 用户仓库 } = await 挂载账号页(null)
+    用户仓库.dangQianYongHu = 建账号({ mo_ren_xing_bie: 'female', mu_biao_xing_bie: '男' })
+    await nextTick()
+
+    const 卡们 = 包.findAll('.xingbie-kapian')
+    await 卡们[0].trigger('click')
+    expect(卡们[0].classes()).toContain('beiXuanZhong')
+    expect(卡们[1].classes()).not.toContain('beiXuanZhong')
+
+    用户仓库.dangQianYongHu = 建账号({ mo_ren_xing_bie: 'female', mu_biao_xing_bie: '男' })
+    await nextTick()
+
+    expect(卡们[0].classes()).toContain('beiXuanZhong')
+    expect(卡们[1].classes()).not.toContain('beiXuanZhong')
+    包.unmount()
   })
 })

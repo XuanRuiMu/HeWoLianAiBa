@@ -943,6 +943,21 @@ const moRenDuiXiangXuanZhong = ref<XingBie | null>(null)
 const xingBieFuWuQiKuaiZhao = { moRenXingBie: null as XingBie | null, moRenDuiXiang: null as XingBie | null }
 let xingBieJingMoBaoCunZhong = false
 
+function 回填默认性别卡(): void {
+  const 账号 = 用户仓库.dangQianYongHu
+  if (!账号) return
+  const 服务端自身性别 = 用户形态(账号.mo_ren_xing_bie)
+  const 服务端对象性别 = 用户形态(账号.mu_biao_xing_bie)
+  if (moRenXingBieXuanZhong.value === xingBieFuWuQiKuaiZhao.moRenXingBie) {
+    moRenXingBieXuanZhong.value = 服务端自身性别
+  }
+  if (moRenDuiXiangXuanZhong.value === xingBieFuWuQiKuaiZhao.moRenDuiXiang) {
+    moRenDuiXiangXuanZhong.value = 服务端对象性别
+  }
+  xingBieFuWuQiKuaiZhao.moRenXingBie = 服务端自身性别
+  xingBieFuWuQiKuaiZhao.moRenDuiXiang = 服务端对象性别
+}
+
 function xingBieYouWeiBaoCun(): boolean {
   return (
     (moRenXingBieXuanZhong.value !== null && moRenXingBieXuanZhong.value !== xingBieFuWuQiKuaiZhao.moRenXingBie) ||
@@ -1226,12 +1241,16 @@ onMounted(() => {
     if (设置仓库.qianMingKeJianXing === 'jin_bu_fen_ren') void jiaZaiHaoYouKeXuan()
   })
   yongHuMingCaoGao.value = 用户仓库.dangQianYongHu?.yong_hu_ming || ''
-  moRenXingBieXuanZhong.value = 用户形态(用户仓库.dangQianYongHu?.mo_ren_xing_bie)
-  moRenDuiXiangXuanZhong.value = 用户形态(用户仓库.dangQianYongHu?.mu_biao_xing_bie)
-  xingBieFuWuQiKuaiZhao.moRenXingBie = moRenXingBieXuanZhong.value
-  xingBieFuWuQiKuaiZhao.moRenDuiXiang = moRenDuiXiangXuanZhong.value
+  回填默认性别卡()
   yingYongYuZaiFengJinYuHaoYouKeXuan()
 })
+
+watch(
+  () => 用户仓库.dangQianYongHu,
+  () => {
+    回填默认性别卡()
+  },
+)
 
 onBeforeUnmount(() => {
   if (miMaDaoJiShiQi) {

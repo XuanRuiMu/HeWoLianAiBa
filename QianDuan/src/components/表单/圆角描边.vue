@@ -179,7 +179,7 @@ const 右路 = computed(() => {
   fill: none;
   stroke: var(--miao-bian-se, currentColor);
   stroke-width: var(--miao-bian-kuan, 2px);
-  stroke-linecap: round;
+  stroke-linecap: butt;
   stroke-linejoin: round;
   stroke-dasharray: 1 1;
   stroke-dashoffset: 1;

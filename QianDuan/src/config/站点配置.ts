@@ -14,7 +14,7 @@ export const DaoHangPeiZhi = {
   yongHuKuanDu: 116,
   xinXiTiaoKuanDu: 220,
   shouNaRongCha: 1,
-  shouNaDangWeiShu: 5,
+  shouNaDangWeiShu: 6,
 } as const
 
 export const BujuPeiZhi = {

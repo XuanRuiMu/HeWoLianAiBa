@@ -131,6 +131,21 @@ describe('圆角长方形输入框：左下起笔、两路等长、右上汇合'
     expect(描边).toContain('上 + 径 - 径 * Math.SQRT1_2')
   })
 
+  it('静止态零长 dash 不落残点：端点必须平头，不得留圆帽', () => {
+    const 描边规则 = (() => {
+      const 始 = 描边.indexOf('.miao-bian {')
+      const 开 = 描边.indexOf('{', 始)
+      const 闭 = 描边.indexOf('}', 开)
+      return 始 < 0 || 开 < 0 || 闭 < 0 ? '' : 描边.slice(开, 闭 + 1)
+    })()
+    expect(描边规则, '.miao-bian 规则缺失').not.toBe('')
+    expect(描边规则).toContain('stroke-linecap: butt')
+    expect(描边规则).toContain('stroke-dasharray: 1 1')
+    expect(描边规则).toContain('stroke-dashoffset: 1')
+    expect(描边规则).not.toContain('stroke-linecap: round')
+    expect(描边).not.toMatch(/stroke-linecap:\s*round/)
+  })
+
   it('时长只读设计令牌，JS 无第二份 840/800 兜底，减动效归零', () => {
     const 令牌 = 读('styles/设计令牌.css')
     expect(输入框).toContain('--miao-bian-shi-chang: var(--shuru-gao-liang-shi-chang)')

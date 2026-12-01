@@ -8,7 +8,17 @@ import 资料设置向导 from '@/views/资料设置向导.vue'
 import { 声明块清单, 声明位置, 按档解析全部 } from './主题令牌真源'
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRoute: () => ({ name: 'ziLiaoSheZhi', hash: '', params: {} }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  onBeforeRouteLeave: () => undefined,
+  createWebHistory: () => ({}),
+  createRouter: () => ({
+    beforeEach: vi.fn(),
+    onError: vi.fn(),
+    push: vi.fn(async () => {}),
+    replace: vi.fn(async () => {}),
+  }),
+  RouterLink: { name: 'RouterLink', render: () => null },
 }))
 
 const 向导 = readFileSync(resolve(__dirname, '../views/资料设置向导.vue'), 'utf8')

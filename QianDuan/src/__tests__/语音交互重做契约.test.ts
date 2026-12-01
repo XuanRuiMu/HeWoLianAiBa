@@ -129,7 +129,7 @@ describe('语音交互重做', () => {
     包.unmount()
   })
 
-  it('手机按住录音才显示松手发语音与滑到转文字提示', async () => {
+  it('手机按住录音才显示松手发语音，气泡只留声波，转文字只出现在底部按钮', async () => {
     moNiChuMoSheBei()
     const 待机 = 挂载({ luYinMoShi: true, luYinZhong: false })
     派发指针(待机.find('.luyin-anzhu-an.luyin-zhu-bei-an').element, 'pointerdown', 'touch')
@@ -147,7 +147,9 @@ describe('语音交互重做', () => {
     expect(包.find('.luyin-fa-song-ti-shi').text()).toBe(
       huoQuFanYi('duoMeiTi', 'songKaiFaYuYin'),
     )
-    expect(包.find('.luyin-zhuan-wen-zi-an').text()).toBe(
+    expect(包.find('.luyin-bo-xing-qi-pao .luyin-zhuan-wen-zi-an').exists()).toBe(false)
+    expect(包.find('.luyin-bo-xing-qi-pao').text()).toBe('')
+    expect(包.find('.luyin-caozuo-an.zhuanwenzi').text()).toBe(
       huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi'),
     )
     包.unmount()
@@ -194,7 +196,7 @@ describe('语音交互重做', () => {
     const 转文字 = 挂载({ luYinZhong: false, luYinHuaDongZhuanWenZi: true })
     派发指针(转文字.find('.luyin-anzhu-an.luyin-zhu-bei-an').element, 'pointerdown', 'touch')
     await 转文字.vm.$nextTick()
-    expect(转文字.find('.luyin-zhuan-wen-zi-an').classes()).toContain('huo-yue')
+    expect(转文字.find('.luyin-caozuo-an.zhuanwenzi').classes()).toContain('huo-yue')
     转文字.unmount()
   })
 
@@ -217,12 +219,18 @@ describe('语音交互重做', () => {
     expect(工具栏源).toContain("dianJiShuoHua")
   })
 
-  it('输入工具栏可见按钮触摸按下直接启动并转后续指针，鼠标保持两段式', () => {
+  it('输入工具栏可见按钮触摸按下直接启动，后续指针交给常驻接力层，鼠标保持两段式', () => {
     expect(工具栏源).toContain('@pointerdown="chuLiAnXia"')
     expect(工具栏源).toContain('@pointermove="chuLiYiDong"')
     expect(工具栏源).toContain('@pointerup="chuLiSongKai"')
     expect(工具栏源).toContain('@pointercancel="chuLiQuXiao"')
-    expect(工具栏源).toContain('setPointerCapture')
+    expect(工具栏源).not.toContain('setPointerCapture')
+    expect(录音条源).toContain("window.addEventListener('pointermove'")
+    expect(录音条源).toContain("window.addEventListener('pointerup'")
+    expect(录音条源).toContain("window.addEventListener('pointercancel'")
+    expect(录音条源).toContain('@pointermove="chuLiYiDong"')
+    expect(录音条源).toContain('@pointerup.prevent="chuLiSongKai"')
+    expect(录音条源).toContain('@pointercancel="chuLiQuXiao"')
     expect(工具栏源).toContain("录音交互方式(shiJian) !== 'anZhu'")
     expect(工具栏源).toContain("emit('kaiShi')")
     expect(工具栏源).toContain("emit('yiDong', shiJian)")
