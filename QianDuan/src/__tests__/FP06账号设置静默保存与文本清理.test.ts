@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
@@ -49,6 +49,7 @@ vi.mock('@/router/预取', () => ({ quYuQuJiaoJie: () => null }))
 
 import 账号与安全页 from '@/views/账号与安全.vue'
 import { 使用用户仓库 } from '@/stores/用户'
+import { gengGaiMoRenXingBie, gengGaiMoRenDuiXiangXingBie } from '@/api/认证'
 
 const dangQianMuLu = __dirname
 
@@ -130,15 +131,32 @@ describe('FP06 账号设置：离页静默保存', () => {
     expect(账号页).not.toContain('fenQuanCuoWu.moRenXingBie')
   })
 
-  it('需求10：点击卡片即更新本地状态，无任何提交动作', () => {
-    expect(账号页.match(/@click="moRenXingBieXuanZhong = 'male'"/g)?.length).toBe(1)
-    expect(账号页.match(/@click="moRenDuiXiangXuanZhong = 'female'"/g)?.length).toBe(1)
+  it('需求10+点两次还原：两组卡各走具名切换函数，模板内不再直写赋值', () => {
+    expect(账号页).not.toMatch(/@click="moRenXingBieXuanZhong\s*=/)
+    expect(账号页).not.toMatch(/@click="moRenDuiXiangXuanZhong\s*=/)
+    expect(账号页.match(/@click="点选默认性别\('male'\)"/g)?.length).toBe(1)
+    expect(账号页.match(/@click="点选默认性别\('female'\)"/g)?.length).toBe(1)
+    expect(账号页.match(/@click="点选默认对象性别\('male'\)"/g)?.length).toBe(1)
+    expect(账号页.match(/@click="点选默认对象性别\('female'\)"/g)?.length).toBe(1)
+    expect(账号页).toContain('function 点选默认性别(值: XingBie): void')
+    expect(账号页).toContain('function 点选默认对象性别(值: XingBie): void')
+    expect(账号页).toContain('function 切换性别选择(当前值: XingBie | null, 目标值: XingBie)')
+    expect(账号页).toContain('return 当前值 === 目标值 ? null : 目标值')
   })
 
   it('需求10：以服务端快照做脏标记，未变更不发请求', () => {
     expect(账号页).toContain('const xingBieFuWuQiKuaiZhao')
     expect(账号页).toContain('function xingBieYouWeiBaoCun')
     expect(账号页).toContain('if (!gengXingBie && !gengDuiXiang) return')
+    expect(账号页).not.toContain('moRenXingBieXuanZhong.value !== null &&')
+    expect(账号页).not.toContain('moRenDuiXiangXuanZhong.value !== null &&')
+    expect(账号页).toContain(
+      'xingBie: moRenXingBieXuanZhong.value !== xingBieFuWuQiKuaiZhao.moRenXingBie',
+    )
+    expect(账号页).toContain(
+      'duiXiang: moRenDuiXiangXuanZhong.value !== xingBieFuWuQiKuaiZhao.moRenDuiXiang',
+    )
+    expect(账号页).toContain('if (!用户仓库.dangQianYongHu) return')
   })
 
   it('需求10：路由离开与卸载双钩静默保存且防重入', () => {
@@ -274,5 +292,89 @@ describe('FP06 账号设置：默认性别卡在用户晚到时回填', () => {
     expect(卡们[0].classes()).toContain('beiXuanZhong')
     expect(卡们[1].classes()).not.toContain('beiXuanZhong')
     包.unmount()
+  })
+})
+
+describe('FP06 账号设置：点两次性别回到未设置', () => {
+  function 重置性别接口(): void {
+    vi.mocked(gengGaiMoRenXingBie).mockReset()
+    vi.mocked(gengGaiMoRenXingBie).mockImplementation(
+      async (值) => ({ mo_ren_xing_bie: 值 }) as unknown as 用户,
+    )
+    vi.mocked(gengGaiMoRenDuiXiangXingBie).mockReset()
+    vi.mocked(gengGaiMoRenDuiXiangXingBie).mockImplementation(
+      async (值) =>
+        ({ mu_biao_xing_bie: 值 === 'male' ? '男' : 值 === 'female' ? '女' : null }) as unknown as 用户,
+    )
+  }
+
+  async function 挂载账号页(账号: 用户 | null) {
+    localStorage.clear()
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const 用户仓库 = 使用用户仓库()
+    用户仓库.dangQianYongHu = 账号
+    const 包 = mount(账号与安全页, { global: { plugins: [pinia] }, shallow: true })
+    await flushPromises()
+    return { 包, 用户仓库 }
+  }
+
+  beforeEach(() => {
+    重置性别接口()
+  })
+
+  it('再点已选中的同一项＝取消选择，aria 同步为未选中，离页提交未设置', async () => {
+    const { 包 } = await 挂载账号页(建账号({ mo_ren_xing_bie: 'male', mu_biao_xing_bie: null }))
+    expect(包.findAll('.xingbie-kapian')[0].classes()).toContain('beiXuanZhong')
+    expect(包.findAll('.xingbie-kapian')[0].attributes('aria-checked')).toBe('true')
+
+    await 包.findAll('.xingbie-kapian')[0].trigger('click')
+
+    expect(包.findAll('.xingbie-kapian')[0].classes()).not.toContain('beiXuanZhong')
+    expect(包.findAll('.xingbie-kapian')[0].attributes('aria-checked')).toBe('false')
+    expect(包.findAll('.xingbie-kapian.beiXuanZhong')).toHaveLength(0)
+
+    包.unmount()
+    await flushPromises()
+    expect(vi.mocked(gengGaiMoRenXingBie)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(gengGaiMoRenXingBie)).toHaveBeenCalledWith(null)
+  })
+
+  it('第一次点击未选中项＝选中，离页把该性别提交上去', async () => {
+    const { 包 } = await 挂载账号页(建账号({ mo_ren_xing_bie: null, mu_biao_xing_bie: null }))
+    expect(包.findAll('.xingbie-kapian')).toHaveLength(4)
+    expect(包.findAll('.xingbie-kapian.beiXuanZhong')).toHaveLength(0)
+
+    await 包.findAll('.xingbie-kapian')[3].trigger('click')
+
+    expect(包.findAll('.xingbie-kapian')[3].classes()).toContain('beiXuanZhong')
+    包.unmount()
+    await flushPromises()
+    expect(vi.mocked(gengGaiMoRenDuiXiangXingBie)).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(gengGaiMoRenDuiXiangXingBie)).toHaveBeenCalledWith('female')
+  })
+
+  it('刷新回填后两张卡仍是未设置，且不会误提交', async () => {
+    const { 包, 用户仓库 } = await 挂载账号页(null)
+    expect(包.findAll('.xingbie-kapian.beiXuanZhong')).toHaveLength(0)
+
+    用户仓库.dangQianYongHu = 建账号({ mo_ren_xing_bie: null, mu_biao_xing_bie: null })
+    await nextTick()
+
+    expect(包.findAll('.xingbie-kapian.beiXuanZhong')).toHaveLength(0)
+    expect(包.text()).toContain(huoQuFanYi('caidan', 'moRenXingBieWeiSheZhi'))
+    包.unmount()
+    await flushPromises()
+    expect(vi.mocked(gengGaiMoRenXingBie)).not.toHaveBeenCalled()
+    expect(vi.mocked(gengGaiMoRenDuiXiangXingBie)).not.toHaveBeenCalled()
+  })
+
+  it('用户尚未装载时点卡不提交，避免把未登录状态写成未设置', async () => {
+    const { 包 } = await 挂载账号页(null)
+    await 包.findAll('.xingbie-kapian')[0].trigger('click')
+
+    包.unmount()
+    await flushPromises()
+    expect(vi.mocked(gengGaiMoRenXingBie)).not.toHaveBeenCalled()
   })
 })

@@ -115,7 +115,9 @@ describe('过往战绩窄屏卡片操作区零横向溢出', () => {
     expect(声明(规则体(基线, '.zuihou-nei-rong'), 'text-overflow')).toBe('ellipsis')
     expect(声明(规则体(基线, '.paixu-weidu-zu'), 'flex-wrap')).toBe('wrap')
     expect(声明(规则体(基线, '.paixu-biaoqian'), 'flex-shrink')).toBe('0')
-    expect(声明(规则体(基线, '.zhanji-wei'), 'flex-shrink')).toBe('0')
+    const 头像槽 = 规则体(基线, '.zhanji-zuo > .zhanji-touxiang')
+    expect(声明(头像槽, 'flex-shrink'), '头像槽必须挂在真实元素上且不收缩').toBe('0')
+    expect(战绩源).toContain('class="zhanji-touxiang"')
   })
 })
 

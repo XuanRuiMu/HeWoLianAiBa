@@ -745,6 +745,14 @@ function kaiShiZuHe(): void {
   zuHeiZhong.value = true
 }
 
+function juJiaoMoWei(): void {
+  const cao = bianJiQiRef.value
+  if (!cao) return
+  if (qianMing() !== yiXuanRanQianMing) xuanRan()
+  if (document.activeElement !== cao) cao.focus({ preventScroll: true })
+  fuYuanGuangBiao(null)
+}
+
 function jieShuZuHe(): void {
   zuHeiZhong.value = false
   chuLiBianJi()
@@ -781,6 +789,7 @@ onBeforeUnmount(() => {
 
 defineExpose({
   focus: () => bianJiQiRef.value?.focus?.(),
+  juJiaoMoWei,
   huoQuYuansu: () => bianJiQiRef.value,
 })
 </script>

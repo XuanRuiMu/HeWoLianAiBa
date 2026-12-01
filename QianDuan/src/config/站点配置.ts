@@ -31,6 +31,7 @@ export interface CaoDiPeiZhi {
   beiJingChongShiDengDaiHaoMiao: number
   beiJingJiuXuChaoShiHaoMiao: number
   caoDiZhunBeiChaoShiHaoMiao: number
+  caoDiZhunBeiZongChaoShiHaoMiao: number
   caoDiYuReHaoMiao: number
   beiJingKongXianChaoShiHaoMiao: number
   beiJingKongXianTuiJiHaoMiao: number
@@ -48,8 +49,9 @@ export const caoDiPeiZhi: CaoDiPeiZhi = {
   fenXiCaiYangZuiXiaoJianGeMiao: 60,
   beiJingZuiDaChongShiCiShu: 1,
   beiJingChongShiDengDaiHaoMiao: 2000,
-  beiJingJiuXuChaoShiHaoMiao: 35000,
+  beiJingJiuXuChaoShiHaoMiao: 100000,
   caoDiZhunBeiChaoShiHaoMiao: 30000,
+  caoDiZhunBeiZongChaoShiHaoMiao: 90000,
   caoDiYuReHaoMiao: 250,
   beiJingKongXianChaoShiHaoMiao: 1800,
   beiJingKongXianTuiJiHaoMiao: 800,

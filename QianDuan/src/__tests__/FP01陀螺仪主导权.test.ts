@@ -149,10 +149,12 @@ async function 建现场(触屏: boolean): Promise<测试现场> {
     innerHeight: 800,
     PointerEvent: undefined,
     PointerEvent: class {
+      type: string
       clientX: number
       clientY: number
       pointerType: string
-      constructor(_类型: string, 选项: { clientX: number; clientY: number; pointerType: string }) {
+      constructor(类型: string, 选项: { clientX: number; clientY: number; pointerType: string }) {
+        this.type = 类型
         this.clientX = 选项.clientX
         this.clientY = 选项.clientY
         this.pointerType = 选项.pointerType
@@ -313,7 +315,7 @@ describe('FP-01 草地背景陀螺仪单一输入源', () => {
     现场.包装.unmount()
   })
 
-  it('桌面无传感器时保持鼠标视差，不注册方向监听也不注入第二源', async () => {
+  it('桌面鼠标同时驱动视差与画布草弯曲，且不注册方向监听', async () => {
     const 现场 = await 建现场(false)
     现场.派发方向(10, 15)
     现场.派发方向(13, 17)
@@ -321,8 +323,21 @@ describe('FP-01 草地背景陀螺仪单一输入源', () => {
     expect(现场.可见.luoPanYiTing).toBe(false)
     window.dispatchEvent(new MouseEvent('pointermove', { clientX: 100, clientY: 200 }))
     expect(现场.位置).toEqual({ x: -0.5, y: 0.5 })
-    expect(现场.派发画布事件).not.toHaveBeenCalled()
+    expect(现场.画布事件记录()).toEqual([{ type: 'pointermove', pointerType: 'mouse' }])
+    现场.包装.unmount()
+  })
+
+  it('桌面鼠标按下同样向画布派发 pointermove，按压不打断草地响应', async () => {
+    const 现场 = await 建现场(false)
+    window.dispatchEvent(建指针事件('pointermove', 'mouse', 100, 200))
+    window.dispatchEvent(建指针事件('pointerdown', 'mouse', 300, 600))
+    expect(现场.位置).toEqual({ x: 0.5, y: -0.5 })
+    expect(现场.画布事件记录()).toEqual([
+      { type: 'pointermove', pointerType: 'mouse' },
+      { type: 'pointermove', pointerType: 'mouse' },
+    ])
+    expect(现场.方向监听数()).toBe(0)
+    expect(现场.可见.luoPanYiTing).toBe(false)
     现场.包装.unmount()
   })
 })
-

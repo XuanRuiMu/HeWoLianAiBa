@@ -1,3 +1,5 @@
+import { ref, type Ref } from 'vue'
+import { huoQuFanYi } from '../config/翻译表'
 import { XiaoXiPeiZhi } from '../config/消息配置'
 
 export function huoQuCheHuiChongBianShiXian(leiXing: string): number {
@@ -82,4 +84,175 @@ export function chuangJianShiJianXiaoZhunQi(
   }
 
   return { duQu, shouDao, tuiJin }
+}
+
+export const ChongBianYuanWenShangXian = 50
+
+export interface CheHuiChongBianXiaoXi {
+  id: string
+  lei_xing: string
+  shi_jian_chuo: number
+  yi_che_hui?: boolean
+}
+
+export interface CheHuiChongBianYuanWen {
+  yuanWen: string
+  fuWuQiShiJianChuo: number | null
+}
+
+export interface CheHuiChongBianYiLai {
+  huoQuYuanWen: (xiaoXiId: string) => Promise<CheHuiChongBianYuanWen>
+  huoQuFuWuQiShiJianChuo?: () => Promise<number | null>
+  sheZhiCuoWu?: (xinXi: string) => void
+}
+
+export interface CheHuiChongBian {
+  keYongJiHe: Ref<Set<string>>
+  xiaoZhunYouXiao: () => boolean
+  xiaoZhunShiKe: () => number | null
+  shuaXinShiJianXiaoZhun: (fuWuQiHaoMiao: number | null | undefined) => void
+  jiLuKeChongBian: (xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean) => void
+  quChongBianYuanWen: (xiaoXiId: string) => Promise<string | null>
+  qingKong: () => void
+}
+
+function dangQianXingNengHaoMiao(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now()
+}
+
+export function chuangJianCheHuiChongBian(yiLai: CheHuiChongBianYiLai): CheHuiChongBian {
+  const keYongJiHe = ref(new Set<string>())
+  const yuanWenJiLu = new Map<string, string>()
+  const yuanWenZaiTu = new Map<string, Promise<string | null>>()
+  let shiJianXiaoZhunQi = chuangJianShiJianXiaoZhunQi(null)
+  let shangCiXiaoZhunXingNengHaoMiao: number | null = null
+  let zaiTuXiaoZhun: Promise<number | null> | null = null
+  let daiXiaoZhunLieBiao: Array<{ xiaoXi: CheHuiChongBianXiaoXi; shiBenRen: boolean }> = []
+
+  function xiaoZhunYouXiao(): boolean {
+    if (shangCiXiaoZhunXingNengHaoMiao === null) return false
+    const jiGeHaoMiao = Math.max(XiaoXiPeiZhi.cheHuiShiXian, XiaoXiPeiZhi.wenJianCheHuiShiXian)
+    return dangQianXingNengHaoMiao() - shangCiXiaoZhunXingNengHaoMiao <= jiGeHaoMiao + 60_000
+  }
+
+  function xiaoZhunShiKe(): number | null {
+    return xiaoZhunYouXiao() ? shiJianXiaoZhunQi.duQu() : null
+  }
+
+  function panXiaoXi(xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean): void {
+    const jian = xiaoXi.id
+    if (!jian) return
+    const keYong =
+      xiaoXi.yi_che_hui === true &&
+      shiBenRen &&
+      xiaoZhunYouXiao() &&
+      shiKeChongBian(xiaoXi.lei_xing, xiaoXi.shi_jian_chuo, shiJianXiaoZhunQi.duQu(), true)
+    if (keYong) keYongJiHe.value.add(jian)
+    else keYongJiHe.value.delete(jian)
+  }
+
+  function jiLuDaiXiaoZhun(xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean): void {
+    const yiCun = daiXiaoZhunLieBiao.findIndex((xiang) => xiang.xiaoXi.id === xiaoXi.id)
+    if (yiCun !== -1) daiXiaoZhunLieBiao.splice(yiCun, 1)
+    daiXiaoZhunLieBiao.push({ xiaoXi, shiBenRen })
+    while (daiXiaoZhunLieBiao.length > ChongBianYuanWenShangXian) daiXiaoZhunLieBiao.shift()
+  }
+
+  function buPanDaiXiaoZhun(): void {
+    if (daiXiaoZhunLieBiao.length === 0) return
+    const dai = daiXiaoZhunLieBiao
+    daiXiaoZhunLieBiao = []
+    for (const xiang of dai) panXiaoXi(xiang.xiaoXi, xiang.shiBenRen)
+  }
+
+  function shuaXinShiJianXiaoZhun(fuWuQiHaoMiao: number | null | undefined): void {
+    if (typeof fuWuQiHaoMiao !== 'number' || !Number.isFinite(fuWuQiHaoMiao)) return
+    shiJianXiaoZhunQi.shouDao(fuWuQiHaoMiao)
+    shangCiXiaoZhunXingNengHaoMiao = dangQianXingNengHaoMiao()
+    buPanDaiXiaoZhun()
+  }
+
+  function queBaoShiJianXiaoZhun(): void {
+    if (xiaoZhunYouXiao()) return
+    const laQu = yiLai.huoQuFuWuQiShiJianChuo
+    if (!laQu || zaiTuXiaoZhun) return
+    zaiTuXiaoZhun = (async (): Promise<number | null> => {
+      try {
+        const haoMiao = await laQu()
+        if (typeof haoMiao === 'number' && Number.isFinite(haoMiao)) {
+          shuaXinShiJianXiaoZhun(haoMiao)
+          return haoMiao
+        }
+        return null
+      } catch {
+        return null
+      } finally {
+        zaiTuXiaoZhun = null
+      }
+    })()
+  }
+
+  function jiLuKeChongBian(xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean): void {
+    if (!xiaoXi || !xiaoXi.id) return
+    if (!xiaoZhunYouXiao()) {
+      jiLuDaiXiaoZhun(xiaoXi, shiBenRen)
+      queBaoShiJianXiaoZhun()
+      return
+    }
+    panXiaoXi(xiaoXi, shiBenRen)
+  }
+
+  function jianCunYuanWen(xiaoXiId: string, yuanWen: string): void {
+    yuanWenJiLu.set(xiaoXiId, yuanWen)
+    while (yuanWenJiLu.size > ChongBianYuanWenShangXian) {
+      const zuiJiu = yuanWenJiLu.keys().next().value
+      if (!zuiJiu || zuiJiu === xiaoXiId) break
+      yuanWenJiLu.delete(zuiJiu)
+    }
+  }
+
+  async function quChongBianYuanWen(xiaoXiId: string): Promise<string | null> {
+    if (!xiaoXiId || !keYongJiHe.value.has(xiaoXiId)) return null
+    const yiCun = yuanWenJiLu.get(xiaoXiId)
+    if (typeof yiCun === 'string') return yiCun
+    const zaiTu = yuanWenZaiTu.get(xiaoXiId)
+    if (zaiTu) return zaiTu
+    const renWu = (async (): Promise<string | null> => {
+      try {
+        const jieGuo = await yiLai.huoQuYuanWen(xiaoXiId)
+        shuaXinShiJianXiaoZhun(jieGuo.fuWuQiShiJianChuo)
+        if (!keYongJiHe.value.has(xiaoXiId)) return null
+        const yuanWen = typeof jieGuo.yuanWen === 'string' ? jieGuo.yuanWen : ''
+        jianCunYuanWen(xiaoXiId, yuanWen)
+        return yuanWen
+      } catch {
+        yiLai.sheZhiCuoWu?.(huoQuFanYi('liaoTian', 'chongBianQuYuanWenShiBai'))
+        return null
+      } finally {
+        yuanWenZaiTu.delete(xiaoXiId)
+      }
+    })()
+    yuanWenZaiTu.set(xiaoXiId, renWu)
+    return renWu
+  }
+
+  function qingKong(): void {
+    keYongJiHe.value = new Set<string>()
+    yuanWenJiLu.clear()
+    yuanWenZaiTu.clear()
+    daiXiaoZhunLieBiao = []
+    shiJianXiaoZhunQi = chuangJianShiJianXiaoZhunQi(null)
+    shangCiXiaoZhunXingNengHaoMiao = null
+    zaiTuXiaoZhun = null
+  }
+
+  return {
+    keYongJiHe,
+    xiaoZhunYouXiao,
+    xiaoZhunShiKe,
+    shuaXinShiJianXiaoZhun,
+    jiLuKeChongBian,
+    quChongBianYuanWen,
+    qingKong,
+  }
 }

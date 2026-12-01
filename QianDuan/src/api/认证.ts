@@ -159,7 +159,7 @@ export async function gengGaiYongHuMing(yongHuMing: string): Promise<{ yong_hu_m
   return 响应.data.shu_ju
 }
 
-export async function gengGaiMoRenXingBie(moRenXingBie: XingBie): Promise<Yonghu> {
+export async function gengGaiMoRenXingBie(moRenXingBie: XingBie | null): Promise<Yonghu> {
   const 响应 = await http.post<{ cheng_gong: boolean; shu_ju: { yong_hu: Yonghu } }>(
     '/认证/设置默认性别',
     { moRenXingBie },
@@ -167,7 +167,9 @@ export async function gengGaiMoRenXingBie(moRenXingBie: XingBie): Promise<Yonghu
   return 响应.data.shu_ju.yong_hu
 }
 
-export async function gengGaiMoRenDuiXiangXingBie(moRenDuiXiangXingBie: XingBie): Promise<Yonghu> {
+export async function gengGaiMoRenDuiXiangXingBie(
+  moRenDuiXiangXingBie: XingBie | null,
+): Promise<Yonghu> {
   const 响应 = await http.post<{ cheng_gong: boolean; shu_ju: { yong_hu: Yonghu } }>(
     '/认证/设置默认对象性别',
     { moRenDuiXiangXingBie },

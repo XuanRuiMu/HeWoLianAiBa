@@ -82,6 +82,26 @@ function huoQuTuoFengMing(camel: string): string {
   return camel.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase()
 }
 
+interface 可清空性别入参 {
+  yiBiaoDaYiTu: boolean
+  geShiHeFa: boolean
+  zhi: string | null
+}
+
+function jieXiKeQingKongXingBie(
+  qingQiuTi: Record<string, unknown>,
+  tuoFengZiDuan: string,
+): 可清空性别入参 {
+  for (const ziDuan of [tuoFengZiDuan, huoQuTuoFengMing(tuoFengZiDuan)]) {
+    if (!Object.prototype.hasOwnProperty.call(qingQiuTi, ziDuan)) continue
+    const yuanZhi = qingQiuTi[ziDuan]
+    if (yuanZhi === null) return { yiBiaoDaYiTu: true, geShiHeFa: true, zhi: null }
+    if (typeof yuanZhi === 'string') return { yiBiaoDaYiTu: true, geShiHeFa: true, zhi: yuanZhi }
+    return { yiBiaoDaYiTu: true, geShiHeFa: false, zhi: null }
+  }
+  return { yiBiaoDaYiTu: false, geShiHeFa: false, zhi: null }
+}
+
 function huoQuTongYiXieYi(qingQiuTi: Record<string, unknown>): boolean | undefined {
   if (typeof qingQiuTi.tongYiXieYi === 'boolean') return qingQiuTi.tongYiXieYi
   if (typeof qingQiuTi.tong_yi_xie_yi === 'boolean') return qingQiuTi.tong_yi_xie_yi
@@ -356,15 +376,16 @@ luYou.post('/设置默认性别', async (qingQiu: RenZhengQingQiu, xiangYing: Re
     return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'), CuoWuDaiMa.AUTHENTICATION_REQUIRED)
   }
   const qingQiuTi = qingQiu.body as Record<string, unknown>
-  const moRenXingBie =
-    (typeof qingQiuTi.moRenXingBie === 'string' ? qingQiuTi.moRenXingBie : undefined) ||
-    (typeof qingQiuTi.mo_ren_xing_bie === 'string' ? qingQiuTi.mo_ren_xing_bie : undefined)
-  if (!moRenXingBie) {
+  const xingBieCanShu = jieXiKeQingKongXingBie(qingQiuTi, 'moRenXingBie')
+  if (!xingBieCanShu.yiBiaoDaYiTu) {
     return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'queShaoCanShu'), CuoWuDaiMa.REQUEST_MISSING_PARAMETER)
+  }
+  if (!xingBieCanShu.geShiHeFa) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('anQuan', 'shenFenBuHeFa'), CuoWuDaiMa.AUTH_DEFAULT_GENDER_INVALID)
   }
   const jieGuo = await 设置默认性别({
     yong_hu_id: yongHu.用户ID,
-    mo_ren_xing_bie: moRenXingBie })
+    mo_ren_xing_bie: xingBieCanShu.zhi })
   if (!jieGuo.cheng_gong) {
     return shiBaiXiangYing(xiangYing, 400, jieGuo.ti_shi || huoQuFanYi('renZheng', 'xiuGaiShiBai'), CuoWuDaiMa.AUTH_DEFAULT_GENDER_INVALID)
   }
@@ -377,15 +398,16 @@ luYou.post('/设置默认对象性别', async (qingQiu: RenZhengQingQiu, xiangYi
     return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'), CuoWuDaiMa.AUTHENTICATION_REQUIRED)
   }
   const qingQiuTi = qingQiu.body as Record<string, unknown>
-  const moRenDuiXiang =
-    (typeof qingQiuTi.moRenDuiXiangXingBie === 'string' ? qingQiuTi.moRenDuiXiangXingBie : undefined) ||
-    (typeof qingQiuTi.mo_ren_dui_xiang_xing_bie === 'string' ? qingQiuTi.mo_ren_dui_xiang_xing_bie : undefined)
-  if (!moRenDuiXiang) {
+  const duiXiangCanShu = jieXiKeQingKongXingBie(qingQiuTi, 'moRenDuiXiangXingBie')
+  if (!duiXiangCanShu.yiBiaoDaYiTu) {
     return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'queShaoCanShu'), CuoWuDaiMa.REQUEST_MISSING_PARAMETER)
+  }
+  if (!duiXiangCanShu.geShiHeFa) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('anQuan', 'shenFenBuHeFa'), CuoWuDaiMa.AUTH_DEFAULT_GENDER_INVALID)
   }
   const jieGuo = await 设置默认对象性别({
     yong_hu_id: yongHu.用户ID,
-    mo_ren_dui_xiang_xing_bie: moRenDuiXiang })
+    mo_ren_dui_xiang_xing_bie: duiXiangCanShu.zhi })
   if (!jieGuo.cheng_gong) {
     return shiBaiXiangYing(xiangYing, 400, jieGuo.ti_shi || huoQuFanYi('renZheng', 'xiuGaiShiBai'), CuoWuDaiMa.AUTH_DEFAULT_GENDER_INVALID)
   }

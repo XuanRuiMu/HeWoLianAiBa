@@ -1838,10 +1838,8 @@ window.__camReady = true;
     var bareKaiShi = performance.now();
     var bareTimer = setInterval(function () {
       try { makeBare(); } catch (eB) { if (!window.__bareErr) window.__bareErr = String(eB && eB.stack || eB); }
-      if (bareDone || performance.now() - bareKaiShi > 20000) {
-        clearInterval(bareTimer); bareTimer = null;
-        if (!bareDone) window.__bareChaoShi = 'wuBare-20s';
-      }
+      if (bareDone) { clearInterval(bareTimer); bareTimer = null; return; }
+      if (performance.now() - bareKaiShi > 20000) window.__bareChaoShi = 'wuBare-20s';
     }, 300);
     try { makeBare(); } catch (eB0) { if (!window.__bareErr) window.__bareErr = String(eB0 && eB0.stack || eB0); }
     // ---------- 吴昊阳：贴地的细分网格 + 预扭曲贴图（身前草遮他 / 身后草被他遮） ----------
@@ -3361,4 +3359,3 @@ function wuBakeAuroraNoise(size) {
   }
   qiDong();
 })();
-

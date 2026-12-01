@@ -360,6 +360,7 @@
           />
         </template>
         <TuWenShuRuQu
+          ref="shuRuKuangRef"
           :kuai-lie-biao="daiFaKuai"
           :wen-ben="shuRuNeiRong"
           :guang-biao="daiFaGuangBiao"
@@ -621,6 +622,7 @@ const youXiShiJianZhanKai = ref(false)
 const youXiShiJianLeiXing = ref<'shengli' | 'shibai'>('shengli')
 const youXiShiJianNeiRong = ref('')
 const mianBanJiaGou = ref<{ $el?: HTMLElement } | null>(null)
+const shuRuKuangRef = ref<{ juJiaoMoWei?: () => void } | null>(null)
 const xiaoxiQuYuRef = computed(() => mianBanJiaGou.value?.$el ?? null)
 const guanLiJianKongZhanKai = ref(false)
 const dangQianShiJian = ref(Date.now())
@@ -864,7 +866,7 @@ const {
     if (xiaoXi?.mei_ti_id) {
       void zhuanXieYuYin(xiaoXi.mei_ti_id).then((wenBen) => {
         if (!wenBen) return
-        xiaoXi.nei_rong = wenBen.trim().slice(0, 500)
+        xiaoXi.nei_rong = wenBen.trim().slice(0, XiaoXiPeiZhi.zuiDaXiaoXiChangDu)
         jiLuZhuanXie(xiaoXi, wenBen)
       })
     }
@@ -878,8 +880,7 @@ const {
       })
       const wenBen = await zhuanXieYuYin(shangChuan.mediaId)
       if (!wenBen || !wenBen.trim()) return false
-      const jieGuo = await 聊天仓库.faSongXiaoXi(wenBen.trim().slice(0, 500))
-      return jieGuo !== null
+      return tianRuZhuanWenZi(wenBen)
     } catch {
       return false
     }
@@ -969,6 +970,20 @@ function chaRuShuRuQuWenBen(wenBen: string, guangBiao?: DaiFaGuangBiao | null): 
     return
   }
   daiFaChaRuWenZi(wenBen.slice(0, shengYu), guangBiao ?? null)
+}
+
+function juJiaoShuRuKuangMoWei(): void {
+  shuRuKuangRef.value?.juJiaoMoWei?.()
+}
+
+function tianRuZhuanWenZi(wenBen: string): boolean {
+  const qingXi = wenBen.trim().slice(0, XiaoXiPeiZhi.zuiDaXiaoXiChangDu)
+  if (qingXi === '') return false
+  shuRuNeiRong.value = qingXi
+  daiFaGengXinGuangBiao({ kuaiId: '', pianYi: qingXi.length })
+  void nextTick(() => juJiaoShuRuKuangMoWei())
+  gunDongDaoDiBu()
+  return true
 }
 
 function chuLiTuoFang(shiJian: DragEvent): void {
@@ -1126,9 +1141,11 @@ async function chuLiChongXinBianJi(xiaoXi: 消息) {
   }
   const yuanWen = await 聊天仓库.dianJiChongXinBianJi(xiaoXi.id)
   if (typeof yuanWen !== 'string') return
-  shuRuNeiRong.value = yuanWen.slice(0, XiaoXiPeiZhi.zuiDaXiaoXiChangDu)
   qingChuCaoGao()
   qingKongDaiFaKuai()
+  shuRuNeiRong.value = yuanWen.slice(0, XiaoXiPeiZhi.zuiDaXiaoXiChangDu)
+  daiFaGengXinGuangBiao({ kuaiId: '', pianYi: shuRuNeiRong.value.length })
+  void nextTick(() => juJiaoShuRuKuangMoWei())
   gunDongDaoDiBu()
 }
 

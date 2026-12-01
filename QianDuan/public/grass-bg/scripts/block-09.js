@@ -7,14 +7,20 @@
   var yiJianTingHuaBu = false;
 
   var chaoShiHaoMiao = 30000;
+  var zongChaoShiHaoMiao = 90000;
   var diaoShi = false;
   try {
     var canShuMen = new URLSearchParams(window.location.search);
     var canShu = canShuMen.get('zhunBeiChaoShi');
     var n = parseInt(canShu, 10);
     if (isFinite(n) && n >= 5000) chaoShiHaoMiao = n;
+    var canShuZong = canShuMen.get('zongChaoShi');
+    var nZong = parseInt(canShuZong, 10);
+    zongChaoShiHaoMiao = isFinite(nZong) && nZong >= chaoShiHaoMiao ? nZong : chaoShiHaoMiao * 3;
     diaoShi = canShuMen.get('diaoShi') === '1';
-  } catch (eCanShu) {}
+  } catch (eCanShu) {
+    zongChaoShiHaoMiao = chaoShiHaoMiao * 3;
+  }
 
   function tongZhi(zhuangTai, yuanYin, fuJia) {
     try {
@@ -163,11 +169,55 @@
   }
 
   jianCeDingShiQi = setInterval(jianCe, 200);
+
+  var jianHuJianGeHaoMiao = 1000;
+  var yiDengWuJinZhanHaoMiao = 0;
+  var yiDengZongHaoMiao = 0;
+  var shangCiXuanRanZhen = -1;
+  var jianHuDingShiQi = null;
+
+  function jiLuXuanRanZhen() {
+    var z = window.__caoDiZhunBeiZhuangTai;
+    if (z && typeof z.xuanRanZhen === 'number') shangCiXuanRanZhen = z.xuanRanZhen;
+  }
+
+  function youXuanRanJinZhan() {
+    var z = window.__caoDiZhunBeiZhuangTai;
+    if (!z || typeof z.xuanRanZhen !== 'number') return false;
+    if (z.xuanRanZhen <= shangCiXuanRanZhen) return false;
+    shangCiXuanRanZhen = z.xuanRanZhen;
+    return true;
+  }
+
+  function yeMianKeJian() {
+    try {
+      return typeof document === 'undefined' || document.hidden !== true;
+    } catch (eKeJian) {
+      return true;
+    }
+  }
+
+  function jianHu() {
+    if (yiTongZhiJiuXu) {
+      if (jianHuDingShiQi) {
+        clearInterval(jianHuDingShiQi);
+        jianHuDingShiQi = null;
+      }
+      return;
+    }
+    if (!yeMianKeJian() || yiZanTing()) return;
+    yiDengZongHaoMiao += jianHuJianGeHaoMiao;
+    if (youXuanRanJinZhan()) yiDengWuJinZhanHaoMiao = 0;
+    else yiDengWuJinZhanHaoMiao += jianHuJianGeHaoMiao;
+    if (yiDengWuJinZhanHaoMiao < chaoShiHaoMiao && yiDengZongHaoMiao < zongChaoShiHaoMiao) return;
+    chaoShiJianCha();
+  }
+
   function chaoShiJianCha() {
     if (yiTongZhiJiuXu) return;
-    if (yiZanTing()) {
-      setTimeout(chaoShiJianCha, chaoShiHaoMiao);
-      return;
+    if (jianHuDingShiQi) {
+      clearInterval(jianHuDingShiQi);
+      jianHuDingShiQi = null;
     }
     var z = window.__caoDiZhunBeiZhuangTai;
     biaoShiShiBai('chao-shi');
@@ -175,5 +225,16 @@
     if (jianCeDingShiQi) clearInterval(jianCeDingShiQi);
     jianCeDingShiQi = setInterval(jianCe, 1000);
   }
-  setTimeout(chaoShiJianCha, chaoShiHaoMiao);
+
+  window.__caoDiKanHuZhuangTai = function () {
+    return {
+      wuJinZhan: yiDengWuJinZhanHaoMiao,
+      zong: yiDengZongHaoMiao,
+      wuJinZhanShangXian: chaoShiHaoMiao,
+      zongShangXian: zongChaoShiHaoMiao,
+    };
+  };
+
+  jiLuXuanRanZhen();
+  jianHuDingShiQi = setInterval(jianHu, jianHuJianGeHaoMiao);
 })();

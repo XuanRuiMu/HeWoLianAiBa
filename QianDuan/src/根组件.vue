@@ -349,15 +349,14 @@ function chuLiGuangBiaoYiDong(e: PointerEvent) {
   shangCiGuangBiao.x = e.clientX
   shangCiGuangBiao.y = e.clientY
   biaoJiZhiZhenHuoDong(e.pointerType === 'touch')
-  zhuRuCaoDiGuangBiao(e.pointerType === 'touch')
+  zhuRuCaoDiGuangBiao(e.pointerType === 'touch' ? 'touch' : 'mouse')
 }
 
 function chuLiPointerDown(e: PointerEvent) {
-  if (e.pointerType !== 'touch') return
   shangCiGuangBiao.x = e.clientX
   shangCiGuangBiao.y = e.clientY
-  biaoJiZhiZhenHuoDong(true)
-  zhuRuCaoDiGuangBiao(true)
+  biaoJiZhiZhenHuoDong(e.pointerType === 'touch')
+  zhuRuCaoDiGuangBiao(e.pointerType === 'touch' ? 'touch' : 'mouse')
 }
 
 function chuLiChuMoYiDong(e: TouchEvent) {
@@ -366,7 +365,7 @@ function chuLiChuMoYiDong(e: TouchEvent) {
   shangCiGuangBiao.x = dian.clientX
   shangCiGuangBiao.y = dian.clientY
   biaoJiZhiZhenHuoDong(true)
-  zhuRuCaoDiGuangBiao(true)
+  zhuRuCaoDiGuangBiao('touch')
 }
 
 function chuLiChuMoJieShu(): void {
@@ -511,7 +510,9 @@ type CaoDiBeiJingChuangKou = Window & {
   PointerEvent?: typeof PointerEvent
 }
 
-function zhuRuCaoDiGuangBiao(shouDongQingQiu?: boolean) {
+type CaoDiZhiZhenLeiXing = 'mouse' | 'touch'
+
+function zhuRuCaoDiGuangBiao(leiXing: CaoDiZhiZhenLeiXing = 'mouse') {
   if (!shiYongCaoDiBeiJing.value || !beiJingJiuXu.value) return
   const cw = grassIframe.value && grassIframe.value.contentWindow
   if (!cw) return
@@ -533,7 +534,7 @@ function zhuRuCaoDiGuangBiao(shouDongQingQiu?: boolean) {
         zhiZhen.normalizedPosition.y = -(shangCiGuangBiao.y / gao - 0.5) * 2
       }
     }
-    if (!luoPanYiTing && shouDongQingQiu && engine.canvas) {
+    if (!luoPanYiTing && engine.canvas) {
       const huaBu = engine.canvas
       const juXing = huaBu.getBoundingClientRect ? huaBu.getBoundingClientRect() : null
       const kuan = juXing && juXing.width > 0 ? juXing.width : cwChuangKou.innerWidth || window.innerWidth
@@ -549,7 +550,7 @@ function zhuRuCaoDiGuangBiao(shouDongQingQiu?: boolean) {
           clientX: zuoBiao.clientX,
           clientY: zuoBiao.clientY,
           pointerId: 1,
-          pointerType: 'touch',
+          pointerType: leiXing,
           bubbles: true,
           cancelable: true,
           view: cwChuangKou,

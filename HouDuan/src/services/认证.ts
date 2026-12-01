@@ -650,11 +650,12 @@ export async function gengGaiYongHuMing(
 }
 
 export async function 设置默认性别(
-  canShu: { yong_hu_id: string; mo_ren_xing_bie: string },
+  canShu: { yong_hu_id: string; mo_ren_xing_bie: string | null },
 ): Promise<{ cheng_gong: boolean; ti_shi?: string; yong_hu?: YongHuXinXi }> {
-  const 归一值 = 内部转用户形态(解析性别(canShu.mo_ren_xing_bie))
+  const 归一值 =
+    canShu.mo_ren_xing_bie === null ? null : 内部转用户形态(解析性别(canShu.mo_ren_xing_bie))
 
-  if (!归一值) {
+  if (canShu.mo_ren_xing_bie !== null && !归一值) {
     return { cheng_gong: false, ti_shi: huoQuFanYi('anQuan', 'shenFenBuHeFa') }
   }
 
@@ -676,15 +677,19 @@ export async function 设置默认性别(
 }
 
 export async function 设置默认对象性别(
-  canShu: { yong_hu_id: string; mo_ren_dui_xiang_xing_bie: string },
+  canShu: { yong_hu_id: string; mo_ren_dui_xiang_xing_bie: string | null },
 ): Promise<{ cheng_gong: boolean; ti_shi?: string; yong_hu?: YongHuXinXi }> {
-  const 内部 = 解析性别(canShu.mo_ren_dui_xiang_xing_bie)
-  if (!内部) {
-    return { cheng_gong: false, ti_shi: huoQuFanYi('anQuan', 'shenFenBuHeFa') }
+  let 落库值: string | null = null
+  if (canShu.mo_ren_dui_xiang_xing_bie !== null) {
+    const 内部 = 解析性别(canShu.mo_ren_dui_xiang_xing_bie)
+    if (!内部) {
+      return { cheng_gong: false, ti_shi: huoQuFanYi('anQuan', 'shenFenBuHeFa') }
+    }
+    落库值 = 内部转展示(内部)
   }
   const gengXinJieGuo = await 数据库.query(
     `UPDATE "用户" SET "目标性别" = $1, "更新时间" = NOW() WHERE "ID" = $2 RETURNING *`,
-    [内部转展示(内部), canShu.yong_hu_id],
+    [落库值, canShu.yong_hu_id],
   )
   if (gengXinJieGuo.rows.length === 0) {
     return { cheng_gong: false, ti_shi: huoQuFanYi('tongYong', 'ziYuanBuCunZai') }
@@ -694,7 +699,7 @@ export async function 设置默认对象性别(
     yong_hu_id: canShu.yong_hu_id,
     ip: '127.0.0.1',
     shi_jian_lei_xing: huoQuFanYi('shenJi', 'sheZhiMoRenXingBie'),
-    xiang_qing: { mu_biao_xing_bie: 内部 },
+    xiang_qing: { mu_biao_xing_bie: 落库值 },
   })
   return { cheng_gong: true, ti_shi: huoQuFanYi('tongYong', 'caoZuoChengGong'), yong_hu: yongHu }
 }

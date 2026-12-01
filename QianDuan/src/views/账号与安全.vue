@@ -217,7 +217,7 @@
               role="radio"
               :aria-checked="moRenXingBieXuanZhong === 'male'"
               :class="{ beiXuanZhong: moRenXingBieXuanZhong === 'male' }"
-              @click="moRenXingBieXuanZhong = 'male'"
+              @click="点选默认性别('male')"
             >
               {{ huoQuFanYi('ziLiaoSheZhi', 'xingBieNan') }}
             </button>
@@ -227,11 +227,14 @@
               role="radio"
               :aria-checked="moRenXingBieXuanZhong === 'female'"
               :class="{ beiXuanZhong: moRenXingBieXuanZhong === 'female' }"
-              @click="moRenXingBieXuanZhong = 'female'"
+              @click="点选默认性别('female')"
             >
               {{ huoQuFanYi('ziLiaoSheZhi', 'xingBieNv') }}
             </button>
           </div>
+          <p v-if="moRenXingBieXuanZhong === null" class="kapian-miao-shu" role="status">
+            {{ huoQuFanYi('caidan', 'moRenXingBieWeiSheZhi') }}
+          </p>
         </div>
 
         <div
@@ -253,7 +256,7 @@
               role="radio"
               :aria-checked="moRenDuiXiangXuanZhong === 'male'"
               :class="{ beiXuanZhong: moRenDuiXiangXuanZhong === 'male' }"
-              @click="moRenDuiXiangXuanZhong = 'male'"
+              @click="点选默认对象性别('male')"
             >
               {{ huoQuFanYi('ziLiaoSheZhi', 'xingBieNan') }}
             </button>
@@ -263,11 +266,14 @@
               role="radio"
               :aria-checked="moRenDuiXiangXuanZhong === 'female'"
               :class="{ beiXuanZhong: moRenDuiXiangXuanZhong === 'female' }"
-              @click="moRenDuiXiangXuanZhong = 'female'"
+              @click="点选默认对象性别('female')"
             >
               {{ huoQuFanYi('ziLiaoSheZhi', 'xingBieNv') }}
             </button>
           </div>
+          <p v-if="moRenDuiXiangXuanZhong === null" class="kapian-miao-shu" role="status">
+            {{ huoQuFanYi('caidan', 'moRenXingBieWeiSheZhi') }}
+          </p>
         </div>
       </div>
     </section>
@@ -943,6 +949,18 @@ const moRenDuiXiangXuanZhong = ref<XingBie | null>(null)
 const xingBieFuWuQiKuaiZhao = { moRenXingBie: null as XingBie | null, moRenDuiXiang: null as XingBie | null }
 let xingBieJingMoBaoCunZhong = false
 
+function 切换性别选择(当前值: XingBie | null, 目标值: XingBie): XingBie | null {
+  return 当前值 === 目标值 ? null : 目标值
+}
+
+function 点选默认性别(值: XingBie): void {
+  moRenXingBieXuanZhong.value = 切换性别选择(moRenXingBieXuanZhong.value, 值)
+}
+
+function 点选默认对象性别(值: XingBie): void {
+  moRenDuiXiangXuanZhong.value = 切换性别选择(moRenDuiXiangXuanZhong.value, 值)
+}
+
 function 回填默认性别卡(): void {
   const 账号 = 用户仓库.dangQianYongHu
   if (!账号) return
@@ -958,29 +976,29 @@ function 回填默认性别卡(): void {
   xingBieFuWuQiKuaiZhao.moRenDuiXiang = 服务端对象性别
 }
 
-function xingBieYouWeiBaoCun(): boolean {
-  return (
-    (moRenXingBieXuanZhong.value !== null && moRenXingBieXuanZhong.value !== xingBieFuWuQiKuaiZhao.moRenXingBie) ||
-    (moRenDuiXiangXuanZhong.value !== null && moRenDuiXiangXuanZhong.value !== xingBieFuWuQiKuaiZhao.moRenDuiXiang)
-  )
+function xingBieYouWeiBaoCun(): { xingBie: boolean; duiXiang: boolean } {
+  return {
+    xingBie: moRenXingBieXuanZhong.value !== xingBieFuWuQiKuaiZhao.moRenXingBie,
+    duiXiang: moRenDuiXiangXuanZhong.value !== xingBieFuWuQiKuaiZhao.moRenDuiXiang,
+  }
 }
 
 async function jingMoBaoCunXingBie(): Promise<void> {
   if (xingBieJingMoBaoCunZhong) return
-  const xinXingBie = moRenXingBieXuanZhong.value
-  const xinDuiXiang = moRenDuiXiangXuanZhong.value
-  const gengXingBie = xinXingBie !== null && xinXingBie !== xingBieFuWuQiKuaiZhao.moRenXingBie
-  const gengDuiXiang = xinDuiXiang !== null && xinDuiXiang !== xingBieFuWuQiKuaiZhao.moRenDuiXiang
+  if (!用户仓库.dangQianYongHu) return
+  const daiBaoCun = xingBieYouWeiBaoCun()
+  const gengXingBie = daiBaoCun.xingBie
+  const gengDuiXiang = daiBaoCun.duiXiang
   if (!gengXingBie && !gengDuiXiang) return
   xingBieJingMoBaoCunZhong = true
   try {
     if (gengXingBie) {
-      const xinXi = await gengGaiMoRenXingBie(xinXingBie)
+      const xinXi = await gengGaiMoRenXingBie(moRenXingBieXuanZhong.value)
       用户仓库.tongBuZiLiao({ mo_ren_xing_bie: xinXi.mo_ren_xing_bie })
       xingBieFuWuQiKuaiZhao.moRenXingBie = 用户形态(xinXi.mo_ren_xing_bie)
     }
     if (gengDuiXiang) {
-      const xinXi = await gengGaiMoRenDuiXiangXingBie(xinDuiXiang)
+      const xinXi = await gengGaiMoRenDuiXiangXingBie(moRenDuiXiangXuanZhong.value)
       用户仓库.tongBuZiLiao({ mu_biao_xing_bie: xinXi.mu_biao_xing_bie })
       xingBieFuWuQiKuaiZhao.moRenDuiXiang = 用户形态(xinXi.mu_biao_xing_bie)
     }

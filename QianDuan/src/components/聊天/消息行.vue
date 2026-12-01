@@ -232,6 +232,7 @@ const emit = defineEmits<{
 }
 
 .chehui-chongbian-lianjie {
+  position: relative;
   flex-shrink: 0;
   padding: 0;
   border: none;
@@ -242,7 +243,19 @@ const emit = defineEmits<{
   font-weight: 600;
   line-height: inherit;
   cursor: pointer;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+.chehui-chongbian-lianjie::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: var(--wai-guan-re-ku);
+  width: calc(100% + var(--jiange-zhong));
+  height: var(--wai-guan-re-ku);
+  transform: translate(-50%, -50%);
 }
 
 .chehui-chongbian-lianjie:focus-visible {

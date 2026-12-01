@@ -177,6 +177,7 @@
           />
         </template>
         <TuWenShuRuQu
+          ref="shuRuKuangRef"
           :kuai-lie-biao="daiFaKuai"
           :wen-ben="shuRuNeiRong"
           :guang-biao="daiFaGuangBiao"
@@ -277,7 +278,8 @@ import {
 } from '@/api/社交'
 import { huoQuMingPian } from '@/api/资料'
 import { huoQuHaoYouChongBianYuanWen } from '@/api/社交'
-import { chuangJianShiJianXiaoZhunQi, shiKeChongBian } from '@/composables/撤回重编'
+import { huoQuFuWuQiShiJianChuo } from '@/api/聊天'
+import { chuangJianCheHuiChongBian } from '@/composables/撤回重编'
 import { guiYiHuaQiPao, huoQuQiPaoCSSBianLiang } from '@/config/气泡主题'
 import { 归一前台错误 } from '@/utils/前台错误'
 import { shiTuPianDiZhi } from '@/utils/头像'
@@ -363,6 +365,7 @@ const { huiFuCaoGao, qingChuCaoGao } = useCaoGao(CaoGaoJian.haoYouLiaoTian(haoYo
 const caoGaoYiHuiFu = ref(false)
 const faSongZhong = ref(false)
 const mianBanJiaGou = ref<{ $el?: HTMLElement } | null>(null)
+const shuRuKuangRef = ref<{ juJiaoMoWei?: () => void } | null>(null)
 const xiaoxiQuYuRef = computed(() => mianBanJiaGou.value?.$el ?? null)
 const { cuoWu: qianTaiCuoWu, zhuangTai: qianTaiZhuangTai, yunXing, chongShi } = use前台错误()
 const feiHaoYou = ref(false)
@@ -375,58 +378,18 @@ const LeGuanQianZhui = 'le-guan-'
 const faSongZhuangTai = ref(new Map<string, 'fa_song_zhong' | 'shi_bai'>())
 const daiChongShiFa = new Map<string, () => Promise<void>>()
 const weiDuXinShu = ref(0)
-let shiJianXiaoZhunQi = chuangJianShiJianXiaoZhunQi(null)
-let shangCiXiaoZhunXingNengHaoMiao: number | null = null
-const chongBianKeYongJiHe = ref(new Set<string>())
-const chongBianYuanWenJiLu = new Map<string, string>()
-const chongBianYuanWenZaiTu = new Map<string, Promise<string | null>>()
 let shuaXinShiBaiCiShu = 0
-
-function xiaoZhunYouXiao(): boolean {
-  if (shangCiXiaoZhunXingNengHaoMiao === null) return false
-  const xianZai = typeof performance !== 'undefined' ? performance.now() : Date.now()
-  const jiGeHaoMiao = Math.max(XiaoXiPeiZhi.cheHuiShiXian, XiaoXiPeiZhi.wenJianCheHuiShiXian)
-  return xianZai - shangCiXiaoZhunXingNengHaoMiao <= jiGeHaoMiao + 60_000
-}
-
-function shuaXinFuWuQiShiJianXiaoZhun(haoMiao: number | null | undefined): void {
-  if (typeof haoMiao !== 'number' || !Number.isFinite(haoMiao)) return
-  shiJianXiaoZhunQi.shouDao(haoMiao)
-  shangCiXiaoZhunXingNengHaoMiao = typeof performance !== 'undefined' ? performance.now() : Date.now()
-  shuaXinShiBaiCiShu = 0
-}
+const chongBian = chuangJianCheHuiChongBian({
+  huoQuYuanWen: (xiaoXiId) => huoQuHaoYouChongBianYuanWen(xiaoXiId),
+  huoQuFuWuQiShiJianChuo: () => huoQuFuWuQiShiJianChuo(),
+  sheZhiCuoWu: (xinXi) => {
+    faSongTiShi.value = xinXi
+  },
+})
+const chongBianKeYongJiHe = chongBian.keYongJiHe
 
 function jiLuKeChongBian(xiaoXi: HaoYouXiaoXi): void {
-  const jian = xiaoXi.id
-  if (!jian) return
-  const keYong =
-    xiaoXi.yi_che_hui === true &&
-    xiaoXi.fa_song_zhe_id === woDeId &&
-    xiaoZhunYouXiao() &&
-    shiKeChongBian(xiaoXi.lei_xing, xiaoXi.shi_jian_chuo, shiJianXiaoZhunQi.duQu(), true)
-  if (keYong) chongBianKeYongJiHe.value.add(jian)
-  else chongBianKeYongJiHe.value.delete(jian)
-}
-
-async function jinXingChongBianYuanWen(xiaoXiId: string): Promise<string | null> {
-  const zaiTu = chongBianYuanWenZaiTu.get(xiaoXiId)
-  if (zaiTu) return zaiTu
-  const renWu = (async (): Promise<string | null> => {
-    try {
-      const jieGuo = await huoQuHaoYouChongBianYuanWen(xiaoXiId)
-      shuaXinFuWuQiShiJianXiaoZhun(jieGuo.fuWuQiShiJianChuo)
-      if (!chongBianKeYongJiHe.value.has(xiaoXiId)) return null
-      chongBianYuanWenJiLu.set(xiaoXiId, jieGuo.yuanWen)
-      return jieGuo.yuanWen
-    } catch {
-      chongBianKeYongJiHe.value.delete(xiaoXiId)
-      return null
-    } finally {
-      chongBianYuanWenZaiTu.delete(xiaoXiId)
-    }
-  })()
-  chongBianYuanWenZaiTu.set(xiaoXiId, renWu)
-  return renWu
+  chongBian.jiLuKeChongBian(xiaoXi, xiaoXi.fa_song_zhe_id === woDeId)
 }
 
 async function chuLiChongXinBianJi(xiaoXi: HaoYouXiaoXi): Promise<void> {
@@ -434,12 +397,14 @@ async function chuLiChongXinBianJi(xiaoXi: HaoYouXiaoXi): Promise<void> {
   if (shuRuNeiRong.value.trim() !== '' || daiFaYouTuPian.value) {
     if (!window.confirm(huoQuFanYi('liaoTian', 'chongBianFuGaiQueRen'))) return
   }
-  const yiCun = chongBianYuanWenJiLu.get(xiaoXi.id)
-  const yuanWen = typeof yiCun === 'string' ? yiCun : await jinXingChongBianYuanWen(xiaoXi.id)
+  const yuanWen = await chongBian.quChongBianYuanWen(xiaoXi.id)
   if (typeof yuanWen !== 'string') return
-  shuRuNeiRong.value = yuanWen.slice(0, XiaoXiPeiZhi.zuiDaXiaoXiChangDu)
   qingChuCaoGao()
   qingKongDaiFaKuai()
+  shuRuNeiRong.value = yuanWen.slice(0, XiaoXiPeiZhi.zuiDaXiaoXiChangDu)
+  daiFaGengXinGuangBiao({ kuaiId: '', pianYi: shuRuNeiRong.value.length })
+  void nextTick(() => juJiaoShuRuKuangMoWei())
+  gunDongDaoDiBu()
 }
 const qiPaoYangShi = computed(() => ({
   ...设置仓库.qiPaoCSSBianLiang,
@@ -531,7 +496,7 @@ async function shuaXin(shouCi = false): Promise<boolean> {
       for (const xiaoXi of fuWuQi) {
         if (xiaoXi.yi_che_hui && xiaoXi.fa_song_zhe_id === woDeId) jiLuKeChongBian(xiaoXi)
       }
-      if (!xiaoZhunYouXiao()) chongBianKeYongJiHe.value.clear()
+      if (!chongBian.xiaoZhunYouXiao()) chongBianKeYongJiHe.value.clear()
       if (shouCi || zaiDiBu) {
         gunDongDaoDiBu()
         weiDuXinShu.value = 0
@@ -550,7 +515,8 @@ async function shuaXin(shouCi = false): Promise<boolean> {
       chuLiCuoWu: (zhengChangHua) => {
         feiHaoYou.value = zhengChangHua.httpStatus === 403
         shuaXinShiBaiCiShu += 1
-        if (shuaXinShiBaiCiShu >= 3 || !xiaoZhunYouXiao()) chongBianKeYongJiHe.value.clear()
+        if (shuaXinShiBaiCiShu >= 3 || !chongBian.xiaoZhunYouXiao())
+          chongBianKeYongJiHe.value.clear()
       },
     },
   )
@@ -1040,6 +1006,20 @@ function chaRuShuRuQuWenBen(wenBen: string, guangBiao?: DaiFaGuangBiao | null): 
   daiFaChaRuWenZi(wenBen.slice(0, shengYu), guangBiao ?? null)
 }
 
+function juJiaoShuRuKuangMoWei(): void {
+  shuRuKuangRef.value?.juJiaoMoWei?.()
+}
+
+function tianRuZhuanWenZi(wenBen: string): boolean {
+  const qingXi = wenBen.trim().slice(0, XiaoXiPeiZhi.zuiDaXiaoXiChangDu)
+  if (qingXi === '') return false
+  shuRuNeiRong.value = qingXi
+  daiFaGengXinGuangBiao({ kuaiId: '', pianYi: qingXi.length })
+  void nextTick(() => juJiaoShuRuKuangMoWei())
+  gunDongDaoDiBu()
+  return true
+}
+
 const {
   kuaiLieBiao: daiFaKuai,
   guangBiao: daiFaGuangBiao,
@@ -1137,7 +1117,7 @@ const {
 } = use长按菜单<HaoYouXiaoXi>({
   dangQianShiJian,
   zhiChiTuPianYinYong: true,
-  xiaoZhunShiJian: () => (xiaoZhunYouXiao() ? shiJianXiaoZhunQi.duQu() : null),
+  xiaoZhunShiJian: () => chongBian.xiaoZhunShiKe(),
   cheHuiXiaoXi: (xiaoXiId) => cheHui(xiaoXiId),
   qieHuanYuYinZhuanWenZi: (xiaoXi) => qieHuanZhuanWenZiXianShi(xiaoXi as unknown as 消息),
   fanYiQingQiu: (wenBen, yuanYu, muBiaoYu) => fanYiWenBenApi(wenBen, yuanYu, muBiaoYu),
@@ -1247,8 +1227,7 @@ async function faSongLuYinZhuanWenZi(
     })
     const wenBen = await zhuanXieYuYin(shangChuan.mediaId)
     if (!wenBen || !wenBen.trim()) return false
-    const miDengJian = xinShengWenBenJian()
-    return faSongYiDuanWenBen(wenBen.trim().slice(0, 500), miDengJian)
+    return tianRuZhuanWenZi(wenBen)
   } catch {
     return false
   }

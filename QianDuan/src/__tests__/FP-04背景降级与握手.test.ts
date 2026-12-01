@@ -113,13 +113,20 @@ describe('主页三维背景：就绪握手、暂停与降级', () => {
     expect(配置).not.toContain('unpkg.com')
   })
 
-  it('就绪超时写入站点配置且父页超时大于背景页自检超时', () => {
+  it('就绪超时写入站点配置，父页超时大于背景页总上限，总上限大于无进展窗口', () => {
     const 配置 = 读('src/config/站点配置.ts')
-    expect(配置).toContain('beiJingJiuXuChaoShiHaoMiao: 35000')
-    expect(配置).toContain('caoDiZhunBeiChaoShiHaoMiao: 30000')
+    const 取数值 = (键: string) => Number(new RegExp(`${键}:\\s*(\\d+)`).exec(配置)?.[1])
+    const 无进展 = 取数值('caoDiZhunBeiChaoShiHaoMiao')
+    const 总上限 = 取数值('caoDiZhunBeiZongChaoShiHaoMiao')
+    const 父页 = 取数值('beiJingJiuXuChaoShiHaoMiao')
+    expect(无进展).toBeGreaterThanOrEqual(30000)
+    expect(总上限).toBeGreaterThan(无进展)
+    expect(父页).toBeGreaterThan(总上限)
     const 握手 = 读('public/grass-bg/scripts/block-09.js')
     expect(握手).toContain('chaoShiHaoMiao = 30000')
     expect(握手).toContain("get('zhunBeiChaoShi')")
+    expect(握手).toContain("get('zongChaoShi')")
+    expect(读('src/utils/CaoDiBeiJing.ts')).toContain('zongChaoShi=${encodeURIComponent(zongChaoShi)}')
   })
 
   it('场景完成门要求资源、吴昊阳、秃斑、配色与稳定帧，且不再有补草重建', () => {

@@ -50,9 +50,13 @@ describe('FP-E 撤回重新编辑：微信样式与隐藏行为', () => {
     expect(撤回重编源).toContain('export function shiKeChongBian(')
     expect(撤回重编源).toContain('return xiaoZhunShiKe - faSongShiJianChuo <= huoQuCheHuiChongBianShiXian(leiXing)')
     expect(撤回重编源).not.toContain('Date.now() - xiaoXi')
-    expect(仓库源).toContain('chuangJianShiJianXiaoZhunQi')
-    expect(仓库源).toContain('shiKeChongBian(xiaoXi.lei_xing, xiaoXi.shi_jian_chuo, shiJianXiaoZhunQi.duQu(), true)')
-    expect(仓库源).toContain('shuaXinFuWuQiShiJianXiaoZhun(jieGuo.fuWuQiShiJianChuo)')
+    expect(撤回重编源).toContain('chuangJianShiJianXiaoZhunQi')
+    expect(撤回重编源).toContain(
+      'shiKeChongBian(xiaoXi.lei_xing, xiaoXi.shi_jian_chuo, shiJianXiaoZhunQi.duQu(), true)',
+    )
+    expect(撤回重编源).toContain('shuaXinShiJianXiaoZhun(jieGuo.fuWuQiShiJianChuo)')
+    expect(仓库源).toContain('chuangJianCheHuiChongBian')
+    expect(仓库源).toContain('huoQuFuWuQiShiJianChuo')
   })
 
   it('类型门禁：仅文字/图片可重编，文件语音表情不可重编', () => {
@@ -80,8 +84,10 @@ describe('FP-E 撤回重新编辑：微信样式与隐藏行为', () => {
   })
 
   it('原文缓存有上限，会话切换清空', () => {
-    expect(仓库源).toContain('ChongBianYuanWenShangXian = 50')
-    expect(仓库源).toContain('chongBianYuanWenJiLu.clear()')
+    expect(撤回重编源).toContain('ChongBianYuanWenShangXian = 50')
+    expect(撤回重编源).toContain('yuanWenJiLu.clear()')
+    expect(撤回重编源).toContain('yuanWenJiLu.set(xiaoXiId, yuanWen)')
+    expect(仓库源).toContain('chongBian.qingKong()')
   })
 
   it('点击覆盖输入前有确认机制', () => {

@@ -10,6 +10,7 @@ export interface CaoDiDiZhiCanShu {
   fuZhenSanWeiLunXunJianGeHaoMiao?: number
   fuZhenSanWeiChaoShiHaoMiao?: number
   zhunBeiChaoShiHaoMiao?: number
+  zongChaoShiHaoMiao?: number
   yuReHaoMiao?: number
   diaoShi?: boolean
 }
@@ -41,11 +42,14 @@ export function gouJianCaoDiDiZhi(canShu?: CaoDiDiZhiCanShu): string {
   const zhunBeiChaoShi = String(
     canShu?.zhunBeiChaoShiHaoMiao ?? caoDiPeiZhi.caoDiZhunBeiChaoShiHaoMiao,
   )
+  const zongChaoShi = String(
+    canShu?.zongChaoShiHaoMiao ?? caoDiPeiZhi.caoDiZhunBeiZongChaoShiHaoMiao,
+  )
   const yuReHaoMiao = String(canShu?.yuReHaoMiao ?? caoDiPeiZhi.caoDiYuReHaoMiao)
   const suoFang = encodeURIComponent(banBen)
   const biLi = encodeURIComponent(xiangSuBi)
   const diaoShi = (canShu?.diaoShi ?? shiFouCaoDiDiaoShi()) ? '1' : '0'
-  return `/grass-bg/grass-bg.html?v=${suoFang}&fenXi=${fenXi}&xiangSuBi=${biLi}&caiYangMiao=${encodeURIComponent(caiYang)}&zhenJianGe=${encodeURIComponent(zhenJianGe)}&chongShi=${encodeURIComponent(chongShi)}&fuZhenLunXun=${encodeURIComponent(lunXun)}&fuZhenChaoShi=${encodeURIComponent(fuZhenChaoShi)}&zhunBeiChaoShi=${encodeURIComponent(zhunBeiChaoShi)}&yuReHaoMiao=${encodeURIComponent(yuReHaoMiao)}&diaoShi=${diaoShi}`
+  return `/grass-bg/grass-bg.html?v=${suoFang}&fenXi=${fenXi}&xiangSuBi=${biLi}&caiYangMiao=${encodeURIComponent(caiYang)}&zhenJianGe=${encodeURIComponent(zhenJianGe)}&chongShi=${encodeURIComponent(chongShi)}&fuZhenLunXun=${encodeURIComponent(lunXun)}&fuZhenChaoShi=${encodeURIComponent(fuZhenChaoShi)}&zhunBeiChaoShi=${encodeURIComponent(zhunBeiChaoShi)}&zongChaoShi=${encodeURIComponent(zongChaoShi)}&yuReHaoMiao=${encodeURIComponent(yuReHaoMiao)}&diaoShi=${diaoShi}`
 }
 
 export function yingPingBiFenXiQingQiu(

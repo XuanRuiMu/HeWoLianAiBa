@@ -217,13 +217,12 @@
                   </svg>
                 </button>
                 <div class="zhanji-zuo">
-                  <div class="zhanji-wei">
-                    <TouXiang
-                      :tou-xiang="dangAn.tou_xiang"
-                      :mo-ren-zi="touXiangMoRenZi(dangAn)"
-                      shen-fen="jiaose"
-                    />
-                  </div>
+                  <TouXiang
+                    class="zhanji-touxiang"
+                    :tou-xiang="dangAn.tou_xiang"
+                    :mo-ren-zi="touXiangMoRenZi(dangAn)"
+                    shen-fen="jiaose"
+                  />
                   <div class="zhanji-xinxi">
                     <div class="jiaose-mingcheng">{{ dangAn.jiao_se_ming_zi }}</div>
                     <div v-if="xingGeWenBen(dangAn)" class="xinxi-hang">
@@ -1790,18 +1789,11 @@ defineExpose({
   min-width: 0;
 }
 
-.zhanji-wei {
+.zhanji-zuo > .zhanji-touxiang {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #343444, #262632);
-  border: 1.5px solid rgba(242, 242, 237, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-size: 22px;
 }
 
 .zhanji-xinxi {
@@ -2245,12 +2237,6 @@ defineExpose({
 
 :root[data-theme='light'] .gouxuan-anniu--bufen::after {
   background: #14141a;
-}
-
-:root[data-theme='light'] .zhanji-wei {
-  background: linear-gradient(145deg, #ffffff, #f0f0ea);
-  border-color: rgba(20, 20, 26, 0.88);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 :root[data-theme='light'] .jiaose-mingcheng {

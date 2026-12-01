@@ -362,18 +362,22 @@ describe('FP04 AI禁发语音前端兜底与父页接线', () => {
     expect(huoQuFanYi('liaoTian', 'aiYuYinFallback')).toBeTruthy()
   })
 
-  it('聊天页实现上传转写后按文本发送，不落语音气泡', () => {
+  it('聊天页实现上传转写后把文字填进输入框，不落语音气泡也不自动发送', () => {
     expect(聊天页源).toContain('shangChuanMeiTi(huiHuaId, blob')
     expect(聊天页源).toContain('zhuanXieYuYin(shangChuan.mediaId)')
-    expect(聊天页源).toContain('聊天仓库.faSongXiaoXi(wenBen.trim().slice(0, 500))')
+    expect(聊天页源).toContain('return tianRuZhuanWenZi(wenBen)')
+    expect(聊天页源).not.toContain('聊天仓库.faSongXiaoXi(wenBen')
+    expect(聊天页源).toContain('function tianRuZhuanWenZi(wenBen: string): boolean')
     expect(聊天页源).toContain('@zhuan-wen-zi="zhuanWenZiLuYin"')
   })
 
-  it('好友聊天页同样接线转文字', () => {
+  it('好友聊天页同样接线转文字，且只回填输入框不发送', () => {
     expect(好友页源).toContain('@zhuan-wen-zi="zhuanWenZiLuYin"')
     expect(好友页源).toContain('faSongZhuanWenZi: faSongLuYinZhuanWenZi')
     expect(好友页源).toContain('zhuanXieYuYin(shangChuan.mediaId)')
-    expect(好友页源).toContain('faSongYiDuanWenBen(wenBen.trim().slice(0, 500)')
+    expect(好友页源).toContain('return tianRuZhuanWenZi(wenBen)')
+    expect(好友页源).not.toContain('faSongYiDuanWenBen(wenBen.trim()')
+    expect(好友页源).toContain('function tianRuZhuanWenZi(wenBen: string): boolean')
   })
 
   it('录音源不碰 DOM 与像素阈值，命中结果由录音条下发', () => {

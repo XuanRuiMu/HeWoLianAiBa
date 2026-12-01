@@ -31,7 +31,10 @@ import type { XiaoXiKuai, XiaoXiKuaiChuCan } from '@/types/类型定义'
 import { track } from '@/utils/埋点'
 import { 归一前台错误, type QianTaiCuoWu } from '@/utils/前台错误'
 import { 使用用户仓库 } from '@/stores/用户'
-import { chuangJianShiJianXiaoZhunQi, shiKeChongBian } from '@/composables/撤回重编'
+import {
+  chuangJianCheHuiChongBian,
+  type CheHuiChongBianXiaoXi,
+} from '@/composables/撤回重编'
 
 export interface MeiTiFuJia {
   shiChangHaoMiao?: number
@@ -375,79 +378,27 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     }
   }
 
-  const zuiDaXiaoXiChangDu = 500
+  const zuiDaXiaoXiChangDu = XiaoXiPeiZhi.zuiDaXiaoXiChangDu
   let linShiXiaoXiXuHao = 0
   const faSongShiBaiJiHe = ref(new Set<string>())
   const faSongRenWuBiao = new Map<string, Promise<消息 | null>>()
-  let shiJianXiaoZhunQi = chuangJianShiJianXiaoZhunQi(null)
-  let shangCiXiaoZhunXingNengHaoMiao: number | null = null
-  const chongBianKeYongJiHe = ref(new Set<string>())
-  const chongBianYuanWenJiLu = new Map<string, string>()
-  const chongBianYuanWenZaiTu = new Map<string, Promise<string | null>>()
-  const ChongBianYuanWenShangXian = 50
-
-  function shuaXinFuWuQiShiJianXiaoZhun(haoMiao: number | null | undefined): void {
-    if (typeof haoMiao !== 'number' || !Number.isFinite(haoMiao)) return
-    shiJianXiaoZhunQi.shouDao(haoMiao)
-    shangCiXiaoZhunXingNengHaoMiao = typeof performance !== 'undefined' ? performance.now() : Date.now()
-  }
-
-  function chongBianXiaoZhunYouXiao(): boolean {
-    if (shangCiXiaoZhunXingNengHaoMiao === null) return false
-    const xianZai = typeof performance !== 'undefined' ? performance.now() : Date.now()
-    const jiGeHaoMiao = Math.max(
-      XiaoXiPeiZhi.cheHuiShiXian,
-      XiaoXiPeiZhi.wenJianCheHuiShiXian,
-    )
-    return xianZai - shangCiXiaoZhunXingNengHaoMiao <= jiGeHaoMiao + 60_000
-  }
+  const chongBian = chuangJianCheHuiChongBian({
+    huoQuYuanWen: (xiaoXiId) =>
+      huoQuCheHuiChongBianYuanWen(dangQianHuiHuaId.value || '', xiaoXiId),
+    huoQuFuWuQiShiJianChuo: () => huoQuFuWuQiShiJianChuo(),
+    sheZhiCuoWu: (xinXi) => sheZhiCuoWu(xinXi),
+  })
+  const chongBianKeYongJiHe = chongBian.keYongJiHe
+  const shuaXinFuWuQiShiJianXiaoZhun = chongBian.shuaXinShiJianXiaoZhun
+  const dianJiChongXinBianJi = chongBian.quChongBianYuanWen
 
   function jiLuKeChongBian(
     xiaoXi: Pick<消息, 'id' | 'lei_xing' | 'fa_song_zhe_lei_xing' | 'yi_che_hui' | 'shi_jian_chuo'>,
   ): void {
-    const jian = xiaoXi.id
-    if (!jian) return
-    const keYong =
-      xiaoXi.yi_che_hui === true &&
-      xiaoXi.fa_song_zhe_lei_xing === 'yonghu' &&
-      chongBianXiaoZhunYouXiao() &&
-      shiKeChongBian(xiaoXi.lei_xing, xiaoXi.shi_jian_chuo, shiJianXiaoZhunQi.duQu(), true)
-    if (keYong) chongBianKeYongJiHe.value.add(jian)
-    else chongBianKeYongJiHe.value.delete(jian)
-  }
-
-  async function jinXingChongBianYuanWen(xiaoXiId: string): Promise<string | null> {
-    const zaiTu = chongBianYuanWenZaiTu.get(xiaoXiId)
-    if (zaiTu) return zaiTu
-    if (!dangQianHuiHuaId.value) return null
-    const renWu = (async (): Promise<string | null> => {
-      try {
-        const jieGuo = await huoQuCheHuiChongBianYuanWen(dangQianHuiHuaId.value || '', xiaoXiId)
-        shuaXinFuWuQiShiJianXiaoZhun(jieGuo.fuWuQiShiJianChuo)
-        if (!chongBianKeYongJiHe.value.has(xiaoXiId)) return null
-        chongBianYuanWenJiLu.set(xiaoXiId, jieGuo.yuanWen)
-        while (chongBianYuanWenJiLu.size > ChongBianYuanWenShangXian) {
-          const zuiJiu = chongBianYuanWenJiLu.keys().next().value
-          if (!zuiJiu || zuiJiu === xiaoXiId) break
-          chongBianYuanWenJiLu.delete(zuiJiu)
-        }
-        return jieGuo.yuanWen
-      } catch {
-        chongBianKeYongJiHe.value.delete(xiaoXiId)
-        return null
-      } finally {
-        chongBianYuanWenZaiTu.delete(xiaoXiId)
-      }
-    })()
-    chongBianYuanWenZaiTu.set(xiaoXiId, renWu)
-    return renWu
-  }
-
-  async function dianJiChongXinBianJi(xiaoXiId: string): Promise<string | null> {
-    if (!chongBianKeYongJiHe.value.has(xiaoXiId)) return null
-    const yiCun = chongBianYuanWenJiLu.get(xiaoXiId)
-    if (typeof yiCun === 'string') return yiCun
-    return jinXingChongBianYuanWen(xiaoXiId)
+    chongBian.jiLuKeChongBian(
+      xiaoXi as CheHuiChongBianXiaoXi,
+      xiaoXi.fa_song_zhe_lei_xing === 'yonghu',
+    )
   }
 
   interface 媒体重发上下文 {
@@ -938,7 +889,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         const fuWuLieBiao = [...jieGuo.lie_biao].reverse()
         shuaXinFuWuQiShiJianXiaoZhun(jieGuo.fuWuQiShiJianChuo)
         for (const xiaoXi of fuWuLieBiao) jiLuKeChongBian(xiaoXi)
-        if (!chongBianXiaoZhunYouXiao()) chongBianKeYongJiHe.value.clear()
+        if (!chongBian.xiaoZhunYouXiao()) chongBianKeYongJiHe.value.clear()
         const yiYouId = new Set(fuWuLieBiao.map((m) => m.id))
         const yiYouMiDengJian = new Set(
           fuWuLieBiao
@@ -1617,11 +1568,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     jiaoSeQianTaiCuoWu.value = null
     faSongShiBaiJiHe.value = new Set()
     faSongRenWuBiao.clear()
-    chongBianKeYongJiHe.value = new Set()
-    chongBianYuanWenJiLu.clear()
-    chongBianYuanWenZaiTu.clear()
-    shiJianXiaoZhunQi = chuangJianShiJianXiaoZhunQi(null)
-    shangCiXiaoZhunXingNengHaoMiao = null
+    chongBian.qingKong()
     清空媒体重发()
     duanKaiSocket()
   }
@@ -1634,7 +1581,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     chongBianKeYongJiHe,
     shuaXinFuWuQiShiJianXiaoZhun,
     dianJiChongXinBianJi,
-    xiaoZhunShiJian: () => (chongBianXiaoZhunYouXiao() ? shiJianXiaoZhunQi.duQu() : null),
+    xiaoZhunShiJian: () => chongBian.xiaoZhunShiKe(),
     zhengZaiShuRu,
     aiZhuangTai,
     jiaoSeXinXi,
