@@ -1,4 +1,4 @@
-import { huoQuFanYi } from '../config/translations'
+﻿import { huoQuFanYi } from '../config/translations'
 import { peiZhi } from '../config'
 import { debug日志 } from '../utils/debug日志'
 import { shengChengXiTongTiShiId } from '../utils/消息身份'
@@ -534,6 +534,7 @@ cuo_wu_xin_xi: huoQuFanYi('AI', 'ShenHeWeiGui'),
           ? { director: directorSiKao, writer: writerJieGuo.si_kao || undefined }
           : undefined,
       ce_lue: ceLue,
+      fa_tu_jue_ce: writerJieGuo.fa_tu_jue_ce,
       kai_chang_hou_xuan: writerJieGuo.kai_chang_hou_xuan,
       yuan_wen: writerJieGuo.yuan_wen,
     }

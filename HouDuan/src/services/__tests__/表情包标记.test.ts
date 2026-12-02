@@ -54,7 +54,7 @@ describe('按标记切分片段', () => {
 
   it('非法写法不当标记，原样留在文字段里', () => {
     expect(qieFenBiaoQingBao('真是[表情包:]了')).toEqual([{ leiXing: 'wenzi', neiRong: '真是[表情包:]了' }])
-    expect(qieFenBiaoQingBao('看这个[贴图:笑哭]')).toEqual([{ leiXing: 'wenzi', neiRong: '看这个[贴图:笑哭]' }])
+    expect(qieFenBiaoQingBao('看这个[标签:笑哭]')).toEqual([{ leiXing: 'wenzi', neiRong: '看这个[标签:笑哭]' }])
     expect(qieFenBiaoQingBao('看这个[表情包:笑哭')).toEqual([{ leiXing: 'wenzi', neiRong: '看这个[表情包:笑哭' }])
     expect(qieFenBiaoQingBao('[表情包:[套娃]]')).toEqual([{ leiXing: 'wenzi', neiRong: '[表情包:[套娃]]' }])
     expect(qieFenBiaoQingBao(`[表情包:${'名'.repeat(31)}]`)).toEqual([
@@ -81,8 +81,13 @@ describe('短名提取', () => {
   })
 
   it('没有标记时返回空数组', () => {
-    expect(tiQuBiaoQingBaoDuanMing('今天好累啊[贴图:狗头]')).toEqual([])
+    expect(tiQuBiaoQingBaoDuanMing('今天好累啊，什么都没写')).toEqual([])
     expect(tiQuBiaoQingBaoDuanMing('')).toEqual([])
+  })
+
+  it('贴纸与贴图两种别名也认，和清洗关键词同源', () => {
+    expect(tiQuBiaoQingBaoDuanMing('今天好累啊[贴图:狗头]')).toEqual(['狗头'])
+    expect(tiQuBiaoQingBaoDuanMing('[贴纸:笑哭]')).toEqual(['笑哭'])
   })
 })
 
@@ -101,6 +106,14 @@ describe('残片清洗', () => {
   it('清掉剥除后留下的多余空白', () => {
     expect(qingXiBiaoQingBaoCanPian('你好 [表情包:狗头] 呀')).toBe('你好呀')
     expect(qingXiBiaoQingBaoCanPian('  前面  [贴图:x]  hello  ')).toBe('前面 hello')
+  })
+
+  it('全角方括号与双层方括号也能切开，清洗后不留孤括号', () => {
+    expect(tiQuBiaoQingBaoDuanMing('［表情包:就这］')).toEqual(['就这'])
+    expect(qingXiBiaoQingBaoCanPian('［表情包:就这］')).toBe('')
+    expect(qingXiBiaoQingBaoCanPian('[[表情包:就这]]')).toBe('')
+    expect(qingXiBiaoQingBaoCanPian('[表情包:[就这]]')).toBe('')
+    expect(qingXiBiaoQingBaoCanPian('前面[[表情包:就这]]后面')).toBe('前面后面')
   })
 
   it('普通方括号内容不受影响', () => {

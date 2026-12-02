@@ -1,5 +1,7 @@
 import { DaoHangPeiZhi } from '@/config/站点配置'
 
+export const 常驻编号上限 = 2
+
 export type 顶栏所属 = '左' | '中' | '右'
 
 export type 顶栏显示条件 =
@@ -22,7 +24,7 @@ export interface 顶栏元素项 {
   readonly 预算宽: number
 }
 
-export const 顶部菜单优先级表: readonly 顶栏元素项[] = [
+const 原始优先级表: readonly 顶栏元素项[] = [
   {
     编号: 1,
     标识: 'yongHu',
@@ -164,6 +166,11 @@ export const 顶部菜单优先级表: readonly 顶栏元素项[] = [
     预算宽: DaoHangPeiZhi.anNiuChiCun,
   },
 ]
+
+export const 顶部菜单优先级表: readonly 顶栏元素项[] = 原始优先级表.map((项) => ({
+  ...项,
+  常驻: 项.编号 <= 常驻编号上限,
+}))
 
 export function 取顶栏元素(标识: string): 顶栏元素项 | undefined {
   return 顶部菜单优先级表.find((项) => 项.标识 === 标识)

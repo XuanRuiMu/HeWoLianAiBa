@@ -1,4 +1,4 @@
-import * as ChengNuoDuiXian from './承诺兑现'
+﻿import * as ChengNuoDuiXian from './承诺兑现'
 import { AI配置, yaSuoQiYong } from '../config/AI配置'
 import { GuiFanGuanXiJieDuanMing, HaoGanDuPeiZhi } from '../config/好感度配置'
 import { 通用知识结束标记, 通用知识开始标记, 用户内容结束标记, 用户内容开始标记 } from '../config/通用知识库'
@@ -134,7 +134,7 @@ export function biaoQingTiShiKaiGuanKai(): boolean {
   return BiaoQingBaoYunXing.daKai
 }
 
-export function gouJianDiYiCeng(): string {
+export function gouJianDiYiCeng(geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai()): string {
   return [
     '【你现在的状态】',
     '你是一个活人在手机上随手打字。',
@@ -145,7 +145,8 @@ export function gouJianDiYiCeng(): string {
     '对方约你、请你的时候，回的要是这件事本身——想去就去，不想去就说不去，忙就说哪天方便。别绕开它去讲别的，也别光应一声就不接话了。你自己那天有没有事，只有你人设里写过的才算数；上面没写的日程，你就当自己那天另有安排，不是一律秒答应。',
     '回完这一句就收住：对方没问的话，别顺带交代你人在哪、在干嘛、什么状态。想到的那些是留给下几句的，这轮先不说。',
     '别用圆括号写动作和心理，那是在描述而不是在说话。想说什么直接说。',
-    ...(biaoQingTiShiKaiGuanKai() ? [...表情替代规则, ...表情包替代规则] : []),
+    ...(biaoQingTiShiKaiGuanKai() ? 表情替代规则 : []),
+    ...(biaoQingTiShiKaiGuanKai() && geiBiaoQingBaoTiShi ? 表情包替代规则 : []),
 
     '只输出你要发的消息文字，不要解释、不要分析、不要 JSON。',
     '对方问你什么，就答什么：有就说有，冷就说冷，答完了就完了。对方问你一件具体的事（你最近在忙啥、你在哪、你多大、你叫什么），第一句就在回答这件事，别先反问「是在叫我吗」「你是谁」。',
@@ -710,11 +711,12 @@ export function gouJianWriterPrompt(
     zha_dong_zuo?: string
   },
   zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi, !shuRu.zui_jia_shuo_de_shi),
+  geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
 ): string {
   const cengCi = [
     gouJianGongXiangQianZhui(shuRu),
     构建通用知识层(zhiShi),
-    gouJianDiYiCeng(),
+    gouJianDiYiCeng(geiBiaoQingBaoTiShi),
     gouJianYuYanCeng(shuRu, ceLue),
     gouJianDiLiuCeng(shuRu, shuRu.shi_fou_di_yi_lun),
     gouJianZhaDongZuoCeng(ceLue?.zha_dong_zuo),
@@ -798,6 +800,7 @@ export function gouJianDirectorPrompt(
   shuRu: AIYinQingShuRu,
   chenMo?: { dengJi?: number; shangLunYiBuHui?: boolean; zaiMang?: boolean },
   zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi, !shuRu.zui_jia_shuo_de_shi),
+  geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
 ): string {
   return [
     gouJianGongXiangQianZhui(shuRu),
@@ -911,7 +914,7 @@ export function gouJianDirectorPrompt(
     '  "要求换语言": "zh"或"en"或"ja"或"ko"或"fr"或"de"或"es"或"pt"或"ru"或null,',
     '  "当前话题实体": ["string", "..."],',
     '  "需要回想": boolean（对方这条在追问你们以前说过的具体事、约定或某个地点/东西时就填 true，否则 false）,',
-    ...(biaoQingTiShiKaiGuanKai()
+    ...(biaoQingTiShiKaiGuanKai() && geiBiaoQingBaoTiShi
       ? ['  "是否主动表白": boolean,', '  "biao_qing_yi_tu": "string或null"']
       : ['  "是否主动表白": boolean']),
     '}',
@@ -976,7 +979,7 @@ export function gouJianDirectorPrompt(
     '是否主动表白只允许两种取值：true=表白，false=不表白，不存在中间态；重复表白意图合并为一次判定。',
     '正常角色表白成功 → 恋爱胜利；渣男渣女表白成功（对方接受）→ 对方被骗，算失败。',
     '对方主动表白不归这个字段管，有单独的判定逻辑。',
-    ...(biaoQingTiShiKaiGuanKai()
+    ...(biaoQingTiShiKaiGuanKai() && geiBiaoQingBaoTiShi
       ? [
           '',
           BiaoQingYiTuWenAn.biaoTi,

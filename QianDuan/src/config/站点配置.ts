@@ -2,6 +2,11 @@ export const yingYongBanBen = '5.10'
 
 export const shengChengJiaoSeChaoShiHaoMiao = 120000
 
+export const GuoDuJiuXuPeiZhi = {
+  qingQiuJingMoCiShu: 2,
+  qingQiuShangXianHaoMiao: 6000,
+} as const
+
 export const DaoHangPeiZhi = {
   biaoTiZuiXiaoKuanDu: 88,
   biaoTiYuLiang: 16,

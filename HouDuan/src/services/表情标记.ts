@@ -4,7 +4,9 @@ import { 微信表情名单, Emoji名称表, Emoji字符 } from './表情码表'
 
 const 表情片段正则 = /[\[【]\s*表情\s*[:：]\s*([^\]】\n\r]{1,40}?)\s*[\]】]/g
 
-const 来源前缀 = ['微信', 'emoji', 'Emoji', 'EMOJI', 'wx', 'WX']
+const 来源前缀 = ['微信', 'wechat', 'WeChat', 'emoji', 'Emoji', 'EMOJI', 'wx', 'WX']
+
+const 来源分隔符 = /^[\s_\-:：·.]+/
 
 export interface 表情解析结果 {
   laiYuan: '微信' | 'emoji' | null
@@ -16,9 +18,10 @@ function 去来源前缀(yuanWen: string): { laiYuan: '微信' | 'emoji' | null;
   const jianHua = yuanWen.trim()
   for (const qianZhui of 来源前缀) {
     if (!jianHua.startsWith(qianZhui)) continue
-    const shengYu = jianHua.slice(qianZhui.length).replace(/^[\s:：]+/, '').trim()
-    if (shengYu === '') return { laiYuan: null, mingCheng: '' }
-    return { laiYuan: qianZhui.toLowerCase() === 'wx' ? '微信' : (qianZhui === '微信' ? '微信' : 'emoji'), mingCheng: shengYu }
+    const shengYu = jianHua.slice(qianZhui.length).replace(来源分隔符, '').trim()
+    if (shengYu === '') continue
+    const laiYuan = qianZhui === '微信' || qianZhui.toLowerCase() === 'wx' || qianZhui.toLowerCase() === 'wechat' ? '微信' : 'emoji'
+    return { laiYuan, mingCheng: shengYu }
   }
   return { laiYuan: null, mingCheng: jianHua }
 }

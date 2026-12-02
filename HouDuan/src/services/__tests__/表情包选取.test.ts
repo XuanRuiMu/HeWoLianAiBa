@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+﻿import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const 候选系统表情Mock = vi.hoisted(() => vi.fn())
 
 const 语义候选Mock = vi.hoisted(() => vi.fn())
 
@@ -10,14 +9,20 @@ const 短名转UUIDMock = vi.hoisted(() => vi.fn())
 
 const baoCunMeiTiXiaoXiMock = vi.hoisted(() => vi.fn())
 
+const 保存角色XiaoXiMock = vi.hoisted(() => vi.fn())
+
 vi.mock('../表情包库', () => ({
-  候选系统表情: (...canShu: unknown[]) => 候选系统表情Mock(...canShu),
   按短名查: (...canShu: unknown[]) => 按短名查Mock(...canShu),
+  取全部启用: vi.fn(async () => []),
   短名转UUID: (...canShu: unknown[]) => 短名转UUIDMock(...canShu),
 }))
 
 vi.mock('../消息', () => ({
   保存角色媒体消息: (...canShu: unknown[]) => baoCunMeiTiXiaoXiMock(...canShu),
+}))
+
+vi.mock('../AI输入准备', () => ({
+  保存角色XiaoXi: (...canShu: unknown[]) => 保存角色XiaoXiMock(...canShu),
 }))
 
 vi.mock('../../数据库', () => ({
@@ -32,7 +37,6 @@ vi.mock('../语义表情检索', () => ({
 }))
 
 import {
-  查找表情按短名,
   发送表情包消息,
   候选包装,
   生成表情候选文本,
@@ -91,7 +95,6 @@ function xiang(zhi: Partial<XiTongBiaoQingXiang> = {}): XiTongBiaoQingXiang {
 }
 
 beforeEach(() => {
-  候选系统表情Mock.mockReset()
   语义候选Mock.mockReset()
   语义候选Mock.mockResolvedValue([])
   按短名查Mock.mockReset()
@@ -125,43 +128,22 @@ describe('候选来自语义向量检索', () => {
     expect(语义候选Mock).not.toHaveBeenCalled()
   })
 
-  it('向量无候选时返回空数组，不回落关键词库', async () => {
+  it('向量无候选时返回空数组', async () => {
     语义候选Mock.mockResolvedValue([])
     await expect(候选包装('无语', 8, fangXingJueCe())).resolves.toEqual([])
-    expect(候选系统表情Mock).not.toHaveBeenCalled()
+    expect(语义候选Mock).toHaveBeenCalledTimes(1)
   })
 
-  it('向量检索抛错时返回空数组且不抛错，也不回落关键词库', async () => {
+  it('向量检索抛错时返回空数组且不抛错', async () => {
     语义候选Mock.mockRejectedValue(new Error('目录不存在'))
     await expect(候选包装('无语', 8, fangXingJueCe())).resolves.toEqual([])
-    expect(候选系统表情Mock).not.toHaveBeenCalled()
-  })
-})
-
-describe('按短名查条目', () => {
-  it('命中时返回条目并对短名去空白', async () => {
-    按短名查Mock.mockResolvedValue(kuTiaoMu())
-    const jieGuo = await 查找表情按短名('  熊猫头无语  ')
-    expect(按短名查Mock).toHaveBeenCalledWith('熊猫头无语')
-    expect(jieGuo).toMatchObject({ duanMing: '熊猫头无语', mime: 'image/png' })
+    expect(语义候选Mock).toHaveBeenCalledTimes(1)
   })
 
-  it('未命中返回空', async () => {
-    按短名查Mock.mockResolvedValue(null)
-    await expect(查找表情按短名('不存在的短名')).resolves.toBeNull()
-  })
-
-  it('停用条目不参与发送', async () => {
-    按短名查Mock.mockResolvedValue(kuTiaoMu({ qiYong: false }))
-    await expect(查找表情按短名('熊猫头无语')).resolves.toBeNull()
-  })
-
-  it('空短名与查询抛错都返回空', async () => {
-    按短名查Mock.mockResolvedValue(kuTiaoMu())
-    await expect(查找表情按短名('   ')).resolves.toBeNull()
-    expect(按短名查Mock).not.toHaveBeenCalled()
-    按短名查Mock.mockRejectedValue(new Error('扫描炸了'))
-    await expect(查找表情按短名('熊猫头无语')).resolves.toBeNull()
+  it('候选数量非法时直接返回空，不去检索', async () => {
+    await expect(候选包装('无语', Number.NaN, fangXingJueCe())).resolves.toEqual([])
+    await expect(候选包装('无语', 0, fangXingJueCe())).resolves.toEqual([])
+    expect(语义候选Mock).not.toHaveBeenCalled()
   })
 })
 
@@ -170,7 +152,7 @@ describe('表情包消息发送', () => {
     按短名查Mock.mockResolvedValue(kuTiaoMu())
     baoCunMeiTiXiaoXiMock.mockResolvedValue({ id: 'x-1', lei_xing: 'biaoQingBao' })
     const jieGuo = await 发送表情包消息('u-1', 'j-1', '熊猫头无语')
-    expect(jieGuo?.id).toBe('x-1')
+    expect(jieGuo?.xiaoXi.id).toBe('x-1')
     expect(baoCunMeiTiXiaoXiMock).toHaveBeenCalledTimes(1)
     const canShu = baoCunMeiTiXiaoXiMock.mock.calls[0][0] as Record<string, unknown>
     expect(canShu.mei_ti_id).toBeNull()
@@ -179,6 +161,16 @@ describe('表情包消息发送', () => {
     expect(canShu.yong_hu_id).toBe('u-1')
     expect(canShu.jiao_se_id).toBe('j-1')
     expect(canShu.nei_rong).toBe('[表情包:熊猫头无语]')
+  })
+
+  it('微信表情走文本消息落库，不落媒体消息', async () => {
+    保存角色XiaoXiMock.mockResolvedValueOnce({ id: 'w-1', nei_rong: '[捂脸]' })
+    保存角色XiaoXiMock.mockResolvedValue({ id: 'w-1', nei_rong: '[捂脸]' })
+    const jieGuo = await 发送表情包消息('u-1', 'j-1', 'wx_捂脸')
+    expect(jieGuo?.leiXing).toBe('微信表情')
+    const canShu = 保存角色XiaoXiMock.mock.calls[0][0] as Record<string, unknown>
+    expect(canShu.nei_rong).toBe('[捂脸]')
+    expect(baoCunMeiTiXiaoXiMock).not.toHaveBeenCalled()
   })
 
   it('未命中表情库时不落库', async () => {
@@ -210,14 +202,14 @@ describe('候选块组装', () => {
     expect(kuai).not.toContain('只发一张图')
     expect(kuai).not.toContain('别再用文字说一遍')
     expect(kuai).not.toContain('一轮发几张由你自己决定')
-    expect(kuai).not.toContain('情绪:无语')
+    expect(kuai).toContain('情绪:无语')
     expect(kuai).toContain('场景:接住无话可说的场面')
   })
 
   it('描述与场景为空时有兜底文案', () => {
     const kuai = 组装表情候选块([xiang({ miaoShu: '', shiYongChangJing: '' })])
-    expect(kuai).not.toContain('描述:无')
     expect(kuai).toContain('场景:通用')
+    expect(kuai).toContain('图:无描述')
   })
 
   it('候选为空时返回空串', () => {
@@ -272,9 +264,8 @@ describe('候选文本总开关', () => {
   })
 
   it('不传门控决策时一律不给候选，避免绕过人设判断', async () => {
-    候选系统表情Mock.mockResolvedValue([kuTiaoMu()])
     await expect(生成表情候选文本('无语')).resolves.toBe('')
-    expect(候选系统表情Mock).not.toHaveBeenCalled()
+    expect(语义候选Mock).not.toHaveBeenCalled()
   })
 })
 

@@ -1,4 +1,4 @@
-function quHuanJingWenBen(ming: string, moRen: string): string {
+﻿function quHuanJingWenBen(ming: string, moRen: string): string {
   const yuanZhi = process.env[ming]
   if (yuanZhi === undefined) return moRen
   const jianHua = yuanZhi.trim()
@@ -14,6 +14,26 @@ function quQiaDuanZhengShu(ming: string, moRen: number, zuiXiao: number, zuiDa: 
   if (quZheng < zuiXiao) return zuiXiao
   if (quZheng > zuiDa) return zuiDa
   return quZheng
+}
+
+function quQiaDuanXiaoShu(ming: string, moRen: number, zuiXiao: number, zuiDa: number): number {
+  const wenBen = quHuanJingWenBen(ming, '')
+  if (wenBen === '') return moRen
+  const shuZhi = Number(wenBen)
+  if (!Number.isFinite(shuZhi)) return moRen
+  if (shuZhi < zuiXiao) return zuiXiao
+  if (shuZhi > zuiDa) return zuiDa
+  return shuZhi
+}
+
+function quHuanJingLieBiao(ming: string, moRen: readonly string[]): readonly string[] {
+  const wenBen = quHuanJingWenBen(ming, '')
+  if (wenBen === '') return moRen
+  const lieBiao = wenBen
+    .split(',')
+    .map((xiang) => xiang.trim())
+    .filter((xiang) => xiang !== '')
+  return lieBiao.length > 0 ? lieBiao : moRen
 }
 
 const ZiJie = 1024
@@ -71,12 +91,72 @@ export const 表情最大文件字节 = quQiaDuanZhengShu(
 )
 
 export const YuYiJianSuoPeiZhi = {
-  juLiShangXian: 0.62,
-  benDiZhaoHuiShangXian: 600,
-  benDiHuanCunShangXian: 6000,
-  yiTuJiaFen: 8,
-  ciDuanJiaFen: 3,
+  juLiShangXian: quQiaDuanXiaoShu('BIAO_QING_BAO_YU_YI_JU_LI_SHANG_XIAN', 0.62, 0.05, 1),
+  benDiZhaoHuiShangXian: quQiaDuanZhengShu('BIAO_QING_BAO_BEN_DI_ZHAO_HUI', 600, 20, 4095),
+  benDiHuanCunShangXian: quQiaDuanZhengShu('BIAO_QING_BAO_BEN_DI_HUAN_CUN', 6000, 100, 20000),
+  yiTuJiaFen: quQiaDuanXiaoShu('BIAO_QING_BAO_YI_TU_JIA_FEN', 8, 0, 100),
+  ciDuanJiaFen: quQiaDuanXiaoShu('BIAO_QING_BAO_CI_DUAN_JIA_FEN', 3, 0, 100),
+  zhaoHuiBeiShu: quQiaDuanZhengShu('BIAO_QING_BAO_ZHAO_HUI_BEI_SHU', 4, 1, 10),
 } as const
+
+export const BiaoQingPinKong = {
+  danLunShangXian: quQiaDuanZhengShu('BIAO_QING_BAO_DAN_LUN_SHANG_XIAN', 1, 1, 3),
+  meiXiaoShiShangXian: quQiaDuanZhengShu('BIAO_QING_BAO_MEI_XIAO_SHI_SHANG_XIAN', 4, 1, 12),
+  tongTuQuChongXiaoShi: quQiaDuanZhengShu('BIAO_QING_BAO_TONG_TU_QU_CHONG_XIAO_SHI', 24, 1, 168),
+} as const
+
+export const BiaoQingLianXuFaTu = {
+  gangFaGuoLunShu: quQiaDuanZhengShu('BIAO_QING_BAO_GANG_FA_GUO_LUN_SHU', 2, 1, 10),
+  jinZhiLunShu: quQiaDuanZhengShu('BIAO_QING_BAO_JIN_ZHI_LIAN_XU_LUN_SHU', 1, 0, 10),
+} as const
+
+export const BiaoQingFaTuPanDing = {
+  gaoYiTu: ['好笑', '庆祝', '撒娇', '破冰'] as readonly string[],
+  zhongYiTu: ['安慰'] as readonly string[],
+  diQiangDuXiShu: quQiaDuanXiaoShu('BIAO_QING_BAO_DI_QIANG_DU_XI_SHU', 0.35, 0, 1),
+  zhongQiangDuXiShu: quQiaDuanXiaoShu('BIAO_QING_BAO_ZHONG_QIANG_DU_XI_SHU', 0.7, 0, 1),
+  faTuQuanZhongShangXian: quQiaDuanXiaoShu('BIAO_QING_BAO_FA_TU_QUAN_ZHONG_SHANG_XIAN', 2, 0.1, 10),
+} as const
+
+export const 表情阶段宽松风格: readonly string[] = quHuanJingLieBiao('BIAO_QING_BAO_JIE_DUAN_KUAN_SONG', [])
+
+export const BiaoQingZuiHouDouDi = quHuanJingWenBen('BIAO_QING_BAO_ZUI_HOU_DOU_DI', '捂脸')
+
+export const 表情包兜底首选表情: Readonly<Record<string, string>> = {
+  无语: '捂脸',
+  好笑: '呲牙',
+  委屈: '委屈',
+  撒娇: '害羞',
+  庆祝: '庆祝',
+  安慰: '拥抱',
+  赞同: '强',
+  生气: '发怒',
+  破冰: '咖啡',
+  告别: '月亮',
+  卖萌: '可怜',
+  感动: '快哭了',
+  调皮: '调皮',
+  吃瓜: '惊讶',
+  疲惫: '哈欠',
+  难过: '流泪',
+  崩溃: '抓狂',
+  尴尬: '尴尬',
+}
+
+export const BiaoQingQingXuGuanJianCi: Readonly<Record<string, readonly string[]>> = {
+  好笑: ['好笑', '好笑死', '笑死', '哈哈', '搞笑', '打鸣', '绷不住', '乐死'],
+  无语: ['无语', '无奈', '服了', '离谱', '冷', '沉默', '尬住'],
+  委屈: ['委屈', '难过', '想哭', '难受', '憋屈', '可怜'],
+  撒娇: ['撒娇', '抱抱', '亲亲', '贴贴', '黏人'],
+  庆祝: ['庆祝', '恭喜', '升职', '上岸', '过生日', '赢了'],
+  安慰: ['安慰', '别难过', '抱一抱', '没事的'],
+  赞同: ['赞同', '同感', '确实', '说得对', '握手'],
+  生气: ['生气', '气死', '发火', '恼火', '抓狂'],
+  卖萌: ['卖萌', '可爱', '萌', '歪头', '猫猫'],
+  感动: ['感动', '破防', '哭死'],
+  破冰: ['破冰', '在吗', '打扰', '冒个泡'],
+  告别: ['晚安', '再见', '下线', '睡了'],
+}
 
 export const BiaoQingBaoYunXing = {
   houXuanShuLiang: quQiaDuanZhengShu('BIAO_QING_BAO_HOU_XUAN_SHU_LIANG', 5, 1, 50),
@@ -97,29 +177,32 @@ export const 表情标记 = {
   yuanWenZuiDaChang: 40,
 } as const
 
+const 表情包前缀表: readonly string[] = ['表情包', '贴纸', '贴图']
+
 export const 表情包标记 = {
-  qianZhui: '表情包',
+  qianZhuiLieBiao: 表情包前缀表,
   maoHao: [':', '：'] as readonly string[],
-  zuoKuoHao: ['[', '【'] as readonly string[],
-  youKuoHao: [']', '】'] as readonly string[],
+  zuoKuoHao: ['[', '【', '［'] as readonly string[],
+  youKuoHao: [']', '】', '］'] as readonly string[],
+  kuoHaoRongCuoCengShu: quQiaDuanZhengShu('BIAO_QING_BAO_KUO_HAO_CENG_SHU', 2, 1, 3),
   duanMingZuiXiaoChangDu: 1,
   duanMingZuiDaChangDu: 表情短名最大长,
-  qingXiGuanJianCi: ['表情包', '贴纸', '贴图'] as readonly string[],
+  fanXiangZiChuanZuiXiaoChang: quQiaDuanZhengShu('BIAO_QING_BAO_FAN_XIANG_ZI_CHUAN_CHANG', 2, 1, 10),
+  qingXiGuanJianCi: 表情包前缀表,
   qingXiKuoHao: [
     { zuo: '[', you: ']' },
     { zuo: '【', you: '】' },
     { zuo: '(', you: ')' },
     { zuo: '（', you: '）' },
     { zuo: '<', you: '>' },
+    { zuo: '［', you: '］' },
   ] as readonly { zuo: string; you: string }[],
   qingXiYuanWenZuiDaChang: 60,
 } as const
 
 export const 表情包占位 = '{duan_ming}'
 
-export const 表情包示例 = '[表情包:{duan_ming}]'
-
-export const 表情示例 = '[表情:微信微笑]'
+export const 表情包示例 = `[${表情包标记.qianZhuiLieBiao[0]}:{duan_ming}]`
 
 export const BiaoQingFaSongYuanYin = {
   weiMingZhong: '未命中',
@@ -128,40 +211,34 @@ export const BiaoQingFaSongYuanYin = {
   luoKuShiBai: '落库失败',
   daKaiGuanBi: '总开关关闭',
   zhengLunKong: '整轮无内容',
-  qingXiHouKong: '清洗后为空',
   douDiBuFa: '兜底补发',
 } as const
 
 export const BiaoQingHouXuanWenAn = {
   biaoTi: '【表情包候选】',
   daiTiShuoMing: [
+    '只能从下面这几行里原样抄短名，不许自己编名字；名字抄错这张图就发不出去。',
     '想发就照抄 `[表情包:短名]` 原样写进正文，位置随你：开头、句中、结尾、整条只发图都行。',
+    '不想要这些图、只想打个小表情，就写 `[表情:微信微笑]` 这种格式，别塞进表情包标记里。',
   ] as readonly string[],
-  hangMoBan: '- {biao_qing_bao_shi_li} 场景:{chang_jing}',
-  quanZhongBiaoTi: '【这一轮你有多想发图】',
+  hangMoBan: '- {biao_qing_bao_shi_li} 情绪:{qing_xu} 场景:{chang_jing} 图:{miao_shu}',
   changJingKong: '通用',
+  qingXuKong: '通用',
+  miaoShuKong: '无描述',
+  miaoShuZuiDaChang: quQiaDuanZhengShu('BIAO_QING_BAO_HOU_XUAN_MIAO_SHU_CHANG', 30, 8, 60),
 } as const
 
-export const 表情候选文案例 = {
-  biaoTi: '【表情候选】',
-  daiTiShuoMing: [
-    '表情（emoji 和微信小表情）跟表情包是两回事：表情能夹在文字里，也能单独发一条；表情包只能单独发一条。',
-    '表情标记写成 `[表情:微信微笑]` 或 `[表情:emoji开心]`，系统会换成对应的表情字符。',
-    '表情可以像真人那样连打一串，比如「有你真是我们的福气[表情:微信强][表情:微信强][表情:微信强]」。',
-    '表情不受张数限制，想打几个打几个，这一轮一个都不打也行。',
-  ] as readonly string[],
-} as const
+export const BiaoQingYiZhiWenAn = '【这一轮别发表情包】这一轮就说话，不发图。'
 
 export const BiaoQingChuanSongGuiZe: readonly string[] = [
-  '接到好笑的事、对方自嘲、玩梗 → 高概率发一张',
-  '对方难过需要安慰 → 先认真文字，可跟一张安慰类',
-  '对方严肃求助、情绪危机、深夜倾诉 → 禁止发表情包，只许认真文字',
+  '发不发、发哪张、放在哪儿，全部由系统决定：给候选就从候选里挑，没给候选就不要写表情包标记。',
+  '接到好笑的事、对方自嘲、玩梗 → 优先挑好笑类；对方难过需要安慰 → 先认真文字，要发也只挑安慰类；对方严肃求助、情绪危机、深夜倾诉 → 系统不给候选，只许认真文字。',
 ]
 
 export const BiaoQingFaSongShiJiWenAn = BiaoQingChuanSongGuiZe.join('\n')
 
 export const 表情包替代规则: readonly string[] = [
-  `想发图就在要发的位置写一个方括号标记，里面是「${表情包标记.qianZhui}:短名」：放开头、放两句中间、放结尾都行，整条只发图不写字也行。`,
+  `想发图就在要发的位置写一个方括号标记，里面是「${表情包标记.qianZhuiLieBiao[0]}:短名」：放开头、放两句中间、放结尾都行，整条只发图不写字也行。`,
   '图顶掉的那层意思别再用文字说一遍，同一个地方别又写那个词又贴图；方括号里只写短名，不写动作也不写心理活动；这个标记是给系统看的，别跟人解释它，更别当文字发出去。',
 ]
 
@@ -227,11 +304,11 @@ export const BiaoQingMiDu = {
 
 export const BiaoQingYiTuWenAn = {
   biaoTi: '【表情包意图】',
-  dingYi: `biao_qing_yi_tu 只是本轮的心情底色，用来筛表情包候选，不决定发不发；发不发、图放在哪儿，由写手自己判断。取值：${表情运行标签.join('、')}，不想给就给 null。发图时只写表情包标记，格式必须是 [表情包:短名]，不要写 [贴纸:短名]，也不要把表情写成表情包。`,
+  dingYi: `biao_qing_yi_tu 只是本轮的心情底色，用来筛表情包候选；发不发、发哪张、放在哪儿由系统判定，写手不自己决定。取值：${表情运行标签.join('、')}，不想给就给 null。系统给了候选就照抄其中的表情包标记，${表情包前缀表.join('、')}三种写法完全等价，别把表情写成表情包。`,
   shiJi:
-    '时机：接到好笑的事/对方自嘲/玩梗给「好笑」；对方分享喜事给「庆祝」；对方难过先写认真文字、可给「安慰」；答应请求或表达喜欢给「撒娇」；对方刚发表情包回敬时按对方那张的情绪给；话题接不下去给「破冰」。',
-  weiJi: '对方严肃求助、情绪危机、深夜倾诉时不要给底色，这种场景只许认真文字。',
-  pingFan: '普通日常聊天大部分时候不用给底色；没给也不代表不能发表情包，写手照样按自己的判断决定。',
+    '时机：接到好笑的事/对方自嘲/玩梗给「好笑」；对方分享喜事给「庆祝」；对方难过先写认真文字、可给「安慰」；答应请求或表达喜欢给「撒娇」；对方刚发表情包回敬时按对方那张的情绪给；话题接不下去给「破冰」。给得准，系统才更容易放行。',
+  weiJi: '对方严肃求助、情绪危机、深夜倾诉时不要给底色，系统也不会给候选，这种场景只许认真文字。',
+  pingFan: '普通日常聊天大部分时候不用给底色；系统给候选时照抄就行，没给候选这一轮就不发。',
 } as const
 
 export const 表情风格标签: readonly string[] = ['黄脸', '祝福', '日常', '梗图']

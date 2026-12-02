@@ -16,12 +16,21 @@ import {
   重置探测缓存,
   当前目录路径,
   合法短名,
-  候选系统表情,
   取全部启用,
   取最短比对间隔毫秒,
   确保最新,
   重新扫描,
 } from '../表情包库'
+import { 取允许集 } from '../表情包筛选'
+
+const 筛选 = async (yunXuFengGe: readonly string[], guanXiJieDuanXuHao: number) =>
+  取允许集(await 取全部启用(), {
+    yunXuFengGe,
+    guanXiJieDuanXuHao,
+    renSheQiZhi: ['通用'],
+    yiTu: '',
+    zuiJinDuanMing: [],
+  })
 import { 表情最大文件字节 } from '../../config/表情包配置'
 
 const YuanMuLuHuanJing = process.env['BIAO_QING_BAO_MU_LU']
@@ -272,7 +281,6 @@ describe('扫描与索引', () => {
     const muLu = chuangJianMuLu()
     process.env['BIAO_QING_BAO_MU_LU'] = path.join(muLu, 'bu-cun-zai')
     await expect(重新扫描()).resolves.toBe(0)
-    await expect(候选系统表情('好笑', 8)).resolves.toEqual([])
     await expect(取全部启用()).resolves.toEqual([])
     await expect(按短名查('笑哭')).resolves.toBeNull()
     await expect(按哈希查('a'.repeat(64))).resolves.toBeNull()
@@ -346,45 +354,11 @@ describe('候选与查询', () => {
     return muLu
   }
 
-  it('按情绪标签相等或适用场景包含过滤', async () => {
+  it('允许集只收启用条目，禁用条目一个都不进', async () => {
     await zhunBeiSiZhang()
-    const haoXiao = await 候选系统表情('好笑', 8)
-    expect(haoXiao.map((tiaoMu) => tiaoMu.duanMing).sort()).toEqual(['狗头', '猫猫', '笑哭'].sort())
-    const wuYu = await 候选系统表情('无语', 8)
-    expect(wuYu.map((tiaoMu) => tiaoMu.duanMing)).toEqual(['无语猫'])
-    const wuMingZhong = await 候选系统表情('庆祝', 8)
-    expect(wuMingZhong).toEqual([])
-  })
-
-  it('标签为空时从全部启用条目取，禁用条目不出现在候选中', async () => {
-    await zhunBeiSiZhang()
-    const quanBu = await 候选系统表情(null, 20)
-    expect(quanBu).toHaveLength(4)
+    const quanBu = await 筛选(['黄脸', '祝福', '日常', '梗图'], 6)
     expect(quanBu.map((tiaoMu) => tiaoMu.duanMing)).not.toContain('哭哭')
-    expect((await 取全部启用()).map((tiaoMu) => tiaoMu.duanMing).sort()).toEqual(
-      ['笑哭', '狗头', '猫猫', '无语猫'].sort(),
-    )
-  })
-
-  it('数量上限生效，非法数量返回空', async () => {
-    await zhunBeiSiZhang()
-    expect(await 候选系统表情('好笑', 2)).toHaveLength(2)
-    expect(await 候选系统表情('好笑', 100)).toHaveLength(3)
-    expect(await 候选系统表情('好笑', 0)).toEqual([])
-    expect(await 候选系统表情('好笑', -3)).toEqual([])
-    expect(await 候选系统表情('好笑', Number.NaN)).toEqual([])
-  })
-
-  it('随机抽取不越界且不重复', async () => {
-    await zhunBeiSiZhang()
-    const yunXu = new Set(['笑哭', '狗头', '猫猫'])
-    for (let ciShu = 0; ciShu < 30; ciShu += 1) {
-      const jieGuo = await 候选系统表情('好笑', 5)
-      expect(jieGuo.length).toBeGreaterThan(0)
-      expect(jieGuo.length).toBeLessThanOrEqual(3)
-      expect(new Set(jieGuo.map((tiaoMu) => tiaoMu.duanMing)).size).toBe(jieGuo.length)
-      for (const tiaoMu of jieGuo) expect(yunXu.has(tiaoMu.duanMing)).toBe(true)
-    }
+    expect(quanBu.map((tiaoMu) => tiaoMu.duanMing).sort()).toEqual(['笑哭', '狗头', '猫猫', '无语猫'].sort())
   })
 
   it('按短名与 sha256 精确查询', async () => {
@@ -437,7 +411,6 @@ describe('确保最新', () => {
     expect(tiaoMu?.qingXuBiaoQian).toBe('无语')
     expect(tiaoMu?.qiYong).toBe(false)
     expect(await 取全部启用()).toEqual([])
-    expect(await 候选系统表情('好笑', 8)).toEqual([])
   })
 
   it('原地替换图片内容后索引里的 sha256 跟着更新', async () => {
@@ -534,10 +507,7 @@ describe('按人设风格与关系阶段筛候选', () => {
 
   it('长辈档过滤梗图但保留温和日常图', async () => {
     await zhunBei()
-    const jieGuo = await 候选系统表情(null, 20, {
-      yunXuFengGe: ['黄脸', '祝福', '日常'],
-      guanXiJieDuanXuHao: 2,
-    })
+    const jieGuo = await 筛选(['黄脸', '祝福', '日常'], 2)
     const mingDan = jieGuo.map((xiang) => xiang.duanMing)
     expect(mingDan).toContain('黄脸笑')
     expect(mingDan).toContain('没写风格')
@@ -547,25 +517,19 @@ describe('按人设风格与关系阶段筛候选', () => {
 
   it('关系没到专属梗图下限时该图不出现', async () => {
     await zhunBei()
-    const jieGuo = await 候选系统表情(null, 20, {
-      yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
-      guanXiJieDuanXuHao: 2,
-    })
+    const jieGuo = await 筛选(['黄脸', '祝福', '日常', '梗图'], 2)
     expect(jieGuo.map((xiang) => xiang.duanMing)).not.toContain('专属梗图')
   })
 
   it('关系到了下限后专属梗图出现', async () => {
     await zhunBei()
-    const jieGuo = await 候选系统表情(null, 20, {
-      yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
-      guanXiJieDuanXuHao: 6,
-    })
+    const jieGuo = await 筛选(['黄脸', '祝福', '日常', '梗图'], 6)
     expect(jieGuo.map((xiang) => xiang.duanMing)).toContain('专属梗图')
   })
 
   it('不传过滤时维持原有行为', async () => {
     await zhunBei()
-    expect(await 候选系统表情(null, 20)).toHaveLength(5)
+    expect(await 筛选(['黄脸', '祝福', '日常', '梗图'], 6)).toHaveLength(5)
   })
 
   it('关系阶段下限写错时按最严阶段处理，不提前解锁', async () => {
@@ -579,8 +543,8 @@ describe('按人设风格与关系阶段筛候选', () => {
     })
     await 重新扫描()
     expect((await 取全部启用())[0]?.guanXiJieDuanXiaXian).toBe(9)
-    expect(await 候选系统表情(null, 20, { yunXuFengGe: ['黄脸'], guanXiJieDuanXuHao: 2 })).toEqual([])
-    const shenAi = await 候选系统表情(null, 20, { yunXuFengGe: ['黄脸'], guanXiJieDuanXuHao: 9 })
+    expect(await 筛选(['黄脸'], 2)).toEqual([])
+    const shenAi = await 筛选(['黄脸'], 9)
     expect(shenAi.map((xiang) => xiang.duanMing)).toContain('写错的专属图')
   })
 })

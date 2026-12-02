@@ -95,15 +95,17 @@
       </div>
 
       <div class="caidan-you">
-        <div v-if="元素可见('cuoTiao')" class="junshi-kaiGuanWeiQueRen" data-ding-lan-yuan="cuoTiao">
-          <RequestError
-            :cuo-wu="teZhengKaiGuanCuoWu"
-            mi-xi
-            :zhong-zai="chongShiTeZhengKaiGuan"
-            :xian-shi-chong-shi="false"
-            @chong-shi="chongShiKaiGuan"
-          />
-        </div>
+        <button
+          v-if="元素可见('cuoTiao')"
+          type="button"
+          class="junshi-kaiGuanWeiQueRen dian-ji-qu-44"
+          data-ding-lan-yuan="cuoTiao"
+          :title="cuoTiaoTiShi"
+          :aria-label="cuoTiaoTiShi"
+          @click="chongShiKaiGuan"
+        >
+          <span class="cuotiao-tubiao" aria-hidden="true">!</span>
+        </button>
         <button
           v-if="元素可见('fanKui')"
           data-ding-lan-yuan="fanKui"
@@ -578,7 +580,6 @@ import {
 } from '@/config/顶部菜单优先级'
 import { 使用反馈仓库 } from '@/stores/反馈'
 import TouXiang from '@/components/头像.vue'
-import RequestError from '@/components/请求错误.vue'
 import 协议模态框 from '@/components/协议模态框.vue'
 
 const 用户仓库 = 使用用户仓库()
@@ -1097,6 +1098,12 @@ function tongZhiJunShiZhiDao(): void {
 
 const chongShiTeZhengKaiGuan = ref(false)
 
+const cuoTiaoTiShi = computed(() => {
+  const 错 = teZhengKaiGuanCuoWu.value
+  const 文 = [错?.yingXiang, 错?.xiaYiBu].filter((项) => typeof 项 === 'string' && 项).join(' ')
+  return 文 || huoQuFanYi('caidan', 'junShiZhiDao')
+})
+
 async function chongShiKaiGuan(): Promise<void> {
   if (chongShiTeZhengKaiGuan.value) return
   chongShiTeZhengKaiGuan.value = true
@@ -1473,8 +1480,26 @@ onBeforeUnmount(() => {
 }
 
 .junshi-kaiGuanWeiQueRen {
-  max-width: 220px;
-  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--daohanglan-anniu-chi);
+  height: var(--daohanglan-anniu-chi);
+  flex: none;
+  padding: 0;
+  border: var(--shuru-kuang-biankuang) solid var(--cuowu-yanse);
+  border-radius: var(--yuanjiao-xiao);
+  background: color-mix(in srgb, var(--cuowu-yanse) 24%, transparent);
+  color: var(--cuowu-yanse);
+  font-size: var(--ziti-zhong);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
+}
+
+.junshi-kaiGuanWeiQueRen:hover {
+  background: color-mix(in srgb, var(--cuowu-yanse) 36%, transparent);
 }
 
 .caidan-zuo {

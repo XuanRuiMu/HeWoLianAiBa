@@ -30,6 +30,11 @@ describe('A5 表情包在历史上下文里带短名', () => {
     expect(jieGuo).toBe('[表情包:熊猫头无语]')
   })
 
+  it('贴纸与贴图两种写法在历史里同样带短名', () => {
+    expect(zhanShiXiaoXiZhengWen(zaoXiang({ nei_rong: '[贴纸:熊猫头无语]' }))).toBe('[表情包:熊猫头无语]')
+    expect(zhanShiXiaoXiZhengWen(zaoXiang({ nei_rong: '[贴图:熊猫头无语]' }))).toBe('[表情包:熊猫头无语]')
+  })
+
   it('用户发来的表情包没有短名时保持裸载体标记', () => {
     const jieGuo = zhanShiXiaoXiZhengWen(
       zaoXiang({ fa_song_zhe_lei_xing: 'yonghu', nei_rong: '', meiTiLeiBie: 'biaoqingshu' }),

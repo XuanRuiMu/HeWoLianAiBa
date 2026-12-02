@@ -1,4 +1,4 @@
-import { 表情包标记 } from '../config/表情包配置'
+﻿import { 表情包标记 } from '../config/表情包配置'
 import { debug日志 } from '../utils/debug日志'
 
 export type 消息段类型 = 'wenzi' | 'biaoqingbao'
@@ -26,7 +26,11 @@ const YouKuoHaoZu = ziFuZu(表情包标记.youKuoHao)
 
 const MaoHaoZu = ziFuZu(表情包标记.maoHao)
 
-const BiaoQingBaoShuJu = `[${ZuoKuoHaoZu}]${KongBai}*${表情包标记.qianZhui}${KongBai}*[${MaoHaoZu}]${KongBai}*([^${YouKuoHaoZu}\\n\\r]*?)${KongBai}*[${YouKuoHaoZu}]`
+const QianZhuiZu = 表情包标记.qianZhuiLieBiao.map(zhuanYiZhengZe).join('|')
+
+const KuoHaoCeng = `{1,${表情包标记.kuoHaoRongCuoCengShu}}`
+
+const BiaoQingBaoShuJu = `(?:[${ZuoKuoHaoZu}])${KuoHaoCeng}${KongBai}*(?:${QianZhuiZu})${KongBai}*[${MaoHaoZu}]${KongBai}*([^${YouKuoHaoZu}\n\r]*?)${KongBai}*(?:[${YouKuoHaoZu}])${KuoHaoCeng}`
 
 const QingXiZuoKuoHaoZu = ziFuZu(表情包标记.qingXiKuoHao.map((kuoHao) => kuoHao.zuo))
 
@@ -41,7 +45,7 @@ function shiHeFaDuanMing(duanMing: string): boolean {
   if (changDu < 表情包标记.duanMingZuiXiaoChangDu) return false
   if (changDu > 表情包标记.duanMingZuiDaChangDu) return false
   if (/[\n\r]/.test(duanMing)) return false
-  return !new RegExp(`[${ZuoKuoHaoZu}]`).test(duanMing)
+  return !new RegExp(`[${ZuoKuoHaoZu}${YouKuoHaoZu}]`).test(duanMing)
 }
 
 function tianJiaWenZi(jieGuo: 消息段[], yuanWen: string): void {
@@ -97,28 +101,48 @@ function tongJiHeFaBiaoQingBaoShu(wenBen: string): number {
   return shu
 }
 
-function jiLuQingXiYiChang(yuanWen: string, shanChuShu: number): void {
-  if (shanChuShu <= 0) return
-  const heFaShu = tongJiHeFaBiaoQingBaoShu(yuanWen)
-  if (shanChuShu <= heFaShu) return
+function jiLuQingXiYiChang(shanChu: string[], heFaShu: number): void {
+  if (shanChu.length <= heFaShu) return
+  const canPian = shanChu
+    .filter((xiang) => xiang.trim() !== '')
+    .map((xiang) => xiang.slice(0, 表情包标记.qingXiYuanWenZuiDaChang))
   debug日志.warn('表情包标记', '清洗到非标准形态的表情包标记，已按残片剥除', {
     xiang_qing: {
-      shan_chu_shu: shanChuShu,
+      shan_chu_shu: shanChu.length,
       he_fa_shu: heFaShu,
-      yuan_wen: yuanWen.slice(0, 表情包标记.qingXiYuanWenZuiDaChang),
+      bei_shan_pian_duan: canPian,
     },
   })
 }
 
+const 空括号对 = /[\[【［(（<]\s*[\]】］)）>]/g
+
+const 孤立右括号 = /(?:^|\n)[\]】］)）>]+/g
+
+const 孤立左括号 = /[\[【［(（<]+(?:$|\n)/g
+
+const 只剩括号 = /^[\[\]【】［］()（）<>\s]*$/u
+
+function 清理残留括号(wenBen: string): string {
+  if (wenBen === '') return ''
+  let jieGuo = wenBen
+  for (let ci = 0; ci < 4; ci += 1) {
+    const xia = jieGuo.replace(空括号对, '').replace(孤立右括号, '').replace(孤立左括号, '')
+    if (xia === jieGuo) break
+    jieGuo = xia
+  }
+  return 只剩括号.test(jieGuo) ? '' : jieGuo
+}
+
 export function qingXiBiaoQingBaoCanPian(wenBen: string): string {
   if (typeof wenBen !== 'string' || wenBen === '') return ''
-  let shanChuShu = 0
-  const quDiao = wenBen.replace(new RegExp(QingXiShuJu, 'gm'), () => {
-    shanChuShu += 1
+  const shanChu: string[] = []
+  const quDiao = wenBen.replace(new RegExp(QingXiShuJu, 'gm'), (piPei: string) => {
+    shanChu.push(piPei)
     return ''
   })
-  jiLuQingXiYiChang(wenBen, shanChuShu)
-  return qingLiKongBai(quDiao)
+  jiLuQingXiYiChang(shanChu, tongJiHeFaBiaoQingBaoShu(wenBen))
+  return qingLiKongBai(清理残留括号(quDiao))
 }
 
 export function shiDanChunBiaoQingBao(wenBen: string): boolean {

@@ -1,4 +1,4 @@
-import type { 性别内部形态 } from '../utils/性别'
+﻿import type { 性别内部形态 } from '../utils/性别'
 import type { 管理角色, 管理能力 } from '../utils/角色能力'
 import type { 消息块ChuCan } from '../services/消息'
 import type { CuoWuDaiMa } from '../config/错误码注册表'
@@ -236,11 +236,18 @@ export type XinQingMingZhi =
   | '疲惫'
   | '焦虑'
 
+export interface FaTuJueCe {
+  fa: boolean
+  yuanYin: string
+  qiangDu: '高' | '中' | '低'
+}
+
 export interface WriterJieGuo {
   xiao_xi_lie_biao: string[]
   yuan_wen?: string
   si_kao?: string
   kai_chang_hou_xuan?: string[]
+  fa_tu_jue_ce?: FaTuJueCe
 }
 
 export interface AIYinQingShuRu {
@@ -287,6 +294,7 @@ export interface AIYinQingShuChu {
   shi_fou_hui_fu: boolean
   shi_fou_che_hui: boolean
   ce_lue?: DirectorCeLue
+  fa_tu_jue_ce?: FaTuJueCe
   jiang_ji_mo_shi: boolean
   cuo_wu_xin_xi?: string
   cuo_wu_ma?: 'XIAN_LIU_429' | 'YU_E_BU_ZU_402'

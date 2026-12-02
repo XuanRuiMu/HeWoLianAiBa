@@ -25,13 +25,6 @@ import {
   表情圈层门槛标签,
 } from '../config/表情包配置'
 
-export interface 表情包过滤 {
-  yunXuFengGe: readonly string[]
-  guanXiJieDuanXuHao: number
-  renSheQiZhi?: readonly string[]
-  wenBen?: string
-}
-
 export interface 表情包条目 {
   duanMing: string
   miaoShu: string
@@ -46,7 +39,7 @@ export interface 表情包条目 {
   wenJianMing: string
   wenJianLuJing: string
   renSheQiZhi?: string[]
-  quanCengMenKian?: string
+  quanCengMenKan?: string
 }
 
 interface 表情包标注 {
@@ -58,7 +51,7 @@ interface 表情包标注 {
   fengGe: string
   guanXiJieDuanXiaXian: number
   renSheQiZhi?: string[]
-  quanCengMenKian?: string
+  quanCengMenKan?: string
 }
 
 interface 库快照 {
@@ -505,7 +498,7 @@ async function duQuBiaoZhu(
     fengGe: fengGeHeFa ? fengGeYuan : 表情默认风格,
     guanXiJieDuanXiaXian: jieDuanYuanDaoXuHao(jieDuanYuan, wenJianMing),
     renSheQiZhi: quZiDuanShuZu(duiXiang, '人设气质', 10, wenJianMing),
-    quanCengMenKian: (() => {
+    quanCengMenKan: (() => {
       const men = quZiDuanWenBen(duiXiang, '圈层门槛', 10, wenJianMing).trim()
       if (表情圈层门槛标签.includes(men)) return men
       if (men !== '') {
@@ -551,7 +544,7 @@ async function suoYinDanWenJian(
     fengGe: biaoZhu.fengGe,
     guanXiJieDuanXiaXian: biaoZhu.guanXiJieDuanXiaXian,
     renSheQiZhi: biaoZhu.renSheQiZhi,
-    quanCengMenKian: biaoZhu.quanCengMenKian,
+    quanCengMenKan: biaoZhu.quanCengMenKan,
     sha256: createHash('sha256').update(neiRong).digest('hex'),
     mime: 表情Mime映射[houZhui] || 表情默认Mime,
     ziJieShu: neiRong.length,
@@ -705,79 +698,6 @@ export async function 确保最新(): Promise<number> {
   })
 }
 
-function queZhengShu(shuLiang: number): number {
-  if (typeof shuLiang !== 'number' || !Number.isFinite(shuLiang)) return 0
-  const 取整 = Math.trunc(shuLiang)
-  return 取整 > 0 ? 取整 : 0
-}
-
-function daLuan<T>(lieBiao: readonly T[]): T[] {
-  const fuBen = [...lieBiao]
-  for (let weiZhi = fuBen.length - 1; weiZhi > 0; weiZhi -= 1) {
-    const jiaoHuanWei = Math.floor(Math.random() * (weiZhi + 1))
-    const linShi = fuBen[weiZhi]
-    fuBen[weiZhi] = fuBen[jiaoHuanWei]
-    fuBen[jiaoHuanWei] = linShi
-  }
-  return fuBen
-}
-
-function guoLvRenShe(tiaoMu: 表情包条目, renSheQiZhi: readonly string[]): boolean {
-  const duanQiZhi = Array.isArray(tiaoMu.renSheQiZhi) && tiaoMu.renSheQiZhi.length > 0 ? tiaoMu.renSheQiZhi : ['通用']
-  if (duanQiZhi.includes('通用')) return true
-  return duanQiZhi.some((x) => renSheQiZhi.includes(x))
-}
-
-function guoLvQuanCeng(tiaoMu: 表情包条目, jieDuanXuHao: number, renSheQiZhi: readonly string[]): boolean {
-  const men = tiaoMu.quanCengMenKian && 表情圈层门槛标签.includes(tiaoMu.quanCengMenKian) ? tiaoMu.quanCengMenKian : '大众'
-  if (men === '大众') return true
-  if (renSheQiZhi.length === 1 && renSheQiZhi[0] === '正经严肃') return false
-  const yaWenHuaXuHao = jieDuanYuanDaoXuHao('认识', '圈层门槛')
-  const shenDuGengXuHao = jieDuanYuanDaoXuHao('熟悉', '圈层门槛')
-  if (men === '亚文化') return jieDuanXuHao >= yaWenHuaXuHao
-  return jieDuanXuHao >= shenDuGengXuHao
-}
-
-export async function 候选系统表情(
-  qingXuBiaoQian: string | null | undefined,
-  shuLiang: number,
-  guoLv?: 表情包过滤,
-  paiChuDuanMing?: string[],
-): Promise<表情包条目[]> {
-  await 确保最新()
-  const yiBiaoQian = typeof qingXuBiaoQian === 'string' ? qingXuBiaoQian.trim() : ''
-  const tiShu = queZhengShu(shuLiang)
-  if (tiShu === 0) return []
-  const qiYongLieBiao = [...短名索引.values()].filter((tiaoMu) => tiaoMu.qiYong)
-  const fuHeZaiTi = guoLv
-    ? qiYongLieBiao.filter(
-        (tiaoMu) =>
-          guoLv.yunXuFengGe.includes(tiaoMu.fengGe ?? 表情默认风格) &&
-          (tiaoMu.guanXiJieDuanXiaXian ?? 0) <= guoLv.guanXiJieDuanXuHao &&
-          guoLvQuanCeng(tiaoMu, guoLv.guanXiJieDuanXuHao, Array.isArray(guoLv.renSheQiZhi) ? guoLv.renSheQiZhi : ['通用']) &&
-          guoLvRenShe(tiaoMu, Array.isArray(guoLv.renSheQiZhi) ? guoLv.renSheQiZhi : ['通用']),
-      )
-    : qiYongLieBiao
-  const mingZhong =
-    yiBiaoQian === ''
-      ? fuHeZaiTi
-      : fuHeZaiTi.filter(
-          (tiaoMu) => tiaoMu.qingXuBiaoQian === yiBiaoQian || tiaoMu.shiYongChangJing.includes(yiBiaoQian),
-        )
-  const excludeList = Array.isArray(paiChuDuanMing) ? paiChuDuanMing : []
-  const filtered = excludeList.length > 0 ? mingZhong.filter((t) => !excludeList.includes(t.duanMing)) : mingZhong
-  const finalPool = filtered.length > 0 ? filtered : mingZhong
-  if (guoLv?.wenBen) {
-    const ci = guoLv.wenBen.trim()
-    if (ci !== '') {
-      const qiang = finalPool.filter((t) => t.duanMing.includes(ci) || t.shiYongChangJing.includes(ci) || t.miaoShu.includes(ci))
-      if (qiang.length > 0) return daLuan(qiang).slice(0, Math.min(tiShu, qiang.length))
-    }
-  }
-  const daLuanHou = daLuan(finalPool)
-  const jieGuo = daLuanHou.slice(0, Math.min(tiShu, daLuanHou.length))
-  return jieGuo
-}
 export function 短名转UUID(duanMing: string): string {
   const yiJianHua = typeof duanMing === 'string' ? duanMing.trim() : ''
   const zhaiYao = createHash('sha256').update(yiJianHua, 'utf8').digest()

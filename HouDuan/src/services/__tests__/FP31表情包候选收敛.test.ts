@@ -116,7 +116,7 @@ describe('候选条数收敛到 5', () => {
 
   it('传入 10 条候选时输出最多 5 行候选', () => {
     const shiTiao = Array.from({ length: 10 }, (_, xuHao) => zaoXiang(xuHao + 1))
-    const kuai = 组装表情候选块(shiTiao, 0.8)
+    const kuai = 组装表情候选块(shiTiao)
     const hangShu = kuai.split('\n').filter((hang) => hang.startsWith('- ')).length
     expect(hangShu).toBeLessThanOrEqual(5)
     expect(hangShu).toBe(5)
@@ -137,52 +137,56 @@ describe('候选条数收敛到 5', () => {
       Array.from({ length: 28 }, (_, xuHao) => zaoKuTiaoMu(xuHao + 1)),
     )
     const lieBiao = await 候选包装('好笑', BiaoQingBaoYunXing.houXuanShuLiang, zaoJueCe())
-    const kuai = 组装表情候选块(lieBiao, 0.8)
+    const kuai = 组装表情候选块(lieBiao)
     const hangShu = kuai.split('\n').filter((hang) => hang.startsWith('- ')).length
     expect(hangShu).toBeLessThanOrEqual(5)
   })
 })
 
-describe('候选行字段精简', () => {
-  it('候选行只保留短名与场景，不含描述与情绪', () => {
-    const kuai = 组装表情候选块([zaoXiang(1)], 0.8)
+describe('候选行字段', () => {
+  it('候选行带短名、情绪、场景与画面描述', () => {
+    const kuai = 组装表情候选块([zaoXiang(1)])
     const hang = kuai.split('\n').filter((x) => x.startsWith('- '))
     expect(hang).toHaveLength(1)
     expect(hang[0]).toContain('[表情包:候选1]')
+    expect(hang[0]).toContain('情绪:好笑')
     expect(hang[0]).toContain('场景:接梗')
-    expect(hang[0]).not.toContain('描述:')
-    expect(hang[0]).not.toContain('情绪:')
-    expect(kuai).not.toContain('描述:')
-    expect(kuai).not.toContain('情绪:')
+    expect(hang[0]).toContain('图:')
   })
 
-  it('场景为空时用通用兜底，且仍不出现描述与情绪字段', () => {
-    const kuai = 组装表情候选块([zaoXiang(1, { shiYongChangJing: '', miaoShu: '', qingXuBiaoQian: '' })], 0.8)
+  it('场景与情绪为空时用通用兜底，描述超长被截断', () => {
+    const kuai = 组装表情候选块([
+      zaoXiang(1, { shiYongChangJing: '', miaoShu: '长'.repeat(120), qingXuBiaoQian: '' }),
+    ])
     const hang = kuai.split('\n').filter((x) => x.startsWith('- '))
     expect(hang[0]).toContain('场景:通用')
-    expect(hang[0]).not.toContain('描述:')
-    expect(hang[0]).not.toContain('情绪:')
+    expect(hang[0]).toContain('情绪:通用')
+    expect(hang[0].length).toBeLessThan(120)
   })
 
-  it('候选行模板本身只有短名与场景两个占位', () => {
-    expect(BiaoQingHouXuanWenAn.hangMoBan).toBe('- {biao_qing_bao_shi_li} 场景:{chang_jing}')
-    expect(BiaoQingHouXuanWenAn.hangMoBan).not.toContain('miao_shu')
-    expect(BiaoQingHouXuanWenAn.hangMoBan).not.toContain('qing_xu')
+  it('候选行模板带短名、情绪、场景、描述四个占位', () => {
+    expect(BiaoQingHouXuanWenAn.hangMoBan).toBe('- {biao_qing_bao_shi_li} 情绪:{qing_xu} 场景:{chang_jing} 图:{miao_shu}')
+    expect(BiaoQingHouXuanWenAn.hangMoBan).toContain('miao_shu')
+    expect(BiaoQingHouXuanWenAn.hangMoBan).toContain('qing_xu')
   })
 })
 
 describe('候选块整体字数收敛', () => {
-  it('5 条候选的完整候选块少于 400 字', () => {
+  it('5 条候选的完整候选块少于 700 字', () => {
     const wuTiao = Array.from({ length: 5 }, (_, xuHao) => zaoXiang(xuHao + 1))
-    const kuai = 组装表情候选块(wuTiao, 0.8)
-    expect(kuai.length).toBeLessThan(400)
+    const kuai = 组装表情候选块(wuTiao)
+    expect(kuai.length).toBeLessThan(700)
   })
 
-  it('说明只剩一条格式说明，发图规则只剩三条', () => {
-    expect(BiaoQingHouXuanWenAn.daiTiShuoMing).toHaveLength(1)
-    const kuai = 组装表情候选块([zaoXiang(1), zaoXiang(2)], 0.8)
+  it('候选块把发不发的决定权交给系统，不再让写手自己判断', () => {
+    expect(BiaoQingHouXuanWenAn.daiTiShuoMing).toHaveLength(3)
+    const kuai = 组装表情候选块([zaoXiang(1), zaoXiang(2)])
+    expect(kuai).toContain('只能从下面这几行里原样抄短名')
+    expect(kuai).toContain('[表情:微信微笑]')
     expect(kuai).toContain('照抄 `[表情包:短名]`')
-    expect(kuai.split('\n').filter((hang) => hang.includes('→')).length).toBeGreaterThanOrEqual(2)
+    expect(kuai).toContain('全部由系统决定')
+    expect(kuai).not.toContain('由写手自己判断')
+    expect(kuai).not.toContain('高概率发一张')
   })
 })
 
@@ -199,42 +203,49 @@ describe('语义检索不再放大候选量', () => {
     expect(yuanMa).not.toContain('+20')
   })
 
-  it('SQL 的 LIMIT 参数就是请求条数，本地路径同样按请求条数截断', async () => {
+  it('SQL 只在允许集里按向量排序，LIMIT 是召回数而不是展示条数', async () => {
+    取全部启用Mock.mockResolvedValue(
+      Array.from({ length: 40 }, (_, xuHao) => zaoKuTiaoMu(xuHao + 1)),
+    )
+    数据库QueryMock.mockResolvedValue({ rows: [] })
     const canShu: 语义候选参数 = {
       query: '好笑的事',
       yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
-      guanXiJieDuanXuHao: 2,
-      renSheQiZhi: ['沙雕搞怪'],
+      guanXiJieDuanXuHao: 6,
+      renSheQiZhi: ['通用'],
       excludeDuanMing: [],
       shuLiang: 5,
     }
     await 真实现持有.语义候选?.(canShu)
     expect(数据库QueryMock).toHaveBeenCalledTimes(1)
     const [sql, chuanCan] = 数据库QueryMock.mock.calls[0] as [string, unknown[]]
+    expect(sql).toContain('"短名" = ANY($1::text[])')
+    expect(sql).not.toContain('检索文本')
     expect(sql).toContain('LIMIT $3::int')
-    expect(chuanCan[2]).toBe(5)
+    const mingLie = chuanCan[0] as string[]
+    expect(mingLie).toHaveLength(40)
+    expect(chuanCan[2]).toBeGreaterThan(5)
     const yuanMa = readFileSync(resolve(__dirname, '..', '语义表情检索.ts'), 'utf8')
     expect(yuanMa).toContain('.slice(0, params.shuLiang)')
   })
 
-  it('SQL 同时带上关系阶段、人设气质、圈层门槛三个过滤条件', async () => {
-    const canShu: 语义候选参数 = {
+  it('风格与关系阶段等结构化条件不再进 SQL，全部在允许集里判', async () => {
+    取全部启用Mock.mockResolvedValue([
+      zaoKuTiaoMu(1, { fengGe: '梗图', guanXiJieDuanXiaXian: 9 }),
+      zaoKuTiaoMu(2, { fengGe: '日常', guanXiJieDuanXiaXian: 0 }),
+    ])
+    数据库QueryMock.mockResolvedValue({ rows: [] })
+    await 真实现持有.语义候选?.({
       query: '好笑的事',
-      yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
+      yunXuFengGe: ['日常'],
       guanXiJieDuanXuHao: 2,
-      renSheQiZhi: ['沙雕搞怪'],
+      renSheQiZhi: ['通用'],
       excludeDuanMing: [],
       shuLiang: 5,
-    }
-    await 真实现持有.语义候选?.(canShu)
+    })
     const [sql, chuanCan] = 数据库QueryMock.mock.calls[0] as [string, unknown[]]
-    const piPei = sql.match(/"检索文本" ~ /g) ?? []
-    expect(piPei).toHaveLength(3)
-    expect(chuanCan).toHaveLength(6)
-    const tiaoJian = chuanCan.slice(3).map((xiang) => String(xiang)).join('\n')
-    expect(tiaoJian).toContain('深爱')
-    expect(tiaoJian).toContain('可爱萌系')
-    expect(tiaoJian).toContain('深度梗')
+    expect(sql).not.toContain('检索文本')
+    expect(chuanCan[0]).toEqual(['候选2'])
   })
 
   it('关系阶段不够且带门槛的条目被本地检索挡掉', async () => {

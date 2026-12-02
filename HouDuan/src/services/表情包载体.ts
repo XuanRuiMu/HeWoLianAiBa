@@ -1,14 +1,17 @@
-import { debug日志 } from '../utils/debug日志'
+﻿import { debug日志 } from '../utils/debug日志'
 import { GuiFanGuanXiJieDuanMing } from '../config/好感度配置'
 import {
   BiaoQingBaoYunXing,
   表情关系阶段顺序,
   BiaoQingMiDu,
   表情载体配置,
+  BiaoQingFaTuPanDing,
+  BiaoQingLianXuFaTu,
+  表情阶段宽松风格,
 } from '../config/表情包配置'
 import { jiSuanBiaoQingShouGan, shiBiaoQingXiaoXi } from './表情包频率'
 import { tuiDaoRenSheQiZhi } from './人设气质'
-import type { AIYinQingShuRu, DirectorCeLue, DuiHuaLiShiXiang } from '../types'
+import type { AIYinQingShuRu, DirectorCeLue, DuiHuaLiShiXiang, FaTuJueCe } from '../types'
 
 const RiZhiLeiXing = '表情载体'
 
@@ -19,6 +22,20 @@ export type BiaoQingZaiTiYuanYin =
   | '危机'
   | '关系未到'
   | '门控异常'
+
+export type FaTuQiangDu = '高' | '中' | '低'
+
+export const FaTuYuanYin = {
+  fangXing: '放行',
+  huiJing: '回敬',
+  panDingFa: '判定发图',
+  panDingBuFa: '判定不发',
+  lianXuYiZhi: '连续发图抑制',
+  guanXiTaiQian: '关系太浅',
+  wuHouXuan: '无候选',
+} as const
+
+export type { FaTuJueCe } from '../types'
 
 export interface BiaoQingZaiTiJueCe {
   geiHouXuan: boolean
@@ -199,7 +216,7 @@ export function panDuanBiaoQingZaiTi(
     else if (!shiGouShu(shuRu)) yuanYin = '关系未到'
     else if (shiHuiJing(liShi)) yuanYin = '回敬'
 
-    const gangFaGuoTu = shouGan.shangCiFaTuLunShu !== null && shouGan.shangCiFaTuLunShu <= 2
+    const gangFaGuoTu = shouGan.shangCiFaTuLunShu !== null && shouGan.shangCiFaTuLunShu <= BiaoQingLianXuFaTu.gangFaGuoLunShu
     const qiWang = Math.max(1, shouGan.qiWangJianGeLunShu)
     const jianGeQuanZhong = BiaoQingMiDu.quanZhongJiShu / Math.max(1, qiWang / BiaoQingMiDu.quanZhongBanShuaiLun)
     let faTuQuanZhong = jianGeQuanZhong * nianLingDang.jianGeBeiLv * geRenXiShu
@@ -247,4 +264,64 @@ export function panDuanBiaoQingZaiTi(
     })
     return quBaoShouJueCe('门控异常')
   }
+}
+
+
+function 哈希比例(zhongZi: string): number {
+  if (zhongZi === '') return 0.5
+  let haXi = 2166136261
+  for (let wei = 0; wei < zhongZi.length; wei += 1) {
+    haXi ^= zhongZi.charCodeAt(wei)
+    haXi = Math.imul(haXi, 16777619) >>> 0
+  }
+  return (haXi >>> 0) / 4294967296
+}
+
+function 取种子(shuRu: AIYinQingShuRu): string {
+  const liShi = qingXiLiShi(shuRu?.dui_hua_li_shi)
+  for (let xia = liShi.length - 1; xia >= 0; xia -= 1) {
+    const xiang = liShi[xia]
+    if (!xiang || xiang.fa_song_zhe_lei_xing !== 'yonghu') continue
+    const id = typeof xiang.id === 'string' ? xiang.id.trim() : ''
+    if (id !== '') return id
+  }
+  return ''
+}
+
+function 归一权重(quanZhong: number): number {
+  if (!Number.isFinite(quanZhong)) return 0
+  return Math.max(0, Math.min(1, quanZhong / BiaoQingFaTuPanDing.faTuQuanZhongShangXian))
+}
+
+export function panDuanFaTu(
+  shuRu: AIYinQingShuRu,
+  ceLue: DirectorCeLue | undefined,
+  jueCe: BiaoQingZaiTiJueCe,
+): FaTuJueCe {
+  if (!jueCe.geiHouXuan) return { fa: false, yuanYin: jueCe.yuanYin, qiangDu: '低' }
+  const huiJing = jueCe.yuanYin === '回敬'
+  if (!huiJing && jueCe.shangCiFaTuLunShu !== null && jueCe.shangCiFaTuLunShu <= BiaoQingLianXuFaTu.jinZhiLunShu) {
+    return { fa: false, yuanYin: FaTuYuanYin.lianXuYiZhi, qiangDu: '低' }
+  }
+  const yiTu = typeof ceLue?.biao_qing_yi_tu === 'string' ? ceLue.biao_qing_yi_tu.trim() : ''
+  const quanZhong = 归一权重(jueCe.faTuQuanZhong)
+  const biLi = 哈希比例(取种子(shuRu))
+  if (huiJing) return { fa: true, yuanYin: FaTuYuanYin.panDingFa, qiangDu: '高' }
+  const kuanSong = 表情阶段宽松风格.length > 0
+  if (!kuanSong && jueCe.guanXiJieDuanXuHao < 表情关系阶段顺序.indexOf('认识')) {
+    return { fa: false, yuanYin: FaTuYuanYin.guanXiTaiQian, qiangDu: '低' }
+  }
+  if (BiaoQingFaTuPanDing.gaoYiTu.includes(yiTu)) {
+    return { fa: true, yuanYin: FaTuYuanYin.panDingFa, qiangDu: '高' }
+  }
+  if (BiaoQingFaTuPanDing.zhongYiTu.includes(yiTu)) {
+    const gaiLv = quanZhong * BiaoQingFaTuPanDing.zhongQiangDuXiShu
+    return biLi < gaiLv
+      ? { fa: true, yuanYin: FaTuYuanYin.panDingFa, qiangDu: '中' }
+      : { fa: false, yuanYin: FaTuYuanYin.panDingBuFa, qiangDu: '中' }
+  }
+  const diGaiLv = quanZhong * BiaoQingFaTuPanDing.diQiangDuXiShu
+  return biLi < diGaiLv
+    ? { fa: true, yuanYin: FaTuYuanYin.panDingFa, qiangDu: '低' }
+    : { fa: false, yuanYin: FaTuYuanYin.panDingBuFa, qiangDu: '低' }
 }

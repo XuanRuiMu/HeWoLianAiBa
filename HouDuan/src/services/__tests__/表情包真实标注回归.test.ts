@@ -2,7 +2,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, it, expect } from 'vitest'
-import { 候选系统表情 } from '../表情包库'
+import { 取全部启用, 初始化表情包库 } from '../表情包库'
+import { 取允许集 } from '../表情包筛选'
 
 const YuanMuLuHuanJing = process.env['BIAO_QING_BAO_MU_LU']
 
@@ -25,6 +26,16 @@ afterEach(() => {
 
 function xieTuPian(muLu: string, ming: string): void {
   fs.writeFileSync(path.join(muLu, `${ming}.png`), Buffer.from(ming, 'utf8'))
+}
+
+function 参数(renSheQiZhi: readonly string[], guanXiJieDuanXuHao = 2) {
+  return {
+    yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
+    guanXiJieDuanXuHao,
+    renSheQiZhi,
+    yiTu: '',
+    zuiJinDuanMing: [],
+  }
 }
 
 describe('真实标注回归：人设气质+圈层门槛读入与候选过滤', () => {
@@ -63,18 +74,12 @@ describe('真实标注回归：人设气质+圈层门槛读入与候选过滤', 
       'utf8',
     )
 
-    const wenRou = await 候选系统表情(null, 10, {
-      yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
-      guanXiJieDuanXuHao: 2,
-      renSheQiZhi: ['温柔治愈'],
-    })
+    await 初始化表情包库()
+    const quanBu = await 取全部启用()
+    const wenRou = 取允许集(quanBu, 参数(['温柔治愈']))
     expect(wenRou.map((x) => x.duanMing)).toEqual(['ta'])
 
-    const keAi = await 候选系统表情(null, 10, {
-      yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
-      guanXiJieDuanXuHao: 2,
-      renSheQiZhi: ['沙雕搞怪'],
-    })
+    const keAi = 取允许集(quanBu, 参数(['沙雕搞怪']))
     expect(keAi.map((x) => x.duanMing)).toEqual(['ke'])
   })
 
@@ -97,18 +102,12 @@ describe('真实标注回归：人设气质+圈层门槛读入与候选过滤', 
       'utf8',
     )
 
-    const shuXiQian = await 候选系统表情(null, 10, {
-      yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
-      guanXiJieDuanXuHao: 2,
-      renSheQiZhi: ['沙雕搞怪'],
-    })
+    await 初始化表情包库()
+    const quanBu = await 取全部启用()
+    const shuXiQian = 取允许集(quanBu, 参数(['沙雕搞怪'], 2))
     expect(shuXiQian.map((x) => x.duanMing)).not.toContain('deep')
 
-    const shuXiHou = await 候选系统表情(null, 10, {
-      yunXuFengGe: ['黄脸', '祝福', '日常', '梗图'],
-      guanXiJieDuanXuHao: 3,
-      renSheQiZhi: ['沙雕搞怪'],
-    })
+    const shuXiHou = 取允许集(quanBu, 参数(['沙雕搞怪'], 3))
     expect(shuXiHou.map((x) => x.duanMing)).toContain('deep')
   })
 })

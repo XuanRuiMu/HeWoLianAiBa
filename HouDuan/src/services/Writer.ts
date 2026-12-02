@@ -1,9 +1,10 @@
-import { 按配置调用 } from '../utils/通用模型调用'
+﻿import { 按配置调用 } from '../utils/通用模型调用'
 import { gouJianWriterPrompt } from './Prompt构建器'
 import { zhuRuBenLunTuXiangKuai } from './对话渲染'
 import { gouJianTouXiangKuai } from './AI视觉辅助'
 import * as XiTongBiaoQing from './表情包选取'
-import { panDuanBiaoQingZaiTi } from './表情包载体'
+import { panDuanBiaoQingZaiTi, panDuanFaTu, FaTuYuanYin } from './表情包载体'
+import { BiaoQingYiZhiWenAn } from '../config/表情包配置'
 import { daiShuKaiChangYuanYu, fuJiaKaiChangYuanYu, qingLiXiaoXi } from './开场候选约束'
 import { 检索通用知识, type 通用知识检索结果 } from './通用知识检索'
 import { debug日志 } from '../utils/debug日志'
@@ -19,14 +20,20 @@ export async function shengChengWriterHuiFu(
   zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi, !shuRu.zui_jia_shuo_de_shi),
   zuiJinDuanMing?: string[],
 ): Promise<WriterJieGuo> {
-  const tiShiCi = gouJianWriterPrompt(shuRu, ceLue, zhiShi)
   const 载体决策 = panDuanBiaoQingZaiTi(shuRu, ceLue)
-  const biaoQingHouXuan = 载体决策.geiHouXuan
+  const 初判 = panDuanFaTu(shuRu, ceLue, 载体决策)
+  const tiShiCi = gouJianWriterPrompt(shuRu, ceLue, zhiShi, 载体决策.geiHouXuan)
+  const biaoQingHouXuan = 初判.fa
     ? await XiTongBiaoQing.生成表情候选文本(ceLue?.biao_qing_yi_tu ?? null, 载体决策, zuiJinDuanMing)
     : ''
-  const tiShiCiWanZheng = biaoQingHouXuan ? `${tiShiCi}\n\n${biaoQingHouXuan}` : tiShiCi
+  const 发图决策 =
+    初判.fa && biaoQingHouXuan === '' ? { fa: false, yuanYin: FaTuYuanYin.wuHouXuan, qiangDu: '低' as const } : 初判
+  const yiZhiWenAn = 发图决策.fa ? '' : BiaoQingYiZhiWenAn
+  const tiShiCiWanZheng = [tiShiCi, biaoQingHouXuan, yiZhiWenAn].filter((xiang) => xiang !== '').join('\n\n')
   if (biaoQingHouXuan) {
-    debug日志.debug('AI写手', '表情包候选已注入提示词', { xiang_qing: { jiao_se_id: shuRu.jiao_se_id, yong_hu_id: shuRu.yong_hu_id } })
+    debug日志.debug('AI写手', '表情包候选已注入提示词', {
+      xiang_qing: { jiao_se_id: shuRu.jiao_se_id, yong_hu_id: shuRu.yong_hu_id, qiang_du: 发图决策.qiangDu },
+    })
   }
 
   const tuXiangKuai = await zhuRuBenLunTuXiangKuai(shuRu.dui_hua_li_shi)
@@ -71,5 +78,6 @@ export async function shengChengWriterHuiFu(
     yuan_wen: xiangYing.neiRong,
     si_kao: xiangYing.siKaoNeiRong || undefined,
     kai_chang_hou_xuan: kaiChang.houXuan.length > 0 ? kaiChang.houXuan : undefined,
+    fa_tu_jue_ce: 发图决策,
   }
 }

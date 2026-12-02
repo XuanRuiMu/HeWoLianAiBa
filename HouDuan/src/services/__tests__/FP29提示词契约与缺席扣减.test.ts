@@ -18,7 +18,7 @@ vi.mock('../../数据库', () => ({
   数据库: { query: (...c: unknown[]) => chaXunMock(...c) },
 }))
 
-import { gouJianWriterPrompt, gouJianDiYiCeng, gouJianBenLun消息块 } from '../Prompt构建器'
+import { gouJianWriterPrompt, gouJianDiYiCeng, gouJianDirectorPrompt, gouJianBenLun消息块 } from '../Prompt构建器'
 import type { AIYinQingShuRu } from '../../types'
 import { jianChaTaoHua, panDuanTaoHuaCaiYang, TaoHuaPeiZhi } from '../../config/去AI味配置'
 import { chuLiQueXiKouJian, QueXiChuFaXiaoShi } from '../亲密度缺席扣减'
@@ -202,5 +202,25 @@ describe('FP-29 缺席单次扣减', () => {
 
   it('阈值常量为正整数', () => {
     expect(QueXiChuFaXiaoShi).toBeGreaterThanOrEqual(1)
+  })
+})
+
+describe('表情包提示词契约交给系统判定', () => {
+  it('第一层不再教写手自己决定发不发', () => {
+    const ceng = gouJianDiYiCeng()
+    expect(ceng).not.toContain('由写手自己判断')
+    expect(ceng).not.toContain('高概率发一张')
+  })
+
+  it('没有候选时第一层不提表情包标记写法', () => {
+    const ceng = gouJianDiYiCeng(false)
+    expect(ceng).not.toContain('[表情包:短名]')
+  })
+
+  it('危机轮不给 biao_qing_yi_tu 字段，也不写表情包标记', () => {
+    const shuRu = zuZhuangShuRu({ yong_hu_xin_xiao_xi: '我真的撑不下去了，想哭', dang_qian_xin_qing: '崩溃', xin_qing_qiang_du: 95 })
+    const tiShi = gouJianDirectorPrompt(shuRu, undefined, undefined, false)
+    expect(tiShi).not.toContain('biao_qing_yi_tu')
+    expect(tiShi).not.toContain('【表情包意图】')
   })
 })

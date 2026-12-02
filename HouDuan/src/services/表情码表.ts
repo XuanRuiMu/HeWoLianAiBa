@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
+﻿import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { 表情包兜底首选表情 } from '../config/表情包配置'
 
 export interface 微信表情条目 {
   name: string
@@ -45,8 +46,26 @@ const 微信情绪映射: Record<string, string> = {
   右哼哼: '无语', 左哼哼: '无语', 嘘: '破冰', 晕: '无语',
 }
 
-export function 微信表情情绪(mingCheng: string): string {
-  return 微信情绪映射[mingCheng] ?? '好笑'
+const 情绪到微信表情索引 = (() => {
+  const jian: Record<string, string> = {}
+  for (const [qingXu, mingCheng] of Object.entries(表情包兜底首选表情)) {
+    if (微信表情名单.has(mingCheng)) jian[qingXu] = mingCheng
+  }
+  for (const [mingCheng, qingXu] of Object.entries(微信情绪映射)) {
+    if (!微信表情名单.has(mingCheng)) continue
+    if (mingCheng === '微笑') continue
+    if (jian[qingXu]) continue
+    jian[qingXu] = mingCheng
+  }
+  return jian as Readonly<Record<string, string>>
+})()
+
+export function 微信表情按情绪(qingXu: string): string | null {
+  const jianHua = typeof qingXu === 'string' ? qingXu.trim() : ''
+  if (jianHua === '') return null
+  const mingCheng = 情绪到微信表情索引[jianHua] ?? ''
+  if (mingCheng === '' || !微信表情名单.has(mingCheng)) return null
+  return mingCheng
 }
 
 export const Emoji名称表: Readonly<Record<string, string>> = {

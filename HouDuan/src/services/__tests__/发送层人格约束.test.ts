@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+﻿import { describe, expect, it, vi } from 'vitest'
 
 describe('发送层人格约束', () => {
   it('短名为空时直接丢弃，不查库不落库', async () => {
@@ -6,7 +6,7 @@ describe('发送层人格约束', () => {
     const 查库 = vi.fn()
     vi.doMock('../表情包选取', async (yuan) => {
       const shiJi = await yuan<typeof import('../表情包选取')>()
-      return { ...shiJi, 查找表情按短名: 查库 }
+      return { ...shiJi }
     })
     const { 发送表情包消息 } = await import('../表情包选取')
     const 结果 = await 发送表情包消息('u-1', 'j-1', '   ')
@@ -18,7 +18,7 @@ describe('发送层人格约束', () => {
     vi.resetModules()
     vi.doMock('../表情包选取', async (yuan) => {
       const shiJi = await yuan<typeof import('../表情包选取')>()
-      return { ...shiJi, 查找表情按短名: vi.fn(async () => null) }
+      return { ...shiJi }
     })
     const { 发送表情包消息 } = await import('../表情包选取')
     const 结果 = await 发送表情包消息('u-1', 'j-1', '不存在的梗图')

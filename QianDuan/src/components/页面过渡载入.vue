@@ -24,6 +24,8 @@ import {
 } from '@/router/预取'
 import { 使用主题仓库, 浅色值 } from '@/stores/主题'
 import { 建渲染器, 取配色, type 渲染器 } from '@/components/页面过渡/过渡渲染'
+import { 等待请求空闲 } from '@/api/请求'
+import { GuoDuJiuXuPeiZhi } from '@/config/站点配置'
 
 const XinJieDianShangXianHaoMiao = 1600
 const TuPianJieMaHaoMiao = 1200
@@ -155,6 +157,8 @@ async function ceJiuXu(banBen: number, tongLuJing: boolean): Promise<void> {
     await dengDaiYiZhen()
     await dengDaiZiTi()
     await jieMaGuanJianTuPian()
+    await 等待请求空闲(GuoDuJiuXuPeiZhi.qingQiuJingMoCiShu, GuoDuJiuXuPeiZhi.qingQiuShangXianHaoMiao)
+    await dengDaiYiZhen()
   } catch (cuoWu: unknown) {
     if (import.meta.env.DEV) console.warn('[过渡就绪] 首帧探测失败', cuoWu)
   }

@@ -1,4 +1,4 @@
-import type { PoolClient, QueryResult } from 'pg'
+﻿import type { PoolClient, QueryResult } from 'pg'
 import { 数据库 } from '../数据库'
 import { huoQuFanYi } from '../config/translations'
 import { XiaoXiPeiZhi, huoQuCheHuiShiXianHaoMiao } from '../config/消息配置'
@@ -11,7 +11,9 @@ import { 解析结局类型, 解析结局文案 } from '../utils/结局'
 import { 归一角色性别 } from '../utils/性别'
 import { debug日志, jiLuXiaoXiCaoZuo, jiLuSocketShiJian } from '../utils/debug日志'
 import { shengChengQianMingURL } from './媒体存储'
-import { 按短名查, 短名转UUID } from './表情包库'
+import { 短名转UUID } from './表情包库'
+import { 解析短名 } from './表情包解析'
+import { shiDanChunBiaoQingBao, tiQuBiaoQingBaoDuanMing } from './表情包标记'
 import {
   消息块LeiXing,
   diuQiDaoCuoWuJian,
@@ -27,8 +29,6 @@ import {
 } from './消息内容块'
 
 const 表情消息类型 = 类别到消息类型[表情书类别]
-
-const 表情包短名正则 = /^\s*\[表情包[:：]\s*([^\]】]+?)\s*\]\s*$/
 
 export interface 消息块ChuCan extends 消息块 {
   mei_ti_url?: string | null
@@ -147,15 +147,6 @@ function 取表情包短名(xiang: Record<string, unknown>): string | null {
   const meiTiId = typeof xiang.mei_ti_id === 'string' ? xiang.mei_ti_id.trim() : ''
   if (meiTiId !== '') return null
   const duanMing = typeof xiang.duan_ming === 'string' ? xiang.duan_ming.trim() : ''
-  if (duanMing === '' || duanMing.length > 表情短名最大长) return null
-  return duanMing
-}
-
-function 解析表情包短名(zhi: unknown): string | null {
-  if (typeof zhi !== 'string') return null
-  const piPei = 表情包短名正则.exec(zhi)
-  if (!piPei) return null
-  const duanMing = piPei[1].trim()
   if (duanMing === '' || duanMing.length > 表情短名最大长) return null
   return duanMing
 }
@@ -334,7 +325,12 @@ export async function gou块上下文(
   const biaoQingAnDuanMing = new Map<string, string>()
   if (duanMingJi.size > 0) {
     const mingLie = [...duanMingJi]
-    const tiaoMuLie = await Promise.all(mingLie.map((duanMing) => 按短名查(duanMing)))
+    const tiaoMuLie = await Promise.all(
+      mingLie.map(async (duanMing) => {
+        const jieXi = await 解析短名(duanMing)
+        return jieXi.laiYuan === '图库' ? jieXi.tiaoMu : null
+      }),
+    )
     mingLie.forEach((duanMing, wei) => {
       const tiaoMu = tiaoMuLie[wei]
       if (tiaoMu) biaoQingAnDuanMing.set(duanMing, tiaoMu.sha256.toLowerCase())
@@ -424,16 +420,18 @@ export function 映射块出参(
 }
 
 async function 查表情包哈希(row: Record<string, unknown>): Promise<string | null> {
-  const duanMing = 解析表情包短名(row.内容)
-  if (duanMing === null) return null
-  const tiaoMu = await 按短名查(duanMing)
-  if (!tiaoMu) {
+  const neiRong = typeof row.内容 === 'string' ? row.内容 : ''
+  if (neiRong === '' || !shiDanChunBiaoQingBao(neiRong)) return null
+  const duanMing = tiQuBiaoQingBaoDuanMing(neiRong)[0]
+  if (!duanMing) return null
+  const jieXi = await 解析短名(duanMing)
+  if (jieXi.laiYuan !== '图库' || !jieXi.tiaoMu) {
     debug日志.warn('消息服务', '表情包短名未命中表情包库，按无媒体出参', {
-      xiang_qing: { xiao_xi_id: String(row.ID ?? ''), duan_ming: duanMing },
+      xiang_qing: { xiao_xi_id: String(row.ID ?? ''), duan_ming: duanMing, jie_xi_fang_shi: jieXi.jieXiFangShi },
     })
     return null
   }
-  return tiaoMu.sha256.toLowerCase()
+  return jieXi.tiaoMu.sha256.toLowerCase()
 }
 
 async function 映射消息(

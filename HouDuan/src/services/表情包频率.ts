@@ -1,4 +1,4 @@
-import { BiaoQingMiDu } from '../config/表情包配置'
+﻿import { BiaoQingMiDu } from '../config/表情包配置'
 import { GuiFanGuanXiJieDuanMing } from '../config/好感度配置'
 import { tiQuBiaoQingBaoDuanMing } from './表情包标记'
 import type { DuiHuaLiShiXiang } from '../types'
@@ -24,6 +24,26 @@ export function shiBiaoQingXiaoXi(xiang: Pick<DuiHuaLiShiXiang, 'meiTiLeiBie' | 
   const neiRong = typeof xiang.nei_rong === 'string' ? xiang.nei_rong : ''
   if (neiRong === '') return false
   return tiQuBiaoQingBaoDuanMing(neiRong).length > 0
+}
+
+export function 取最近表情短名(
+  liShi: DuiHuaLiShiXiang[] | null | undefined,
+  faSongZhe: 'jiaose' | 'yonghu',
+  tiaoShu: number,
+): string[] {
+  const quanBu = Array.isArray(liShi) ? liShi : []
+  const shangXian = Math.max(1, Math.floor(tiaoShu))
+  const jieGuo: string[] = []
+  for (let wei = quanBu.length - 1; wei >= 0 && jieGuo.length < shangXian; wei -= 1) {
+    const xiang = quanBu[wei]
+    if (xiang.fa_song_zhe_lei_xing !== faSongZhe) continue
+    const neiRong = typeof xiang.nei_rong === 'string' ? xiang.nei_rong : ''
+    for (const duanMing of tiQuBiaoQingBaoDuanMing(neiRong)) {
+      if (jieGuo.includes(duanMing)) continue
+      jieGuo.push(duanMing)
+    }
+  }
+  return jieGuo
 }
 
 function quRenGeXiShu(jiaoSe?: JiaoSeXiangGuan | null, guanXiJieDuan?: string | null): number {

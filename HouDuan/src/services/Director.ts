@@ -1,10 +1,11 @@
-import { debug日志 } from '../utils/debug日志'
+﻿import { debug日志 } from '../utils/debug日志'
 import { 按配置调用 } from '../utils/通用模型调用'
 import { gouJianDirectorPrompt } from './Prompt构建器'
 import { paiRuZhongShiDuiLie } from './重试队列'
 import { zhuRuBenLunTuXiangKuai } from './对话渲染'
 import { 检索通用知识, type 通用知识检索结果 } from './通用知识检索'
 import { 表情运行标签 } from '../config/表情包配置'
+import { panDuanBiaoQingZaiTi } from './表情包载体'
 import type { 对话块 } from '../utils/通用模型调用'
 import type { AIYinQingShuRu, ChongTuShiJianPanDing, DirectorCeLue, GuanXiBianHua, XinQingMingZhi } from '../types'
 import { XinQingLieBiao as XinQingMingZhiLieBiao } from './当前心情'
@@ -181,7 +182,7 @@ export async function shengChengDirectorCeLue(
 ): Promise<DirectorJieGuo> {
   try {
     const tuXiangKuai = await zhuRuBenLunTuXiangKuai(shuRu.dui_hua_li_shi)
-    const tiShiCi = gouJianDirectorPrompt(shuRu, { dengJi: shuRu.huiYingDengJi })
+    const tiShiCi = gouJianDirectorPrompt(shuRu, { dengJi: shuRu.huiYingDengJi }, undefined, panDuanBiaoQingZaiTi(shuRu, undefined).geiHouXuan)
     const yongHuNeiRong: string | 对话块[] =
       tuXiangKuai.length > 0
         ? [{ type: 'input_text', text: tiShiCi }, ...tuXiangKuai]
