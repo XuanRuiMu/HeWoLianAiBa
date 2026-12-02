@@ -10,7 +10,6 @@ export type 顶栏显示条件 =
   | 'feiDengLuYe'
   | 'youHuiHuaMing'
   | 'liaoTianJunShi'
-  | 'liaoTianJunShiCuoWu'
   | 'youCaoDiBeiJing'
 
 export interface 顶栏元素项 {
@@ -57,16 +56,6 @@ const 原始优先级表: readonly 顶栏元素项[] = [
   },
   {
     编号: 4,
-    标识: 'cuoTiao',
-    名称: '军师开关错误条',
-    所属: '右',
-    常驻: false,
-    条件: 'liaoTianJunShiCuoWu',
-    选择器: '.junshi-kaiGuanWeiQueRen',
-    预算宽: DaoHangPeiZhi.xinXiTiaoKuanDu,
-  },
-  {
-    编号: 5,
     标识: 'biaoTi',
     名称: '会话标题',
     所属: '中',
@@ -76,7 +65,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: 0,
   },
   {
-    编号: 6,
+    编号: 5,
     标识: 'zhuTi',
     名称: '深浅主题切换',
     所属: '右',
@@ -86,7 +75,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: DaoHangPeiZhi.anNiuChiCun,
   },
   {
-    编号: 7,
+    编号: 6,
     标识: 'tongZhi',
     名称: '通知',
     所属: '右',
@@ -96,7 +85,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: DaoHangPeiZhi.anNiuChiCun,
   },
   {
-    编号: 8,
+    编号: 7,
     标识: 'fanHui',
     名称: '返回',
     所属: '左',
@@ -106,7 +95,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: DaoHangPeiZhi.anNiuChiCun,
   },
   {
-    编号: 9,
+    编号: 8,
     标识: 'zhuYe',
     名称: '主页',
     所属: '左',
@@ -116,7 +105,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: DaoHangPeiZhi.anNiuChiCun,
   },
   {
-    编号: 10,
+    编号: 9,
     标识: 'cheXiao',
     名称: '撤销',
     所属: '左',
@@ -126,7 +115,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: DaoHangPeiZhi.anNiuChiCun,
   },
   {
-    编号: 11,
+    编号: 10,
     标识: 'banBen',
     名称: '版本号',
     所属: '右',
@@ -136,7 +125,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: 0,
   },
   {
-    编号: 12,
+    编号: 11,
     标识: 'shengYin',
     名称: '声音设置',
     所属: '右',
@@ -146,7 +135,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: DaoHangPeiZhi.anNiuChiCun,
   },
   {
-    编号: 13,
+    编号: 12,
     标识: 'yuShui',
     名称: '雨水开关',
     所属: '右',
@@ -156,7 +145,7 @@ const 原始优先级表: readonly 顶栏元素项[] = [
     预算宽: DaoHangPeiZhi.anNiuChiCun,
   },
   {
-    编号: 14,
+    编号: 13,
     标识: 'fanKui',
     名称: '意见反馈',
     所属: '右',

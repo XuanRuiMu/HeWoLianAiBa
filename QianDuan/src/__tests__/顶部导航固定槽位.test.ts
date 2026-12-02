@@ -574,7 +574,7 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
   type 测量页 = 'liaoTian' | 'zhuJieMian'
   const 标题自然宽 = 0
   const 菜单项列表 = 顶部菜单优先级表.filter(
-    (项) => !项.常驻 && 项.所属 !== '中' && 项.标识 !== 'cuoTiao',
+    (项) => !项.常驻 && 项.所属 !== '中',
   )
 
   function 条件成立模拟(条件: 顶栏显示条件, 页: 测量页): boolean {
@@ -586,8 +586,6 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
       case 'youHuiHuaMing':
       case 'liaoTianJunShi':
         return 页 === 'liaoTian'
-      case 'liaoTianJunShiCuoWu':
-        return false
       case 'youCaoDiBeiJing':
         return 页 !== 'liaoTian'
     }
@@ -904,7 +902,7 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
     }
   })
 
-  it('特征开关错误条出现时先让出右侧预算，消失后按优先级恢复', async () => {
+  it('军师开关拉取失败时军师入口直接不出现，恢复后回流且不再有错误条元素', async () => {
     const 环境 = await 挂载几何菜单()
     try {
       环境.设置宽度(900)
@@ -912,11 +910,14 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
       期望可见(环境.壳, { 顶栏: 聊天全开 })
       teZhengKaiGuanCuoWu.value = chuangJianQianTaiCuoWu({ code: QianTaiDaiMa.WANG_LUO })
       await 环境.等待测量()
-      expect(环境.壳.find('.junshi-kaiGuanWeiQueRen').exists()).toBe(true)
-      期望可见(环境.壳, { 顶栏: ['fanHui', 'zhuYe', 'cheXiao', 'junShi', 'zhuTi'] })
+      expect(环境.壳.find('.junshi-anniu').exists(), '军师开关失败时不渲染军师').toBe(false)
+      expect(环境.壳.find('.junshi-kaiGuanWeiQueRen').exists(), '错误条已整块删除').toBe(false)
+      expect(环境.壳.get('.caidan-zuo').element.contains(环境.壳.get('.qita-xuanxiang').element)).toBe(
+        true,
+      )
       teZhengKaiGuanCuoWu.value = null
       await 环境.等待测量()
-      expect(环境.壳.find('.junshi-kaiGuanWeiQueRen').exists()).toBe(false)
+      expect(环境.壳.find('.junshi-anniu').exists(), '开关恢复后军师回流').toBe(true)
       期望可见(环境.壳, { 顶栏: 聊天全开 })
     } finally {
       环境.清理()

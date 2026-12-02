@@ -96,17 +96,6 @@
 
       <div class="caidan-you">
         <button
-          v-if="元素可见('cuoTiao')"
-          type="button"
-          class="junshi-kaiGuanWeiQueRen dian-ji-qu-44"
-          data-ding-lan-yuan="cuoTiao"
-          :title="cuoTiaoTiShi"
-          :aria-label="cuoTiaoTiShi"
-          @click="chongShiKaiGuan"
-        >
-          <span class="cuotiao-tubiao" aria-hidden="true">!</span>
-        </button>
-        <button
           v-if="元素可见('fanKui')"
           data-ding-lan-yuan="fanKui"
           type="button"
@@ -568,7 +557,7 @@ import { 使用通知仓库 } from '@/stores/通知'
 import { huoQuFanYi } from '@/config/翻译表'
 import { 刷新当前页面 } from '@/utils/页面刷新'
 import { 使用浮层定位, 使用浮层关闭 } from '@/components/通用菜单.vue'
-import { huoQuJunShiKaiGuan, laQuTeZhengKaiGuan, teZhengKaiGuanCuoWu } from '@/utils/TeZhengKaiGuan'
+import { huoQuJunShiKaiGuan, teZhengKaiGuanCuoWu } from '@/utils/TeZhengKaiGuan'
 import { weiDuFengDing } from '@/utils/未读封顶'
 import { DaoHangPeiZhi, yingYongBanBen } from '@/config/站点配置'
 import {
@@ -832,14 +821,11 @@ const shiLiaoTianLei = computed(() => shiLiaoTianYe.value || shiHaoYouLiaoTian.v
 const shiYongCaoDiBeiJing = computed(() => route.name !== undefined && !shiLiaoTianLei.value)
 const junShiKaiQi = computed(() => huoQuJunShiKaiGuan())
 const junShiKeYong = computed(
-  () => shiLiaoTianYe.value && !!聊天仓库.jiaoSeXinXi && junShiKaiQi.value,
-)
-const 错误条可见 = computed(
   () =>
     shiLiaoTianYe.value &&
     !!聊天仓库.jiaoSeXinXi &&
     junShiKaiQi.value &&
-    !!teZhengKaiGuanCuoWu.value,
+    !teZhengKaiGuanCuoWu.value,
 )
 const xianShiJiaoSeMing = computed(
   () => 聊天仓库.jiaoSeXinXi?.wei_xin_ming || huoQuFanYi('liaoTian', 'duiFang'),
@@ -1096,24 +1082,6 @@ function tongZhiJunShiZhiDao(): void {
   window.dispatchEvent(new CustomEvent('junshi-zhankai'))
 }
 
-const chongShiTeZhengKaiGuan = ref(false)
-
-const cuoTiaoTiShi = computed(() => {
-  const 错 = teZhengKaiGuanCuoWu.value
-  const 文 = [错?.yingXiang, 错?.xiaYiBu].filter((项) => typeof 项 === 'string' && 项).join(' ')
-  return 文 || huoQuFanYi('caidan', 'junShiZhiDao')
-})
-
-async function chongShiKaiGuan(): Promise<void> {
-  if (chongShiTeZhengKaiGuan.value) return
-  chongShiTeZhengKaiGuan.value = true
-  try {
-    await laQuTeZhengKaiGuan()
-  } finally {
-    chongShiTeZhengKaiGuan.value = false
-  }
-}
-
 function jinRuZhanJi(): void {
   qitaCaiDanZhanKai.value = false
   yongHuCaiDanZhanKai.value = false
@@ -1229,7 +1197,6 @@ const 条件判定: Record<顶栏显示条件, () => boolean> = {
   feiDengLuYe: () => 导航三钮可见.value,
   youHuiHuaMing: () => !!xianShiHuiHuaMing.value,
   liaoTianJunShi: () => junShiKeYong.value,
-  liaoTianJunShiCuoWu: () => 错误条可见.value,
   youCaoDiBeiJing: () => shiYongCaoDiBeiJing.value,
 }
 
@@ -1477,29 +1444,6 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   min-width: 0;
-}
-
-.junshi-kaiGuanWeiQueRen {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--daohanglan-anniu-chi);
-  height: var(--daohanglan-anniu-chi);
-  flex: none;
-  padding: 0;
-  border: var(--shuru-kuang-biankuang) solid var(--cuowu-yanse);
-  border-radius: var(--yuanjiao-xiao);
-  background: color-mix(in srgb, var(--cuowu-yanse) 24%, transparent);
-  color: var(--cuowu-yanse);
-  font-size: var(--ziti-zhong);
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  transition: background var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
-}
-
-.junshi-kaiGuanWeiQueRen:hover {
-  background: color-mix(in srgb, var(--cuowu-yanse) 36%, transparent);
 }
 
 .caidan-zuo {
