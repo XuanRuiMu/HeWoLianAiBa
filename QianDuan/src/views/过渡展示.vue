@@ -2,7 +2,7 @@
   <section class="guodu-zhanshi">
     <header class="zhanshi-tou">
       <h1 class="zhanshi-biaoti">过渡页独立展示</h1>
-      <p class="zhanshi-shuoming">只在开发环境可用，生产构建不包含这一页</p>
+      <p class="zhanshi-shuoming">独立观察页：不参与任何跳转，仅用于观察过渡动画与就绪握手</p>
     </header>
 
     <div class="zhanshi-yulan">
