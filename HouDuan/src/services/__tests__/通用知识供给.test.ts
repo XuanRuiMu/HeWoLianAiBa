@@ -337,33 +337,6 @@ describe('对象生成共享通用知识', () => {
     expect(最终文本).toContain('<<<USER_CONTENT_START>>>你认识玄锐暮吗<<<USER_CONTENT_END>>>')
   })
 
-  it('主动追加文本不触发确定回答，但仍带着知识层', async () => {
-    const 外呼: 调用参数[] = []
-    sheZhiMockTiaoYong(async (参数) => {
-      外呼.push(参数)
-      const 是导演 = 参数.响应格式?.type === 'json_object'
-      return {
-        neiRong: 是导演
-          ? '{"用户意图":"主动追加","情感分析":"平静","回复策略":"自然表达","是否回复":true,"回复条数":1,"时间情绪":"正常","是否撤回":false,"是否主动表白":false}'
-          : '刚刚突然想到一件事',
-        yuanShuJu: {},
-        xinXi: { role: 'assistant', neiRong: '' },
-      }
-    })
-    const 输入 = 造输入('你认识玄锐暮吗')
-    输入.zui_jia_shuo_de_shi = 输入.yong_hu_xin_xiao_xi
-
-    const 结果 = await yunXingAIYinQing(输入)
-
-    expect(结果.xiao_xi_lie_biao).toEqual(['刚刚突然想到一件事'])
-    expect(外呼).toHaveLength(2)
-    for (const 参数 of 外呼) {
-      const 文本 = 提取文本(参数.xiaoXi[0].neiRong)
-      expect(文本).toContain('<<<PUBLIC_KNOWLEDGE_START>>>')
-      expect(文本).toContain('不要在开场白、已读不回、主动追加消息里提到它')
-    }
-  })
-
   it('Director空响应重试复用包含相同知识的最终载荷', async () => {
     vi.useFakeTimers()
     const 外呼: 调用参数[] = []

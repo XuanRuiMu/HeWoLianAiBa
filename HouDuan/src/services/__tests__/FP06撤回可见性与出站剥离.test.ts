@@ -175,15 +175,25 @@ describe('FP-A 复盘：撤回消息参与证据但不生成独立点评', () =>
   })
 })
 
-describe('FP-A 军师证据：撤回原文带标记进入军师分析', () => {
-  it('yi_che_hui 且有 neiRongYuanWen 的消息仍形成证据段', () => {
+describe('FP-A 军师证据：撤回原文按玩家可见面隔离', () => {
+  it('普通与随机模式下撤回原文不进证据，玩家只看到撤回提示', () => {
     const cheHui = zaoChuCan('w-1', CheHuiWenAn, { yi_che_hui: true, neiRongYuanWen: '撤回的话' })
     const zhengChang = zaoChuCan('u-1', '正常一句')
     const shuRu = 整理军师输入([cheHui, zhengChang])
     expect(shuRu.可分析).toBe(true)
-    expect(shuRu.证据段).toHaveLength(2)
-    expect(shuRu.证据段[0].文本).toBe(`撤回的话${CheHuiQianZhui}`)
-    expect(shuRu.证据段[0].文本).not.toBe(CheHuiWenAn)
-    expect(shuRu.证据段[1].文本).toBe('正常一句')
+    expect(shuRu.证据段).toHaveLength(1)
+    expect(shuRu.证据段[0].文本).toBe('正常一句')
+    expect(shuRu.隐藏消息).toHaveLength(0)
+    expect(shuRu.文本).not.toContain('撤回的话')
+  })
+
+  it('排位模式把撤回原文放进隐藏消息，标注玩家不知道且不进证据段', () => {
+    const cheHui = zaoChuCan('w-1', CheHuiWenAn, { yi_che_hui: true, neiRongYuanWen: '撤回的话' })
+    const zhengChang = zaoChuCan('u-1', '正常一句')
+    const shuRu = 整理军师输入([cheHui, zhengChang], { 包含隐藏消息: true })
+    expect(shuRu.证据段).toHaveLength(1)
+    expect(shuRu.证据段[0].文本).toBe('正常一句')
+    expect(shuRu.隐藏消息).toEqual([{ 说话者: '用户', 文本: '撤回的话', 来源: '已撤回' }])
+    expect(shuRu.文本).not.toContain('撤回的话')
   })
 })

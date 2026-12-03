@@ -254,7 +254,7 @@ export function guoLvFuPanDuanLieBiao(
 }
 
 export function shuangChongGuoLv(wenBen: string): string {
-  return guoLvFenXiBiaoDa(xiaoChuShuZhiXieLu(wenBen), '复盘')
+  return guoLvFenXiBiaoDa(xiaoChuShuZhiXieLu(wenBen), '复盘', { 身份词策略: 'jinZhiWaiHao' })
 }
 
 export function baoHuDuiXiangLeiXingZiDuan(wenBen: string): string {

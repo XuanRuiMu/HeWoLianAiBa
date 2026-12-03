@@ -5,17 +5,26 @@ vi.mock('../../redis', () => ({ redis: { set: vi.fn(async () => 'OK'), del: vi.f
 
 import { AI配置 } from '../../config/AI配置'
 
-describe('最近原文窗口与调度注入对齐（FP-F）', () => {
-  it('主聊天注入与摘要窗口使用同一份配置，且均为token/条数正数', () => {
-    const token = AI配置.zhaiYao.zuiJinYuanWenToken
-    const liShiShuLiang = AI配置.prompt.liShiXiaoXiShuLiang
-    const caiDuan = AI配置.prompt.liShiCaiDuanBuZhang
-    expect(token).toBeGreaterThan(0)
-    expect(liShiShuLiang).toBeGreaterThan(0)
-    expect(caiDuan).toBeGreaterThanOrEqual(1)
-    expect(AI配置.prompt.liShiXiaoXiShuLiang).toBe(200)
-    expect(caiDuan).toBe(1)
-    expect(AI配置.zhaiYao.zuiJinYuanWenToken).toBe(AI配置.prompt.zuiJinYuanWenToken)
+describe('最近历史窗口与摘要截断对齐（FP-F）', () => {
+  it('主聊天窗口与摘要窗口共用同一份条数配置，单轮素材上限为正数', () => {
+    expect(AI配置.prompt.zuiJinLiShiChuangKou).toBe(200)
+    expect(AI配置.zhaiYao.meiLunSuCaiTokenShangXian).toBeGreaterThan(0)
+    expect(AI配置.prompt.liShiXiaoXiShuLiang).toBeGreaterThanOrEqual(AI配置.prompt.zuiJinLiShiChuangKou)
+    expect(AI配置.prompt.liShiCaiDuanBuZhang).toBeGreaterThanOrEqual(1)
+  })
+
+  it('压缩阈值按上下文预算的比例算出，窗口条数可被环境变量覆盖为正整数', async () => {
+    expect(AI配置.zhaiYao.yaSuoTokenYuZhi).toBe(Math.floor(AI配置.prompt.shangXiaWenTokenYuSuan * 0.6))
+    const { 读取最近历史窗口条数 } = await import('../../config/AI配置')
+    expect(读取最近历史窗口条数()).toBe(200)
+    process.env['ZUI_JIN_LI_SHI_CHUANG_KOU'] = '120'
+    try {
+      expect(读取最近历史窗口条数()).toBe(120)
+      process.env['ZUI_JIN_LI_SHI_CHUANG_KOU'] = '-5'
+      expect(读取最近历史窗口条数()).toBe(200)
+    } finally {
+      delete process.env['ZUI_JIN_LI_SHI_CHUANG_KOU']
+    }
   })
 
   it('摘要窗口与主聊天默认条数同源：AI输入准备默认值取自该配置', async () => {

@@ -1,5 +1,6 @@
 import { 数据库 } from '../数据库'
 import { 按配置调用, type 对话块 } from '../utils/通用模型调用'
+import { 附加通用知识常驻卡 } from './通用知识检索'
 import { gengXinHaoGanDu, huoQuWanZhengHaoGanDu } from './好感度'
 import { huoQuIo } from '../socket/io'
 import { redis } from '../redis'
@@ -698,6 +699,10 @@ export async function chuLiShiPo(
     lei_xing: '用户错误识破正常角色' }, chuFaXiaoXiIdLieBiao)
 }
 
+export function 构建角色反应系统提示(): string {
+  return 附加通用知识常驻卡('你是恋爱模拟游戏的角色反应生成器。只输出 JSON。')
+}
+
 async function shengChengJingGaoFanYing(jiao_se?: AIJiaoSeXinXi): Promise<string> {
   const renSheDuanLuo = jiao_se
     ? [
@@ -708,7 +713,7 @@ async function shengChengJingGaoFanYing(jiao_se?: AIJiaoSeXinXi): Promise<string
       ]
     : []
   const xiangYing = await 按配置调用('JiaoSeJingGaoFanYing', [
-    { jiaoSe: 'system', neiRong: '你是恋爱模拟游戏的角色反应生成器。只输出 JSON。' },
+    { jiaoSe: 'system', neiRong: 构建角色反应系统提示() },
     {
       jiaoSe: 'user',
       neiRong: [
@@ -797,7 +802,7 @@ async function shengChengChaQuJingGaoFanYing(yuan_yin: string, jiao_se?: AIJiaoS
       ]
     : []
   const xiangYing = await 按配置调用('JiaoSeJingGaoFanYing', [
-    { jiaoSe: 'system', neiRong: '你是恋爱模拟游戏的角色反应生成器。只输出 JSON。' },
+    { jiaoSe: 'system', neiRong: 构建角色反应系统提示() },
     {
       jiaoSe: 'user',
       neiRong: [
@@ -850,9 +855,11 @@ export async function chuLiBeiChaQu(
   if (!jiaoSeXinXi || !jiaoSeXinXi.yong_hu_id || jiaoSeXinXi.yong_hu_id !== yong_hu_id) return null
 
   if (jiaoSeXinXi.shi_fou_zha_xing) {
-    debug日志.info('胜负判定', '渣型角色不会主动删除用户，本次删除判定不生效', {
+    debug日志.info('胜负判定', '被渣型删掉算及时止损，按胜利结算', {
       xiang_qing: { yong_hu_id, jiao_se_id, yuan_yin } })
-    return null
+    return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'sheng_li_bei_cha_qu', {
+      lei_xing: '对方删除用户',
+      yuan_yin }, chuFaXiaoXiIdLieBiao)
   }
 
   const peiZhi = BeiChaQuPeiZhi
@@ -900,6 +907,13 @@ export async function chuLiAIHuiFuHouJieShuJianCha(
 
   const cengYouGuoZhengFen = await 查询曾有过正分(yong_hu_id, jiao_se_id)
   if (!cengYouGuoZhengFen) return null
+
+  const jiaoSe = await huoQuJiaoSeJiBenXinXi(jiao_se_id)
+  if (jiaoSe?.shi_fou_zha_xing) {
+    return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'sheng_li_hao_gan_du_gui_ling', {
+      lei_xing: '好感度归零',
+      hao_gan_du: haoGanDu.zong_fen })
+  }
 
   return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'shi_bai_hao_gan_du_gui_ling', {
     lei_xing: '好感度归零',

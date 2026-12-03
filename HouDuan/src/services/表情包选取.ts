@@ -4,6 +4,8 @@ import { 保存角色XiaoXi } from './AI输入准备'
 import { 短名转UUID, type 表情包条目 } from './表情包库'
 import { 解析短名, type JieXiJieGuo } from './表情包解析'
 import { 语义候选 } from './语义表情检索'
+import { 取表情时段常识, type ShiDuanChangShi } from './表情包时段'
+import type { BiaoQingKouWei } from './表情口味'
 import { 表情书类别, 类别到消息类型 } from '../config/媒体配置'
 import {
   BiaoQingBaoYunXing,
@@ -12,6 +14,8 @@ import {
   BiaoQingHouXuanWenAn,
   表情包示例,
   表情包占位,
+  表情口味提示,
+  表情通用气质,
 } from '../config/表情包配置'
 import type { BiaoQingZaiTiJueCe } from './表情包载体'
 
@@ -58,6 +62,7 @@ export async function 候选包装(
   shuLiang: number,
   jueCe?: BiaoQingZaiTiJueCe,
   excludeDuanMing?: string[],
+  shiDuanChangShi?: ShiDuanChangShi,
 ): Promise<XiTongBiaoQingXiang[]> {
   const 意化 = typeof yiTu === 'string' && yiTu.trim() !== '' ? yiTu.trim() : null
   const shuLiangQingQiu = Number.isFinite(shuLiang) ? Math.floor(shuLiang) : 0
@@ -76,6 +81,8 @@ export async function 候选包装(
         excludeDuanMing: excludeDuanMing ?? [],
         shuLiang: shuLiangQingQiu,
         yiTu: 意化 ?? '',
+        shiDuanChangShi,
+        kouWei: jueCe.kouWei,
       })
     }
     if (lieBiao.length === 0) {
@@ -194,7 +201,33 @@ async function 保存表情文字消息(用户ID: string, jiaoSeId: string, ming
   })
 }
 
-export function 组装表情候选块(tiaoMuLieBiao: XiTongBiaoQingXiang[]): string {
+function 取口味提示行(kouWei?: BiaoQingKouWei): string {
+  if (!kouWei || kouWei.zhuQiZhi === 表情通用气质) return ''
+  const hangLie = [tianChongMoBan(表情口味提示.zhu, { qi_zhi: kouWei.zhuQiZhi })]
+  if (kouWei.ciQiZhi !== '') {
+    hangLie.push(tianChongMoBan(表情口味提示.ci, { qi_zhi: kouWei.ciQiZhi }))
+  }
+  if (kouWei.yongTuQingXiang === '爱用图') hangLie.push(表情口味提示.aiYongTu)
+  if (kouWei.yongTuQingXiang === '偏文字') hangLie.push(表情口味提示.pianWenZi)
+  return hangLie.join('')
+}
+
+function 取缺省口味(renSheQiZhi: readonly string[]): BiaoQingKouWei | undefined {
+  const qiZhi = renSheQiZhi.filter((zhi) => zhi !== 表情通用气质)
+  if (qiZhi.length === 0) return undefined
+  return {
+    qiZhi,
+    zhuQiZhi: qiZhi[0],
+    ciQiZhi: qiZhi[1] ?? '',
+    yongTuQingXiang: '平常',
+  }
+}
+
+export function 组装表情候选块(
+  tiaoMuLieBiao: XiTongBiaoQingXiang[],
+  shiDuanChangShi?: ShiDuanChangShi,
+  kouWei?: BiaoQingKouWei,
+): string {
   if (tiaoMuLieBiao.length === 0) return ''
   const shiLi = 表情包文本(tiaoMuLieBiao[0].duanMing)
   const shuoMing = BiaoQingHouXuanWenAn.daiTiShuoMing.map((hang) =>
@@ -212,10 +245,14 @@ export function 组装表情候选块(tiaoMuLieBiao: XiTongBiaoQingXiang[]): str
   )
   return [
     BiaoQingHouXuanWenAn.biaoTi,
+    shiDuanChangShi?.tiShiWenAn ?? '',
+    取口味提示行(kouWei),
     ...shuoMing,
     BiaoQingFaSongShiJiWenAn,
     ...hangLieBiao.slice(0, BiaoQingBaoYunXing.houXuanShuLiang),
-  ].join('\n')
+  ]
+    .filter((hang) => hang !== '')
+    .join('\n')
 }
 
 export async function 生成表情候选文本(
@@ -225,6 +262,22 @@ export async function 生成表情候选文本(
 ): Promise<string> {
   if (!BiaoQingBaoYunXing.daKai || !jueCe?.geiHouXuan) return ''
   if (!jueCe || !jueCe.geiHouXuan) return ''
-  const lieBiao = await 候选包装(yiTu, BiaoQingBaoYunXing.houXuanShuLiang, jueCe, excludeDuanMing)
-  return 组装表情候选块(lieBiao)
+  const shiDuanChangShi = 取表情时段常识()
+  const kouWei = jueCe.kouWei ?? 取缺省口味(jueCe.renSheQiZhi ?? [])
+  const lieBiao = await 候选包装(yiTu, BiaoQingBaoYunXing.houXuanShuLiang, jueCe, excludeDuanMing, shiDuanChangShi)
+  const kuai = 组装表情候选块(lieBiao, shiDuanChangShi, kouWei)
+  if (kuai !== '') {
+    debug日志.debug(RiZhiLeiXing, '表情候选已按时间与人设口味筛选', {
+      xiang_qing: {
+        ren_she_qi_zhi: jueCe.renSheQiZhi.join(','),
+        shi_duan: shiDuanChangShi.shiDuan,
+        xiao_shi: shiDuanChangShi.xiaoShi,
+        zhu_qi_zhi: kouWei?.zhuQiZhi ?? '',
+        ci_qi_zhi: kouWei?.ciQiZhi ?? '',
+        yong_tu_qing_xiang: kouWei?.yongTuQingXiang ?? '',
+        hou_xuan_shu: lieBiao.length,
+      },
+    })
+  }
+  return kuai
 }

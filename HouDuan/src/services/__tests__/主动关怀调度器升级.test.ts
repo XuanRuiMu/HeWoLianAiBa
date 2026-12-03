@@ -286,7 +286,7 @@ describe('主动关怀调度器升级', () => {
     expect(redisLpush).not.toHaveBeenCalled()
   })
 
-  it('单发闸门抢占失败（被追加消息占用）时放弃并释放48小时锁', async () => {
+  it('单发闸门抢占失败（已被其他主动消息占用）时放弃并释放48小时锁', async () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
     redisSet.mockImplementation(async (jian: unknown) => (String(jian).includes('zhui_jia_yi_fa') ? null : 'OK'))

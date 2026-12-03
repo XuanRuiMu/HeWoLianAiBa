@@ -194,7 +194,7 @@ export async function zhiXingGuanHuaiFaSong(
     if (!zhaMenQiangZhan) {
       await redis.del(yiFaJian).catch(() => null)
       yiFaJian = null
-      debug日志.warn('主动关怀', '单发闸门被追加消息占用，本次关怀放弃并释放48小时锁', {
+      debug日志.warn('主动关怀', '单发闸门已被占用，本次关怀放弃并释放48小时锁', {
         xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId },
       })
       return false

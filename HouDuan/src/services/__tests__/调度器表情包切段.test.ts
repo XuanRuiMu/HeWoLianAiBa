@@ -43,7 +43,7 @@ import { 发送表情包消息 } from '../表情包选取'
 import { huoQuZuiJinDuiHuaLiShi } from '../AI输入准备'
 import { BiaoQingBaoYunXing } from '../../config/表情包配置'
 import { burstChangJianGeJiZhunHaoMiao } from '../../config/角色配置'
-import { 清空进程内记录 } from '../表情包限流'
+import { 清空发图记录 } from '../表情包限流'
 
 interface 发射记录 {
   shiJian: string
@@ -116,9 +116,9 @@ function 造调度器() {
   return { 内部, 推送序列, 运行 }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks()
-  清空进程内记录()
+  await 清空发图记录('u-1', 'j-1')
   vi.mocked(huoQuZuiJinDuiHuaLiShi).mockResolvedValue([])
   let xuHao = 0
   vi.mocked(保存角色XiaoXi).mockImplementation(async (canShu: { nei_rong: string }) => {
@@ -314,16 +314,27 @@ describe('表情包频控与兜底', () => {
     expect(推送序列().filter((xiang) => xiang.startsWith('图:'))).toHaveLength(4)
   })
 
-  it('整轮只有一张发不出去的表情包时，用兜底表情补一条而不是让玩家收空', async () => {
+  it('认不出的表情包不拿兜底表情凑数，整轮就是不发', async () => {
     const { 推送序列, 运行 } = 造调度器()
     vi.mocked(发送表情包消息).mockResolvedValue(null)
 
     await 运行(['[表情包:镇库之宝]'])
 
-    const 序列 = 推送序列()
-    expect(序列).toHaveLength(1)
-    expect(序列[0].startsWith('文:[')).toBe(true)
-    expect(vi.mocked(保存角色XiaoXi)).toHaveBeenCalledTimes(1)
+    expect(推送序列()).toHaveLength(0)
+    expect(vi.mocked(保存角色XiaoXi)).not.toHaveBeenCalled()
+  })
+
+  it('总开关关着时，认不出的表情包同样不凑数', async () => {
+    const { 推送序列, 运行 } = 造调度器()
+    vi.mocked(发送表情包消息).mockResolvedValue(null)
+    const 原值 = BiaoQingBaoYunXing.daKai
+    ;(BiaoQingBaoYunXing as { daKai: boolean }).daKai = false
+    try {
+      await 运行(['[表情包:镇库之宝]'])
+    } finally {
+      ;(BiaoQingBaoYunXing as { daKai: boolean }).daKai = 原值
+    }
+    expect(推送序列()).toHaveLength(0)
   })
 
 describe('限流跨实例与兜底闸门', () => {
@@ -377,21 +388,6 @@ describe('限流跨实例与兜底闸门', () => {
 
     expect(vi.mocked(发送表情包消息)).not.toHaveBeenCalled()
     expect(推送序列()).toHaveLength(0)
-  })
-
-  it('总开关关着时，整轮只有表情包也不会补兜底表情', async () => {
-    const { 推送序列, 运行 } = 造调度器()
-    vi.mocked(发送表情包消息).mockResolvedValue(null)
-    const 原值 = BiaoQingBaoYunXing.daKai
-    ;(BiaoQingBaoYunXing as { daKai: boolean }).daKai = false
-    try {
-      await 运行(['[表情包:镇库之宝]'])
-    } finally {
-      ;(BiaoQingBaoYunXing as { daKai: boolean }).daKai = 原值
-    }
-
-    expect(推送序列()).toHaveLength(0)
-    expect(vi.mocked(保存角色XiaoXi)).not.toHaveBeenCalled()
   })
 
   it('对方刚发过的那张不会被原样回敬', async () => {

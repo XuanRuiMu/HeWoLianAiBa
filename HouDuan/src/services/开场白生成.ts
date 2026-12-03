@@ -1,6 +1,7 @@
 import { AI配置 } from '../config/AI配置'
 import { peiZhi } from '../config'
 import { 按配置调用 } from '../utils/通用模型调用'
+import { 附加通用知识常驻卡 } from './通用知识检索'
 import { 内部转展示, type 性别内部形态 } from '../utils/性别'
 import type { MBTI类型 } from '../config/角色配置'
 import type { 参数上下文 } from '../config/AI参数策略'
@@ -162,29 +163,16 @@ export function dangWeiZhuanGaiLv(dangWei: string): number {
   return Math.min(0.95, Math.max(0.02, zhi))
 }
 
-function jiangJiKaiChangBai(canShu: KaiChangBaiShengChengCanShu): KaiChangBaiShengChengJieGuo {
-  const houXuan: string[] = [
-    '嗨', '哈喽', '在忙吗', '刚加好友，有点紧张', '今天课多吗',
-    '看到朋友圈有点意思', '今天天气好好', '你的头像有点意思',
-  ]
-  const zuiDa = 3
-  const tiaoShu = Math.floor(Math.random() * (zuiDa + 1))
-  const jieGuo: string[] = []
-  const chi = [...houXuan]
-  while (jieGuo.length < tiaoShu && chi.length > 0) {
-    const xiang = chi.splice(Math.floor(Math.random() * chi.length), 1)[0]
-    if (!jieGuo.includes(xiang)) {
-      jieGuo.push(xiang)
-    }
-  }
-  const guoLvHou = jieGuo
-    .map((x) => anQuanGuoLvXiaoXi(x, canShu.ming_zi))
-    .filter((x): x is string => x !== null)
+function jiangJiKaiChangBai(_canShu: KaiChangBaiShengChengCanShu): KaiChangBaiShengChengJieGuo {
   return {
     zhu_dong_dang_wei: AI配置.prompt.kaiChangBaiMoRenZhuDongDangWei,
     zhu_dong_kai_kou_gai_lv: AI配置.prompt.kaiChangBaiFaSongGaiLv,
-    xiao_xi_lie_biao: guoLvHou.slice(0, 5),
+    xiao_xi_lie_biao: [],
   }
+}
+
+export function 构建开场白系统提示(): string {
+  return 附加通用知识常驻卡('你现在就是这个人。刚加了一个刚认识的人，对方还没说话。你先判断自己会不会主动开口、开口发几条、发什么，全部由你自己的性格决定，不要做任何"应该主动一点"的道德判断，性格被动的人就是不主动。')
 }
 
 export async function shengChengKaiChangBai(
@@ -224,7 +212,7 @@ export async function shengChengKaiChangBai(
   let xiangYing: Awaited<ReturnType<typeof 按配置调用>>
   try {
     xiangYing = await 按配置调用('KaiChangBai' as keyof typeof AI配置.模型, [
-      { jiaoSe: 'system', neiRong: '你现在就是这个人。刚加了一个刚认识的人，对方还没说话。你先判断自己会不会主动开口、开口发几条、发什么，全部由你自己的性格决定，不要做任何"应该主动一点"的道德判断，性格被动的人就是不主动。' },
+      { jiaoSe: 'system', neiRong: 构建开场白系统提示() },
       { jiaoSe: 'user', neiRong: gouJianKaiChangBaiTiShi(canShu) },
     ], shangXiaWenShiJi)
   } catch {

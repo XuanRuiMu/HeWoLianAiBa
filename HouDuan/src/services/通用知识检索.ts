@@ -4,9 +4,12 @@ import {
   通用知识结束标记,
   通用知识开始标记,
   通用知识使用声明,
+  通用知识常驻声明,
   军师知识使用声明,
+  军师常驻声明,
   type 通用知识条目,
   type 通用知识问题,
+  type 通用知识事实,
 } from '../config/通用知识库'
 import { huoQuFanYiMiaoShu } from '../config/translations'
 
@@ -35,13 +38,17 @@ export function 含提示词注入特征(消息: string): boolean {
   return 注入攻击特征.some((特征) => 特征.test(归一消息))
 }
 
-export function 检索通用知识(消息: string, yunXu = true): 通用知识检索结果 {
+export function 检索通用知识(
+  消息: string,
+  yunXu = true,
+  条目库: readonly 通用知识条目[] = 通用知识库,
+): 通用知识检索结果 {
   const 原文 = (消息 || '').trim()
   if (!原文) return { 命中: false, 条目: [], 被注入攻击拦截: false }
   if (含提示词注入特征(原文)) return { 命中: false, 条目: [], 被注入攻击拦截: true }
   if (!yunXu) return { 命中: false, 条目: [], 被注入攻击拦截: false }
   const 归一消息 = 归一(原文)
-  const 条目 = 通用知识库.filter((项) =>
+  const 条目 = 条目库.filter((项) =>
     项.主题词.some((词) => 归一消息.includes(归一(词))),
   )
   return { 命中: 条目.length > 0, 条目, 被注入攻击拦截: false }
@@ -60,29 +67,56 @@ export function 构建通用知识内容(条目: 通用知识条目): string {
 
 export const 通用知识注入条目上限 = 3
 
-export const 通用知识未命中注入上限 = 1
+export const 通用知识常驻卡条目上限 = 3
 
 function 选取注入条目(检索: 通用知识检索结果): 通用知识条目[] {
   const 相关标识 = new Set(检索.条目.map((项) => 项.标识))
   const 其余 = 通用知识库
     .filter((项) => !相关标识.has(项.标识))
     .sort((甲, 乙) => (乙.优先级 ?? 0) - (甲.优先级 ?? 0))
-  return [...检索.条目, ...其余].slice(0, 检索.命中 ? 通用知识注入条目上限 : 通用知识未命中注入上限)
+  return [...检索.条目, ...其余].slice(0, 通用知识注入条目上限)
 }
 
-function 拼装知识层(声明: string, 检索: 通用知识检索结果): string {
+function 展示事实值(事实: 通用知识事实): string {
+  return `${String(事实.值).trim()}${事实.单位 ?? ''}`
+}
+
+export function 构建通用知识常驻卡(
+  条目库: readonly 通用知识条目[] = 通用知识库,
+  声明: string = 通用知识常驻声明,
+): string {
+  const 事实行 = [...条目库]
+    .sort((甲, 乙) => (乙.优先级 ?? 0) - (甲.优先级 ?? 0))
+    .map((项) => {
+      const 事实 = 项.事实
+        .map((事实项) => `${事实项.标识} ${展示事实值(事实项)}`)
+        .join('；')
+      return 事实 === '' ? '' : `${项.标识}：${事实}`
+    })
+    .filter((行) => 行 !== '')
+    .slice(0, 通用知识常驻卡条目上限)
+  if (事实行.length === 0) return ''
+  return `${通用知识开始标记}\n${声明}\n【常驻事实】\n${事实行.join('\n')}\n${通用知识结束标记}`
+}
+
+export function 附加通用知识常驻卡(系统提示: string): string {
+  return [构建通用知识常驻卡(), 系统提示].filter((文本) => 文本.trim() !== '').join('\n\n')
+}
+
+function 拼装知识层(完整声明: string, 常驻声明: string, 检索: 通用知识检索结果): string {
   if (检索.被注入攻击拦截) return ''
+  if (!检索.命中) return 构建通用知识常驻卡(通用知识库, 常驻声明)
   const 条目 = 选取注入条目(检索)
   if (条目.length === 0) return ''
-  return `${通用知识开始标记}\n${声明}\n【知识内容】\n${条目.map((项) => `知识标识：${项.标识}\n${构建通用知识内容(项)}`).join('\n')}\n${通用知识结束标记}`
+  return `${通用知识开始标记}\n${完整声明}\n【知识内容】\n${条目.map((项) => `知识标识：${项.标识}\n${构建通用知识内容(项)}`).join('\n')}\n${通用知识结束标记}`
 }
 
 export function 构建通用知识层(检索: 通用知识检索结果): string {
-  return 拼装知识层(通用知识使用声明, 检索)
+  return 拼装知识层(通用知识使用声明, 通用知识常驻声明, 检索)
 }
 
 export function 构建军师知识层(检索: 通用知识检索结果): string {
-  return 拼装知识层(军师知识使用声明, 检索)
+  return 拼装知识层(军师知识使用声明, 军师常驻声明, 检索)
 }
 
 const 直接问题特征 = /[?？]|是谁|什么人|哪位|介绍|说说|什么|多少|多大|几岁|哪里|哪个|怎么样|如何|吗|呢|是不是|有没有|(?:你|您)(?:认识|知道|了解|听说过)/

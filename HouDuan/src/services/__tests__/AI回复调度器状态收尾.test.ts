@@ -152,22 +152,6 @@ describe('AI调度器状态收尾', () => {
     expect(AI状态序列()).toEqual(['zheng_zai_shu_ru', 'kong_xian'])
   })
 
-  it('追加流程被新一轮取代后：收尾不覆盖新轮 AI状态 也不清空新轮取消控制器', async () => {
-    const { 调度器, 内部, AI状态序列 } = 造调度器()
-    内部.上条角色消息时刻 = Date.now()
-    const zhuiJia = (内部.执行追加消息 as () => Promise<void>)()
-    内部.上条角色消息后用户来过 = true
-    调度器.重置()
-    ;(内部.发布AI状态 as (zhuangTai: AI状态名) => void)('deng_dai_zhong')
-    const xinLunKongZhiQi = new AbortController()
-    内部.取消控制器 = xinLunKongZhiQi
-
-    await zhuiJia
-
-    expect(AI状态序列()).toEqual(['kong_xian', 'deng_dai_zhong'])
-    expect(内部.取消控制器).toBe(xinLunKongZhiQi)
-  })
-
   it('整轮文字都因重复被去重时，兜底不再补发同一段重复文本', async () => {
     const { 调度器, 内部, AI状态序列 } = 造调度器()
     vi.mocked(yunXingAIYinQing).mockResolvedValueOnce({

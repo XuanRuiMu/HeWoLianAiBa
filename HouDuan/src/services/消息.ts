@@ -844,7 +844,7 @@ export async function 创建用户消息(
       )
       const chaRu = await keHuDuan.query(
         `INSERT INTO "消息" ("用户ID", "角色ID", "内容", "发送者", "类型", "已读", "客户端序号", "媒体ID", "幂等键", "内容块", "被引用消息ID")
-         VALUES ($1, $2, $3, 'yonghu', $4, true, $5, $6, $7, $8::jsonb, $9)
+         VALUES ($1, $2, $3, 'yonghu', $4, false, $5, $6, $7, $8::jsonb, $9)
          ON CONFLICT ("用户ID", "角色ID", "幂等键") DO NOTHING
          RETURNING "ID"`,
         [
@@ -957,6 +957,26 @@ function jiLuCheHuiCaoZuo(
   xiao_xi_id: string,
 ): void {
   jiLuXiaoXiCaoZuo(caoZuo, yong_hu_id, jiao_se_id, 'yonghu', { xiao_xi_id })
+}
+
+export async function 消息被撤回且未被看到(
+  xiao_xi_id: string | null | undefined,
+): Promise<boolean> {
+  if (!xiao_xi_id) return false
+  try {
+    const jie_guo = await 数据库.query(
+      `SELECT "已撤回", "已读", "发送者" FROM "消息" WHERE "ID" = $1 LIMIT 1`,
+      [xiao_xi_id],
+    )
+    const hang = jie_guo.rows[0]
+    if (!hang) return false
+    return Boolean(hang.已撤回) && String(hang.发送者) === 'yonghu' && !hang.已读
+  } catch (cuoWu) {
+    debug日志.warn('消息服务', '查询消息撤回状态失败，按未撤回处理', {
+      xiang_qing: { xiao_xi_id, cuo_wu: String(cuoWu).slice(0, 200) },
+    })
+    return false
+  }
 }
 
 export async function 撤回用户消息(
@@ -1133,7 +1153,7 @@ export async function 标记所有维度(
   jiao_se_id: string,
 ): Promise<void> {
   await 数据库.query(
-    `UPDATE "消息" SET "已读" = true WHERE "用户ID" = $1 AND "角色ID" = $2 AND "已读" = false`,
+    `UPDATE "消息" SET "已读" = true WHERE "用户ID" = $1 AND "角色ID" = $2 AND "发送者" = 'jiaose' AND "已读" = false`,
     [yong_hu_id, jiao_se_id],
   )
 }

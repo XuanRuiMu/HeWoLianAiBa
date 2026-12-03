@@ -338,6 +338,37 @@ export const 表情人设气质词库: Readonly<Record<string, readonly string[]
   热血燃系: ['热血','燃','冲劲','活力','精力','运动','干劲','entj'],
 }
 
+export const 表情用图倾向配置 = {
+  pianWenZiRenSheCi: [
+    '不爱发表情',
+    '不爱发图',
+    '不发表情包',
+    '很少发表情',
+    '几乎不发表情',
+    '只发文字',
+    '只用文字',
+    '不用表情包',
+  ] as readonly string[],
+  aiYongTuRenSheCi: ['爱发表情', '爱发图', '爱斗图', '表情包很多', '斗图'] as readonly string[],
+  pianWenZiQiZhi: ['正经严肃'] as readonly string[],
+  aiYongTuQiZhi: ['沙雕搞怪', '可爱萌系', '热血燃系'] as readonly string[],
+  pianWenZiJianGeBeiLv: 1.5,
+  pianWenZiQuanZhongXiShu: 0.6,
+} as const
+
+export const 表情口味权重 = {
+  zhuQiZhiJiaFen: 6,
+  ciQiZhiJiaFen: 3,
+  shiDuanChongTuFaFen: 50,
+} as const
+
+export const 表情口味提示 = {
+  zhu: '按你自己的口味，你更吃{qi_zhi}这一路，挑图先看这类。',
+  ci: '「{qi_zhi}」这类你也不排斥。',
+  aiYongTu: '你平时就爱发表情，这轮顺手来一张也自然。',
+  pianWenZi: '你平时不常发图，这张挑准，别连发。',
+} as const
+
 export const 表情关系阶段顺序: readonly string[] = [
   '冷淡',
   '疏远',
@@ -398,3 +429,39 @@ export const 表情载体配置 = {
   fengGeZuiDaChang: 30,
   jieDuanZuiDaChang: 30,
 } as const
+
+export const 表情时段标签 = ['早晨', '上午', '中午', '下午', '晚上', '深夜'] as const
+
+export type BiaoQingShiDuan = (typeof 表情时段标签)[number]
+
+export const 表情时段关键词: Readonly<Record<string, readonly string[]>> = {
+  早晨: ['早安', '早上', '早晨', '起床', '叫醒', '赖床', '没睡醒'],
+  中午: ['中午', '午休', '午饭', '午间'],
+  晚上: ['晚上', '傍晚', '晚饭'],
+  深夜: ['深夜', '熬夜', '半夜', '凌晨', '通宵', '失眠'],
+  睡前: ['睡前', '晚安', '睡了', '睡觉', '被窝', '好梦'],
+}
+
+export const 表情时段常识配置: {
+  jinYong: Readonly<Record<BiaoQingShiDuan, readonly string[]>>
+  panDuan: Readonly<Record<BiaoQingShiDuan, string>>
+} = {
+  jinYong: {
+    早晨: ['中午', '晚上', '深夜', '睡前'],
+    上午: ['中午', '晚上', '深夜', '睡前'],
+    中午: ['早晨', '晚上', '深夜', '睡前'],
+    下午: ['早晨', '中午', '晚上', '深夜', '睡前'],
+    晚上: ['早晨', '中午', '深夜'],
+    深夜: ['早晨', '中午', '晚上'],
+  },
+  panDuan: {
+    早晨: '早安、起床这类正合适；写着晚安、睡了、深夜的图先别挑。',
+    上午: '早安、起床这类还能用；写着晚安、睡了、深夜的图先别挑。',
+    中午: '写着早安、晚安、睡了、深夜的图都别挑，中午发这些不像真人。',
+    下午: '写着早安、晚安、睡了、深夜的图都别挑，这个点发这些不像真人。',
+    晚上: '晚安、睡前这类可以用；写着早安、起床、中午好、深夜的图别挑。',
+    深夜: '晚安、睡前、深夜这类正合适；写着早安、起床、中午好的图别挑。',
+  },
+}
+
+export const 表情时段提示前缀 = '现在{shi_duan}（{xiao_shi}点），挑图先看时间：'

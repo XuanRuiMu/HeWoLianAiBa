@@ -21,6 +21,7 @@ import {
   type JunShiZhiDaoZhuangTaiXinXi,
 } from './军师缓存'
 import { debug日志, jiLuJunShiQiuZhu } from '../utils/debug日志'
+import { 判分析模式, 模式带隐藏消息, 构建军师可见性, type 角色可见性来源 } from './分析可见性'
 import type { HaoGanDuXinXi, JunShiZhiDaoFenDuan } from '../types'
 
 export interface JunShiLieBiaoXiangYing {
@@ -165,9 +166,25 @@ export async function qingQiuJunShiZhiDao(
     }
   }
 
-  const jiaoSeXinXiJieGuo = await 数据库.query(`SELECT "微信昵称", "名字" FROM "角色" WHERE "ID" = $1 LIMIT 1`, [canShu.jiao_se_id])
-  const jiaoSeXinXi = jiaoSeXinXiJieGuo.rows[0] as { 微信昵称?: string; 名字?: string } | undefined
+  const jiaoSeXinXiJieGuo = await 数据库.query(
+    `SELECT "微信昵称", "名字", "是否渣型", "MBTI", "随机性格", "对局模式" FROM "角色" WHERE "ID" = $1 LIMIT 1`,
+    [canShu.jiao_se_id],
+  )
+  const jiaoSeXinXi = jiaoSeXinXiJieGuo.rows[0] as {
+    微信昵称?: string
+    名字?: string
+    是否渣型?: boolean
+    MBTI?: string
+    随机性格?: boolean
+    对局模式?: string
+  } | undefined
   const jiaoSeMing = String(jiaoSeXinXi?.微信昵称 ?? jiaoSeXinXi?.名字 ?? '').trim()
+  const 可见性来源: 角色可见性来源 = {
+    是否渣型: jiaoSeXinXi?.是否渣型 === true,
+    性格: jiaoSeXinXi?.MBTI ? String(jiaoSeXinXi.MBTI) : '',
+    随机性格: jiaoSeXinXi?.随机性格 === true,
+    对局模式: jiaoSeXinXi?.对局模式 ? String(jiaoSeXinXi.对局模式) : '',
+  }
 
   const xiaoXiJieGuo = await 取消息列表({
     yong_hu_id: canShu.yong_hu_id,
@@ -180,7 +197,8 @@ export async function qingQiuJunShiZhiDao(
     .filter((xiaoXi) => xiaoXi.fa_song_zhe_lei_xing !== 'xitong')
     .reverse()
 
-  const 军师输入 = 整理军师输入(youXiaoXiaoXi)
+  const 模式 = 判分析模式(可见性来源)
+  const 军师输入 = 整理军师输入(youXiaoXiaoXi, { 包含隐藏消息: 模式带隐藏消息(模式) })
 
   if (!军师输入.可分析) {
     jiLuJunShiQiuZhu(canShu.yong_hu_id, canShu.jiao_se_id, false, 'WU_LIAO_TIAN_JI_LU')
@@ -223,6 +241,7 @@ export async function qingQiuJunShiZhiDao(
         dui_hua_li_shi: duiHuaLiShi,
         hao_gan_du: haoGanDu,
         fu_pan_tiao_mu: [],
+        ke_jian_xing: 构建军师可见性(可见性来源, haoGanDu),
         jun_shi_pei_zhi: {
           id: junShiPeiZhi.id,
           mingCheng: junShiPeiZhi.mingCheng,
@@ -325,7 +344,12 @@ export async function huoQuJunShiZhiDaoZhuangTaiXinXi(
     mei_ye_tiao_shu: AI配置.prompt.junShiLiShiXiaoXiShuLiang,
   })
   const dangQianLieBiao = xiaoXiJieGuo.lie_biao.reverse()
-  const 当前输入 = 整理军师输入(dangQianLieBiao)
+  const 角色行 = await 数据库.query(`SELECT "对局模式", "随机性格" FROM "角色" WHERE "ID" = $1 LIMIT 1`, [jiao_se_id])
+  const 当前模式 = 判分析模式({
+    对局模式: 角色行.rows[0]?.对局模式 ? String(角色行.rows[0].对局模式) : '',
+    随机性格: 角色行.rows[0]?.随机性格 === true,
+  })
+  const 当前输入 = 整理军师输入(dangQianLieBiao, { 包含隐藏消息: 模式带隐藏消息(当前模式) })
   const dangQianHaXi = 当前输入.指纹
   const shiChongFu = 当前输入.可分析 ? await jianChaJunShiChongFu(yong_hu_id, jiao_se_id, dangQianHaXi) : false
 
@@ -375,6 +399,7 @@ function zhuanHuanXiaoXiDaoDuiHuaLiShi(
     mei_ti_id?: string | null
     nei_rong_kuai?: 消息块[]
     bei_yong_xiao_xi_id?: string | null
+    neiRongYuanWen?: string | null
   }[],
   jiaoSeWeiXinMing: string,
 ) {
@@ -394,6 +419,7 @@ function zhuanHuanXiaoXiDaoDuiHuaLiShi(
     yuanShiWenJianMing: xiaoXi.mei_ti_yuan_shi_wen_jian_ming || undefined,
     meiTiId: xiaoXi.mei_ti_id || undefined,
     beiYongXiaoXiId: xiaoXi.bei_yong_xiao_xi_id ?? null,
+    neiRongYuanWen: xiaoXi.neiRongYuanWen ?? null,
   }))
 }
 

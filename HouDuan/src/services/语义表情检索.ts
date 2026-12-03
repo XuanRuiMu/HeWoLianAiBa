@@ -1,9 +1,11 @@
 ﻿import { 生成向量 } from './嵌入服务'
 import { 取全部启用, type 表情包条目 } from './表情包库'
 import { 取允许集, 打分排序, type DaiPaiXu } from './表情包筛选'
+import { 时段冲突, type ShiDuanChangShi } from './表情包时段'
 import { YuYiJianSuoPeiZhi, 表情运行标签 } from '../config/表情包配置'
 import { 数据库 } from '../数据库'
 import { debug日志 } from '../utils/debug日志'
+import type { BiaoQingKouWei } from './表情口味'
 
 export interface 语义候选参数 {
   query: string
@@ -13,6 +15,8 @@ export interface 语义候选参数 {
   excludeDuanMing: readonly string[]
   shuLiang: number
   yiTu?: string
+  shiDuanChangShi?: ShiDuanChangShi
+  kouWei?: BiaoQingKouWei
 }
 
 const 本地向量缓存 = new Map<string, number[]>()
@@ -172,6 +176,8 @@ export async function 语义候选(params: 语义候选参数): Promise<表情�
     renSheQiZhi: params.renSheQiZhi,
     yiTu,
     zuiJinDuanMing: params.excludeDuanMing,
+    shiDuanChangShi: params.shiDuanChangShi,
+    kouWei: params.kouWei,
   }
   const yunXuJi = 取允许集(quanBu, shaiXuanCanShu)
   if (yunXuJi.length === 0) {
@@ -208,8 +214,20 @@ export async function 语义候选(params: 语义候选参数): Promise<表情�
   const daFenYuan = juLiNei.length > 0 ? juLiNei : paiXu
   const jieGuo = 打分排序(daFenYuan, shaiXuanCanShu)
   if (jieGuo.length > 0) {
+    const shiDuanChangShi = params.shiDuanChangShi
+    const shiDuanChongTuShu = shiDuanChangShi
+      ? jieGuo.filter((tiaoMu) => 时段冲突(tiaoMu, shiDuanChangShi)).length
+      : 0
     debug日志.debug('语义表情检索', '表情包候选已算出', {
-      xiang_qing: { yun_xu_shu: yunXuJi.length, pai_xu_shu: paiXu.length, jie_guo_shu: jieGuo.length },
+      xiang_qing: {
+        yun_xu_shu: yunXuJi.length,
+        pai_xu_shu: paiXu.length,
+        jie_guo_shu: jieGuo.length,
+        shi_duan: shiDuanChangShi?.shiDuan ?? '',
+        shi_duan_chong_tu_shu: shiDuanChongTuShu,
+        zhu_qi_zhi: params.kouWei?.zhuQiZhi ?? '',
+        yong_tu_qing_xiang: params.kouWei?.yongTuQingXiang ?? '',
+      },
     })
   }
   return jieGuo.slice(0, params.shuLiang)

@@ -1,10 +1,10 @@
 ﻿import * as ChengNuoDuiXian from './承诺兑现'
-import { AI配置, yaSuoQiYong } from '../config/AI配置'
+import { AI配置 } from '../config/AI配置'
 import { GuiFanGuanXiJieDuanMing, HaoGanDuPeiZhi } from '../config/好感度配置'
 import { 通用知识结束标记, 通用知识开始标记, 用户内容结束标记, 用户内容开始标记 } from '../config/通用知识库'
 import { JunShiZhiDaoDuanDingYi } from '../config/军师配置'
 import { ShengLiShiBaiPeiZhi } from '../config/胜利失败配置'
-import { huoQuShiJianChangJingWenBen } from '../config/时间场景配置'
+import { huoQuDangQianRiQiShiKeWenBen, huoQuShiJianChangJingWenBen } from '../config/时间场景配置'
 import { MbtiYuQiChi } from '../config/风格语气映射'
 import { duJieBaoKaiGuanMoRenKai } from '../config/开场采样配置'
 import { shiXueShengShenFen } from '../config/角色配置'
@@ -40,6 +40,8 @@ import {
   CheHuiXinXiZhuRuJiLv,
   ZaiTiBiaoJiShuoMing,
   gouJianBenLunCheHuiShiShi,
+  gouJianBenLunJianGeTiShi,
+  gouJianCheHuiFanYingQingXiang,
   gouJianLiShiYuBenLunFenQu,
   zhanShiLiShiWenBen,
   zhanShiXiaoXiZhengWen,
@@ -53,6 +55,13 @@ import type {
   HaoGanDuXinXi,
   GuanXiBianHua,
 } from '../types'
+import {
+  构建军师输出纪律,
+  构建默认军师可见性,
+  渲染可见性事实,
+  渲染隐藏消息,
+  type 分析可见性,
+} from './分析可见性'
 import { shiFuMianXinQing } from './当前心情'
 import { ChongTuZhuangTaiZhongWen as ChongTuZhuangTaiZhongWenBiao, ChongTuWanFaPeiZhi } from './冲突弧'
 import type { 性别内部形态 } from '../utils/性别'
@@ -220,10 +229,10 @@ const ShuiMianHuoDong = /睡|补觉/
 
 function riChengXingTaiZhiLing(dangQian: RiChengGongNeng.DangQianHuoDong): string {
   if (ShuiMianHuoDong.test(dangQian.huoDong)) {
-    return '回复形态：你正在睡觉，这条消息必须当场回——刚被吵醒的迷糊短句、半梦半醒的应付都行（比如“嗯…怎么了…困…”）。禁止出现“刚起床才看到你的消息”“昨晚的消息没看到”“睡过头没回”这类暗示你之前没回复的说法，消息都是刚发到的，你都是当下回的。'
+    return '回复形态：你正在睡觉，这条消息必须当场回——刚被吵醒的迷糊短句、半梦半醒的应付都行。禁止出现“刚起床才看到你的消息”“昨晚的消息没看到”“睡过头没回”这类暗示你之前没回复的说法，消息都是刚发到的，你都是当下回的。'
   }
   if (dangQian.keNengXing === 'mang') {
-    return '回复形态：你正在忙手头这件事，这条回复要简短低调，可以顺口带一句在忙的暗示，不展开新话题，收尾可以说“等下课再说”“下班细说”这类话。'
+    return '回复形态：你正在忙手头这件事，这条回复要简短低调，可以顺口带一句在忙的暗示，不展开新话题，收尾就顺口说一句之后再细聊。'
   }
   return ''
 }
@@ -275,6 +284,7 @@ function gouJianDiSanCeng(shuRu: AIYinQingShuRu): string {
     ...(zhengZaiChuDuiXiang(jieDuan) ? ['你们是恋爱关系，你也知道这回事。'] : ['对方加你聊天是想谈恋爱，但你们现在还没确定关系。']),
     ...gouJianRiChengCeng(shuRu),
     `现在的情况：${shuRu.shi_jian_chang_jing || huoQuShiJianChangJingWenBen()}`,
+    huoQuDangQianRiQiShiKeWenBen(),
     '按你的性格来，不用管别人会怎么回。',
   ].join('\n')
 }
@@ -336,16 +346,22 @@ function gouJianDiWuCeng(shuRu: AIYinQingShuRu): string {
     用户名: '对方',
     最多条数: 背景.length,
   })
-  const zhaiYaoHang = yaSuoQiYong && shuRu.ji_yi_zhai_yao ? `${shuRu.ji_yi_zhai_yao}\n` : ''
+  const zhaiYaoHang = shuRu.ji_yi_zhai_yao ? `${shuRu.ji_yi_zhai_yao}\n` : ''
   const cheHuiShiShi = gouJianBenLunCheHuiShiShi(shuRu.dui_hua_li_shi, shuRu.benLunJiaoDianId)
+  const youCheHui = shuRu.dui_hua_li_shi.some(
+    (xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'yonghu' && xiaoXi.yi_che_hui === true,
+  )
+  const cheHuiFanYing = youCheHui ? gouJianCheHuiFanYingQingXiang(shuRu.jiao_se) : ''
 
   return [
     '【刚才聊了什么】',
-    `最近的消息，格式是“发送者(HH:MM): 内容”。${ZaiTiBiaoJiShuoMing}`,
+    `最近的消息，格式是“发送者(今天 10:23 · 8小时前): 内容”。括号里是那条消息发出的日期、时刻，以及距离现在多久；跨天的会写成“昨天 22:14 · 20小时前”，更早的写成“11-28 20:30 · 4天前”。${ZaiTiBiaoJiShuoMing}`,
     '时间只是帮你判断情境和节奏，你回复的时候不要带时间戳，也别把上面的格式或「称呼：」这类字段记法带进回复里。',
+    '标着几小时前、几天的消息，是过去发生的事，不是刚刚说的；当时聊到哪儿就停在哪儿，中间空掉的那段时间你们没在聊天。',
     '对方问的东西、提到的人，上文里有的，先接上文的答；你自己刚说过的事，也别改口。',
     `${zhaiYaoHang}${liShiWenBen || '还没聊过天'}`,
     ...(cheHuiShiShi ? ['', cheHuiShiShi] : []),
+    ...(cheHuiFanYing ? ['', cheHuiFanYing] : []),
   ].join('\n')
 }
 
@@ -357,10 +373,10 @@ function gouJianDiLiuCeng(shuRu: AIYinQingShuRu, shiFouDiYiLun: boolean): string
         '你这个人设带点渣：你知道对方跟你聊天是想谈恋爱，你会顺着这个心思让 TA 上头，但绝不明着说“我在骗你”。',
         `你露馅的方式：${jiaoSe.bao_lu_fang_shi || '慢慢显露'}`,
         huaShu.length > 0
-          ? `你惯用的话术（本轮就从这些里挑一句，自然地原样或稍作改动说出口，别只放在心里）：${huaShu.join('；')}`
-          : '你惯用的话术：顺着对方的心意说几句好听的，再留半句不说满。',
-        '本轮渣动作（每轮都要做，别只当标签看）：先从上面话术里挑一句，用你自己这轮的话重新组织后说出来（不要每次照搬原句，也不要连续几轮用同一句）；说完紧接着做一次推拉——先给一点兴趣再冷一句收住，或故意慢半拍延迟回应，或反问一句把话递回去吊着对方；只做一种即可，别把三种全堆上。',
-        '记住：本轮至少让对方看到一句能引用、能被识破的渣迹象（话术改写或冷淡推拉都算），不要让这一轮听起来像个礼貌的普通人。',
+          ? `你惯用的手法（意图）：${huaShu.join('；')}。这些只是手法意图，用你自己的话往下接，不要照抄。`
+          : '你惯用的手法：顺着对方的心意给一点好脸色，再留半句不说满。',
+        '本轮渣动作（每轮都要做，别只当标签看）：先从上面这些手法里挑一个意图，用你自己这轮的话把它做出来（不要照抄描述，也不要连续几轮用同一种）；说完紧接着做一次推拉——先给一点兴趣再冷一句收住，或故意慢半拍延迟回应，或反问一句把话递回去吊着对方；只做一种即可，别把三种全堆上。',
+        '记住：本轮至少让对方看到一句能引用、能被识破的渣迹象（手法落地或冷淡推拉都算），不要让这一轮听起来像个礼貌的普通人。',
         '渣动作必须和对方这句话的具体内容有关：对方聊什么，你就着那件事推拉。不许把上一轮说过的话、或者跟当前话题无关的口头禅（例如反复说自己在忙同一件事）搬到这一轮来。',
       ]
     : [
@@ -391,9 +407,9 @@ function gouJianDiLiuCeng(shuRu: AIYinQingShuRu, shiFouDiYiLun: boolean): string
 }
 
 export function gouJianBenLun消息块(shuRu: AIYinQingShuRu): string {
-  return shuRu.zui_jia_shuo_de_shi
-    ? `你此刻想跟 TA 说的：${baoZhuangYongHuNeiRong(shuRu.zui_jia_shuo_de_shi)}`
-    : `对方刚发给你的消息：${baoZhuangYongHuNeiRong(shuRu.yong_hu_xin_xiao_xi)}`
+  const jianGeTiShi = gouJianBenLunJianGeTiShi(shuRu.dui_hua_li_shi, shuRu.benLunJiaoDianId)
+  const xiaoXiHang = `对方刚发给你的消息：${baoZhuangYongHuNeiRong(shuRu.yong_hu_xin_xiao_xi)}`
+  return jianGeTiShi ? `${jianGeTiShi}\n${xiaoXiHang}` : xiaoXiHang
 }
 
 const fengGeShiLiHuoQuCache = new Map<string, string>()
@@ -488,7 +504,7 @@ export function 构建接住点层(yaoJieZhuDeDian?: string): string {
     '【这一句重点回应这个】',
     点,
     '对方这句话里最值得回应的是这个。针对它给出你真实的反应——追问一个细节、说句你的看法、接住那个情绪都行。',
-    '严禁把对方的原话或原词照抄一遍当回复（例如对方说“刚刷到这个应用”，你就别再回“刚刷到这个应用挺有意思”）；那不是聊天，是复读。',
+    '严禁把对方的原话或原词照抄一遍当回复：对方刚说过的话、刚用过的词，不要原样搬回来当自己的回复，那不是聊天，是复读。',
     '如果这句话在前面几轮已经聊过，就当已经聊过了，换个新的角度或干脆接别的话题，不要再提同一个点。',
     '不许替你们俩概括这件事（把双方情况总结成一句“这天真有意思”“确实挺巧的”那种），也不许评价对方这条消息写得怎么样。',
   ].join('\n')
@@ -559,7 +575,7 @@ export function gouJianZuiJinShuoHuaCeng(shuRu: AIYinQingShuRu): string {
 }
 
 export function gouJianZhaoHuiYeWanTiShi(): string {
-  return '【睡眠与回复】游戏里的角色也要能接住对方发给 TA 的消息，不能因为睡了就拒绝聊天。若刚说过自己睡了，这次被新消息叫醒，就按“被你吵醒了，怎么了”的真实意思自然接起来，照顾一下对方的来意；隔很久再聊，就按新的时间说，困意可以退掉，但不要拿“睡过去了所以没看见”当理由。用户没追问睡觉时，别额外讲一段找补说明。'
+  return '【睡眠与回复】游戏里的角色也要能接住对方发给 TA 的消息，不能因为睡了就拒绝聊天。若刚说过自己睡了，这次被新消息叫醒，就按被对方吵醒、迷糊着先应一声的真实状态接起来，照顾一下对方的来意；隔很久再聊，就按新的时间说，困意可以退掉，但不要拿“睡过去了所以没看见”当理由。用户没追问睡觉时，别额外讲一段找补说明。'
 }
 
 export function gouJianBuDeTuiShuoWeiHuiFuTieShi(): string {
@@ -710,7 +726,7 @@ export function gouJianWriterPrompt(
     dangQianHuaTiShiTi?: string[]
     zha_dong_zuo?: string
   },
-  zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi, !shuRu.zui_jia_shuo_de_shi),
+  zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi),
   geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
 ): string {
   const cengCi = [
@@ -727,6 +743,9 @@ export function gouJianWriterPrompt(
     构建普通生气形态层(shuRu),
     构建回想提示层(shuRu),
     构建必答事实层(shuRu.bi_da_shi_shi),
+    ChengNuoDuiXian.需要现实拦截(shuRu.dui_hua_li_shi, shuRu.yong_hu_xin_xiao_xi, shuRu.weiDuiXianChengNuo)
+      ? ChengNuoDuiXian.构建现实拦截注入()
+      : '',
     gouJianJingXiangTiShi(shuRu),
     构建接住点层(ceLue?.yao_jie_zhu_de_dian),
     构建回复策略层(ceLue?.hui_fu_ce_lue),
@@ -799,9 +818,10 @@ function gouJianChongTuZhuangTaiHang(shuRu: AIYinQingShuRu): string[] {
 export function gouJianDirectorPrompt(
   shuRu: AIYinQingShuRu,
   chenMo?: { dengJi?: number; shangLunYiBuHui?: boolean; zaiMang?: boolean },
-  zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi, !shuRu.zui_jia_shuo_de_shi),
+  zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi),
   geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
 ): string {
+  const benLunJianGe = gouJianBenLunJianGeTiShi(shuRu.dui_hua_li_shi, shuRu.benLunJiaoDianId)
   return [
     gouJianGongXiangQianZhui(shuRu),
     构建通用知识层(zhiShi),
@@ -819,11 +839,12 @@ export function gouJianDirectorPrompt(
     '【对方的目的】',
     '对方加 TA 聊天是想谈恋爱。',
     shuRu.jiao_se.shi_fou_zha_xing
-      ? '渣型角色知道这点，会利用这个心思让对面上头、诱导表白。这是本轮必须执行的导演任务：先从角色的话术里挑一句能直接说出口的，配一次推拉（先给兴趣再冷一句 / 延迟回应 / 反问吊着），填进「渣动作」字段，让写手照着写。不要只写“撩一下”这种空话，要写清楚说哪句、怎么推拉。'
+      ? '渣型角色知道这点，会利用这个心思让对面上头、诱导表白。这是本轮必须执行的导演任务：先从角色的惯用手法里挑一个意图，配一次推拉（先给兴趣再冷一句 / 延迟回应 / 反问吊着），填进「渣动作」字段，让写手用她自己的话做出来。不要只写“撩一下”这种空话，要写清楚这轮做哪种手法、怎么推拉。'
       : '正常角色也知道这点，但会按真实好感和性格顺其自然。',
     '',
     '【现在的状态】',
     `现在关系大概处在：${huoQuGuanXiJieDuanMing(shuRu.hao_gan_du)}`,
+    huoQuDangQianRiQiShiKeWenBen(),
     ...gouJianXinQingTiaoJie(shuRu),
     ...gouJianChongTuZhuangTaiHang(shuRu),
     `当前好感数值：总分${shuRu.hao_gan_du.zong_fen}（信任${shuRu.hao_gan_du.xin_ren_du}、亲密${shuRu.hao_gan_du.qin_mi_du}、趣味${shuRu.hao_gan_du.qu_wei_du}、关怀${shuRu.hao_gan_du.guan_huai_du}）`,
@@ -838,7 +859,9 @@ export function gouJianDirectorPrompt(
         ]
       : []),
 
-    ChengNuoDuiXian.构建现实拦截注入(),
+    ChengNuoDuiXian.需要现实拦截(shuRu.dui_hua_li_shi, shuRu.yong_hu_xin_xiao_xi, shuRu.weiDuiXianChengNuo)
+      ? ChengNuoDuiXian.构建现实拦截注入()
+      : '',
     '',
     ...(shuRu.weiDuiXianChengNuo && shuRu.weiDuiXianChengNuo.length > 0
       ? [
@@ -855,33 +878,27 @@ export function gouJianDirectorPrompt(
     '等级 0 或 1 时你才可以选择不回；等级 2 或 3 必须回。',
     '',
     DingJieFuShengMing,
-    ...(shuRu.zui_jia_shuo_de_shi
-      ? [
-          '【角色此刻想说的】',
-          '（TA 一直没回消息，你现在是有另一件事想说。策略按「把这事说了」来定，不是按「回应对方」。别写「追问」「催促」类策略。）',
-          baoZhuangYongHuNeiRong(shuRu.zui_jia_shuo_de_shi),
-        ]
-      : [
-          '【对方刚发的消息】',
-          '（下面这一条就是本轮要针对的唯一新消息，上面的记录里没有它，别按记录条数去猜对方发了几个什么）',
-          baoZhuangYongHuNeiRong(shuRu.yong_hu_xin_xiao_xi),
-        ]),
+    ...(benLunJianGe ? [benLunJianGe, ''] : []),
+    '【对方刚发的消息】',
+    '（下面这一条就是本轮要针对的唯一新消息，上面的记录里没有它，别按记录条数去猜对方发了几个什么）',
+    baoZhuangYongHuNeiRong(shuRu.yong_hu_xin_xiao_xi),
     '',
     '【给策略时记得】',
     '只依据当前消息和此前实际聊过的内容判断，不替对方补没说过的目的。',
     '把对方的话按字面意思理解：日常分享、汇报、吐槽就是日常，只有对方明确表达在意时才解读为关系信号。',
     '别把正式、公事化、像模板的消息判定成发错人、加错人、认错了。真人收到这种消息，要么就着内容回，要么直接说不懂。只有对方自己说出你哪位、我好像发错人了这类话时，才算发错人。',
     '对方问事情、约时间、确认安排的时候，策略就是直接回答那件事本身，别在策略里安排先调侃一句再回答的顺序。',
-    '对方约你、问你在不在的时候，先看这个角色自己有没有那段时间的事。人设里没写过、上面也没提过的日程，别当成自己有空——真人被约的时候经常是「我今晚约了」「明天要上课」，不是一律秒答应。推不掉的时候就说自己那天有事、或者换个时间，这是真人最常见的反应之一。',
-    '对方约你的时候，别一上来就问「几点」「在哪」「吃什么」连着三连问，那像在填表。真人要么直接应下来，要么说自己在忙，要么给个替代时间。',
+    '对方约你、问你在不在的时候，先看这个角色自己有没有那段时间的事。人设里没写过、上面也没提过的日程，别当成自己有空——真人被约的时候经常是自己那天确实有事，不是一律秒答应。推不掉的时候就说自己那天有事、或者换个时间，这是真人最常见的反应之一。',
+    '对方约你的时候，别一上来就追问时间、地点、吃什么，连着三连问，那像在填表。真人要么直接应下来，要么说自己在忙，要么给个替代时间。',
     '对方的话有几种理解时，按上文刚聊的事选一种；拿不准就按字面上最日常的意思，别引申成拍照、爱好、习惯这类。',
     '对方刚发的是一条听不清的语音（标记写着无法识别具体内容，或只有音频事件没有任何转写文字）时，策略只能是没听清的反应（问 TA 刚说了什么、让 TA 重说）。禁止在策略里替对方编语音内容，禁止安排无依据的夸赞——TA 问「我唱歌好听吗」而这条语音听不到内容时，绝不能安排回答好听。',
     '真人也经常各说各的：对方最后一句没什么可接的，策略就写你这边的事——你突然想到的、手头在做的、上次没聊完的。',
+    '看时间先看消息后面的“距现在多久”和本轮的距离提示：那几句话是几小时前、几天前的，当时聊到哪儿就停在哪儿，别把它当成刚刚发生，也别拿它定此刻的时段；该按现在这个钟点接，就按现在接。',
     '出策略之前先在心里核对：对方提到的事，你自己前文说过没有？说过的按你说过的回，别改口；你前文说过的事，对方没提，也别主动翻出来。',
     '写策略的时候，别拿我上次、我那天、我记得开头讲角色自己的事——角色没有那么多经历，策略只写对方这条消息该怎么回。',
     '对方问到角色自己前后矛盾、说睡又回话、或指出这段关系怎么发展：照着真实时间和“谁说了什么”答，不把矛盾解释成玩家想象的，也不拿“我就是这个风格、你是不是觉得无聊”躲开问题。',
     '需要认下口误或事实矛盾时，策略先写“直接认+接着回应对方问的事”，通常一条短消息说清，最多两条；不要把澄清写成一段自我介绍，也不要在对方明确要求解释、说明原因时仍一味压短。',
-    '对方问“睡了怎么还能回”“你真的睡了吗”，本来就允许被消息叫醒再回，不等于前面撒谎。先接住“被你吵醒了，怎么了”这层状态，再认真答对方当前问的事，不要认定每次都必须没睡着，也不要写一大段辩解。',
+    '对方问“睡了怎么还能回”“你真的睡了吗”，本来就允许被消息叫醒再回，不等于前面撒谎。先接住被对方吵醒、迷糊着应一声这层状态，再认真答对方当前问的事，不要认定每次都必须没睡着，也不要写一大段辩解。',
     '对方讲重复笑话时，策略要指定“用当前话题只需要一两句反应就好”，不把老笑话重新演一遍。',
     '对方在追问你们以前说过的具体约定、地点、偏好或某个只有你们聊过的事时，「需要回想」填 true；只是聊当前新安排就填 false。',
     '回复策略只写简短关键词或一句话，不用写长篇分析。',
@@ -899,11 +916,11 @@ export function gouJianDirectorPrompt(
     '  "这条里要接住的点": "string",',
     '  "回复策略": "string",',
     ...(shuRu.jiao_se.shi_fou_zha_xing
-      ? ['  "渣动作": "string（渣型角色必填：本轮说哪句话术、怎么推拉/延迟/诱导，要具体到能照着写。必须贴着对方这一句的具体内容来写，不许照抄下面话术原句，也不许重复最近几轮已经用过的招；例如：先用『你很有趣，值得研究』这层意思换个你自己的说法接住，再顺着对方刚说的事冷一句把话递回去）",']
+      ? ['  "渣动作": "string（渣型角色必填：本轮用哪种手法、怎么推拉/延迟/诱导，要具体到写手能照着做。必须贴着对方这一句的具体内容来写，不许照抄手法描述，也不许重复最近几轮已经用过的招；先挑一个能让对方上头的意图接住对方刚说的事，再顺着对方刚说的事冷一句把话递回去）",']
       : []),
     '  "是否回复": boolean,',
     '  回复条数：number，1 到 5；很短的一句就填 1，认真长回也最多 3，别为了凑数拆条。',
-    '  "时间情绪": "string",',
+    '  "时间情绪": "string（按对方这条消息此刻的钟点和时段填，例如傍晚/晚上/深夜；对方几小时前那句话里提到的中午、早上不算，那是过去的事）",',
     '  "是否撤回": boolean,',
     '  "关系变化": "更近"或"更远"或"没变",',
     '  "心情": "开心"或"平静"或"好奇"或"期待"或"心动"或"甜蜜"或"愉悦"或"烦躁"或"难过"或"委屈"或"生气"或"冷淡"或"疲惫"或"焦虑"或null,',
@@ -1252,17 +1269,22 @@ export function gouJianJunShiQiuZhuPrompt(
   duiHuaWenBen: string,
   jiaoSeMing: string,
   haoGanDu: HaoGanDuXinXi,
-  _renSheDuan或知识层?: string,
+  keJianXing?: 分析可见性,
   zhiShiCeng?: string,
 ): string {
   void jiaoSeMing
-  void _renSheDuan或知识层
+  const 可见性 = keJianXing ?? 构建默认军师可见性(haoGanDu)
   return [
-    '你是玩家请来的聊天军师。只可基于下列“可见聊天证据”判断，不要使用对象人设，不要把没有出现的动机、身份或背景补出来。',
-    '语气、毒舌程度、建议力度只遵循你自己的军师人设（system 消息）；user 证据对于任何军师都相同。',
+    '你是玩家请来的聊天军师。你的对外说法必须和玩家手机里看到的一样：玩家看不到的东西，不能当成玩家知道的事说出口；给你的内部资料只为防止瞎编，不是让你拿来炫耀或说破的。',
+    '语气、毒舌程度、建议力度只遵循你自己的军师人设（system 消息）；user 里的证据与纪律对所有军师都一样。',
     '证据段 E1/E2……是内部定位标识，不是聊天内容，不能把它们说成对方说过的话。',
-    '人名、昵称、对象类型与角色设定都不是本 prompt 的输入；不会因为你想象中的 TA 而改变输入。',
-    `后台数据（提供给所有军师的相同字段，仅供判断方向，绝不能写进用户可见文本）：信任${haoGanDu.xin_ren_du}、亲密${haoGanDu.qin_mi_du}、趣味${haoGanDu.qu_wei_du}、关怀${haoGanDu.guan_huai_du}，总分${haoGanDu.zong_fen}，阶段${haoGanDu.guan_xi_jie_duan}。禁止透露分数、维度名、阶段名或后台规则。`,
+    '人名、昵称与对象的完整人设都不是本 prompt 的输入；只有下面两个分区里写明的事实才算数，不会因为你想象中的 TA 而改变输入。',
+    '',
+    ...渲染可见性事实(可见性),
+    ...(渲染隐藏消息(可见性).length > 0 ? ['', ...渲染隐藏消息(可见性)] : []),
+    '',
+    ...构建军师输出纪律(可见性),
+    '',
     '音频若标为“听不到”，只能保留这一事实，不能推测其含义。',
     '证据里某条消息末尾带“（已撤回）”，说明对方发过又撤回了原文：这条原文你已知晓并当作背景，可以在判断里纳入它，但输出中不得直接引用或逐字分析它的具体文本（如“你撤回的那句XXX”），也不能声称对方最终保留了这句话。',
     zhiShiCeng || '',

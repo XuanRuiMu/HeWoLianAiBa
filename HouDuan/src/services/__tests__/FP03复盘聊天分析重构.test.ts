@@ -143,8 +143,8 @@ describe('表白过快检测', () => {
       xiaoXi('yonghu', '我喜欢你，做我女朋友吧', '12:02'),
     ])
     expect(jian).not.toBeNull()
-    expect(jian?.zhengJu).toContain('第3条')
-    expect(jian?.zhengJu).toContain('我喜欢你')
+    expect(jian?.消息序号).toBe(3)
+    expect(jian?.原文).toContain('我喜欢你')
   })
 
   it('聊天已充分且好感高时不误判为过快', () => {
@@ -160,21 +160,19 @@ describe('渣型迹象从聊天出发', () => {
   it('只用后台特质词当探测器，输出真实聊天消息当证据', () => {
     const jiXiang = tiQuZhaXingJiXiang(
       [
-        xiaoXi('jiaose', '在吗', '12:00'),
+        xiaoXi('jiaose', '今天有点忙，没顾上回你', '12:00'),
         xiaoXi('yonghu', '怎么了', '12:01'),
-        xiaoXi('jiaose', '多喝热水', '12:02'),
+        xiaoXi('jiaose', '我最近回复慢，你别多想', '12:02'),
       ],
       {
         zhaFaMiaoShu: '若即若离',
-        huaShu: ['在吗', '多喝热水'],
         baoLuFangShi: '话术敷衍',
-        shiPoXianSuo: ['忽冷忽热'],
+        shiPoXianSuo: ['有点忙', '回复慢'],
       },
     )
-    expect(jiXiang).toContain('第1条')
-    expect(jiXiang).toContain('第3条')
-    expect(jiXiang).toContain('多喝热水')
-    expect(jiXiang).not.toContain('渣型')
+    expect(jiXiang.map((xiang) => xiang.消息序号)).toEqual([1, 3])
+    expect(jiXiang.map((xiang) => xiang.原文).join('')).toContain('我最近回复慢')
+    expect(JSON.stringify(jiXiang)).not.toContain('渣型')
   })
 })
 
@@ -248,7 +246,7 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     消息列表.mockResolvedValueOnce({
       lie_biao: [
         kuShuJuXiaoXi('我喜欢你', 'yonghu'),
-        kuShuJuXiaoXi('我比较传统，感情要慢慢来', 'jiaose'),
+        kuShuJuXiaoXi('我最近总是很忙，回复简短', 'jiaose'),
         kuShuJuXiaoXi('你好', 'yonghu'),
       ],
       zong_shu: 3,
@@ -270,7 +268,7 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
 
     expect(zongJie).toContain('对象类型：渣型')
     expect(zongJie).toContain('用户表现：')
-    expect(zongJie).toContain('第2条『我比较传统，感情要慢慢来』')
+    expect(zongJie).toContain('第2段『我最近总是很忙，回复简短』')
     expect(zongJie).toContain('表白太快了')
     expect(zongJie).not.toContain('后台配置是渣型')
   })

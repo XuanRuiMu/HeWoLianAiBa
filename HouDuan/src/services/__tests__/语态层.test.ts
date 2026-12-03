@@ -35,7 +35,6 @@ describe('语态层', () => {
 
   it('没有用户消息（角色主动发）时不插语态', () => {
     expect(gouJianYuTaiCeng(造输入({ yong_hu_xin_xiao_xi: '' }))).toBe('')
-    expect(gouJianYuTaiCeng(造输入({ zui_jia_shuo_de_shi: '想说点别的' }))).toBe('')
   })
 
   it('对方表白时必须回应这件事本身', () => {

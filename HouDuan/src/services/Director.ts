@@ -178,7 +178,7 @@ export async function shengChengDirectorCeLue(
   shuRu: AIYinQingShuRu,
   shangXiaWen?: 参数上下文,
   waiBuXinHao?: AbortSignal,
-  _zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi, !shuRu.zui_jia_shuo_de_shi),
+  _zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi),
 ): Promise<DirectorJieGuo> {
   try {
     const tuXiangKuai = await zhuRuBenLunTuXiangKuai(shuRu.dui_hua_li_shi)

@@ -1,16 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const kaiGuan = vi.hoisted(() => ({ zhi: false }))
-vi.mock('../../config/AI配置', async (importOriginal) => {
-  const shiJi = await importOriginal<typeof import('../../config/AI配置')>()
-  return {
-    ...shiJi,
-    get yaSuoQiYong() {
-      return kaiGuan.zhi
-    },
-  }
-})
-
+import { describe, expect, it } from 'vitest'
 import { gouJianWriterPrompt, gouJianDirectorPrompt } from '../Prompt构建器'
 import type { AIYinQingShuRu } from '../../types'
 
@@ -57,30 +45,36 @@ function zuZhuangShuRu(jiYiZhaiYao?: string): AIYinQingShuRu {
 
 const ZhaiYaoWenBen = '【此前记住的】他下周三要去出差'
 
-beforeEach(() => {
-  kaiGuan.zhi = false
-})
-
-describe('压缩管线停用门控（W3-C）', () => {
-  it('yaSuoQiYong=false 时摘要层不注入 Writer 与 Director 提示词', () => {
-    kaiGuan.zhi = false
-    const writerTiShi = gouJianWriterPrompt(zuZhuangShuRu(ZhaiYaoWenBen))
-    expect(writerTiShi).not.toContain(ZhaiYaoWenBen)
-    expect(writerTiShi).toContain('【刚才聊了什么】')
-    const directorTiShi = gouJianDirectorPrompt(zuZhuangShuRu(ZhaiYaoWenBen))
-    expect(directorTiShi).not.toContain(ZhaiYaoWenBen)
-  })
-
-  it('yaSuoQiYong=true 时摘要层恢复注入', () => {
-    kaiGuan.zhi = true
+describe('记忆摘要注入', () => {
+  it('有摘要就同时注入 Writer 与 Director 提示词，摘要与最近消息并存', () => {
     const writerTiShi = gouJianWriterPrompt(zuZhuangShuRu(ZhaiYaoWenBen))
     expect(writerTiShi).toContain(ZhaiYaoWenBen)
+    expect(writerTiShi).toContain('今天好累啊')
     const directorTiShi = gouJianDirectorPrompt(zuZhuangShuRu(ZhaiYaoWenBen))
     expect(directorTiShi).toContain(ZhaiYaoWenBen)
   })
 
-  it('无摘要时开关状态不影响历史层', () => {
-    kaiGuan.zhi = true
+  it('压缩后的分段摘要与最近原文同轮进上下文，最近原话不被摘要吞掉', () => {
+    const shuRu = zuZhuangShuRu([
+      '【此前记住的】',
+      '【关系进展】已经在一起了',
+      '【约定与时间点】下周三一起吃饭',
+    ].join('\n'))
+    shuRu.dui_hua_li_shi = [
+      { id: 'm-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '对方', nei_rong: '很久以前说好的事', shi_jian: '11:00', yi_che_hui: false },
+      { id: 'm-2', fa_song_zhe_lei_xing: 'jiaose', fa_song_zhe_ming: '陈雨桐', nei_rong: '刚刚说的原话还在窗口里', shi_jian: '12:00', yi_che_hui: false },
+      { id: 'm-3', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '对方', nei_rong: '这条是最新发来的', shi_jian: '12:01', yi_che_hui: false },
+    ]
+    shuRu.benLunJiaoDianId = 'm-3'
+
+    const writerTiShi = gouJianWriterPrompt(shuRu)
+    expect(writerTiShi).toContain('【约定与时间点】下周三一起吃饭')
+    expect(writerTiShi).toContain('刚刚说的原话还在窗口里')
+    expect(writerTiShi.indexOf('【约定与时间点】下周三一起吃饭')).toBeLessThan(writerTiShi.indexOf('刚刚说的原话还在窗口里'))
+    expect(gouJianDirectorPrompt(shuRu)).toContain('【关系进展】已经在一起了')
+  })
+
+  it('没有摘要时不出现记忆段，历史层照常', () => {
     const tiShi = gouJianWriterPrompt(zuZhuangShuRu())
     expect(tiShi).toContain('【刚才聊了什么】')
     expect(tiShi).toContain('今天好累啊')

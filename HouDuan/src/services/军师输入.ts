@@ -1,6 +1,5 @@
 import { createHash } from 'crypto'
 import { shiYunYingZiDuanXiaoXiLeiXing } from '../config/消息配置'
-import { huoQuFanYi } from '../config/translations'
 import { 含提示词注入特征 } from './通用知识检索'
 import type { DuiHuaLiShiXiang } from '../types'
 import type { 消息信息 } from './消息'
@@ -10,6 +9,7 @@ export type 原始军师消息 = (DuiHuaLiShiXiang | 消息信息) & {
   lei_xing?: string
   meiTiLeiBie?: string | null
   tuWenHunPai?: boolean
+  neiRongYuanWen?: string | null
 }
 
 export interface 军师证据段 {
@@ -19,8 +19,19 @@ export interface 军师证据段 {
   文本: string
 }
 
+export interface 军师隐藏消息 {
+  说话者: '用户' | '对方'
+  文本: string
+  来源: string
+}
+
+export interface 军师输入选项 {
+  包含隐藏消息?: boolean
+}
+
 export interface 军师输入 {
   证据段: 军师证据段[]
+  隐藏消息: 军师隐藏消息[]
   文本: string
   指纹: string
   可分析: boolean
@@ -33,6 +44,11 @@ function 读类型(消息: 原始军师消息): string {
 
 function 归一空白(文本: string): string {
   return 文本.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim()
+}
+
+function 读撤回原文(消息: 原始军师消息): string {
+  const 项 = 消息 as 原始军师消息 & { yuanShiNeiRong?: string | null }
+  return 归一空白(项.neiRongYuanWen ?? 项.yuanShiNeiRong ?? '')
 }
 
 function 读语音文本(消息: 原始军师消息): string {
@@ -53,8 +69,6 @@ function 读媒体文本(消息: 原始军师消息): string {
 
 function 类型不是玩家发言(消息: 原始军师消息): boolean {
   if (消息.fa_song_zhe_lei_xing === 'xitong') return true
-  const 撤回原文 = (消息 as 原始军师消息 & { neiRongYuanWen?: string | null }).neiRongYuanWen
-  if (消息.yi_che_hui && !(撤回原文 ?? '').trim()) return true
   const 类型 = 读类型(消息)
   if (shiYunYingZiDuanXiaoXiLeiXing(类型)) return true
   return /^(?:neiXinHuoDong|yunYing|yingXiao|marketing|operation)/i.test(类型)
@@ -73,10 +87,6 @@ export function 可分析军师文本(文本: string): boolean {
 }
 
 function 读证据段文本(消息: 原始军师消息): string {
-  if (消息.yi_che_hui) {
-    const 撤回原文 = (消息 as 原始军师消息 & { neiRongYuanWen?: string | null }).neiRongYuanWen ?? ''
-    return `${归一空白(撤回原文)}${huoQuFanYi('liaoTian', 'yiCheHuiYuanWenQianZhui')}`.trim()
-  }
   if (消息.meiTiLeiBie === 'yuyin' || 读类型(消息).toLowerCase() === 'yuyin') return 读语音文本(消息)
   const 原文 = 归一空白(消息.nei_rong ?? '')
   if (原文) return 原文
@@ -84,28 +94,41 @@ function 读证据段文本(消息: 原始军师消息): string {
   return 原文
 }
 
-function 指纹字符串(证据段: 军师证据段[]): string {
+function 指纹字符串(证据段: 军师证据段[], 隐藏消息: 军师隐藏消息[]): string {
   const 证据 = 证据段.map((段) => `${段.说话者}\u0001${段.文本}`).join('\u0002')
-  return createHash('sha256').update(证据, 'utf8').digest('hex')
+  const 隐藏 = 隐藏消息.map((消息) => `${消息.说话者}\u0003${消息.文本}`).join('\u0002')
+  return createHash('sha256').update(`${证据}\u0004${隐藏}`, 'utf8').digest('hex')
 }
 
-export function 整理军师输入(消息列表: 原始军师消息[]): 军师输入 {
+export function 整理军师输入(
+  消息列表: 原始军师消息[],
+  选项: 军师输入选项 = {},
+): 军师输入 {
   const 证据段: 军师证据段[] = []
+  const 隐藏消息: 军师隐藏消息[] = []
   for (const 消息 of 消息列表) {
     if (消息.fa_song_zhe_lei_xing !== 'yonghu' && 消息.fa_song_zhe_lei_xing !== 'jiaose') continue
+    const 说话者: '用户' | '对方' = 消息.fa_song_zhe_lei_xing === 'jiaose' ? '对方' : '用户'
+    if (消息.yi_che_hui) {
+      const 原文 = 读撤回原文(消息)
+      if (选项.包含隐藏消息 && 原文 && 可分析军师文本(原文)) {
+        隐藏消息.push({ 说话者, 文本: 原文, 来源: '已撤回' })
+      }
+      continue
+    }
     if (类型不是玩家发言(消息)) continue
     const 文本 = 读证据段文本(消息)
     if (!可分析军师文本(文本)) continue
     证据段.push({
       段ID: `E${证据段.length + 1}`,
       原始消息ID: 消息.id ?? '',
-      说话者: 消息.fa_song_zhe_lei_xing === 'jiaose' ? '对方' : '用户',
+      说话者,
       文本,
     })
   }
-  const 输入: 军师输入 = { 证据段, 文本: '', 指纹: '', 可分析: 证据段.length > 0 }
+  const 输入: 军师输入 = { 证据段, 隐藏消息, 文本: '', 指纹: '', 可分析: 证据段.length > 0 }
   输入.文本 = 渲染军师证据文本(输入)
-  输入.指纹 = 指纹字符串(证据段)
+  输入.指纹 = 指纹字符串(证据段, 隐藏消息)
   return 输入
 }
 

@@ -17,7 +17,7 @@ export async function shengChengWriterHuiFu(
   ceLue?: DirectorCeLue,
   淽数上下文?: 参数上下文,
   外部信号?: AbortSignal,
-  zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi, !shuRu.zui_jia_shuo_de_shi),
+  zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi),
   zuiJinDuanMing?: string[],
 ): Promise<WriterJieGuo> {
   const 载体决策 = panDuanBiaoQingZaiTi(shuRu, ceLue)

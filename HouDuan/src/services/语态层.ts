@@ -20,7 +20,7 @@ export function gouJianYuTaiCeng(
   指定语态?: YuTai,
 ): string {
   const 对方 = (shuRu.yong_hu_xin_xiao_xi || '').trim()
-  if (!对方 || shuRu.zui_jia_shuo_de_shi) return ''
+  if (!对方) return ''
   if (shuRu.bi_da_shi_shi || 本轮在等一句准话(对方)) 指定语态 = '接内容'
   // 对方在直接问你一件事时，先回答，别先确认「是不是在叫我」。
   const 在问你 = duiFangZaiWenNi(对方)

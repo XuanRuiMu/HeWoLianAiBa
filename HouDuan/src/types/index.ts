@@ -153,8 +153,10 @@ export interface DuiHuaLiShiXiang {
   shi_jian: string
   shi_jian_chuo?: number | null
   lei_xing?: string
+  yi_du?: boolean
   yi_che_hui?: boolean
   yuanShiNeiRong?: string | null
+  che_hui_shi_jian?: string | null
   meiTiLeiBie?: string
   meiTiSha256?: string
   meiTiMIME?: string
@@ -258,7 +260,6 @@ export interface AIYinQingShuRu {
   dui_hua_li_shi: DuiHuaLiShiXiang[]
   benLunJiaoDianId?: string | null
   yong_hu_xin_xiao_xi: string
-  zui_jia_shuo_de_shi?: string
   shi_fou_di_yi_lun: boolean
   shi_jian_chang_jing?: string
   tu_pian_shou_quan: boolean
@@ -275,7 +276,6 @@ export interface AIYinQingShuRu {
   weiDuiXianChengNuo?: string[]
   lianWangSouSuo?: string
   huiXiangTiShi?: string
-  benLunYiHuiXiang?: boolean
   zuiJinDuanMing?: string[]
   shengChengJiuCuo?: string
   chongTuZhuangTai?: ChongTuZhuangTaiMing
@@ -343,6 +343,8 @@ export type YouXiJieGuoLeiXing =
   | 'sheng_li_hu_shan_sheng_li'
   | 'sheng_li_shi_po'
   | 'sheng_li_shen_jing_bing'
+  | 'sheng_li_hao_gan_du_gui_ling'
+  | 'sheng_li_bei_cha_qu'
   | 'shi_bai_guo_zao_biao_bai'
   | 'shi_bai_hu_shan_shi_bai'
   | 'shi_bai_cuo_wu_shi_po'
@@ -422,6 +424,7 @@ export interface JunShiQiuZhuCanShu {
   dui_hua_li_shi: DuiHuaLiShiXiang[]
   hao_gan_du: HaoGanDuXinXi
   fu_pan_tiao_mu?: string[]
+  ke_jian_xing?: import('../services/分析可见性').分析可见性
   jun_shi_pei_zhi: {
     id: string
     mingCheng: string

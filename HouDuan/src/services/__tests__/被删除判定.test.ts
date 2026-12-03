@@ -140,7 +140,7 @@ describe('删除判定：处置', () => {
     expect(结果?.jie_guo_lei_xing).toBe('shi_bai_bei_cha_qu')
   })
 
-  it('渣型角色不会主动删人：判定不生效也不失败', async () => {
+  it('被渣型删掉算及时止损：按胜利结算，不进警告降级', async () => {
     vi.mocked(数据库.query).mockImplementation(async (sql: string) => {
       if (sql.includes('"用户ID", "是否渣型"')) {
         return { rows: [{ 用户ID: 'u-1', 是否渣型: true }] }
@@ -148,7 +148,8 @@ describe('删除判定：处置', () => {
       return { rows: [] }
     })
     const 结果 = await chuLiBeiChaQu('u-1', 'j-1', '像渣男渣女', 人设)
-    expect(结果).toBeNull()
+    expect(结果?.jie_guo_lei_xing).toBe('sheng_li_bei_cha_qu')
+    expect(结果?.shi_fou_tong_guan).toBe(true)
     expect(vi.mocked(redis.set)).not.toHaveBeenCalled()
   })
 

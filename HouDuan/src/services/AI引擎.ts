@@ -171,7 +171,7 @@ export async function yunXingAIYinQing(
     }
   }
 
-  const zhiShi = 检索通用知识(shuRu.yong_hu_xin_xiao_xi, !shuRu.zui_jia_shuo_de_shi)
+  const zhiShi = 检索通用知识(shuRu.yong_hu_xin_xiao_xi)
   const biDaShiShi = 提取必答事实(shuRu.yong_hu_xin_xiao_xi, zhiShi) ?? undefined
   let benLunShuRu: AIYinQingShuRu = biDaShiShi ? { ...shuRu, bi_da_shi_shi: biDaShiShi } : shuRu
 
@@ -296,7 +296,7 @@ jiang_ji_mo_shi: false,
       const kaiTou = huiFuKaiTou(lieBiao)
       return Boolean(kaiTou) && zuiJinJiaoSeKaiTou.includes(kaiTou as string)
     }
-    if (ceLue && ceLue.need_recall === true && !benLunShuRu.benLunYiHuiXiang) {
+    if (ceLue && ceLue.need_recall === true) {
       try {
         const { huiXiangLiShiYuanWen, gouJianHuiXiangTiShiWenBen } = await import('./历史回想')
         const huiXiangJieGuo = await huiXiangLiShiYuanWen(
@@ -311,7 +311,6 @@ jiang_ji_mo_shi: false,
           benLunShuRu = {
             ...benLunShuRu,
             huiXiangTiShi: gouJianHuiXiangTiShiWenBen(huiXiangJieGuo),
-            benLunYiHuiXiang: true,
           }
           const chongDaJieGuo = await shengChengWriterHuiFu(
             benLunShuRu,

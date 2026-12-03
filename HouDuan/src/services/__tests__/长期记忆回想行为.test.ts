@@ -78,14 +78,17 @@ describe('撤回原文只在内部链路透出为带标记片段', () => {
   })
 })
 
-describe('主聊天窗口：最近原文窗口由token驱动而非条数，>5000条短消息不被截断', () => {
-  it('生成摘要时查询语句按用户+角色+锚点+类型过滤，无LIMIT字面量', async () => {
-    const yuanZhi = AI配置.zhaiYao.zuiJinYuanWenToken
-    ;(AI配置.zhaiYao as { zuiJinYuanWenToken: number }).zuiJinYuanWenToken = 0
+describe('主聊天窗口：只压缩掉出最近 200 条的部分，长历史不被截断', () => {
+  const chuangKouQiShi = { 创建时间: '2099-01-01T00:00:00.000Z', ID: 'ffffffff-ffff-4fff-8fff-ffffffffffff' }
+
+  it('生成摘要时查询语句按用户+角色+锚点+类型过滤，上限由窗口起点参数给出而不是字面量', async () => {
+    const yuanZhi = AI配置.zhaiYao.meiLunSuCaiTokenShangXian
+    ;(AI配置.zhaiYao as { meiLunSuCaiTokenShangXian: number }).meiLunSuCaiTokenShangXian = 0
     try {
       chaXunMock
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [{ dai_shu: 2 }] })
+        .mockResolvedValueOnce({ rows: [chuangKouQiShi] })
+        .mockResolvedValueOnce({ rows: [{ zong_shu: 2, wai_shu: 2 }] })
         .mockResolvedValueOnce({ rows: [{ zi_fu_shu: Math.ceil(AI配置.zhaiYao.yaSuoTokenYuZhi / 0.6) }] })
         .mockResolvedValueOnce({
           rows: [
@@ -98,41 +101,40 @@ describe('主聊天窗口：最近原文窗口由token驱动而非条数，>5000
 
       const jieGuo = await shengChengBingLuoKuZhaiYao(YongHu, JiaoSe, '糖糖')
       expect(jieGuo).toBe(true)
-      const liaoSql = String(chaXunMock.mock.calls[3][0])
+      const liaoSql = String(chaXunMock.mock.calls[4][0])
       expect(liaoSql).not.toMatch(/LIMIT\s+\d+/i)
       expect(liaoSql).toContain('"用户ID" = $1')
       expect(liaoSql).toContain('"角色ID" = $2')
       expect(liaoSql).toContain('创建时间" >= $3')
+      expect(liaoSql).toContain('("创建时间", "ID"::text) < ($6::timestamptz, $7::text)')
+      expect(chaXunMock.mock.calls[4][1].slice(5, 7)).toEqual([chuangKouQiShi.创建时间, chuangKouQiShi.ID])
     } finally {
-      ;(AI配置.zhaiYao as { zuiJinYuanWenToken: number }).zuiJinYuanWenToken = yuanZhi
+      ;(AI配置.zhaiYao as { meiLunSuCaiTokenShangXian: number }).meiLunSuCaiTokenShangXian = yuanZhi
     }
   })
 
-  it('长候选列表下保留窗口只取最近约 zuiJinYuanWenToken 的原文，更早的进入摘要', async () => {
-    const yuanZhi = AI配置.zhaiYao.zuiJinYuanWenToken
-    ;(AI配置.zhaiYao as { zuiJinYuanWenToken: number }).zuiJinYuanWenToken = 600
+  it('窗口外有 6000 条短消息时全部分页取齐进摘要，不因批数提前截断', async () => {
+    const yuanZhi = AI配置.zhaiYao.meiLunSuCaiTokenShangXian
+    ;(AI配置.zhaiYao as { meiLunSuCaiTokenShangXian: number }).meiLunSuCaiTokenShangXian = 0
     try {
       const zaoQiTiaoShu = 6000
-      const zaoQiNeiRong = '早'.repeat(200)
-      const zuiJinNeiRong = '最近'.repeat(50)
-      const hangLieBiao = [
-        ...Array.from({ length: zaoQiTiaoShu }, (_, i) => ({
-          内容: zaoQiNeiRong,
-          发送者: i % 2 === 0 ? 'yonghu' : 'jiaose',
-          创建时间: new Date(Date.UTC(2026, 9, 1, 0, 0, i)),
-          客户端序号: i,
-          ID: `m-${i}`,
-        })),
-        { 内容: zuiJinNeiRong, 发送者: 'yonghu', 创建时间: new Date(Date.UTC(2026, 10, 1, 0, 0, 0)), 客户端序号: zaoQiTiaoShu, ID: 'm-last-user' },
-        { 内容: zuiJinNeiRong, 发送者: 'jiaose', 创建时间: new Date(Date.UTC(2026, 10, 1, 0, 0, 1)), 客户端序号: zaoQiTiaoShu + 1, ID: 'm-last-jiao' },
-      ]
+      const piLiang = AI配置.zhaiYao.piLiangTiaoShu
+      const hangLieBiao = Array.from({ length: zaoQiTiaoShu }, (_, i) => ({
+        内容: `第${i}条早`,
+        发送者: i % 2 === 0 ? 'yonghu' : 'jiaose',
+        创建时间: new Date(Date.UTC(2026, 9, 1, 0, 0, i)),
+        客户端序号: i,
+        ID: `m-${i}`,
+      }))
 
       chaXunMock
         .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({ rows: [{ dai_shu: hangLieBiao.length }] })
+        .mockResolvedValueOnce({ rows: [chuangKouQiShi] })
+        .mockResolvedValueOnce({ rows: [{ zong_shu: zaoQiTiaoShu, wai_shu: zaoQiTiaoShu }] })
         .mockResolvedValueOnce({ rows: [{ zi_fu_shu: Math.ceil(AI配置.zhaiYao.yaSuoTokenYuZhi / 0.6) }] })
-        .mockResolvedValueOnce({ rows: hangLieBiao.slice(0, AI配置.zhaiYao.piLiangTiaoShu) })
-        .mockResolvedValueOnce({ rows: hangLieBiao.slice(AI配置.zhaiYao.piLiangTiaoShu) })
+      for (let qi = 0; qi < zaoQiTiaoShu; qi += piLiang) {
+        chaXunMock.mockResolvedValueOnce({ rows: hangLieBiao.slice(qi, qi + piLiang) })
+      }
       moXingMock.mockResolvedValueOnce({ neiRong: '窗口前的要点' })
       chaXunMock.mockResolvedValueOnce({ rows: [] })
 
@@ -141,22 +143,24 @@ describe('主聊天窗口：最近原文窗口由token驱动而非条数，>5000
       expect(moXingMock).toHaveBeenCalledTimes(1)
 
       const tiShi = String(moXingMock.mock.calls[0][1][1].neiRong)
-      expect(tiShi).toContain('早'.repeat(200))
-      expect(tiShi).not.toContain(zuiJinNeiRong)
+      expect(tiShi).toContain('1. [对方] 第0条早')
+      expect(tiShi).toContain(`${zaoQiTiaoShu}. [自己] 第${zaoQiTiaoShu - 1}条早`)
 
-      const xieKu = chaXunMock.mock.calls[4]
-      expect(String(xieKu[0])).toContain('INSERT INTO "对话摘要"')
-      expect(xieKu[1][0]).toBe(YongHu)
-      expect(xieKu[1][1]).toBe(JiaoSe)
-      expect(xieKu[1][2]).toBe('窗口前的要点')
-      const maoDian = xieKu[1][4]
-      expect(typeof maoDian).toBe('string')
-      expect(Date.parse(maoDian as string)).toBeLessThan(Date.parse('2026-11-01T00:00:00Z'))
+      const caiLiaoDiaoYong = chaXunMock.mock.calls.filter(([yuJu]) => String(yuJu).includes('SELECT "内容"'))
+      expect(caiLiaoDiaoYong).toHaveLength(zaoQiTiaoShu / piLiang)
+
+      const xieKu = chaXunMock.mock.calls.find(([yuJu]) => String(yuJu).includes('INSERT INTO "对话摘要"'))
+      expect(xieKu).toBeTruthy()
+      expect(xieKu![1][0]).toBe(YongHu)
+      expect(xieKu![1][1]).toBe(JiaoSe)
+      expect(xieKu![1][2]).toBe('窗口前的要点')
+      expect(xieKu![1][3]).toBe(zaoQiTiaoShu)
+      expect(xieKu![1][4]).toBe(hangLieBiao[zaoQiTiaoShu - 1].创建时间.toISOString())
 
       const jiYi = duQuTongBuZhaiYao(YongHu, JiaoSe)
       expect(jiYi).toContain('窗口前的要点')
     } finally {
-      ;(AI配置.zhaiYao as { zuiJinYuanWenToken: number }).zuiJinYuanWenToken = yuanZhi
+      ;(AI配置.zhaiYao as { meiLunSuCaiTokenShangXian: number }).meiLunSuCaiTokenShangXian = yuanZhi
     }
   }, 30000)
 })

@@ -67,3 +67,15 @@ export function huoQuShiJianChangJingWenBen(riQi: Date = new Date()): string {
 export function qingChuShiJianChangJingHuanCun(): void {
   huanCun = null
 }
+
+function buQiLiangWei(zhi: number): string {
+  return String(zhi).padStart(2, '0')
+}
+
+export function huoQuDangQianRiQiShiKeWenBen(riQi: Date = new Date()): string {
+  const yue = riQi.getMonth() + 1
+  const ri = riQi.getDate()
+  const shi = buQiLiangWei(riQi.getHours())
+  const fen = buQiLiangWei(riQi.getMinutes())
+  return `当前时间是 ${yue} 月 ${ri} 日 ${shi}:${fen}`
+}

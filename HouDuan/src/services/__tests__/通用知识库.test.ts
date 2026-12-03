@@ -286,17 +286,6 @@ describe('Writer 无条件注入通用知识', () => {
     expect(提示).toContain('知识标识：玄锐暮与燃烧之陨')
   })
 
-  it('角色主动追加消息时也带着知识层，但声明禁止主动提', () => {
-    const 提示 = gouJianWriterPrompt(
-      造输入('') as AIYinQingShuRu,
-      { shi_fou_hui_fu: true },
-    )
-    expect(提示).toContain(通用知识开始标记)
-    expect(提示).toContain('不要在开场白、已读不回、主动追加消息里提到它')
-  })
-})
-
-describe('截图问题：哈哈，你认识玄锐暮吗', () => {
   it('交给模型的 Writer 提示含玄锐暮事实且不含「不接内容」类矛盾指令', () => {
     const 提示 = gouJianWriterPrompt(造输入('哈哈，你认识玄锐暮吗'), { shi_fou_hui_fu: true })
     expect(提示).toContain('玄锐暮')

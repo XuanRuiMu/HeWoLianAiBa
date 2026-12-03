@@ -111,16 +111,18 @@ describe('军师统一输入', () => {
 })
 
 describe('所有军师拿到同一输入', () => {
-  it('对象人设和昵称不改变提示，军师system是唯一语气来源', () => {
+  it('昵称与自由人设文本不进入提示，可见性只认结构化分区', () => {
     const 记录 = 渲染军师证据文本(整理军师输入([
       造消息('u-1', 'yonghu', '在干嘛'),
       造消息('j-1', 'jiaose', '刚忙完，你呢'),
     ]))
-    const 甲 = gouJianJunShiQiuZhuPrompt(记录, '林知夏', 好感度, '性格：黏人\n渣型：是')
-    const 乙 = gouJianJunShiQiuZhuPrompt(记录, '周野', 好感度, '性格：高冷\n渣型：否')
+    const 甲 = gouJianJunShiQiuZhuPrompt(记录, '林知夏', 好感度)
+    const 乙 = gouJianJunShiQiuZhuPrompt(记录, '周野', 好感度)
     expect(甲).toBe(乙)
     expect(乙).not.toContain('林知夏')
     expect(乙).not.toContain('周野')
+    expect(乙).toContain('【玩家不知道的事实')
+    expect(乙).toContain('【输出纪律')
   })
 
   it('同一可见聊天下军师system可以不同，但user输入逐字相同', async () => {

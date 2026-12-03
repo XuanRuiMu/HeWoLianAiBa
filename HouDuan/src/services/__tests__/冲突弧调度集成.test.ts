@@ -373,7 +373,7 @@ describe('修复判定与敷衍递减（主聊天路径）', () => {
   })
 })
 
-describe('冲突状态注入与追加消息闸', () => {
+describe('冲突状态注入', () => {
   it('运行AI把冲突档位与事由带入引擎输入，Writer 形态层可读', async () => {
     const { 内部 } = 造调度器()
     chongTuHuMock.huoQuChongTuZhuangTai.mockResolvedValue('lengZhan')
@@ -387,18 +387,6 @@ describe('冲突状态注入与追加消息闸', () => {
     const yinQingRuCan = vi.mocked(yunXingAIYinQing).mock.calls[0][0]
     expect(yinQingRuCan.chongTuZhuangTai).toBe('lengZhan')
     expect(yinQingRuCan.chongTuShiYou).toBe('放了鸽子')
-  })
-
-  it('已读不回中追加消息直接跳过，不判定不发送', async () => {
-    const { 内部 } = 造调度器()
-    chongTuHuMock.huoQuChongTuXinXi.mockResolvedValue({ zhuangTai: 'yiDuBuHui', shiYou: '事由', shengJiJiShu: 0 })
-    内部.上条角色消息时刻 = Date.now()
-
-    await (内部.执行追加消息 as () => Promise<void>)()
-
-    expect(yunXingAIYinQing).not.toHaveBeenCalled()
-    expect(redisMock.set).not.toHaveBeenCalled()
-    expect(vi.mocked(huoQuZuiJinDuiHuaLiShi)).not.toHaveBeenCalled()
   })
 
   it('已读不回中不安排主动关怀消息', async () => {

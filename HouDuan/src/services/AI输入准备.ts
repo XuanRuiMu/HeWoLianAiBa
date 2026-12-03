@@ -46,6 +46,13 @@ function anQuanZiFuChuanShuZu(zhi: unknown): string[] {
   return []
 }
 
+function 取时钟文本(zhi: unknown): string | null {
+  if (zhi === null || zhi === undefined || zhi === '') return null
+  const 时刻 = new Date(String(zhi))
+  if (!Number.isFinite(时刻.getTime())) return null
+  return `${String(时刻.getHours()).padStart(2, '0')}:${String(时刻.getMinutes()).padStart(2, '0')}`
+}
+
 export function quXingWeiTeDian(mbtiLeiXing: string): string {
   const zhi = xingWeiTeDian[mbtiLeiXing as MBTI类型]
   return typeof zhi === 'string' ? zhi : ''
@@ -166,7 +173,7 @@ export function anZiFuYuSuanJieQu(
   return baoLiu.reverse()
 }
 
-const 最近历史条数上限 = 200
+const 最近历史条数上限 = AI配置.prompt.zuiJinLiShiChuangKou
 
 async function 取对话总条数(
   yong_hu_id: string,
@@ -204,7 +211,7 @@ export async function huoQuZuiJinDuiHuaLiShi(
   )
   const zongTiaoShu = await 取对话总条数(yong_hu_id, jiao_se_id, jieGuo.rows.length)
 
-  const liShi = jieGuo.rows.reverse().map((shuJuHang): DuiHuaLiShiXiang => {
+  const liShi = jieGuo.rows.reverse().map((shuJuHang): DuiHuaLiShiXiang | null => {
     const faSongZheLeiXing =
       shuJuHang.发送者 === 'yonghu'
         ? 'yonghu'
@@ -220,6 +227,9 @@ export async function huoQuZuiJinDuiHuaLiShi(
     const yuanMIME = shuJuHang.媒体MIME ? String(shuJuHang.媒体MIME) : ''
     const shiShiPin = meiTiLeiBie === 'wenjian' && (yuanMIME.toLowerCase().startsWith('video/') || String(shuJuHang.媒体原始文件名 || '').toLowerCase().match(/\.(mp4|mov|webm|m4v)$/) !== null)
     const tuWenHunPai = shiTuWenHunPaiKuai(qingLiLuoKuKuai(shuJuHang.内容块, String(shuJuHang.ID)))
+    const yiCheHui = Boolean(shuJuHang.已撤回)
+    const yiDu = Boolean(shuJuHang.已读)
+    if (faSongZheLeiXing === 'yonghu' && yiCheHui && !yiDu) return null
 
     return {
       id: String(shuJuHang.ID),
@@ -232,8 +242,10 @@ export async function huoQuZuiJinDuiHuaLiShi(
       shi_jian: `${shi}:${fen}`,
       shi_jian_chuo: Number.isFinite(shiJian.getTime()) ? shiJian.getTime() : null,
       lei_xing: shuJuHang.类型 ? String(shuJuHang.类型) : undefined,
-      yi_che_hui: Boolean(shuJuHang.已撤回),
-      yuanShiNeiRong: shuJuHang.已撤回 && shuJuHang.原始内容 ? String(shuJuHang.原始内容) : null,
+      yi_du: faSongZheLeiXing === 'yonghu' ? yiDu : undefined,
+      yi_che_hui: yiCheHui,
+      yuanShiNeiRong: yiCheHui && shuJuHang.原始内容 ? String(shuJuHang.原始内容) : null,
+      che_hui_shi_jian: yiCheHui ? 取时钟文本(shuJuHang.撤回时间) : null,
       meiTiLeiBie,
       tuWenHunPai,
       meiTiSha256: (shiTuXiang || shiShiPin) && shuJuHang.媒体SHA256 ? String(shuJuHang.媒体SHA256).toLowerCase() : undefined,
@@ -244,7 +256,15 @@ export async function huoQuZuiJinDuiHuaLiShi(
       duiHuaZongTiaoShu: zongTiaoShu,
       beiYongXiaoXiId: shuJuHang.被引用消息ID ? String(shuJuHang.被引用消息ID) : null,
     }
-  })
+  }).filter((xiang): xiang is DuiHuaLiShiXiang => xiang !== null)
+  const 丢弃条数 = jieGuo.rows.length - liShi.length
+  if (丢弃条数 > 0) {
+    debug日志.debug('AI输入准备', '未读撤回的消息按没发生过处理，不进入上下文', {
+      yong_hu_id,
+      jiao_se_id,
+      xiang_qing: { diu_qi_tiao_shu: 丢弃条数 },
+    })
+  }
   const zhuRuLieBiao = anZiFuYuSuanJieQu(liShi)
   if (zhuRuLieBiao.length < liShi.length) {
     debug日志.debug('AI输入准备', '历史消息按字符预算截断，最老消息不注入', {

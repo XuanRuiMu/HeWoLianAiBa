@@ -18,7 +18,7 @@ describe('不许推说没看到消息的铁律', () => {
 
   it('睡觉提示不再把「按新的时间说」当成可以摆脱禁令的出口', () => {
     const 睡觉 = gouJianZhaoHuiYeWanTiShi()
-    expect(睡觉).toContain('被你吵醒了')
+    expect(睡觉).toContain('被对方吵醒')
     expect(睡觉).toContain('不要拿“睡过去了所以没看见”当理由')
     expect(睡觉).not.toContain('不必继续装困')
   })

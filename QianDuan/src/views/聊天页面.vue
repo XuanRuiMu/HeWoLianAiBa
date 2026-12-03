@@ -258,7 +258,7 @@
         </div>
       </section>
       <div
-        v-else-if="fuPanMoShi && fuPanZongJie"
+        v-if="fuPanMoShi && fuPanZongJie"
         class="fupan-zongjie-qu"
         :class="{ 'you-fen-kuai': fuPanZongJieFenKuai }"
         data-testid="fu-pan-zong-jie"

@@ -306,6 +306,8 @@ export const fanYi = {
     sheng_li_hu_shan_sheng_li: '互删成功',
     sheng_li_shi_po: '识破渣型',
     sheng_li_shen_jing_bing: '对方被你搞懵了',
+    sheng_li_hao_gan_du_gui_ling: '把TA的分耗光了，及时抽身',
+    sheng_li_bei_cha_qu: 'TA把你删了，正好',
     shi_bai_guo_zao_biao_bai: '太早表白，被婉拒',
     shi_bai_hu_shan_shi_bai: '互删失败',
     shi_bai_cuo_wu_shi_po: '误会了，TA不是渣',
@@ -350,6 +352,16 @@ export const fanYi = {
       '{TA}的剧本刚翻到第二页，就被你合上了...',
       '你火眼金睛，套路在你面前当场卡壳...',
       '一句"我早察觉了"，把{TA}钉在原地...',
+    ],
+    sheng_li_hao_gan_du_gui_ling: [
+      '你把分数耗光了，也正好把这个人看清了。',
+      '没等{TA}开口，这一局自己散了。',
+      '你不追了，{TA}反而松了口气，你也是。',
+    ],
+    sheng_li_bei_cha_qu: [
+      '对方先动的手，你连道别都省了。',
+      '被删的那一刻，你心里反而轻了一下。',
+      '删得干脆，谁也不欠谁。',
     ],
     sheng_li_shen_jing_bing: [
       '{TA}盯着屏幕想了三分钟，不确定自己该不该回...',

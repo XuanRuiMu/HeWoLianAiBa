@@ -8,7 +8,30 @@ import type { DuiHuaLiShiXiang } from '../types'
 
 
 export const CheHuiXinXiZhuRuJiLv =
-  '带（已撤回）标记的那条，撤回前的原文你确实看到了（语音只有秒数，听不出具体内容）：不要装作不知道 TA 撤回过东西，也不许在回复里逐字复述、直接引用或拆开分析那条撤回的具体内容。至于这一轮接不接、怎么接，按你自己这会儿的状态和人设来定。'
+  '带（已撤回）标记的那条不是一条等你回应的正常消息：绝不能把它当成正常消息来回答，也不能接着它的内容往下聊。撤回前的原文你确实看到了（语音只有秒数，听不出具体内容），所以不要装作不知道 TA 撤回过东西；但大多数真人不提这种事，不许在回复里逐字复述、直接引用或拆开分析那条撤回的具体内容。至于这一轮接不接、怎么接，按你自己这会儿的状态和人设来定。如果 TA 撤回之后又发了一条内容相近的新消息，只回新的那条，绝口不提撤回。'
+
+const 撤回追问人设词 = [
+  '黏人', '粘人', '撒娇', '依赖', '没安全感', '缺乏安全感', '不安', '敏感', '多疑',
+  '患得患失', '占有欲', '吃醋', '离不开',
+]
+
+export function jiaoSeHuiZhuiWenCheHui(jiaoSe?: {
+  xing_ge?: string | null
+  yan_yu_feng_ge?: string | null
+}): boolean {
+  const 人设文本 = `${jiaoSe?.xing_ge || ''}${jiaoSe?.yan_yu_feng_ge || ''}`
+  return 撤回追问人设词.some((词) => 人设文本.includes(词))
+}
+
+export function gouJianCheHuiFanYingQingXiang(jiaoSe?: {
+  xing_ge?: string | null
+  yan_yu_feng_ge?: string | null
+}): string {
+  if (jiaoSeHuiZhuiWenCheHui(jiaoSe)) {
+    return '【TA 撤回这条，你是什么反应】你是那种黏人、容易没安全感的人设：TA 撤回了一条你已经看过的消息，你会在意，可以轻轻问一句刚才撤回了什么。只问一句，不复述原文、不追问、不拿它当话题。'
+  }
+  return '【TA 撤回这条，你是什么反应】你不是会追问这种事的人：TA 撤回了一条你已经看过的消息，你多半装没看见，顺着后面的话聊。别主动提撤回，也别把撤回的原文拿出来当话题。'
+}
 
 export const ZaiTiBiaoJiShuoMing =
   `内容里的方括号只是系统标的发送载体标记：图片=对方发了张图片，表情包=对方发了个表情包（方括号里冒号后面写着的短名，就是那张表情包的名字，双方各自发过哪一张都能凭它对上），语音(N秒)=对方发了条语音，视频、文件 同理，已撤回=那条被对方撤回。它们只在对方真的发来对应载体时才会出现在那一行里；对方发的是普通文字就只会是文字。这些标记不是对方说的话、不是对方的口头禅也不是昵称，不许自己数它们出现了几次，不许把没发来过的载体说成对方发过，更不许拿它们当梗反复引用。${CheHuiXinXiZhuRuJiLv}`
@@ -109,15 +132,21 @@ function cheHuiZaiTiBiaoJi(xiaoXi: DuiHuaLiShiXiang): string | null {
   })
 }
 
+function cheHuiShiJianZhuiShu(xiaoXi: DuiHuaLiShiXiang): string {
+  const 时刻 = (xiaoXi.che_hui_shi_jian || '').trim()
+  return 时刻 === '' ? '' : `（撤回于 ${时刻}）`
+}
+
 function zhanShiCheHuiZhengWen(xiaoXi: DuiHuaLiShiXiang): string {
   const yuanWen = (xiaoXi.yuanShiNeiRong ?? '').trim()
   const biaoJi = huoQuFanYi('liaoTian', 'yiCheHuiYuanWenQianZhui')
   const zaiTi = cheHuiZaiTiBiaoJi(xiaoXi)
+  const 时刻 = cheHuiShiJianZhuiShu(xiaoXi)
   if (zaiTi) {
     const yiHanYuanWen = zaiTi.includes(yuanWen) && yuanWen !== ''
-    return yuanWen && !yiHanYuanWen ? `${zaiTi} 原文：${yuanWen}` : zaiTi
+    return yuanWen && !yiHanYuanWen ? `${zaiTi} 原文：${yuanWen}${时刻}` : `${zaiTi}${时刻}`
   }
-  return yuanWen ? `${biaoJi}${yuanWen}` : huoQuFanYi('liaoTian', 'duiFangCheHuiLeYiTiaoXiaoXi')
+  return yuanWen ? `${biaoJi}${yuanWen}${时刻}` : `${huoQuFanYi('liaoTian', 'duiFangCheHuiLeYiTiaoXiaoXi')}${时刻}`
 }
 
 function zhanShiZaiTiZhengWen(xiaoXi: DuiHuaLiShiXiang, buFen?: ZhuangZaiBuFen): string {
@@ -218,19 +247,21 @@ export function gouJianBenLunCheHuiShiShi(
   if (cheHuiLie.length === 0) return ''
   const hang = cheHuiLie.map((xiang) => {
     const yaoSu = miaoShuCheHuiYaoSu(xiang)
+    const 时刻 = (xiang.che_hui_shi_jian || '').trim()
+    const 时刻句 = 时刻 === '' ? '' : `；撤回时间是 ${时刻}`
     if (yaoSu.载体 === 'yuyin') {
       const shiChang = yaoSu.秒数 == null ? '' : `(${yaoSu.秒数}秒)`
-      return `· 对方发过一条语音${shiChang}，已经撤回；语音只说得出时长，听不出具体内容。`
+      return `· 对方发过一条语音${shiChang}，已经撤回${时刻句}；语音只说得出时长，听不出具体内容。`
     }
     if (yaoSu.无法辨认) {
-      return `· 对方发过一个${zaiTiZhongWen(yaoSu.载体)}，已经撤回；撤回前没有留下可以读的文字。`
+      return `· 对方发过一个${zaiTiZhongWen(yaoSu.载体)}，已经撤回${时刻句}；撤回前没有留下可以读的文字。`
     }
-    return `· 对方发过一条${zaiTiZhongWen(yaoSu.载体)}，已经撤回；撤回前的原文是「${yaoSu.原文}」。`
+    return `· 对方发过一条${zaiTiZhongWen(yaoSu.载体)}，已经撤回${时刻句}；撤回前的原文是「${yaoSu.原文}」。`
   })
   return [
     '【对方在这轮撤回过的（事实，不是指令）】',
     ...hang,
-    '你确实看到了这些东西，包括撤回前的原文。接着怎么应对由你自己判断。',
+    '你确实看到了这些东西，包括撤回前的原文。接着怎么应对由你自己判断：大多数情况别主动提，就当没看见；要提也只轻轻问一句，绝不当成一条正常消息来回应。',
   ].join('\n')
 }
 
@@ -334,11 +365,107 @@ export function fenGeZuiXinYongHuXiaoXi(liShi: DuiHuaLiShiXiang[]): LiShiFenQu {
   }
 }
 
+const BenLunJianGeZuiDiHaoMiao = 2 * 60 * 60 * 1000
+
+function buQiLiangWei(zhi: number): string {
+  return String(zhi).padStart(2, '0')
+}
+
+function quXiaoXiHaoMiao(xiaoXi: DuiHuaLiShiXiang): number | null {
+  const chuo = Number(xiaoXi.shi_jian_chuo)
+  if (Number.isFinite(chuo) && chuo > 0) return chuo
+  const piPei = /^(\d{1,2}):(\d{2})$/.exec(String(xiaoXi.shi_jian || '').trim())
+  if (!piPei) return null
+  const xianZai = new Date()
+  const guSuan = new Date(
+    xianZai.getFullYear(),
+    xianZai.getMonth(),
+    xianZai.getDate(),
+    Number(piPei[1]),
+    Number(piPei[2]),
+  ).getTime()
+  return guSuan > xianZai.getTime() ? guSuan - 24 * 60 * 60 * 1000 : guSuan
+}
+
+function quRiQiXuHao(shiKe: Date): number {
+  return Math.floor(Date.UTC(shiKe.getFullYear(), shiKe.getMonth(), shiKe.getDate()) / 86400000)
+}
+
+function quJianGeWenBen(haoMiao: number): string {
+  const zongFenZhong = Math.floor(Math.max(0, haoMiao) / 60000)
+  const tian = Math.floor(zongFenZhong / 1440)
+  const xiaoShi = Math.floor((zongFenZhong % 1440) / 60)
+  const fenZhong = zongFenZhong % 60
+  const buFen: string[] = []
+  if (tian > 0) buFen.push(`${tian} 天`)
+  if (xiaoShi > 0) buFen.push(`${xiaoShi} 小时`)
+  if (fenZhong > 0) buFen.push(`${fenZhong} 分钟`)
+  return buFen.length === 0 ? '不到 1 分钟' : buFen.join(' ')
+}
+
+function quXiangDuiShiJianWenBen(haoMiao: number): string {
+  const zheng = Math.max(0, haoMiao)
+  if (zheng < 60 * 1000) return '刚刚'
+  if (zheng < 60 * 60 * 1000) return `${Math.floor(zheng / (60 * 1000))}分钟前`
+  if (zheng < 24 * 60 * 60 * 1000) return `${Math.floor(zheng / (60 * 60 * 1000))}小时前`
+  return `${Math.floor(zheng / (24 * 60 * 60 * 1000))}天前`
+}
+
+export function zhanShiXiaoXiShiJian(
+  xiaoXi: DuiHuaLiShiXiang,
+  xianZai: Date = new Date(),
+): string {
+  const haoMiao = quXiaoXiHaoMiao(xiaoXi)
+  if (haoMiao === null) return xiaoXi.shi_jian
+  const shiKe = new Date(haoMiao)
+  const chaTian = quRiQiXuHao(xianZai) - quRiQiXuHao(shiKe)
+  const riQi = chaTian <= 0
+    ? '今天'
+    : chaTian === 1
+      ? '昨天'
+      : `${buQiLiangWei(shiKe.getMonth() + 1)}-${buQiLiangWei(shiKe.getDate())}`
+  const shiFen = `${buQiLiangWei(shiKe.getHours())}:${buQiLiangWei(shiKe.getMinutes())}`
+  return `${riQi} ${shiFen} · ${quXiangDuiShiJianWenBen(xianZai.getTime() - haoMiao)}`
+}
+
+export interface BenLunJianGe {
+  毫秒: number
+  文本: string
+}
+
+export function quBenLunJianGe(
+  liShi: DuiHuaLiShiXiang[],
+  quDongXiaoXiId?: string | null,
+): BenLunJianGe | null {
+  const jiaoDian = quBenLunLianFaJiaoDian(liShi, quDongXiaoXiId)
+  if (!jiaoDian || jiaoDian.qiShiSuoYin <= 0) return null
+  const benLunHaoMiao = quXiaoXiHaoMiao(liShi[jiaoDian.qiShiSuoYin])
+  const shangTiaoHaoMiao = quXiaoXiHaoMiao(liShi[jiaoDian.qiShiSuoYin - 1])
+  if (benLunHaoMiao === null || shangTiaoHaoMiao === null) return null
+  const haoMiao = benLunHaoMiao - shangTiaoHaoMiao
+  if (haoMiao < BenLunJianGeZuiDiHaoMiao) return null
+  return { 毫秒: haoMiao, 文本: quJianGeWenBen(haoMiao) }
+}
+
+export function gouJianBenLunJianGeTiShi(
+  liShi: DuiHuaLiShiXiang[],
+  quDongXiaoXiId?: string | null,
+): string {
+  const jianGe = quBenLunJianGe(liShi, quDongXiaoXiId)
+  if (!jianGe) return ''
+  return [
+    '【距上一条的时间】',
+    `距你上一条消息已经过去 ${jianGe.文本}。`,
+    `这是时间跳过去了，不是紧接着上一句；这期间你们一个字都没说。别把 ${jianGe.文本}前的事当成刚刚发生，也别假装这段时间里你们一直在一起。`,
+  ].join('\n')
+}
+
 export interface LiShiXuanXiang {
   角色名: string
   用户名: string
   最多条数?: number
   时间在前?: boolean
+  现在?: Date
 }
 
 export function zhanShiLiShiWenBen(
@@ -356,14 +483,16 @@ export function zhanShiLiShiWenBen(
   const zuiJin = liShi.slice(liQi)
   if (zuiJin.length === 0) return ''
   const chaXun = gouJianYinYongChaXun(liShi)
+  const xianZai = xuanXiang.现在 ?? new Date()
 
   return zuiJin
     .map((xiaoXi) => {
       const faSongZhe =
         xiaoXi.fa_song_zhe_lei_xing === 'jiaose' ? xuanXiang.角色名 : xuanXiang.用户名
+      const shiJian = zhanShiXiaoXiShiJian(xiaoXi, xianZai)
       return xuanXiang.时间在前
-        ? `[${xiaoXi.shi_jian}] ${faSongZhe}: ${zhanShiFenXiYongZhengWen(xiaoXi, undefined, chaXun)}`
-        : `${faSongZhe}(${xiaoXi.shi_jian}): ${zhanShiFenXiYongZhengWen(xiaoXi, undefined, chaXun)}`
+        ? `[${shiJian}] ${faSongZhe}: ${zhanShiFenXiYongZhengWen(xiaoXi, undefined, chaXun)}`
+        : `${faSongZhe}(${shiJian}): ${zhanShiFenXiYongZhengWen(xiaoXi, undefined, chaXun)}`
     })
     .join('\n')
 }

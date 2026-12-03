@@ -64,7 +64,7 @@ describe('出话层新增约束（真人行为基线导向）', () => {
 
   it('禁止约人时连着三连问', () => {
     const 导演 = gouJianDirectorPrompt(造输入({ yong_hu_xin_xiao_xi: '今晚有空吗一起吃饭' }))
-    expect(导演).toContain('别一上来就问「几点」「在哪」「吃什么」连着三连问')
+    expect(导演).toContain('别一上来就追问时间、地点、吃什么，连着三连问')
   })
 })
 

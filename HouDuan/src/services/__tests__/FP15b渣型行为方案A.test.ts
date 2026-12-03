@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gouJianWriterPrompt, gouJianDirectorPrompt } from '../Prompt构建器'
 import { jieXiDirectorXiangYing } from '../Director'
+import { mbtiLieBiao, zhaXingBianTi } from '../../config/角色配置'
 import type { AIYinQingShuRu } from '../../types'
 
 const HUA_SHU = ['你很有趣，值得研究', '感情对我来说是低优先级', '我不是在忽冷忽热，我就是这样']
@@ -46,20 +47,30 @@ function 造输入(shiZhaXing: boolean): AIYinQingShuRu {
 }
 
 describe('FP15b 渣型方案A：具体动作指令', () => {
-  it('渣型角色的写手 prompt 含每轮动作指令与可直接引用的话术原句', () => {
+  it('渣型角色的写手 prompt 含每轮动作指令与惯用手法描述', () => {
     const tiShi = gouJianWriterPrompt(造输入(true))
     expect(tiShi).toContain('本轮渣动作')
-    expect(tiShi).toContain('本轮就从这些里挑一句')
+    expect(tiShi).toContain('这些只是手法意图，用你自己的话往下接')
     expect(tiShi).toContain('推拉')
     expect(tiShi).toContain('延迟回应')
     expect(tiShi).toContain('本轮至少让对方看到一句能引用、能被识破的渣迹象')
     for (const hua of HUA_SHU) expect(tiShi).toContain(hua)
   })
 
+  it('惯用手法只给意图，不给能直接照抄的台词', () => {
+    const tiShi = gouJianWriterPrompt(造输入(true))
+    expect(tiShi).not.toContain('原样或稍作改动说出口')
+    for (const mbti of mbtiLieBiao) {
+      for (const hua of zhaXingBianTi[mbti].huaShu) {
+        expect(hua, `${mbti} 的手法里还有引号台词`).not.toMatch(/[「」『』“”"']/)
+      }
+    }
+  })
+
   it('非渣型角色的写手 prompt 不含渣动作指令，也不含渣话术', () => {
     const tiShi = gouJianWriterPrompt(造输入(false))
     expect(tiShi).not.toContain('本轮渣动作')
-    expect(tiShi).not.toContain('本轮就从这些里挑一句')
+    expect(tiShi).not.toContain('这些只是手法意图')
     expect(tiShi).not.toContain('推拉')
     expect(tiShi).not.toContain('延迟回应')
     for (const hua of HUA_SHU) expect(tiShi).not.toContain(hua)
@@ -68,7 +79,7 @@ describe('FP15b 渣型方案A：具体动作指令', () => {
   it('渣型角色的导演 prompt 输出格式含渣动作字段与可落地指令', () => {
     const tiShi = gouJianDirectorPrompt(造输入(true))
     expect(tiShi).toContain('"渣动作"')
-    expect(tiShi).toContain('先从角色的话术里挑一句能直接说出口的')
+    expect(tiShi).toContain('先从角色的惯用手法里挑一个意图')
     expect(tiShi).toContain('填进「渣动作」字段')
   })
 

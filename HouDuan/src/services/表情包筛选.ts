@@ -6,7 +6,10 @@
   表情圈层门槛标签,
   表情关系阶段顺序,
   表情通用气质,
+  表情口味权重,
 } from '../config/表情包配置'
+import { 时段冲突, type ShiDuanChangShi } from './表情包时段'
+import type { BiaoQingKouWei } from './表情口味'
 import type { 表情包条目 } from './表情包库'
 
 export interface ShaiXuanCanShu {
@@ -15,6 +18,8 @@ export interface ShaiXuanCanShu {
   renSheQiZhi: readonly string[]
   yiTu: string
   zuiJinDuanMing: readonly string[]
+  shiDuanChangShi?: ShiDuanChangShi
+  kouWei?: BiaoQingKouWei
 }
 
 export interface DaiPaiXu {
@@ -88,12 +93,23 @@ export function 打分排序(houXuan: readonly DaiPaiXu[], canShu: ShaiXuanCanSh
   if (!Array.isArray(houXuan) || houXuan.length === 0) return []
   const yiTuFen = YuYiJianSuoPeiZhi.yiTuJiaFen * 权重到百分
   const qiZhiFen = YuYiJianSuoPeiZhi.ciDuanJiaFen * 权重到百分
+  const zhuKouWeiFen = 表情口味权重.zhuQiZhiJiaFen * 权重到百分
+  const ciKouWeiFen = 表情口味权重.ciQiZhiJiaFen * 权重到百分
+  const shiDuanFaFen = 表情口味权重.shiDuanChongTuFaFen * 权重到百分
   return [...houXuan]
     .map((xiang) => {
       const xiangSiDu = Number.isFinite(xiang.juLi) ? Math.max(0, 1 - xiang.juLi) * 相似度到百分 : 0
       let fen = xiangSiDu
       if (意图命中(xiang.tiaoMu, canShu.yiTu)) fen += yiTuFen
-      if (气质命中(xiang.tiaoMu, canShu.renSheQiZhi)) fen += qiZhiFen
+      if (canShu.kouWei) {
+        const kouWei = canShu.kouWei
+        const tiaoMuQiZhi = Array.isArray(xiang.tiaoMu.renSheQiZhi) ? xiang.tiaoMu.renSheQiZhi : []
+        if (kouWei.zhuQiZhi !== 表情通用气质 && tiaoMuQiZhi.includes(kouWei.zhuQiZhi)) fen += zhuKouWeiFen
+        else if (kouWei.ciQiZhi !== '' && tiaoMuQiZhi.includes(kouWei.ciQiZhi)) fen += ciKouWeiFen
+      } else if (气质命中(xiang.tiaoMu, canShu.renSheQiZhi)) {
+        fen += qiZhiFen
+      }
+      if (canShu.shiDuanChangShi && 时段冲突(xiang.tiaoMu, canShu.shiDuanChangShi)) fen -= shiDuanFaFen
       return { tiaoMu: xiang.tiaoMu, fen }
     })
     .sort((jia, yi) => yi.fen - jia.fen || jia.tiaoMu.duanMing.localeCompare(yi.tiaoMu.duanMing))

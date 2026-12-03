@@ -158,6 +158,18 @@ export function 是重发同一张(记录: 发图记录, duanMing: string, xianZ
   return xianZai - shangCi < BiaoQingPinKong.tongTuQuChongXiaoShi * XiaoShiHaoMiao
 }
 
+export async function 清空发图记录(用户ID: string, 角色ID: string): Promise<void> {
+  清空进程内记录(用户ID, 角色ID)
+  if (!Redis可用()) return
+  try {
+    await 限时(redis.del(转Redis键(用户ID, 角色ID)))
+  } catch (cuoWu) {
+    debug日志.warn(RiZhiLeiXing, '清理发图记录失败', {
+      xiang_qing: { yong_hu_id: 用户ID, jiao_se_id: 角色ID, cuo_wu: String(cuoWu).slice(0, 200) },
+    })
+  }
+}
+
 export function 清空进程内记录(用户ID?: string, 角色ID?: string): void {
   if (用户ID === undefined || 角色ID === undefined) {
     进程内登记表.clear()

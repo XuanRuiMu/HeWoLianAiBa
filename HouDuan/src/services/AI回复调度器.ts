@@ -20,12 +20,12 @@ import { 尝试头像演化 } from './头像生成'
 import { 发送表情包消息 } from './表情包选取'
 import { qieFenBiaoQingBao, qingXiBiaoQingBaoCanPian } from './表情包标记'
 import { shengChengBingLuoKuZhaiYao } from './对话摘要'
-import { shengChengDanFaZhaMenJian, DanFaZhaMenYouXiaoMiao } from '../config/单发闸门'
+import { shengChengDanFaZhaMenJian } from '../config/单发闸门'
 import { 转义表情标记 } from './表情标记'
 import { 未命中兜底表情, 解析短名 } from './表情包解析'
 import { 取最近表情短名 } from './表情包频率'
 import { 读取发图记录, 登记发图, 计一小时内, 是重发同一张 } from './表情包限流'
-import { BiaoQingBaoYunXing, BiaoQingFaSongYuanYin, BiaoQingPinKong, BiaoQingZuiHouDouDi, 表情包标记 } from '../config/表情包配置'
+import { BiaoQingBaoYunXing, BiaoQingFaSongYuanYin, BiaoQingPinKong, 表情包标记 } from '../config/表情包配置'
 import { chuLiQueXiKouJian } from './亲密度缺席扣减'
 import {
   保存角色XiaoXi,
@@ -33,7 +33,7 @@ import {
   huoQuZuiJinDuiHuaLiShi,
 } from './AI输入准备'
 import { 按ID查用户 } from './认证'
-import { 撤回角色消息 } from './消息'
+import { 撤回角色消息, 消息被撤回且未被看到 } from './消息'
 import { huoQuHuoJieXiShiPinMiaoShu } from './视频理解'
 import { huoQuYinPinShiJianMiaoShu } from './语音理解'
 import {
@@ -46,6 +46,7 @@ import {
 import {
   jianCeYongHuXiaoXiBingChuLi,
   chuLiAIHuiFuHouJieShuJianCha,
+  chuLiAIJieShouBiaoBai,
   chuLiYouXiJieShu,
   结算暂存神经病,
 } from './胜利失败条件'
@@ -59,7 +60,6 @@ import { shengChengXiTongTiShiId } from '../utils/消息身份'
 import type {
   AIYinQingShuChu,
   AIYinQingShuRu,
-  FaTuJueCe,
   AIJiaoSeXinXi,
   ChongTuZhuangTaiMing,
   DuiHuaLiShiXiang,
@@ -72,12 +72,9 @@ import { 转换TTS文本 } from './TTS文本预处理'
 import { 计算TTS概率 } from './TTS概率计算'
 import type { TTS概率计算结果 } from './TTS概率计算'
 import { TtsPeiZhi, shiTTSQiYong } from '../config/TTS触发配置'
-import { panDuanZuiJia } from './追加消息判定'
 import { tuiDuanZuoXi, panDuanZuoXi, zuoXiKaiQi } from '../config/角色作息'
-import { duQuRiCheng, quDangQianHuoDong, riChengMiaoShu, zhengZeRiQi } from './角色日程'
 import { shengChengBurstJianGeHaoMiao, burstLianFaZuiChangBiJieShu } from '../config/角色配置'
 import { duShiChaXiaShi } from '../config/时区'
-import { duJieBaoKaiGuanMoRenKai } from '../config/开场采样配置'
 import { huoQuShiJianChangJingWenBen } from '../config/时间场景配置'
 import { duQuDangQianXinQing, jieGuoXinQing as xinQingShuaiJian, xieRuDangQianXinQing } from './当前心情'
 import { duQuTongBuZhaiYao, duQuDuiHuaZhaiYao, gouJianZhaiYaoZhuRuWenBen, huanCunTongBuZhaiYao } from './对话摘要'
@@ -87,8 +84,6 @@ import { redis } from '../redis'
 import * as 沉默判定模块 from './沉默判定'
 import { 用户形态转内部 } from '../utils/性别'
 import type { 性别内部形态 } from '../utils/性别'
-
-const deng = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 export interface AIHuiFuXiaoXiShiJian {
   角色ID: string
@@ -106,15 +101,6 @@ const DengDaiBiaoBaiGuoQiShiJian = 30 * 60 * 1000
 
 const DengDaiBiaoBaiRedisQianZhui = 'deng_dai_biao_bai:'
 
-
-const DaiKaGuanBiYuanYin = new Set(['总开关关闭', '危机', '关系未到', '门控异常', '无候选', '判定不发', '连续发图抑制', '关系太浅'])
-
-function 取兜底表情拦下原因(jueCe: FaTuJueCe | undefined, benLunYouBeiXianLiu: boolean): string {
-  if (!BiaoQingBaoYunXing.daKai) return '总开关关闭'
-  if (jueCe && DaiKaGuanBiYuanYin.has(jueCe.yuanYin)) return jueCe.yuanYin
-  if (benLunYouBeiXianLiu) return '本轮已有表情包被限流拦下'
-  return ''
-}
 
 const 表情包条判定 = new RegExp(
   `^[ 	　]*[${表情包标记.zuoKuoHao.join('')}]{1,${表情包标记.kuoHaoRongCuoCengShu}}[ 	　]*(?:${表情包标记.qianZhuiLieBiao.join('|')})[ 	　]*[:：]`,
@@ -174,48 +160,6 @@ function qingChuGuoQiDengDaiZhuangTai(): void {
   }
 }
 
-export function shiHuiSuLiShiXiaoXi(xiaoXi: string): boolean {
-  const s = (xiaoXi || '').trim()
-  if (!s) return false
-  const recentBareSnippet =
-    /(?:周五|周六|周日|周一|周二|周三|周四)+[^\n。！？]{0,18}(?:约|订|去|吃|见)|(?:约好|约过|说好|说好要|答应过|答应我去|没有忘)[^\n。！？]{0,18}|这周六[^\n。！？]{0,18}(?:去|吃|见)/
-  if (recentBareSnippet.test(s)) return true
-  return /你(?:忘了|不记得|说过|之前说|刚才说|那天说|那次说)|我(?:记得|还记得|说过|那时候说)|记得吗|还记得|记不记得|想起来了?|我们(?:之前|以前|那天|那次|约好|说过)(?:说|聊|约|提|去)|(?:之前|上次|以前|那天|那刻|那次|当时|前几天|早先|曾经|刚刚)[^\n。！？]{0,12}(?:说|提|聊|讲|约|去|吃|做|喜欢|告诉)/.test(s)
-}
-
-export async function huoQuHuiXiangTiShi(
-  xiaoXi: string,
-  yongHuId: string,
-  jiaoSeId: string,
-): Promise<string> {
-  if (!shiHuiSuLiShiXiaoXi(xiaoXi)) return ''
-  try {
-    const { huiXiangLiShiYuanWen, gouJianHuiXiangTiShiWenBen } = await import('./历史回想')
-    const jieGuo = await huiXiangLiShiYuanWen(yongHuId, jiaoSeId, xiaoXi)
-    if (!jieGuo.zhaoDao || jieGuo.yuanWen.length === 0) {
-      debug日志.info('AI回复调度器', '历史回想未命中，本轮不加回想提示', {
-        yong_hu_id: yongHuId,
-        jiao_se_id: jiaoSeId,
-        xiang_qing: { chu_fa: true, zhao_dao: false },
-      })
-      return ''
-    }
-    debug日志.info('AI回复调度器', '历史回想命中，已注入回想提示层', {
-      yong_hu_id: yongHuId,
-      jiao_se_id: jiaoSeId,
-      xiang_qing: { chu_fa: true, tiao_shu: jieGuo.yuanWen.length },
-    })
-    return gouJianHuiXiangTiShiWenBen(jieGuo)
-  } catch (cuoWu) {
-    debug日志.warn('AI回复调度器', '历史回想失败，不影响本轮回复', {
-      yong_hu_id: yongHuId,
-      jiao_se_id: jiaoSeId,
-      xiang_qing: { cuo_wu: String(cuoWu).slice(0, 200) },
-    })
-    return ''
-  }
-}
-
 export class AI回复调度器 {
   private 计时器: NodeJS.Timeout | null = null
   private 沉默计时器: NodeJS.Timeout | null = null
@@ -235,9 +179,6 @@ export class AI回复调度器 {
   private 最近表情包短名: string[] = []
   
 
-  private 追加计时器: NodeJS.Timeout | null = null
-  private 上条角色消息时刻 = 0
-  private 上条角色消息后用户来过 = false
   private 本轮睡着中 = false
   private 用户语言 = 'zh'
   private 用户时区: string | null = null
@@ -299,7 +240,6 @@ export class AI回复调度器 {
     this.本轮驱动消息ID = 驱动消息ID ?? null
 
     this.自上一条角色消息以来的用户消息计数 += 1
-    this.上条角色消息后用户来过 = true
 
     if (this.自上一条角色消息以来的用户消息计数 === XiaoXiPeiZhi.lianFaYuJingTiaoShu && !this.本轮已发送预警) {
       this.重置()
@@ -415,16 +355,20 @@ export class AI回复调度器 {
     }
   }
 
-  private async 标记本轮消息已读(驱动消息ID: string | null): Promise<void> {
+  private async 标记本轮消息已读(
+    驱动消息ID: string | null,
+    历史消息?: DuiHuaLiShiXiang[],
+  ): Promise<void> {
+    if (ceShiTiaoGuo) return
     try {
-      const 历史消息 = await huoQuZuiJinDuiHuaLiShi(this.用户ID, this.角色ID)
-      const jiaoDian = quBenLunLianFaJiaoDian(历史消息, 驱动消息ID)
+      const 已取历史 = 历史消息 ?? await huoQuZuiJinDuiHuaLiShi(this.用户ID, this.角色ID)
+      const jiaoDian = quBenLunLianFaJiaoDian(已取历史, 驱动消息ID)
       const jiaoDianIdLieBiao = (jiaoDian?.xiaoXiLieBiao ?? [])
         .map((xiaoXi) => xiaoXi.id)
         .filter((xiaoXiId): xiaoXiId is string => typeof xiaoXiId === 'string' && xiaoXiId.trim() !== '')
       await biaoJiXiaoXiYiDu(this.用户ID, this.角色ID, jiaoDianIdLieBiao)
     } catch (cuoWu) {
-      debug日志.warn('AI调度器', '已读不回标记已读失败，本轮继续静默', {
+      debug日志.warn('AI调度器', '标记已读失败，本轮继续静默', {
         xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, cuo_wu: String(cuoWu) },
       })
     }
@@ -486,10 +430,6 @@ export class AI回复调度器 {
     if (this.计时器) {
       clearTimeout(this.计时器)
       this.计时器 = null
-    }
-    if (this.追加计时器) {
-      clearTimeout(this.追加计时器)
-      this.追加计时器 = null
     }
     if (this.沉默计时器) {
       clearTimeout(this.沉默计时器)
@@ -637,10 +577,7 @@ export class AI回复调度器 {
       }
 
       const 最新用户消息 = await this.获取最新消息文本(历史消息, this.本轮驱动消息ID)
-      if (!最新用户消息) {
-        this.启动AI计时器()
-        return
-      }
+      if (!最新用户消息) return
       const 触发消息ID列表 = quBenLunLianFaJiaoDian(历史消息, this.本轮驱动消息ID)
         ?.xiaoXiLieBiao.map((xiaoXi) => xiaoXi.id)
         .filter((xiaoXiId): xiaoXiId is string => typeof xiaoXiId === 'string' && xiaoXiId.trim() !== '')
@@ -826,6 +763,14 @@ private 当地现在小时(): number {
       })
 
       if (信号.aborted || 处理ID !== this.当前处理ID) return
+      if (await 消息被撤回且未被看到(轮次.驱动消息ID)) {
+        debug日志.info('AI调度器', '驱动消息已撤回且未被看到，本轮当作没有新消息', {
+          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID },
+        })
+        jiLuSocketShiJian('角色回复', this.用户ID, { jiao_se_id: this.角色ID, xiao_xi_shu: 0, lei_xing: 'che_hui_wei_kan_dao' })
+        if (处理ID === this.当前处理ID) this.发布AI状态('kong_xian')
+        return
+      }
       const ai结果 = await this.运行AI(信号, 轮次)
       await this.同步当前心情(ai结果.ce_lue, 处理ID, 信号)
       await this.同步冲突弧(ai结果.ce_lue, 处理ID, 信号)
@@ -878,7 +823,6 @@ private 当地现在小时(): number {
       this.连续沉默轮数 = 0
       await this.发送消息列表(消息列表, 信号, 轮次, ai结果)
       if (信号.aborted || 处理ID !== this.当前处理ID) return
-      this.安排追加消息()
       try {
         const { changShiZhuDongShengTu } = await import('./主动多模态')
         const 首条文本 = ai结果.xiao_xi_lie_biao[0] || ''
@@ -928,180 +872,6 @@ private 当地现在小时(): number {
     })
   }
 
-  private 安排追加消息(): void {
-    if (!this.当前角色) return
-    if (!duJieBaoKaiGuanMoRenKai('ZUI_JIA_QI_YONG')) return
-    if (ceShiTiaoGuo) return
-    if (this.是否等待表白回复()) return
-
-
-    this.上条角色消息时刻 = Date.now()
-    this.上条角色消息后用户来过 = false
-    const haoMiao = this.计算追加间隔()
-    if (haoMiao <= 0) return
-
-    this.追加计时器 = setTimeout(() => {
-      this.追加计时器 = null
-      void this.执行追加消息()
-    }, haoMiao * 60 * 1000)
-  }
-
-  private 计算追加间隔(): number {
-    const moRen = Number(process.env.ZUI_JIA_DENG_DAI_HAO_MIAO || '')
-    if (Number.isFinite(moRen) && moRen > 0) return moRen
-    const renShe = this.当前角色 as { ie_lei_xing?: string; re_shen_lei_xing?: string }
-    const E = renShe.ie_lei_xing === 'E'
-    const kuaiRe = renShe.re_shen_lei_xing === '快热'
-    if (E && kuaiRe) return 20
-    if (E) return 35
-    if (kuaiRe) return 50
-    return 90
-  }
-
-  private async 组装追加日程上下文(角色: AIJiaoSeXinXi): Promise<{
-    riChengTiShi: string
-    dangQianKeNengXing: 'mang' | 'banMang' | 'xian' | undefined
-    shiShuiMianShiDuan: boolean
-  }> {
-    this.当前角色 = 角色
-    const shiShuiMianShiDuan = zuoXiKaiQi() && this.睡着()
-    const kongJieGuo = {
-      riChengTiShi: '',
-      dangQianKeNengXing: undefined as 'mang' | 'banMang' | 'xian' | undefined,
-      shiShuiMianShiDuan,
-    }
-    try {
-      const shiQu = this.用户时区 || (角色.shi_jie_xin_xi?.cheng_shi as string) || 'Asia/Shanghai'
-      const riQiInfo = zhengZeRiQi(new Date(), shiQu)
-      if (riQiInfo.riQi === '') return kongJieGuo
-      const riCheng = await duQuRiCheng(this.角色ID, riQiInfo.riQi, riQiInfo.xingQi)
-      if (!riCheng) return kongJieGuo
-      const xianZai = YuYanGongNeng.shiQuXianZaiShiJian(shiQu)
-      const dangQianHuoDong = quDangQianHuoDong(riCheng, xianZai.xiaoShi * 60 + xianZai.fenZhong)
-      if (!dangQianHuoDong) return kongJieGuo
-      return {
-        riChengTiShi: riChengMiaoShu(riCheng, dangQianHuoDong),
-        dangQianKeNengXing: dangQianHuoDong.keNengXing,
-        shiShuiMianShiDuan,
-      }
-    } catch (cuoWu) {
-      debug日志.warn('AI追加消息', '读取日程失败，本次判定不带日程形态', {
-        xiang_qing: { jiao_se_id: this.角色ID, cuo_wu: String(cuoWu).slice(0, 200) },
-      })
-      return kongJieGuo
-    }
-  }
-
-  private async 执行追加消息(): Promise<void> {
-    const 本轮追加处理ID = this.当前处理ID
-    if (this.上条角色消息后用户来过) return
-    const chuShi = this.上条角色消息时刻
-    if (!chuShi) return
-    const zhaMenJian = shengChengDanFaZhaMenJian(this.用户ID, this.角色ID)
-    const yiFaGuo = await redis.get(zhaMenJian).catch(() => null)
-    if (yiFaGuo) {
-      debug日志.debug('AI追加消息', '追加单发闸门已锁，本次跳过判定与发送', {
-        xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID },
-      })
-      return
-    }
-
-    try {
-      const chongTuXinXi = await huoQuChongTuXinXi(this.用户ID, this.角色ID).catch(() => null)
-      if (chongTuXinXi?.zhuangTai === 'yiDuBuHui') {
-        debug日志.info('AI调度器', '冲突弧已读不回中，本轮不发追加消息', {
-          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID },
-        })
-        return
-      }
-      const [角色, 好感度, 历史消息] = await Promise.all([
-        huoQuAIJiaoSeXinXi(this.角色ID),
-        huoQuWanZhengHaoGanDu(this.用户ID, this.角色ID),
-        huoQuZuiJinDuiHuaLiShi(this.用户ID, this.角色ID),
-      ])
-      if (!角色) return
-      if (this.上条角色消息后用户来过) return
-
-      const riChengShangXiaWen = await this.组装追加日程上下文(角色)
-      const panDuan = await panDuanZuiJia({
-        jiao_se: 角色,
-        hao_gan_du: 好感度,
-        dui_hua_li_shi: 历史消息,
-        liangJiaGeHaoMiao: Date.now() - chuShi,
-        riChengTiShi: riChengShangXiaWen.riChengTiShi || undefined,
-        dangQianKeNengXing: riChengShangXiaWen.dangQianKeNengXing,
-        shiShuiMianShiDuan: riChengShangXiaWen.shiShuiMianShiDuan,
-      })
-      if (!panDuan.youShiMeDongXi || !panDuan.shuoDeShi) {
-        if (panDuan.cuoWu) {
-          debug日志.warn('AI追加消息', '判定失败，降级为不追加', { xiang_qing: { cuo_wu: panDuan.cuoWu } })
-        }
-        return
-      }
-
-      const 控制器 = new AbortController()
-      this.取消控制器 = 控制器
-      this.当前角色 = 角色
-      this.本轮睡着中 = zuoXiKaiQi() && this.睡着()
-      await deng(this.计算间隔())
-
-      const 结果 = await yunXingAIYinQing(
-        {
-          yong_hu_id: this.用户ID,
-          jiao_se_id: this.角色ID,
-          jiao_se: 角色,
-          hao_gan_du: 好感度 || {
-            xin_ren_du: 0, qin_mi_du: 0, qu_wei_du: 0, guan_huai_du: 0,
-            zong_fen: 0, guan_xi_jie_duan: 'lengDan',
-          },
-          dui_hua_li_shi: 历史消息,
-          yong_hu_xin_xiao_xi: panDuan.shuoDeShi,
-          zui_jia_shuo_de_shi: panDuan.shuoDeShi,
-          shi_fou_di_yi_lun: false,
-          tu_pian_shou_quan: this.用户信息缓存?.tu_pian_shou_quan ?? false,
-          shi_jian_chang_jing: this.构造时间场景提示(),
-          chongTuZhuangTai: chongTuXinXi?.zhuangTai,
-          chongTuShiYou: chongTuXinXi?.shiYou ? chongTuXinXi.shiYou : undefined,
-        },
-        控制器.signal,
-      )
-
-      if (this.上条角色消息后用户来过) return
-      if (结果.xiao_xi_lie_biao.length === 0) return
-
-      const qiangZhan = await redis
-        .set(zhaMenJian, '1', 'EX', DanFaZhaMenYouXiaoMiao, 'NX')
-        .catch(() => null)
-      if (qiangZhan === null) {
-        debug日志.debug('AI追加消息', '单发闸门已被占用，放弃本次追加', {
-          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID },
-        })
-        return
-      }
-      const 轮次: LunCiShangXiaWen = { 处理ID: this.当前处理ID, 驱动消息ID: null }
-      this.连续沉默轮数 = 0
-      try {
-        await this.发送消息列表(保留表情包截文字(结果.xiao_xi_lie_biao, XiaoXiPeiZhi.wenZiTiaoShuShangXian), 控制器.signal, 轮次, 结果)
-      } catch (faSongCuoWu) {
-        await redis.del(zhaMenJian).catch(() => null)
-        throw faSongCuoWu
-      }
-      jiLuSocketShiJian('角色回复', this.用户ID, {
-        jiao_se_id: this.角色ID,
-        xiao_xi_shu: 结果.xiao_xi_lie_biao.length,
-        lei_xing: 'zui_jia',
-      })
-    } catch (cuoWu) {
-      debug日志.warn('AI追加消息', '失败已静默', { xiang_qing: { cuo_wu: String(cuoWu) } })
-    } finally {
-      if (本轮追加处理ID === this.当前处理ID) {
-        this.取消控制器 = null
-        this.处理中 = false
-        this.发布AI状态('kong_xian')
-      }
-    }
-  }
-
   private async 处理AI主动表白(表白消息: string, 轮次: LunCiShangXiaWen): Promise<void> {
     const 保存结果 = await 保存角色XiaoXi({
       yong_hu_id: this.用户ID,
@@ -1118,6 +888,15 @@ private 当地现在小时(): number {
     this.登记送达(表白消息)
     this.连续沉默轮数 = 0
     jiLuSocketShiJian('角色回复', this.用户ID, { jiao_se_id: this.角色ID, xiao_xi_shu: 1, zhu_dong_biao_bai: true })
+
+    if (this.当前角色?.shi_fou_zha_xing) {
+      this.清除等待表白回复状态()
+      void chuLiAIJieShouBiaoBai(this.用户ID, this.角色ID, this.当前角色).catch((cuoWu) => {
+        debug日志.error('AI调度器', '渣型表白后即时结算失败', {
+          xiang_qing: { jiao_se_id: this.角色ID, cuo_wu: String(cuoWu).slice(0, 200) },
+        })
+      })
+    }
   }
 
   private static readonly 深度思考最大字符数 = 1500
@@ -1183,6 +962,8 @@ private 当地现在小时(): number {
       throw new Error('角色不存在')
     }
 
+    await this.标记本轮消息已读(轮次.驱动消息ID, 历史消息)
+
     const tuPianShouQuan = this.用户信息缓存?.tu_pian_shou_quan ?? false
 
     this.当前角色 = 角色
@@ -1240,9 +1021,6 @@ private 当地现在小时(): number {
       轮次: 轮次.处理ID,
     })
 
-    const huiXiangTiShi = await huoQuHuiXiangTiShi(最新消息内容, this.用户ID, this.角色ID)
-    const benLunYiHuiXiang = shiHuiSuLiShiXiaoXi(最新消息内容)
-
     const 输入: AIYinQingShuRu = {
       yong_hu_id: this.用户ID,
       jiao_se_id: this.角色ID,
@@ -1272,8 +1050,6 @@ private 当地现在小时(): number {
       huiYingDengJi: silenceLevel,
       weiDuiXianChengNuo: await this.取待处理承诺(this.用户ID, this.角色ID),
       zuiJinDuanMing: [...new Set([...this.最近表情包短名, ...取最近表情短名(历史消息, 'yonghu', 2)])],
-      huiXiangTiShi: huiXiangTiShi || undefined,
-      benLunYiHuiXiang,
       chongTuZhuangTai: chongTuXinXi?.zhuangTai,
       chongTuShiYou: chongTuXinXi?.shiYou ? chongTuXinXi.shiYou : undefined,
     }
@@ -1662,43 +1438,15 @@ private 当地现在小时(): number {
           },
         })
       } else if (douDiWenBen === '') {
-        const buFaBiaoQingYuanYin = 取兜底表情拦下原因(ai结果.fa_tu_jue_ce, benLunYouBeiXianLiu)
-        const beiYongBiaoQing = buFaBiaoQingYuanYin === '' ? 未命中兜底表情(yuanShiWenBen) || BiaoQingZuiHouDouDi : ''
-        const beiYongWenBen = `[${beiYongBiaoQing}]`
-        const yiBuChong = buFaBiaoQingYuanYin === '' && !this.已送达过(beiYongWenBen)
-        if (yiBuChong) {
-          const 保存结果 = await 保存角色XiaoXi({
-            yong_hu_id: this.用户ID,
-            jiao_se_id: this.角色ID,
-            nei_rong: beiYongWenBen,
-          })
-          this.自上一条角色消息以来的用户消息计数 = 0
-          benLunYiFaChuNeiRong = true
-          yiFaSongLieBiao.push(beiYongWenBen)
-          this.登记送达(beiYongWenBen)
-          try {
-            this.推送角色回复([保存结果], 轮次)
-          } catch (cuoWu) {
-            debug日志.error('AI调度器', '兜底表情推送异常', {
-              xiang_qing: { jiao_se_id: this.角色ID, xiao_xi_id: 保存结果.id, cuo_wu: String(cuoWu) },
-            })
-          }
-        }
-        const buFaShuoMing = yiBuChong
-          ? '整轮只有表情包且原文清洗后为空，已用兜底表情补一条，避免玩家收不到内容'
-          : buFaBiaoQingYuanYin !== ''
-            ? '整轮只有表情包且原文清洗后为空，兜底表情被拦下，本轮不补发'
-            : '整轮只有表情包且原文清洗后为空，兜底表情与最近送达重复，已放弃补发'
-        debug日志.warn('AI调度器', buFaShuoMing, {
+        debug日志.info('AI调度器', '整轮只有表情包且一个都没发出去，本轮不补任何替代内容', {
           xiang_qing: {
             jiao_se_id: this.角色ID,
             yong_hu_id: this.用户ID,
             lun_ci: 处理ID,
             yuan_yin: BiaoQingFaSongYuanYin.douDiBuFa,
             duan_shu: chuLiDuanShu,
-            dou_di_biao_qing: beiYongBiaoQing,
-            yi_bu_chong: yiBuChong,
-            lan_xia_yuan_yin: buFaBiaoQingYuanYin || null,
+            fa_tu_jue_ce_yuan_yin: ai结果.fa_tu_jue_ce?.yuanYin ?? null,
+            bei_xian_liu: benLunYouBeiXianLiu,
           },
         })
       } else {
@@ -1895,7 +1643,6 @@ private 算沉默等级(历史: DuiHuaLiShiXiang[], 最新消息: string, 连发
         上条用户等级 = 2
       }
     }
-    const 上轮已不回 = 上条角色下标 > 0 && this.上条角色消息后用户来过 === false && this.上条角色消息时刻 > 0
     参数['上条角色消息存在'] = 上条角色下标 >= 0
     参数['上条用户消息'] = 上条用户消息
     参数['上条用户等级'] = 上条用户等级
@@ -1903,7 +1650,7 @@ private 算沉默等级(历史: DuiHuaLiShiXiang[], 最新消息: string, 连发
     参数['必答事实中继'] = 必答
     const 基础等级 = 判定['算回应必要性等级'](参数)
     const 有追问 = 消息文本.includes('?') || 消息文本.includes('？') || 沉默判定模块['是问句'](消息文本)
-    return 升级['升级等级'](基础等级, 上轮已不回, 有追问, 睡前, this.连续沉默轮数)
+    return 升级['升级等级'](基础等级, false, 有追问, 睡前, this.连续沉默轮数)
   }
 
 
@@ -2071,13 +1818,6 @@ private 算沉默等级(历史: DuiHuaLiShiXiang[], 最新消息: string, 连发
       })
     }
     return jieGuo
-  }
-
-  private 计算间隔(): number {
-    if (this.IE类型 === 'I') {
-      return 1500 + Math.random() * 3000
-    }
-    return 400 + Math.random() * 1200
   }
 
   private async 等待表情包后短间隔(信号: AbortSignal): Promise<void> {

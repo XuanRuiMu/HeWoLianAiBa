@@ -108,7 +108,6 @@ describe('need_recall 强制历史回想（W3-E）', () => {
     const chongDaShuRu = writerMock.mock.calls[1][0] as AIYinQingShuRu
     expect(chongDaShuRu.huiXiangTiShi).toContain('【历史回想】')
     expect(chongDaShuRu.huiXiangTiShi).toContain('我们约好的那个周五去的地方是海边')
-    expect(chongDaShuRu.benLunYiHuiXiang).toBe(true)
     expect((jieGuo as AIYinQingShuChu).xiao_xi_lie_biao).toEqual(['回想后回复'])
   })
 
@@ -117,16 +116,6 @@ describe('need_recall 强制历史回想（W3-E）', () => {
     writerMock.mockResolvedValueOnce({ xiao_xi_lie_biao: ['普通回复'], yuan_wen: '' })
 
     await yunXingAIYinQing(zuZhuangShuRu())
-
-    expect(huiXiangMock).not.toHaveBeenCalled()
-    expect(writerMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('轮内去重：正则快车道已检索过（benLunYiHuiXiang=true）时不重复检索', async () => {
-    directorMock.mockResolvedValue({ cheng_gong: true, ce_lue: zaoCeLue(true), yuan_wen: '' })
-    writerMock.mockResolvedValueOnce({ xiao_xi_lie_biao: ['已带回想的回复'], yuan_wen: '' })
-
-    await yunXingAIYinQing(zuZhuangShuRu({ benLunYiHuiXiang: true }))
 
     expect(huiXiangMock).not.toHaveBeenCalled()
     expect(writerMock).toHaveBeenCalledTimes(1)

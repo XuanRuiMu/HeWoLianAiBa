@@ -194,7 +194,7 @@ function guoLvFuPanShiJianXian(
 }
 
 function shuangChongGuolv(wenBen: string): string {
-  return guoLvFenXiBiaoDa(xiaoChuShuZhiXieLu(wenBen), '复盘')
+  return guoLvFenXiBiaoDa(xiaoChuShuZhiXieLu(wenBen), '复盘', { 身份词策略: 'jinZhiWaiHao' })
 }
 
 function guoLv复盘批注(pi_zhu: 复盘批注[] | null | undefined): QianDuan复盘批注[] {

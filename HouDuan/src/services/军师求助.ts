@@ -5,10 +5,50 @@ import { 按配置调用 } from '../utils/通用模型调用'
 import { gouJianJunShiQiuZhuPrompt } from './Prompt构建器'
 import { 构建军师知识层, 检索通用知识 } from './通用知识检索'
 import { xiaoChuShuZhiXieLu } from '../utils/数值泄露过滤'
-import { guoLvFenXiBiaoDa } from '../utils/分析层表达过滤'
+import { guoLvFenXiBiaoDa, type 身份词策略 } from '../utils/分析层表达过滤'
 import { 整理军师输入, 渲染军师证据文本 } from './军师输入'
+import {
+  构建默认军师可见性,
+  模式可明说对象设定,
+  模式带隐藏消息,
+  type 分析可见性,
+} from './分析可见性'
 import type { JunShiQiuZhuCanShu, JunShiQiuZhuJieGuo, JunShiZhiDaoFenDuan } from '../types'
 import type { 参数上下文 } from '../config/AI参数策略'
+
+const 劝进句 =
+  /(?:可以|放心|大胆|尽管|干脆|不如|直接)(?:去)?(?:表白|追|投入|相信)|TA(?:是真的|确实)(?:喜欢|真心)|(?:值得|可以)(?:放心)?(?:托付|投入)/
+
+function 对象是渣型(keJianXing: 分析可见性): boolean {
+  return keJianXing.事实.some((xiang) => xiang.标签 === '渣型' && xiang.内容 === '是')
+}
+
+function 取身份词策略(keJianXing: 分析可见性): 身份词策略 {
+  return 模式可明说对象设定(keJianXing.模式) ? 'quanBuYunXu' : 'quanBuJinZhi'
+}
+
+function 抹去劝进(wenBen: string): string {
+  if (!wenBen) return ''
+  return wenBen
+    .split('\n')
+    .map((hang) => {
+      if (!劝进句.test(hang)) return hang
+      return hang
+        .split(/(?<=[。！？；])/)
+        .filter((ju) => !劝进句.test(ju))
+        .join('')
+        .trim()
+    })
+    .filter(Boolean)
+    .join('\n')
+}
+
+function 清理军师文本(wenBen: string, changJing: string, keJianXing: 分析可见性): string {
+  const 策略 = 取身份词策略(keJianXing)
+  const 过滤后 = guoLvFenXiBiaoDa(xiaoChuShuZhiXieLu(wenBen), changJing, { 身份词策略: 策略 })
+  if (模式可明说对象设定(keJianXing.模式) || !对象是渣型(keJianXing)) return 过滤后
+  return 抹去劝进(过滤后)
+}
 
 export async function shengChengJunShiZhiDao(
   canShu: JunShiQiuZhuCanShu,
@@ -16,10 +56,12 @@ export async function shengChengJunShiZhiDao(
 ): Promise<JunShiQiuZhuJieGuo> {
   try {
     void _shangXiaWen
-    const 输入 = 整理军师输入(canShu.dui_hua_li_shi)
-    if (!输入.可分析 || 输入.证据段.every((段) => 段.文本.includes(huoQuFanYi('liaoTian', 'yiCheHuiYuanWenQianZhui')))) {
+    const 可见性基 = canShu.ke_jian_xing ?? 构建默认军师可见性(canShu.hao_gan_du)
+    const 输入 = 整理军师输入(canShu.dui_hua_li_shi, { 包含隐藏消息: 模式带隐藏消息(可见性基.模式) })
+    if (!输入.可分析) {
       return { zhi_dao_fen_duan: null, zhi_dao_zheng_duan: huoQuJiangJiWenBen() }
     }
+    const 可见性: 分析可见性 = { ...可见性基, 隐藏消息: 输入.隐藏消息 }
     const duiHuaWenBen = 渲染军师证据文本(输入)
     const zhiShiJianSuo = 检索通用知识(duiHuaWenBen)
     const zhiShiCeng = zhiShiJianSuo.被注入攻击拦截 ? '' : 构建军师知识层(zhiShiJianSuo)
@@ -27,7 +69,7 @@ export async function shengChengJunShiZhiDao(
       { jiaoSe: 'system', neiRong: canShu.jun_shi_pei_zhi.xiTongTiShi },
       {
         jiaoSe: 'user',
-        neiRong: gouJianJunShiQiuZhuPrompt(duiHuaWenBen, '', canShu.hao_gan_du, undefined, zhiShiCeng),
+        neiRong: gouJianJunShiQiuZhuPrompt(duiHuaWenBen, '', canShu.hao_gan_du, 可见性, zhiShiCeng),
       },
     ])
     const yuanWen = xiangYing.neiRong.trim()
@@ -37,7 +79,7 @@ export async function shengChengJunShiZhiDao(
       debug日志.warn('军师指导', '军师输出不符合结构化 JSON', { xiang_qing: { zi_shu: yuanWen.length } })
       return { zhi_dao_fen_duan: null, zhi_dao_zheng_duan: huoQuJiangJiWenBen() }
     }
-    const guoLvHou = guoLvJunShiBiaoDa(fenDuan)
+    const guoLvHou = guoLvJunShiBiaoDa(fenDuan, 可见性)
     if (!guoLvHou.dangQianJuMian && !guoLvHou.xiaYiBuZenMeHui && !guoLvHou.weiShenMeZheMeLiao && !guoLvHou.kanDaoDeJiXiang && !guoLvHou.guLi) {
       return { zhi_dao_fen_duan: null, zhi_dao_zheng_duan: huoQuJiangJiWenBen() }
     }
@@ -85,7 +127,12 @@ export function jieXiJunShiFenDuan(neiRong: string): JunShiZhiDaoFenDuan | null 
     const yuanShi = duiXiang[duan.模型键]
     let wenBen = typeof yuanShi === 'string' ? yuanShi : ''
     if (duan.ziDuan === 'xiaYiBuZenMeHui') {
-      wenBen = wenBen.split('\n').map((行) => qieDuanWenBen(行, 40)).filter((行) => 行).slice(0, 3).join('\n')
+      wenBen = wenBen
+        .split('\n')
+        .map((行) => qieDuanWenBen(xiaoChuShuZhiXieLu(行), 40))
+        .filter((行) => 行)
+        .slice(0, 3)
+        .join('\n')
       fenDuan[duan.ziDuan] = wenBen
       continue
     }
@@ -95,13 +142,16 @@ export function jieXiJunShiFenDuan(neiRong: string): JunShiZhiDaoFenDuan | null 
   return fenDuan
 }
 
-function guoLvJunShiBiaoDa(fenDuan: JunShiZhiDaoFenDuan): JunShiZhiDaoFenDuan {
+function guoLvJunShiBiaoDa(
+  fenDuan: JunShiZhiDaoFenDuan,
+  keJianXing: 分析可见性,
+): JunShiZhiDaoFenDuan {
   return {
-    dangQianJuMian: guoLvFenXiBiaoDa(fenDuan.dangQianJuMian, '军师·当前局面'),
-    xiaYiBuZenMeHui: guoLvFenXiBiaoDa(fenDuan.xiaYiBuZenMeHui, '军师·下一步怎么回'),
-    weiShenMeZheMeLiao: guoLvFenXiBiaoDa(fenDuan.weiShenMeZheMeLiao, '军师·为什么这么聊'),
-    kanDaoDeJiXiang: guoLvFenXiBiaoDa(fenDuan.kanDaoDeJiXiang, '军师·关键提醒'),
-    guLi: guoLvFenXiBiaoDa(fenDuan.guLi, '军师·鼓励'),
+    dangQianJuMian: 清理军师文本(fenDuan.dangQianJuMian, '军师·当前局面', keJianXing),
+    xiaYiBuZenMeHui: 清理军师文本(fenDuan.xiaYiBuZenMeHui, '军师·下一步怎么回', keJianXing),
+    weiShenMeZheMeLiao: 清理军师文本(fenDuan.weiShenMeZheMeLiao, '军师·为什么这么聊', keJianXing),
+    kanDaoDeJiXiang: 清理军师文本(fenDuan.kanDaoDeJiXiang, '军师·关键提醒', keJianXing),
+    guLi: 清理军师文本(fenDuan.guLi, '军师·鼓励', keJianXing),
   }
 }
 

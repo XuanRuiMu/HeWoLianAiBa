@@ -14,9 +14,6 @@ import './env'
 export const 写手思考 =
   (process.env['WRITER_SI_KAO_QI_YONG'] || 'false').trim().toLowerCase() === 'true'
 
-export const yaSuoQiYong =
-  (process.env['YA_SUO_QI_YONG'] || 'false').trim().toLowerCase() === 'true'
-
 export const 写手温度 = Math.min(
   2,
   Math.max(0, parseFloat(process.env.WRITER_WENDU || '0.9') || 0.9),
@@ -40,6 +37,47 @@ export function huoQuMoRenMoXingMing(): string {
     .map((xiang) => (xiang.split('|')[0] || '').trim())
     .find((xiang) => xiang !== '')
   return ming || (process.env.MAGPIE_MO_XING_MING || '').trim() || 'kilo-auto/free'
+}
+
+const ShangXiaWenTokenYuSuan = 60000
+
+export const 压缩阈值占上下文比例 = 0.6
+
+const 最近历史窗口条数默认 = 200
+
+export const 摘要素材单轮Token上限默认 = 10000
+
+export function 读取最近历史窗口条数(): number {
+  const peiZhiZhi = (process.env['ZUI_JIN_LI_SHI_CHUANG_KOU'] || '').trim()
+  const shuZhi = Number(peiZhiZhi)
+  return Number.isInteger(shuZhi) && shuZhi > 0 ? shuZhi : 最近历史窗口条数默认
+}
+
+function 读取素材单轮Token上限(): number {
+  const peiZhiZhi = (process.env['ZHAI_YAO_MEI_LUN_SU_CAI_TOKEN'] || '').trim()
+  if (peiZhiZhi === '') return 摘要素材单轮Token上限默认
+  const shuZhi = Number(peiZhiZhi)
+  return Number.isFinite(shuZhi) && shuZhi >= 0 ? Math.floor(shuZhi) : 摘要素材单轮Token上限默认
+}
+
+export const 摘要默认最大字符 = 3000
+
+export function 计算压缩阈值(上下文预算: number): number {
+  const yuSuan = Number(上下文预算)
+  if (!Number.isFinite(yuSuan) || yuSuan <= 0) return 1
+  return Math.max(1, Math.floor(yuSuan * 压缩阈值占上下文比例))
+}
+
+function 读取压缩阈值(上下文预算: number): number {
+  const peiZhiZhi = (process.env['YA_SUO_TOKEN_YU_ZHI'] || '').trim()
+  const shuZhi = Number(peiZhiZhi)
+  return Number.isFinite(shuZhi) && shuZhi > 0 ? Math.floor(shuZhi) : 计算压缩阈值(上下文预算)
+}
+
+function 读取摘要最大字符(): number {
+  const peiZhiZhi = (process.env['ZHAI_YAO_ZUI_DA_ZI_FU'] || '').trim()
+  const shuZhi = Number(peiZhiZhi)
+  return Number.isFinite(shuZhi) && shuZhi > 0 ? Math.floor(shuZhi) : 摘要默认最大字符
 }
 
 export const AI配置 = {
@@ -227,7 +265,7 @@ export const AI配置 = {
       return Number.isFinite(jieXi) && jieXi > 0 ? jieXi : 600000
     })(),
     zhuRuZuiShaoBaoLiuTiaoShu: 20,
-    shangXiaWenTokenYuSuan: 60000,
+    shangXiaWenTokenYuSuan: ShangXiaWenTokenYuSuan,
     benLunTuXiangZuiDuoZhuRuShu: 8,
     jiaoSeChenJinZhiLing: '【从现在起，你就是TA】',
     kaiChangBaiFaSongGaiLv: 0.5,
@@ -238,7 +276,7 @@ export const AI配置 = {
       极被动型: 0.02,
     } as Record<string, number>,
     kaiChangBaiMoRenZhuDongDangWei: '中间型',
-    zuiJinYuanWenToken: 10000,
+    zuiJinLiShiChuangKou: 读取最近历史窗口条数(),
   },
 
   haoGanDu: {
@@ -274,9 +312,9 @@ export const AI配置 = {
   },
 
   zhaiYao: {
-    zuiDaZiFu: 300,
-    yaSuoTokenYuZhi: 512000,
-    zuiJinYuanWenToken: 10000,
+    zuiDaZiFu: 读取摘要最大字符(),
+    yaSuoTokenYuZhi: 读取压缩阈值(ShangXiaWenTokenYuSuan),
+    meiLunSuCaiTokenShangXian: 读取素材单轮Token上限(),
     piLiangTiaoShu: 1000,
     zuiDaPiCi: 3200,
     suoTtlMiao: 10 * 60,

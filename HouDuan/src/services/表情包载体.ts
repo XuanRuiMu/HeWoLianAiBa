@@ -8,9 +8,10 @@ import {
   BiaoQingFaTuPanDing,
   BiaoQingLianXuFaTu,
   表情阶段宽松风格,
+  表情用图倾向配置,
 } from '../config/表情包配置'
 import { jiSuanBiaoQingShouGan, shiBiaoQingXiaoXi } from './表情包频率'
-import { tuiDaoRenSheQiZhi } from './人设气质'
+import { 推导表情口味, type BiaoQingKouWei } from './表情口味'
 import type { AIYinQingShuRu, DirectorCeLue, DuiHuaLiShiXiang, FaTuJueCe } from '../types'
 
 const RiZhiLeiXing = '表情载体'
@@ -50,6 +51,7 @@ export interface BiaoQingZaiTiJueCe {
   yong_hu_xin_xiao_xi: string
   faTuQuanZhong: number
   gangFaGuoTu: boolean
+  kouWei?: BiaoQingKouWei
 }
 
 interface NianLingDang {
@@ -191,7 +193,8 @@ export function panDuanBiaoQingZaiTi(
     const geRenXiShu = quGeRenXiShu(shuRu?.jiao_se_id)
     const jieDuanXuHao = quJieDuanXuHao(shuRu?.hao_gan_du?.guan_xi_jie_duan)
     const liShi = qingXiLiShi(shuRu?.dui_hua_li_shi)
-    const renSheQiZhi = tuiDaoRenSheQiZhi(shuRu.jiao_se)
+    const kouWei = 推导表情口味(shuRu.jiao_se)
+    const renSheQiZhi = kouWei.qiZhi
     const shouGan = jiSuanBiaoQingShouGan(
       liShi,
       {
@@ -201,12 +204,18 @@ export function panDuanBiaoQingZaiTi(
       },
       表情关系阶段顺序[jieDuanXuHao],
     )
+    const pianWenZi = kouWei.yongTuQingXiang === '偏文字'
     const qiWangJianGe = Math.min(
       BiaoQingMiDu.jianGe.zuiDa,
       BiaoQingMiDu.shangCiZhuiSuZuiDuoTiao - 1,
       Math.max(
         BiaoQingMiDu.jianGe.zuiXiao,
-        Math.round(shouGan.qiWangJianGeLunShu * nianLingDang.jianGeBeiLv * geRenXiShu),
+        Math.round(
+          shouGan.qiWangJianGeLunShu *
+            nianLingDang.jianGeBeiLv *
+            geRenXiShu *
+            (pianWenZi ? 表情用图倾向配置.pianWenZiJianGeBeiLv : 1),
+        ),
       ),
     )
 
@@ -221,6 +230,7 @@ export function panDuanBiaoQingZaiTi(
     const jianGeQuanZhong = BiaoQingMiDu.quanZhongJiShu / Math.max(1, qiWang / BiaoQingMiDu.quanZhongBanShuaiLun)
     let faTuQuanZhong = jianGeQuanZhong * nianLingDang.jianGeBeiLv * geRenXiShu
     if (gangFaGuoTu) faTuQuanZhong *= BiaoQingMiDu.gangFaGuoTuCheng
+    if (pianWenZi) faTuQuanZhong *= 表情用图倾向配置.pianWenZiQuanZhongXiShu
     if (typeof ceLue?.qing_gan_nong_du === 'number') {
       faTuQuanZhong *= Math.max(0.3, Math.min(1.4, ceLue.qing_gan_nong_du / 50))
     }
@@ -239,6 +249,7 @@ export function panDuanBiaoQingZaiTi(
       yong_hu_xin_xiao_xi: quWenBen(shuRu?.yong_hu_xin_xiao_xi),
       faTuQuanZhong,
       gangFaGuoTu,
+      kouWei,
     }
     debug日志.debug(RiZhiLeiXing, '本轮表情载体决策', {
       xiang_qing: {
@@ -255,6 +266,9 @@ export function panDuanBiaoQingZaiTi(
         qu_xiang: jueCe.quXiang,
         fa_tu_quan_zhong: jueCe.faTuQuanZhong,
         gang_fa_guo_tu: jueCe.gangFaGuoTu,
+        zhu_qi_zhi: kouWei.zhuQiZhi,
+        ci_qi_zhi: kouWei.ciQiZhi,
+        yong_tu_qing_xiang: kouWei.yongTuQingXiang,
       },
     })
     return jueCe

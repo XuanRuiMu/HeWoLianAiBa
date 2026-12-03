@@ -3,8 +3,13 @@ import { redis } from '../redis'
 import { debug日志 } from '../utils/debug日志'
 import { shiQuXianZaiShiJian } from '../config/语言与时区'
 import { 构建主动关怀提示, type GuanHuaiTiShiShuRu } from './Prompt构建器'
+import { 附加通用知识常驻卡 } from './通用知识检索'
 
 const MoXingMing = 'XieShou' as const
+
+export function 构建主动关怀系统提示(): string {
+  return 附加通用知识常驻卡('你在给聊天对象发一条主动的关心消息。只输出要发给对方的那条消息文字。')
+}
 
 export const GuanHuaiZuiDaZiShu = 80
 export const FuDuXiangSiDuYuZhi = 0.5
@@ -83,7 +88,7 @@ export function guanHuaiXiangSiDu(xinWenBen: string, liShiWenBenLieBiao: string[
 export async function shengChengGuanHuaiNeiRong(shuRu: GuanHuaiTiShiShuRu): Promise<string | null> {
   try {
     const xiangYing = await 按配置调用(MoXingMing, [
-      { jiaoSe: 'system', neiRong: '你在给聊天对象发一条主动的关心消息。只输出要发给对方的那条消息文字。' },
+      { jiaoSe: 'system', neiRong: 构建主动关怀系统提示() },
       { jiaoSe: 'user', neiRong: 构建主动关怀提示(shuRu) },
     ])
     const neiRong = (xiangYing.neiRong || '').trim()

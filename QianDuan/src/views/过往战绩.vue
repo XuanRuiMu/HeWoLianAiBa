@@ -231,6 +231,12 @@
                       }}</span>
                       <span class="xinxi-zhi">{{ xingGeWenBen(dangAn) }}</span>
                     </div>
+                    <div v-if="duiXiangLeiXingWenBen(dangAn)" class="xinxi-hang">
+                      <span class="xinxi-biaoqian">{{
+                        huoQuFanYi('zhanJi', 'haiBaoDuiXiangLeiXingBiaoQian')
+                      }}</span>
+                      <span class="xinxi-zhi">{{ duiXiangLeiXingWenBen(dangAn) }}</span>
+                    </div>
                     <div class="xinxi-hang">
                       <span
                         class="zhuangtai-biaoqian"
@@ -736,6 +742,14 @@ function jieGuoShiFouJieShu(dangAn: 档案详情): boolean {
 
 function touXiangMoRenZi(dangAn: 档案详情): string {
   return (dangAn.jiao_se_ming_zi ?? '').trim().slice(0, 1) || MoRenZi.jiaose
+}
+
+function duiXiangLeiXingWenBen(dangAn: 档案详情): string | null {
+  if (typeof dangAn.shi_fou_zha_xing !== 'boolean') return null
+  return huoQuFanYi(
+    'zhanJi',
+    dangAn.shi_fou_zha_xing ? 'duiXiangLeiXingZha' : 'duiXiangLeiXingZhengChang',
+  )
 }
 
 function xingGeWenBen(dangAn: 档案详情): string | null {
