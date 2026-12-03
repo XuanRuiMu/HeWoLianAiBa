@@ -2,7 +2,6 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type { RouteLocationNormalized } from 'vue-router'
 import {
   GuoDuRuChangHaoMiao,
-  GuoDuRuChangZuiDuanHaoMiao,
   GuoDuTuiChangHaoMiao,
   GuoDuTuiChangShouWeiHaoMiao,
   JingSuHaoMiao,
@@ -78,8 +77,8 @@ async function 跑一轮(次序: number, 项: { 名: string; 预取耗时: numbe
 
   expect(退场开始, '退场必须晚于或等于就绪上报').toBeGreaterThanOrEqual(就绪上报)
   expect(退场开始, '退场必须晚于或等于预取完成').toBeGreaterThanOrEqual(预取完成)
-  expect(退场开始 - ruChangQiDian, '退场必须晚于或等于入场最短停留').toBeGreaterThanOrEqual(
-    GuoDuRuChangZuiDuanHaoMiao,
+  expect(退场开始 - ruChangQiDian, '退场必须晚于或等于入场兜底').toBeGreaterThanOrEqual(
+    GuoDuTuiChangShouWeiHaoMiao,
   )
   expect(退场时长, '退场时长必须是固定节奏').toBe(GuoDuTuiChangHaoMiao)
   expect(guoDuZhuangTai.value.jiuXu, '退场时目标页必须已上报就绪').toBe(true)

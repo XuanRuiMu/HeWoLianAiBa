@@ -114,6 +114,13 @@ function faQiRenWu(renWu: YuQuRenWu, to: RouteLocationNormalized): Promise<unkno
 
 let jiuXuBanBen = 0
 let jiuXuTiJiao: (() => void) | null = null
+let chaoShiDingShiQi: ReturnType<typeof setTimeout> | null = null
+
+function qingChaoShiDingShiQi(): void {
+  if (chaoShiDingShiQi === null) return
+  clearTimeout(chaoShiDingShiQi)
+  chaoShiDingShiQi = null
+}
 
 function fangXiaJiuXuDengDai(): void {
   const tiJiao = jiuXuTiJiao
@@ -141,49 +148,61 @@ function dengDaiJiuXu(banBen: number): Promise<void> {
   })
 }
 
-async function tuiChuDengDai(banBen: number, piCi: number, jieZhi: number): Promise<void> {
-  const zuiZaoTuiChang = guoDuZhuangTai.value.ruChangQiDian + GuoDuRuChangZuiDuanHaoMiao
-  await dengDaiHaoMiao(Math.max(0, zuiZaoTuiChang - Date.now()))
-  const zhunShi = await Promise.race([
-    dengDaiJiuXu(banBen).then(() => true),
-    dengDaiHaoMiao(Math.max(0, jieZhi - Date.now())).then(() => false),
+function anPaiChaoShiShangBao(banBen: number): void {
+  qingChaoShiDingShiQi()
+  const 起点 = guoDuZhuangTai.value.ruChangQiDian
+  chaoShiDingShiQi = setTimeout(
+    () => {
+      chaoShiDingShiQi = null
+      const dangQian = guoDuZhuangTai.value
+      if (dangQian.banBen !== banBen || dangQian.jieDuan !== 'ruChang' || dangQian.jiuXu) return
+      guoDuZhuangTai.value = { ...dangQian, chaoShi: true }
+      chuFaCuoWuShangBao({
+        leiBie: 'ziYuan',
+        cuoWu: new Error('guoDuJiuXuChaoShi'),
+        shiJianChuo: Date.now(),
+        fuJia: { laiYuan: 'guoDuJiuXu', wenAn: dangQian.wenAn },
+      })
+    },
+    Math.max(0, 起点 + GuoDuChaoShiHaoMiao - Date.now()),
+  )
+}
+
+async function tuiChuDengDai(banBen: number, piCi: number): Promise<void> {
+  const 起点 = guoDuZhuangTai.value.ruChangQiDian
+  anPaiChaoShiShangBao(banBen)
+  await Promise.all([
+    dengDaiHaoMiao(Math.max(0, 起点 + GuoDuTuiChangShouWeiHaoMiao - Date.now())),
+    dengDaiJiuXu(banBen),
   ])
+  qingChaoShiDingShiQi()
   if (piCi !== luYouPiCi) return
   const dangQian = guoDuZhuangTai.value
   if (dangQian.banBen !== banBen || dangQian.jieDuan !== 'ruChang') return
-  const chaoShi = !zhunShi
-  if (chaoShi) {
-    chuFaCuoWuShangBao({
-      leiBie: 'ziYuan',
-      cuoWu: new Error('guoDuJiuXuChaoShi'),
-      shiJianChuo: Date.now(),
-      fuJia: { laiYuan: 'guoDuJiuXu', wenAn: dangQian.wenAn },
-    })
-  }
   const tuiChangQiDian = Date.now()
   const yiBoFang = Math.min(
     Math.max(0, tuiChangQiDian - dangQian.ruChangQiDian),
     GuoDuRuChangHaoMiao,
   )
-  const tuiChangShiChang = chaoShi ? GuoDuChaoShiTuiChangHaoMiao : GuoDuTuiChangHaoMiao
   guoDuZhuangTai.value = {
     jieDuan: 'tuiChang',
     wenAn: dangQian.wenAn,
     banBen,
     ruChangQiDian: dangQian.ruChangQiDian,
     tuiChangQiDian,
-    tuiChangShiChang,
+    tuiChangShiChang: GuoDuTuiChangHaoMiao,
     dongJieJinDu: yiBoFang / GuoDuRuChangHaoMiao,
     jiuXu: dangQian.jiuXu,
-    chaoShi,
+    chaoShi: dangQian.chaoShi,
   }
-  void dengDaiHaoMiao(tuiChangShiChang + GuoDuTuiChangShouWeiHaoMiao).then(() =>
+  void dengDaiHaoMiao(GuoDuTuiChangHaoMiao + GuoDuTuiChangShouWeiHaoMiao).then(() =>
     jieShuGuoDu(banBen),
   )
 }
 
 export function jieShuGuoDu(banBen: number): void {
   if (guoDuZhuangTai.value.banBen !== banBen) return
+  qingChaoShiDingShiQi()
   fangXiaJiuXuDengDai()
   guoDuZhuangTai.value = guanBiZhuangTai()
 }
@@ -192,7 +211,6 @@ export async function kaiShiLuYouYuQu(
   peiZhi: YuJiaZaiPeiZhi,
   to: RouteLocationNormalized,
 ): Promise<void> {
-  const jieZhi = Date.now() + GuoDuChaoShiHaoMiao
   const renWuChengNuo = peiZhi.renWu.map((renWu) => faQiRenWu(renWu, to))
   if (peiZhi.zuJian) renWuChengNuo.push(faQiRenWu(peiZhi.zuJian, to))
   const quanBu = Promise.all(renWuChengNuo)
@@ -220,9 +238,8 @@ export async function kaiShiLuYouYuQu(
     chaoShi: false,
   }
 
-  await Promise.race([quanBu, dengDaiHaoMiao(Math.max(0, jieZhi - Date.now()))])
-  if (benCiPiCi !== luYouPiCi || guoDuZhuangTai.value.banBen !== banBen) return
-  void tuiChuDengDai(banBen, benCiPiCi, jieZhi)
+  void anJingHua(quanBu)
+  void tuiChuDengDai(banBen, benCiPiCi)
 }
 
 export function boFangYanShiGuoDu(moNiJiuXuHaoMiao = GuoDuRuChangZuiDuanHaoMiao): number {
@@ -241,7 +258,7 @@ export function boFangYanShiGuoDu(moNiJiuXuHaoMiao = GuoDuRuChangZuiDuanHaoMiao)
   void dengDaiHaoMiao(moNiJiuXuHaoMiao).then(() => {
     if (guoDuZhuangTai.value.banBen !== banBen) return
     shangBaoJiuXu(banBen)
-    void tuiChuDengDai(banBen, luYouPiCi, Date.now() + GuoDuChaoShiHaoMiao)
+    void tuiChuDengDai(banBen, luYouPiCi)
   })
   return banBen
 }

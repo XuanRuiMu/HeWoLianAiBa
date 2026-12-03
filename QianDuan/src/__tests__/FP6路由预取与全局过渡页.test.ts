@@ -43,6 +43,14 @@ function 挂起<T>(): { chengNuo: Promise<T>; duiXian: (zhi: T) => void } {
   return { chengNuo, duiXian }
 }
 
+async function 推进到退场(上限步 = 400): Promise<void> {
+  for (let 步 = 0; 步 < 上限步; 步++) {
+    if (guoDuZhuangTai.value.jieDuan === 'tuiChang') return
+    await vi.advanceTimersByTimeAsync(10)
+  }
+  throw new Error('退场没有在预期窗口内开始')
+}
+
 function 启动慢预取(wenAn = 'guoWangZhanJi'): {
   renWu: ReturnType<typeof 挂起<string>>
   yunXing: Promise<void>
@@ -65,7 +73,7 @@ afterEach(() => {
 })
 
 describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', () => {
-  it('导出常量：竞速 60ms、兜底 8000ms、入场 1000ms、最短停留 620ms、固定退场 420ms、超时退场 900ms、收尾 120ms', () => {
+  it('导出常量：竞速 60ms、超时上报 8000ms、入场 1000ms、固定退场 420ms、入场兜底与收尾都是 120ms', () => {
     expect(JingSuHaoMiao).toBe(60)
     expect(GuoDuChaoShiHaoMiao).toBe(8000)
     expect(GuoDuRuChangHaoMiao).toBe(1000)
@@ -73,8 +81,10 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(GuoDuTuiChangHaoMiao).toBe(420)
     expect(GuoDuChaoShiTuiChangHaoMiao).toBe(900)
     expect(GuoDuTuiChangShouWeiHaoMiao).toBe(120)
-    expect(GuoDuRuChangZuiDuanHaoMiao).toBeGreaterThan(JingSuHaoMiao)
-    expect(GuoDuRuChangZuiDuanHaoMiao).toBeLessThan(GuoDuChaoShiHaoMiao)
+    expect(JingSuHaoMiao).toBeLessThan(GuoDuTuiChangShouWeiHaoMiao)
+    expect(GuoDuTuiChangShouWeiHaoMiao).toBeLessThan(GuoDuTuiChangHaoMiao)
+    expect(GuoDuTuiChangShouWeiHaoMiao).toBeLessThan(GuoDuRuChangHaoMiao)
+    expect(GuoDuChaoShiHaoMiao).toBeGreaterThan(GuoDuRuChangHaoMiao)
   })
 
   it('幂等命中：任务在竞速窗口内全部完成，状态保持 guanBi 且文案为空', async () => {
@@ -92,9 +102,7 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
   it('竞速临界：任务恰好在窗口内完成也不显示过渡', async () => {
     const peiZhi: YuJiaZaiPeiZhi = {
       wenAn: 'guoWangZhanJi',
-      renWu: [
-        () => new Promise((jieJue) => setTimeout(() => jieJue('man'), JingSuHaoMiao - 10)),
-      ],
+      renWu: [() => new Promise((jieJue) => setTimeout(() => jieJue('man'), JingSuHaoMiao - 10))],
     }
     const yunXing = kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
@@ -139,31 +147,31 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     zhongZhiYuQu()
   })
 
-  it('上报就绪早于最短入场 → 退场等到最短入场才起，退场时长恒为固定节奏', async () => {
+  it('就绪早于入场兜底 → 退场等到入场兜底 120ms 才起，退场时长恒为固定节奏', async () => {
     const { renWu, yunXing } = 启动慢预取()
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
-    await vi.advanceTimersByTimeAsync(600)
     renWu.duiXian('wan')
     await yunXing
 
     const banBen = guoDuZhuangTai.value.banBen
+    const 入场起点 = guoDuZhuangTai.value.ruChangQiDian
     shangBaoJiuXu(banBen)
     expect(guoDuZhuangTai.value.jiuXu).toBe(true)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
-    await vi.advanceTimersByTimeAsync(19)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
+    const 距兜底 = 入场起点 + GuoDuTuiChangShouWeiHaoMiao - Date.now()
+    await vi.advanceTimersByTimeAsync(Math.max(0, 距兜底 - 2))
+    expect(guoDuZhuangTai.value.jieDuan, '就绪再早也不许早于入场兜底退场').toBe('ruChang')
 
-    await vi.advanceTimersByTimeAsync(1)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
+    await 推进到退场()
+    const 实退场 = guoDuZhuangTai.value.tuiChangQiDian - 入场起点
+    expect(实退场).toBeGreaterThanOrEqual(GuoDuTuiChangShouWeiHaoMiao)
+    expect(实退场, '延迟不得超过兜底 20ms').toBeLessThan(GuoDuTuiChangShouWeiHaoMiao + 20)
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
-    expect(guoDuZhuangTai.value.dongJieJinDu).toBeCloseTo(
-      GuoDuRuChangZuiDuanHaoMiao / GuoDuRuChangHaoMiao,
-      6,
-    )
+    expect(guoDuZhuangTai.value.dongJieJinDu).toBeCloseTo(实退场 / GuoDuRuChangHaoMiao, 2)
   })
 
-  it('上报就绪晚于最短入场 → 立即退场，冻结进度封顶 1，退场时长仍为固定值', async () => {
+  it('就绪晚于入场兜底 → 立即退场，冻结进度封顶 1，退场时长仍为固定值', async () => {
     const { renWu, yunXing } = 启动慢预取()
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
     await vi.advanceTimersByTimeAsync(600)
@@ -197,29 +205,40 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
   })
 
-  it('八秒兜底超时强制放行 → chaoShi 置位、退场走超时节奏、并上报错误', async () => {
+  it('八秒超时只上报不退场 → chaoShi 置位、阶段停在入场，就绪到达后走固定 420ms 退场', async () => {
     const peiZhi: YuJiaZaiPeiZhi = {
       wenAn: 'guoWangZhanJi',
       renWu: [() => new Promise(() => undefined)],
     }
     const yunXing = kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await yunXing
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
     expect(chuFaCuoWuShangBao).not.toHaveBeenCalled()
 
     await vi.advanceTimersByTimeAsync(GuoDuChaoShiHaoMiao)
-    await yunXing
-    await vi.advanceTimersByTimeAsync(1)
-
-    expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
+    expect(guoDuZhuangTai.value.jieDuan, '超时不许强退').toBe('ruChang')
     expect(guoDuZhuangTai.value.chaoShi).toBe(true)
     expect(guoDuZhuangTai.value.jiuXu).toBe(false)
-    expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuChaoShiTuiChangHaoMiao)
+    expect(guoDuZhuangTai.value.tuiChangQiDian).toBe(0)
+    expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(0)
     expect(chuFaCuoWuShangBao).toHaveBeenCalledTimes(1)
     expect(chuFaCuoWuShangBao.mock.calls[0][0]).toMatchObject({
       leiBie: 'ziYuan',
       fuJia: { laiYuan: 'guoDuJiuXu' },
     })
+
+    await vi.advanceTimersByTimeAsync(GuoDuChaoShiHaoMiao)
+    expect(guoDuZhuangTai.value.jieDuan, '超时之后仍然不许强退').toBe('ruChang')
+    expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(0)
+    expect(chuFaCuoWuShangBao).toHaveBeenCalledTimes(1)
+
+    shangBaoJiuXu(guoDuZhuangTai.value.banBen)
+    await vi.advanceTimersByTimeAsync(3)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
+    expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
+    expect(guoDuZhuangTai.value.dongJieJinDu).toBe(1)
+    expect(guoDuZhuangTai.value.chaoShi).toBe(true)
   })
 
   it('zuJian 与任务一起并发等待：窗口结束仍未完成则停在 ruChang 等就绪', async () => {
@@ -238,7 +257,11 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
-    await vi.advanceTimersByTimeAsync(GuoDuRuChangZuiDuanHaoMiao)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
+    const 距兜底 = guoDuZhuangTai.value.ruChangQiDian + GuoDuTuiChangShouWeiHaoMiao - Date.now()
+    await vi.advanceTimersByTimeAsync(Math.max(0, 距兜底 - 3))
+    expect(guoDuZhuangTai.value.jieDuan, '就绪再早也不许早于入场兜底退场').toBe('ruChang')
+    await vi.advanceTimersByTimeAsync(5)
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
   })
@@ -308,21 +331,19 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
   it('退场后兜底定时器按 tuiChangShiChang + 120 毫秒关闭过渡，快进后回到 guanBi', async () => {
     const { renWu, yunXing } = 启动慢预取('tongZhi')
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
-    await vi.advanceTimersByTimeAsync(600)
     renWu.duiXian('wan')
     await yunXing
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
-    await vi.advanceTimersByTimeAsync(19)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
-    await vi.advanceTimersByTimeAsync(1)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
 
+    await 推进到退场()
     const shiChang = guoDuZhuangTai.value.tuiChangShiChang
     expect(shiChang).toBe(GuoDuTuiChangHaoMiao)
 
-    await vi.advanceTimersByTimeAsync(shiChang + GuoDuTuiChangShouWeiHaoMiao - 1)
+    const 剩到关闭 = guoDuZhuangTai.value.tuiChangQiDian + shiChang + GuoDuTuiChangShouWeiHaoMiao - Date.now()
+    await vi.advanceTimersByTimeAsync(Math.max(0, 剩到关闭 - 2))
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
-    await vi.advanceTimersByTimeAsync(1)
+    await vi.advanceTimersByTimeAsync(3)
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
     expect(guoDuZhuangTai.value.wenAn).toBe('')
   })
@@ -339,9 +360,10 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jiuXu).toBe(true)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
-    await vi.advanceTimersByTimeAsync(GuoDuRuChangZuiDuanHaoMiao)
+    await vi.advanceTimersByTimeAsync(3)
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
+    expect(guoDuZhuangTai.value.dongJieJinDu).toBeCloseTo(300 / GuoDuRuChangHaoMiao, 2)
 
     await vi.advanceTimersByTimeAsync(GuoDuTuiChangHaoMiao + GuoDuTuiChangShouWeiHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
@@ -416,81 +438,139 @@ describe('FP-6 过渡组件接入（源码级·不锁死结构）', () => {
   })
 })
 
-describe('FP-6 墨水过渡节奏等比缩放（Y8）', () => {
-  it('段内节奏与入场总时长同源，三段不截断', async () => {
-    const { 节奏, 取段进度 } = await import('@/components/页面过渡/过渡渲染')
+describe('FP-6 过渡视频遮罩的时间线映射（Y8）', () => {
+  it('节奏对象只留三种具名时长，全部从预取常量派生', async () => {
+    const { 节奏 } = await import('@/components/页面过渡/过渡渲染')
     expect(节奏.入场总时长).toBe(GuoDuRuChangHaoMiao)
-    expect(节奏.单段时长).toBe(550)
-    expect(节奏.错开).toBe(150)
-
-    const 末段收束 = 节奏.错开 * 2 + 节奏.单段时长
-    expect(末段收束, '末段必须在入场总时长内播完，否则第三段被截断').toBeLessThan(
-      节奏.入场总时长,
-    )
-
-    expect(取段进度(1, 0)).toBe(1)
-    expect(取段进度(1, 1)).toBe(1)
-    expect(取段进度(1, 2)).toBe(1)
-    expect(取段进度(0, 0)).toBe(0)
-    expect(取段进度(0, 1)).toBe(0)
-    expect(取段进度(0, 2)).toBe(0)
+    expect(节奏.入场最短停留).toBe(GuoDuTuiChangShouWeiHaoMiao)
+    expect(节奏.退场总时长).toBe(GuoDuTuiChangHaoMiao)
+    expect(节奏.入场最短停留, '最短停留必须在入场时长之内').toBeLessThanOrEqual(节奏.入场总时长)
+    expect(节奏.退场总时长).toBeLessThan(节奏.入场总时长)
   })
 
-  it('段进度区间映射仍成立：首段立即起播、末段在错开点起播、单调不减', async () => {
-    const { 取段进度, 节奏 } = await import('@/components/页面过渡/过渡渲染')
-    expect(取段进度(1 / 节奏.入场总时长, 0)).toBeGreaterThan(0)
-    expect(取段进度(节奏.错开 / 节奏.入场总时长, 0)).toBeGreaterThan(0)
-    expect(取段进度(节奏.错开 / 节奏.入场总时长, 1)).toBeCloseTo(0, 6)
-    expect(取段进度((节奏.错开 * 2) / 节奏.入场总时长, 2)).toBeCloseTo(0, 6)
-    expect(
-      取段进度((节奏.错开 * 2 + 节奏.单段时长) / 节奏.入场总时长, 2),
-      '末段在错开点起播后整段时长处必须正好播满',
-    ).toBeCloseTo(1, 6)
+  it('覆盖段取视频前 55%，3.85 秒素材的覆盖段正好落在 2.12 秒', async () => {
+    const { 取覆盖秒 } = await import('@/components/页面过渡/过渡渲染')
+    expect(取覆盖秒(3.85)).toBeCloseTo(2.1175, 4)
+    expect(取覆盖秒(10)).toBeCloseTo(5.5, 6)
+    expect(取覆盖秒(0)).toBe(0)
+  })
 
-    let 上一 = -1
-    for (let 步 = 0; 步 <= 20; 步++) {
-      const 值 = 取段进度(步 / 20, 2)
-      expect(值).toBeGreaterThanOrEqual(上一)
-      上一 = 值
+  it('遮罩按亮度取反：纯黑涂实墨、纯白全透明、软过渡单调', async () => {
+    const { 取遮罩 } = await import('@/components/页面过渡/过渡渲染')
+    expect(取遮罩(0, 0), '纯黑帧必须涂实墨').toBe(1)
+    expect(取遮罩(1, 0), '纯白帧必须完全透明').toBe(0)
+    expect(取遮罩(0.04, 0), '亮度低于下限一律实墨').toBe(1)
+    expect(取遮罩(0.9, 0), '亮度高于上限一律透明').toBe(0)
+    expect(取遮罩(0.1, 0), '软过渡中点正好半墨').toBeCloseTo(0.5, 5)
+    let 上一 = 1
+    for (let 亮 = 0; 亮 <= 1.0001; 亮 += 0.02) {
+      const 罩 = 取遮罩(亮, 0)
+      expect(罩, `亮度 ${亮.toFixed(2)} 处遮罩回升`).toBeLessThanOrEqual(上一 + 1e-9)
+      上一 = 罩
     }
+    expect(取遮罩(0.02, 1), '入场收尾补齐必须把画面压到全屏实墨').toBe(1)
+    expect(取遮罩(0.5, 1)).toBe(1)
   })
 
-  it('时长不做裸字面量：节奏对象从入场总时长派生，退场收尾走具名常量', () => {
-    const 渲染源 = 读源('components/页面过渡/过渡渲染.ts')
-    expect(渲染源).toContain('入场总时长: GuoDuRuChangHaoMiao')
-    expect(渲染源).not.toMatch(/单段时长:\s*\d/)
-    expect(渲染源).not.toMatch(/错开:\s*\d/)
+  it('采样区按 cover 裁剪，任意屏幕比例都不越界、不变形', async () => {
+    const { 取采样区 } = await import('@/components/页面过渡/过渡渲染')
+    const 尺寸 = [
+      [1440, 900],
+      [390, 844],
+      [2560, 900],
+    ]
+    for (const [宽, 高] of 尺寸) {
+      const [左, 顶, 右, 底] = 取采样区(宽, 高, 1728, 1116)
+      expect(左).toBeGreaterThanOrEqual(0)
+      expect(顶).toBeGreaterThanOrEqual(0)
+      expect(右).toBeLessThanOrEqual(1)
+      expect(底).toBeLessThanOrEqual(1)
+      const 取样宽高比 = ((右 - 左) * 1728) / ((底 - 顶) * 1116)
+      expect(取样宽高比, `${宽}×${高} 取样区比例必须与屏幕一致，否则笔刷被拉扁`).toBeCloseTo(
+        宽 / 高,
+        3,
+      )
+    }
+    expect(取采样区(390, 844, 1728, 1116)[0], '竖屏必须左右裁掉画面').toBeGreaterThan(0)
+    expect(取采样区(1440, 900, 1728, 1116)[1], '横屏必须上下裁掉画面').toBeGreaterThan(0)
+  })
 
-    expect(渲染源).toContain('退场总时长: GuoDuTuiChangHaoMiao')
-    expect(渲染源).toContain('入场最短停留: GuoDuRuChangZuiDuanHaoMiao')
-
-    const 预取源 = 读源('router/预取.ts')
-    expect(预取源).toContain('export const GuoDuTuiChangHaoMiao = 420')
-    expect(预取源).toContain('export const GuoDuRuChangZuiDuanHaoMiao = 620')
-    expect(预取源).toContain('export const GuoDuTuiChangShouWeiHaoMiao = 120')
-    expect(预取源).toContain('tuiChangShiChang + GuoDuTuiChangShouWeiHaoMiao')
-    expect(预取源).toContain(
-      'const tuiChangShiChang = chaoShi ? GuoDuChaoShiTuiChangHaoMiao : GuoDuTuiChangHaoMiao',
-    )
-    expect(预取源).not.toMatch(/tuiChangShiChang:\s*[1-9]/)
+  it('视频没就绪时的回退遮罩按进度单调铺满，点了不会没反应', async () => {
+    const { 取回退罩 } = await import('@/components/页面过渡/过渡渲染')
+    expect(取回退罩(0)).toBe(0)
+    expect(取回退罩(1)).toBe(1)
+    expect(取回退罩(0.45)).toBeCloseTo(0.5, 1)
+    let 上一 = -1
+    for (let 步 = 0; 步 <= 20; 步 += 1) {
+      const 罩 = 取回退罩(步 / 20)
+      expect(罩).toBeGreaterThanOrEqual(上一)
+      上一 = 罩
+    }
   })
 })
 
-describe('FP-05 过渡动画透明镂空（源码级·锁定不回归）', () => {
-  it('帧布绘制已移除全屏不透明铺底，clearRect 后直接绘制绸带墨带', () => {
-    const 源 = 读源('components/页面过渡/过渡渲染.ts')
-    const 画帧段 = 源.split('function 画帧(')[1]?.split('function 画(')[0] ?? ''
-    expect(画帧段.length).toBeGreaterThan(0)
-    expect(画帧段).toContain('clearRect')
-    expect(画帧段).not.toMatch(/fillRect\s*\(/)
-    expect(画帧段).not.toContain('配色.底')
+describe('FP-6 覆盖曲线按屏幕比例插值', () => {
+  it('每一档覆盖曲线的时刻严格递增，端点固定', async () => {
+    const { 覆盖曲线, 取覆盖时刻, 取播放速率 } = await import('@/components/页面过渡/过渡渲染')
+    expect(覆盖曲线.length).toBeGreaterThanOrEqual(3)
+    for (const 档 of 覆盖曲线) {
+      expect(档.时刻[0]).toBe(0)
+      expect(档.时刻[档.时刻.length - 1]).toBeGreaterThan(1.2)
+      for (let 序 = 1; 序 < 档.时刻.length; 序 += 1) {
+        expect(档.时刻[序], `${档.比例} 档第 ${序} 个时刻没有递增`).toBeGreaterThan(
+          档.时刻[序 - 1],
+        )
+      }
+      expect(取覆盖时刻(0, 档.时刻)).toBe(0)
+      expect(取覆盖时刻(1, 档.时刻)).toBe(档.时刻[档.时刻.length - 1])
+      expect(取播放速率(0.5, 档.时刻)).toBeGreaterThan(0.2)
+    }
   })
 
-  it('退场着色器为图形自身 alpha 淡出，不再输出全屏不透明底色层', () => {
-    const 源 = 读源('components/页面过渡/烧穿着色器.ts')
-    expect(源).toContain('alpha = from.a * (1.0 - progress)')
-    expect(源).toMatch(/if \(progress >= 1\.0\) return vec4\(0\.0\)/)
-    expect(源).not.toContain('mix(to, from, l)')
+  it('竖屏裁掉两侧只留中间窄条，75% 覆盖比横屏更早到，但不早太多', async () => {
+    const { 取覆盖表, 取覆盖时刻 } = await import('@/components/页面过渡/过渡渲染')
+    const 竖 = 取覆盖表(0.46)
+    const 横 = 取覆盖表(1.6)
+    const 差 = 取覆盖时刻(0.75, 横) - 取覆盖时刻(0.75, 竖)
+    expect(差, '竖屏与横屏的覆盖时刻必须有区别，否则说明比例没参与插值').toBeGreaterThan(0.1)
+    expect(差).toBeLessThan(0.4)
+    expect(取覆盖表(0.1).length).toBe(竖.length)
+    expect(取覆盖表(9).length).toBe(横.length)
+  })
+})
+
+describe('FP-05 过渡渲染源码契约（源码级·锁定不回归）', () => {
+  it('遮罩来自笔刷视频，三条墨带的矢量几何已全部下线', () => {
+    const 源 = 读源('components/页面过渡/过渡渲染.ts')
+    expect(源).toContain('过渡/笔刷.mp4')
+    expect(源).toContain('smoothstep(0.05, 0.15, l)')
+    expect(() => 读源('components/页面过渡/墨带几何.ts')).toThrow()
+    expect(源).not.toContain('建全部')
+    expect(源).not.toMatch(/https?:\/\//)
+  })
+
+  it('退场是整屏整体淡出：只乘一个整屏透明度，不再播视频的退开段', () => {
+    const 源 = 读源('components/页面过渡/过渡渲染.ts')
+    expect(源).toContain('1 - 夹(退场进度)')
+    expect(源).toContain('gl_FragColor')
+    expect(源).toContain('uFade')
+    expect(源).not.toContain('烧穿')
+    expect(() => 读源('components/页面过渡/烧穿着色器.ts')).toThrow()
+  })
+
+  it('不逐帧 seek：改 currentTime 只收敛在一处，且只在漂移超容差时触发', () => {
+    const 源 = 读源('components/页面过渡/过渡渲染.ts')
+    const 设时处 = 源.match(/视频\.currentTime =/g) ?? []
+    expect(设时处.length, '改 currentTime 的地方必须只有一个').toBe(1)
+    expect(源).toContain('> 漂移容差')
+    expect(源).toContain('视频.playbackRate')
+  })
+
+  it('WebGL 不可用退回 2D 逐像素采样，视频没就绪时按进度回退，绝不白屏', () => {
+    const 源 = 读源('components/页面过渡/过渡渲染.ts')
+    expect(源).toContain("getContext('2d')")
+    expect(源).toContain('getImageData')
+    expect(源).toContain('取回退罩')
   })
 
   it('过渡容器保持透明铺底、指针与层级沿用主题变量，不被铺底遮挡', () => {
@@ -556,8 +636,12 @@ describe('FP-6 路由接入契约', () => {
   it('守卫在令牌校验通过后才执行预取，无令牌只重定向不预取，冷启动首跳不预取', () => {
     const yuan = 读源('router/路由表.ts')
     expect(yuan).toMatch(/tuiJinLuYouPiCi\(\)/)
-    expect(yuan).toMatch(/if \(to\.meta\.xuYaoDengLu && !youLingPai\)[\s\S]*?return \{ name: 'dengLu', replace: true \}/)
-    expect(yuan).toMatch(/if \(yuJiaZai && youLingPai && _from\.matched\.length > 0\)[\s\S]*?await kaiShiLuYouYuQu\(yuJiaZai, to\)/)
+    expect(yuan).toMatch(
+      /if \(to\.meta\.xuYaoDengLu && !youLingPai\)[\s\S]*?return \{ name: 'dengLu', replace: true \}/,
+    )
+    expect(yuan).toMatch(
+      /if \(yuJiaZai && youLingPai && _from\.matched\.length > 0\)[\s\S]*?await kaiShiLuYouYuQu\(yuJiaZai, to\)/,
+    )
   })
 
   it('路由表不静态导入任何 api 或 store，避免 api/请求 与 路由表 成环', () => {
@@ -569,7 +653,18 @@ describe('FP-6 路由接入契约', () => {
 
   it('趣味载入页、载入聊天、添加微信与好友聊天路由不在预取名单', () => {
     const yuan = 读源('router/路由表.ts')
-    for (const ming of ['zaiRuLiaoTian', 'liaoTian', 'tianJiaWeiXin', 'haoYouLiaoTian', 'dengLu', 'wangJiMiMa', 'ziLiaoSheZhi', 'qiPaoSheZhi', 'shengYin', 'zhuJieMian']) {
+    for (const ming of [
+      'zaiRuLiaoTian',
+      'liaoTian',
+      'tianJiaWeiXin',
+      'haoYouLiaoTian',
+      'dengLu',
+      'wangJiMiMa',
+      'ziLiaoSheZhi',
+      'qiPaoSheZhi',
+      'shengYin',
+      'zhuJieMian',
+    ]) {
       const duan = yuan.split(`name: '${ming}'`)[1]?.split("name: '")[0] ?? ''
       expect(duan).not.toContain('yuJiaZai')
     }
