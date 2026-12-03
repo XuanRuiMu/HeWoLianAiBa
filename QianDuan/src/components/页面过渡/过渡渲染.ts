@@ -3,6 +3,7 @@ import {
   GuoDuTuiChangHaoMiao,
   GuoDuTuiChangShouWeiHaoMiao,
 } from '@/router/预取'
+import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 
 export const 节奏 = {
   入场总时长: GuoDuRuChangHaoMiao,
@@ -30,11 +31,21 @@ const 遮罩软起 = 0.05
 const 遮罩软止 = 0.15
 const 补齐起算 = 0.9
 const 回退落满 = 0.9
-const 漂移容差 = 0.15
-const 连帧间隔 = 120
+export const 归零阈 = 0.005
+const 容差上限α = 0.05
+const 追帧窗口毫秒 = 120
+const 追帧上限α每帧 = 0.02
+const 判据帧每秒 = 60
+const 追帧容量α = 追帧上限α每帧 * 判据帧每秒 * (追帧窗口毫秒 / 1000)
+const 追帧速率上限 = 1.5
+const 跨帧触发倍 = 1.5
+const 跨帧上限帧数 = 4
+const 混合帧数 = 3
 const 取样宽上限 = 320
 const 速率下限 = 0.2
-const 速率上限 = 12
+const 速率初值 = 12
+let 速率上限 = 速率初值
+const 速率安全值 = 8
 const 速率微调阈值 = 0.04
 
 export const 覆盖曲线: Array<{ 比例: number; 时刻: number[] }> = [
@@ -107,20 +118,282 @@ export function 取覆盖时刻(入场进度: number, 时刻: number[]): number 
 
 export function 取播放速率(入场进度: number, 时刻: number[]): number {
   const 进 = 夹(入场进度)
-  const 进甲 = Math.min(1, 进 + 0.02)
-  const 进乙 = Math.max(0, 进 - 0.02)
+  const 差 = 取覆盖斜率(进, 时刻)
+  const 斜率 = 差
+  const 按判据 =
+    斜率 > 0 && Number.isFinite(斜率) ? 追帧上限α每帧 * 斜率 * 判据帧每秒 : Number.POSITIVE_INFINITY
+  return Math.min(速率上限, 按判据, Math.max(速率下限, 差 * (1000 / 节奏.入场总时长)))
+}
+
+export function 取覆盖斜率(进: number, 时刻: number[]): number {
+  const 进甲 = Math.min(1, 夹(进) + 0.02)
+  const 进乙 = Math.max(0, 夹(进) - 0.02)
   const 跨 = 进甲 - 进乙
-  const 差 = 跨 > 1e-6 ? (取覆盖时刻(进甲, 时刻) - 取覆盖时刻(进乙, 时刻)) / 跨 : 1
-  return Math.min(速率上限, Math.max(速率下限, 差 * (1000 / 节奏.入场总时长)))
+  return 跨 > 1e-6 ? (取覆盖时刻(进甲, 时刻) - 取覆盖时刻(进乙, 时刻)) / 跨 : 0
+}
+
+export function 取漂移容差(进: number, 时刻: number[]): number {
+  const 斜率 = 取覆盖斜率(进, 时刻)
+  if (!(斜率 > 0) || !Number.isFinite(斜率)) return 0
+  return 容差上限α * 斜率
+}
+
+export function 校正可行(容差秒: number, 整片秒: number): boolean {
+  if (!(容差秒 > 0) || !Number.isFinite(容差秒)) return false
+  if (!(整片秒 > 0) || !Number.isFinite(整片秒)) return false
+  return 容差秒 <= 整片秒
+}
+
+export function 取追帧速率(速率: number, 差: number, 斜率: number): number {
+  if (!(Math.abs(差) > 归零阈) || !Number.isFinite(差)) return 夹速率(速率)
+  const 按窗口 = Math.abs(差) / (追帧窗口毫秒 / 1000)
+  const 按步长 =
+    斜率 > 0 && Number.isFinite(斜率)
+      ? 追帧上限α每帧 * 斜率 * 判据帧每秒
+      : Number.POSITIVE_INFINITY
+  const 追 = 速率 + Math.sign(差) * Math.min(按窗口, 按步长)
+  return Math.min(夹速率(追), Math.max(夹速率(速率), 追帧速率上限))
+}
+
+export function 夹速率(值: number): number {
+  if (!Number.isFinite(值)) return 速率安全值
+  return Math.min(速率上限, Math.max(速率下限, 值))
+}
+
+export function 设播放速率(视频: HTMLVideoElement, 值: number): void {
+  const 安全 = 夹速率(值)
+  try {
+    视频.playbackRate = 安全
+    return
+  } catch {
+    if (!报过速率降级) {
+      报过速率降级 = true
+      if (import.meta.env.DEV) console.warn('[过渡视频] 播放速率被拒，上限降级到安全值', 速率安全值)
+      chuFaCuoWuShangBao({
+        leiBie: 'ziYuan',
+        cuoWu: new Error(`guoDuSuLvJiangJi:${速率安全值}`),
+        shiJianChuo: Date.now(),
+        fuJia: { laiYuan: 'guoDuSuLv', 值: 速率安全值 },
+      })
+    }
+    速率上限 = 速率安全值
+  }
+  try {
+    视频.playbackRate = 夹速率(值)
+  } catch {
+    return
+  }
+}
+
+export function 取样资格(
+  就绪: number,
+  视频宽: number,
+  正在寻帧: boolean,
+  令牌匹配: boolean,
+  本批已落位: boolean,
+): boolean {
+  if (正在寻帧) return false
+  if (!令牌匹配 || !本批已落位) return false
+  return 就绪 >= 2 && 视频宽 > 0
+}
+
+export interface 决策输入 {
+  进: number
+  目标秒: number
+  视频秒: number
+  就绪: number
+  视频宽: number
+  令牌匹配: boolean
+  本批已落位: boolean
+  正在寻帧: boolean
+  本批已校正: boolean
+  斜率: number
+  整片秒: number
+  速率: number
+  落位毫秒: number
+  上次定位: number
+  现在: number
+  时刻: number[]
+  上帧视频秒: number
+  上帧备妥: boolean
+  跨帧权重: number
+  跨帧帧数: number
+  跨帧剩余: number
+  退场进度: number | null
+}
+
+export interface 本帧决策 {
+  取样: boolean
+  复位: boolean
+  寻帧?: number
+  速率: number
+  跨帧权重: number
+  跨帧帧数: number
+  跨帧剩余: number
+  阶段: 入场阶段
+}
+
+export type 入场阶段 = '未就绪' | '首次定位' | '已落位' | '追帧' | '定帧'
+
+export interface 阶段输入 {
+  进: number
+  就绪: number
+  视频宽: number
+  退场进度: number | null
+  本批已落位: boolean
+  本批已校正: boolean
+}
+
+export function 取本帧阶段(输: 阶段输入): 入场阶段 {
+  if (输.进 <= 归零阈) return '未就绪'
+  if (!(输.就绪 >= 2) || !(输.视频宽 > 0)) return '未就绪'
+  if (输.退场进度 !== null || 输.进 >= 1) return '定帧'
+  if (!输.本批已落位) return '首次定位'
+  if (输.本批已校正) return '追帧'
+  return '已落位'
+}
+
+export function 步进校正(前: boolean, 定位成功: boolean): boolean {
+  return 前 || 定位成功
+}
+
+export function 取跨帧帧数(跳秒: number): number {
+  const 帧秒 = 1 / 判据帧每秒
+  if (!(跳秒 > 跨帧触发倍 * 帧秒) || !Number.isFinite(跳秒)) return 0
+  return Math.min(跨帧上限帧数, Math.max(2, Math.ceil(跳秒 / 帧秒)))
+}
+
+export function 取下一跨帧剩余(剩余: number): number {
+  if (!(剩余 > 0) || !Number.isFinite(剩余)) return 0
+  return 剩余 - 1
+}
+
+export function 取本帧决策(输: 决策输入): 本帧决策 {
+  const 阶段 = 取本帧阶段({
+    进: 输.进,
+    就绪: 输.就绪,
+    视频宽: 输.视频宽,
+    退场进度: 输.退场进度,
+    本批已落位: 输.本批已落位,
+    本批已校正: 输.本批已校正,
+  })
+  if (输.进 <= 归零阈) {
+    return { 取样: false, 复位: true, 寻帧: 0, 速率: 1, 跨帧权重: 0, 跨帧帧数: 0, 跨帧剩余: 0, 阶段 }
+  }
+  const 取样 = 取样资格(输.就绪, 输.视频宽, 输.正在寻帧, 输.令牌匹配, 输.本批已落位)
+  const 差 = 输.目标秒 - 输.视频秒
+  const 差α = 输.斜率 > 0 && Number.isFinite(差) ? Math.abs(差) / 输.斜率 : Number.POSITIVE_INFINITY
+  const 可寻 = 可取寻帧(输.现在, 输.上次定位, 输.落位毫秒, 输.视频秒, 输.目标秒, 输.正在寻帧, 输.就绪)
+  const 容差秒 = 取漂移容差(输.进, 输.时刻)
+  const 该校正 =
+    !输.本批已校正 &&
+    差α > 容差上限α &&
+    校正可行(容差秒, 输.整片秒) &&
+    Math.abs(差) >= 归零阈
+  const 跳秒 =
+    输.上帧备妥 && Number.isFinite(输.上帧视频秒) ? Math.abs(输.视频秒 - 输.上帧视频秒) : 0
+  const 起跨 = 取样 ? 取跨帧帧数(跳秒) : 0
+  const 跨帧帧数 = 起跨 > 0 ? 起跨 : 输.跨帧帧数
+  const 跨帧权重 = 起跨 > 0 ? 1 / 起跨 : 输.跨帧权重
+  const 跨帧剩余 = 起跨 > 0 ? 取下一跨帧剩余(起跨) : 取样 ? 取下一跨帧剩余(输.跨帧剩余) : 输.跨帧剩余
+  const 跨 = 起跨 > 0 || 输.跨帧剩余 > 0 ? 跨帧权重 : 0
+  if (该校正 && 可寻) {
+    return {
+      取样,
+      复位: false,
+      寻帧: 输.目标秒,
+      速率: 输.速率,
+      跨帧权重: 跨,
+      跨帧帧数,
+      跨帧剩余,
+      阶段,
+    }
+  }
+  return {
+    取样,
+    复位: false,
+    速率: 取追帧速率(输.速率, 差, 输.斜率),
+    跨帧权重: 跨,
+    跨帧帧数,
+    跨帧剩余,
+    阶段,
+  }
 }
 
 let 共享视频: HTMLVideoElement | null = null
 let 静止重画: (() => void) | null = null
+let 报过视频错 = false
+let 报过速率降级 = false
 
+export function 可取寻帧(
+  现在: number,
+  上次定位: number,
+  落位毫秒: number,
+  视频秒: number,
+  目标秒: number,
+  正在寻帧: boolean,
+  就绪: number,
+): boolean {
+  if (正在寻帧) return false
+  if (!(就绪 >= 2)) return false
+  if (Math.abs(视频秒 - 目标秒) < 归零阈) return false
+  return 现在 - 上次定位 >= 落位毫秒
+}
 
-function 定位(视频: HTMLVideoElement, 秒: number): void {
-  if (Math.abs(视频.currentTime - 秒) < 0.005) return
+const 落位上限毫秒 = 250
+let 本批已校正 = false
+let 混合权重 = 0
+let 上帧是遮罩 = false
+let 跨帧权重 = 0
+let 跨帧帧数 = 0
+let 跨帧剩余 = 0
+let 本帧取样 = false
+let 本批已落位 = false
+let 阶段: 入场阶段 = '未就绪'
+let 上帧视频秒 = Number.NaN
+let 上帧备妥 = false
+let 上帧字节: Uint8ClampedArray | null = null
+let 落位耗时 = 0
+let 寻帧起点 = -1
+let 上次定位 = Number.NEGATIVE_INFINITY
+let 当前令牌 = 0
+let 在飞令牌 = -1
+
+export function 本批落位(): boolean {
+  return 本批已落位
+}
+
+function 复位批次(): void {
+  当前令牌 += 1
+  在飞令牌 = -1
+  本批已校正 = false
+  混合权重 = 0
+  上帧是遮罩 = false
+  跨帧权重 = 0
+  跨帧帧数 = 0
+  跨帧剩余 = 0
+  本帧取样 = false
+  本批已落位 = false
+  阶段 = '未就绪'
+  上帧视频秒 = Number.NaN
+  上帧备妥 = false
+  上帧字节 = null
+  落位耗时 = 0
+  寻帧起点 = -1
+  上次定位 = Number.NEGATIVE_INFINITY
+}
+
+function 定位(视频: HTMLVideoElement, 秒: number): boolean {
+  const 现在 = performance.now()
+  if (!可取寻帧(现在, 上次定位, 落位耗时, 视频.currentTime, 秒, 视频.seeking, 视频.readyState)) {
+    if (视频.readyState >= 2 && Math.abs(视频.currentTime - 秒) < 归零阈) 本批已落位 = true
+    return false
+  }
+  上次定位 = 现在
+  寻帧起点 = 现在
+  在飞令牌 = 当前令牌
   视频.currentTime = 秒
+  return true
 }
 
 function 建视频源(): HTMLVideoElement | null {
@@ -135,7 +408,31 @@ function 建视频源(): HTMLVideoElement | null {
   子.style.cssText =
     'position:fixed;left:-9999px;top:0;width:320px;height:206px;opacity:0;pointer-events:none'
   子.addEventListener('seeked', () => {
+    if (在飞令牌 !== 当前令牌) return
+    在飞令牌 = -1
+    if (寻帧起点 >= 0) {
+      落位耗时 = Math.min(落位上限毫秒, Math.max(0, performance.now() - 寻帧起点))
+      寻帧起点 = -1
+    }
+    if (子.readyState < 2) return
+    if (上帧是遮罩) 混合权重 = 1
+    本批已落位 = true
     if (静止重画) 静止重画()
+  })
+  子.addEventListener('error', () => {
+    if (报过视频错) return
+    报过视频错 = true
+    const 码 = 子.error?.code ?? 0
+    chuFaCuoWuShangBao({
+      leiBie: 'ziYuan',
+      cuoWu: new Error(`guoDuShiPinCuoWu:${码}`),
+      shiJianChuo: Date.now(),
+      fuJia: { laiYuan: 'guoDuShiPin', 码 },
+    })
+    if (import.meta.env.DEV) console.warn('[过渡视频] 素材未能解码，按回退遮罩走', 码)
+  })
+  子.addEventListener('stalled', () => {
+    if (import.meta.env.DEV) console.warn('[过渡视频] 取流停滞，等它自己恢复')
   })
   子.src = 视频地址
   document.body.appendChild(子)
@@ -165,7 +462,9 @@ const 片元着色 =
 interface 着色器 {
   上下文: WebGLRenderingContext
   程序: WebGLProgram
-  贴图: WebGLTexture
+  贴图甲: WebGLTexture
+  贴图乙: WebGLTexture
+  用甲: boolean
   源位: WebGLUniformLocation | null
   框位: WebGLUniformLocation | null
   墨位: WebGLUniformLocation | null
@@ -181,7 +480,7 @@ const 拆色 = (色: string): [number, number, number] => {
 
 export interface 渲染器 {
   设尺寸(宽: number, 高: number, 比: number): void
-  画(入场进度: number, 退场进度: number | null, 配色: 配色方案): void
+  画(入场进度: number, 退场进度: number | null, 配色: 配色方案, banBen?: number): void
   释放(): void
 }
 
@@ -194,9 +493,9 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
   let 视频: HTMLVideoElement | null = null
   let 覆盖秒 = 0
   let 时刻表: number[] = []
-  let 已落位 = false
-  let 上次进 = -1
-  let 上次时刻 = 0
+  let 当前批次 = -1
+  let 已上传真实帧 = false
+  let 已上报空批次 = false
 
   const 取样布 = document.createElement('canvas')
   const 取样笔 = 取样布.getContext('2d', { willReadFrequently: true })
@@ -236,17 +535,22 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     const 槽 = gl.getAttribLocation(程序, 'aPos')
     gl.enableVertexAttribArray(槽)
     gl.vertexAttribPointer(槽, 2, gl.FLOAT, false, 0, 0)
-    const 贴图 = gl.createTexture()
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D, 贴图)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    const 建贴图 = (): WebGLTexture => {
+      const 贴 = gl!.createTexture()!
+      gl!.activeTexture(gl!.TEXTURE0)
+      gl!.bindTexture(gl!.TEXTURE_2D, 贴)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_S, gl!.CLAMP_TO_EDGE)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_WRAP_T, gl!.CLAMP_TO_EDGE)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR)
+      gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR)
+      return 贴
+    }
     return {
       上下文: gl,
       程序,
-      贴图,
+      贴图甲: 建贴图(),
+      贴图乙: 建贴图(),
+      用甲: false,
       源位: gl.getUniformLocation(程序, 'uSrc'),
       框位: gl.getUniformLocation(程序, 'uBox'),
       墨位: gl.getUniformLocation(程序, 'uInk'),
@@ -261,115 +565,201 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     定位(视频, 秒)
   }
 
-  function 驱动(进: number): void {
+  function 驱动(进: number, 退场进度: number | null, banBen: number): void {
     if (!视频) return
-    const 现在 = performance.now()
-    const 连帧 = 现在 - 上次时刻 < 连帧间隔
-    上次时刻 = 现在
-    if (进 <= 0) {
-      停住(0)
-      已落位 = false
-      上次进 = -1
+    if (banBen !== 当前批次) {
+      当前批次 = banBen
+      复位批次()
+    }
+    if (进 <= 归零阈) {
+      if (阶段 !== '未就绪') {
+        复位批次()
+        停住(0)
+      }
       return
     }
     if (!覆盖秒 && 视频.duration > 0) 覆盖秒 = 取覆盖秒(视频.duration)
     if (!覆盖秒) return
     const 目标 = 取覆盖时刻(进, 时刻表)
-    if (进 >= 1) {
-      if (!已落位) {
-        已落位 = true
-        停住(目标)
+    if (退场进度 !== null || 进 >= 1) {
+      if (!视频.paused) 视频.pause()
+      定位(视频, 目标)
+      if (!已上传真实帧 && !已上报空批次) {
+        已上报空批次 = true
+        const 原因 = 视频.readyState < 2 ? 'weiJiuXu' : 'weiCaiYang'
+        if (import.meta.env.DEV) console.warn('[过渡视频] 本批次未取到真实帧，按回退遮罩走', 原因)
+        chuFaCuoWuShangBao({
+          leiBie: 'ziYuan',
+          cuoWu: new Error(`guoDuHuiTuiMo:${原因}`),
+          shiJianChuo: Date.now(),
+          fuJia: { laiYuan: 'guoDuHuiTuiMo', 原因 },
+        })
       }
-      上次进 = 1
       return
     }
-    已落位 = false
-    if (进 <= 上次进 || !连帧) {
-      停住(目标)
-    } else if (视频.paused) {
-      定位(视频, 目标)
-      视频.playbackRate = 取播放速率(进, 时刻表)
+    const 决策 = 取本帧决策({
+      进,
+      目标秒: 目标,
+      视频秒: 视频.currentTime,
+      就绪: 视频.readyState,
+      视频宽: 视频.videoWidth,
+      令牌匹配: 当前令牌 === 在飞令牌 || 本批已落位,
+      本批已落位,
+      正在寻帧: 视频.seeking,
+      本批已校正,
+      斜率: 取覆盖斜率(进, 时刻表),
+      整片秒: 覆盖秒,
+      速率: 取播放速率(进, 时刻表),
+      落位毫秒: 落位耗时,
+      上次定位,
+      现在: performance.now(),
+      时刻: 时刻表,
+      上帧视频秒,
+      上帧备妥,
+      跨帧权重,
+      跨帧帧数,
+      跨帧剩余,
+      退场进度,
+    })
+    跨帧权重 = 决策.跨帧权重
+    跨帧帧数 = 决策.跨帧帧数
+    跨帧剩余 = 决策.跨帧剩余
+    本帧取样 = 决策.取样
+    阶段 = 决策.阶段
+    if (决策.寻帧 !== undefined) {
+      本批已校正 = 步进校正(本批已校正, 定位(视频, 决策.寻帧))
+    } else if (Math.abs(视频.playbackRate - 决策.速率) > 速率微调阈值) {
+      设播放速率(视频, 决策.速率)
+    }
+    if (视频.paused) {
       const 起播 = 视频.play()
       if (起播 && typeof 起播.catch === 'function') 起播.catch(() => undefined)
-    } else if (Math.abs(视频.currentTime - 目标) > 漂移容差) {
-      定位(视频, 目标)
-      视频.playbackRate = 取播放速率(进, 时刻表)
-    } else {
-      const 速率 = 取播放速率(进, 时刻表)
-      if (Math.abs(视频.playbackRate - 速率) > 速率微调阈值) 视频.playbackRate = 速率
     }
-    上次进 = 进
+  }
+
+  function 取下一混合权重(权重: number, 遮罩: number): number {
+    const 按帧 = 1 / 混合帧数
+    const 按判据 = 容差上限α / Math.max(遮罩, 1e-6)
+    return Math.max(0, 权重 - Math.min(按帧, 按判据))
   }
 
   function 出图(进: number, 墨: [number, number, number], 淡值: number): void {
     const 补值 = 平滑(补齐起算, 1, 进)
-    const 可取样 = 视频 !== null && 视频.readyState >= 2 && 视频.videoWidth > 0
+    const 可取样 = 视频 !== null && 本帧取样
+    const 混 = 可取样 ? 混合权重 : 0
+    const 有上帧 = 上帧备妥
+    const 跨 = 可取样 && 有上帧 ? 跨帧权重 : 0
+    const 可沿用 = !可取样 && 已上传真实帧 && 补值 <= 0
     if (着色) {
-      const { 上下文: gl, 贴图, 源位, 框位, 墨位, 淡位, 补位 } = 着色
+      const { 上下文: gl, 贴图甲, 贴图乙, 源位, 框位, 墨位, 淡位, 补位 } = 着色
       gl.viewport(0, 0, 画布.width, 画布.height)
-      if (!可取样) {
+      if (!可取样 && !可沿用) {
+        混合权重 = 1
+        上帧是遮罩 = true
         const 度 = 取回退罩(进) * 淡值
         gl.clearColor(墨[0] * 度, 墨[1] * 度, 墨[2] * 度, 度)
         gl.clear(gl.COLOR_BUFFER_BIT)
         return
       }
       const [左, 顶, 右, 底] = 取采样区(宽, 高, 视频!.videoWidth, 视频!.videoHeight)
-      gl.clearColor(0, 0, 0, 0)
+      if (混 > 0) {
+        const 垫 = 取回退罩(进) * 淡值 * 混
+        gl.clearColor(墨[0] * 垫, 墨[1] * 垫, 墨[2] * 垫, 垫)
+      } else {
+        gl.clearColor(0, 0, 0, 0)
+      }
       gl.clear(gl.COLOR_BUFFER_BIT)
-      gl.bindTexture(gl.TEXTURE_2D, 贴图)
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, 视频)
+      if (可取样) {
+        const 新贴图 = 着色.用甲 ? 贴图乙 : 贴图甲
+        gl.bindTexture(gl.TEXTURE_2D, 新贴图)
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, 视频)
+        着色.用甲 = !着色.用甲
+        已上传真实帧 = true
+        上帧视频秒 = 视频!.currentTime
+        上帧备妥 = true
+      }
+      const 现贴图 = 着色.用甲 ? 贴图甲 : 贴图乙
+      const 旧贴图 = 着色.用甲 ? 贴图乙 : 贴图甲
       gl.uniform1i(源位, 0)
       gl.uniform4f(框位, 左, 顶, 右, 底)
       gl.uniform3f(墨位, 墨[0], 墨[1], 墨[2])
-      gl.uniform1f(淡位, 淡值)
       gl.uniform1f(补位, 补值)
+      if (跨 > 0 && 有上帧) {
+        gl.bindTexture(gl.TEXTURE_2D, 旧贴图)
+        gl.uniform1f(淡位, 淡值 * (1 - 混) * (1 - 跨))
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+      }
+      gl.bindTexture(gl.TEXTURE_2D, 现贴图)
+      gl.uniform1f(淡位, 淡值 * (1 - 混) * (跨 > 0 ? 跨 : 1))
       gl.drawArrays(gl.TRIANGLES, 0, 3)
+      上帧是遮罩 = false
+      if (可取样 && 混合权重 > 0) 混合权重 = 取下一混合权重(混合权重, 取回退罩(进))
       return
     }
     if (!平笔) return
     平笔.setTransform(1, 0, 0, 1, 0, 0)
     平笔.globalAlpha = 1
     平笔.clearRect(0, 0, 画布.width, 画布.height)
-    if (!可取样) {
+    if (!可取样 && !可沿用) {
+      混合权重 = 1
+      上帧是遮罩 = true
       const 度 = 取回退罩(进) * 淡值
       平笔.fillStyle = `rgba(${Math.round(墨[0] * 255)}, ${Math.round(墨[1] * 255)}, ${Math.round(墨[2] * 255)}, ${度})`
       平笔.fillRect(0, 0, 画布.width, 画布.height)
       return
     }
-    const 源 = 视频!
-    const 样宽 = 取样布.width
-    const 样高 = 取样布.height
-    const [左, 顶, 右, 底] = 取采样区(宽, 高, 源.videoWidth, 源.videoHeight)
-    取样笔!.drawImage(
-      源,
-      左 * 源.videoWidth,
-      顶 * 源.videoHeight,
-      (右 - 左) * 源.videoWidth,
-      (底 - 顶) * 源.videoHeight,
-      0,
-      0,
-      样宽,
-      样高,
-    )
-    const 图 = 取样笔!.getImageData(0, 0, 样宽, 样高)
-    const 字节 = 图.data
-    const 红 = Math.round(墨[0] * 255)
-    const 绿 = Math.round(墨[1] * 255)
-    const 蓝 = Math.round(墨[2] * 255)
-    for (let i = 0; i < 字节.length; i += 4) {
-      const 亮 = (字节[i] * 0.299 + 字节[i + 1] * 0.587 + 字节[i + 2] * 0.114) / 255
-      字节[i] = 红
-      字节[i + 1] = 绿
-      字节[i + 2] = 蓝
-      字节[i + 3] = Math.round(取遮罩(亮, 补值) * 255)
+    if (混 > 0) {
+      const 垫 = 取回退罩(进) * 淡值 * 混
+      平笔.fillStyle = `rgba(${Math.round(墨[0] * 255)}, ${Math.round(墨[1] * 255)}, ${Math.round(墨[2] * 255)}, ${垫})`
+      平笔.fillRect(0, 0, 画布.width, 画布.height)
     }
-    取样笔!.putImageData(图, 0, 0)
+    if (可取样) {
+      const 源 = 视频!
+      const 样宽 = 取样布.width
+      const 样高 = 取样布.height
+      const [左, 顶, 右, 底] = 取采样区(宽, 高, 源.videoWidth, 源.videoHeight)
+      取样笔!.drawImage(
+        源,
+        左 * 源.videoWidth,
+        顶 * 源.videoHeight,
+        (右 - 左) * 源.videoWidth,
+        (底 - 顶) * 源.videoHeight,
+        0,
+        0,
+        样宽,
+        样高,
+      )
+      const 图 = 取样笔!.getImageData(0, 0, 样宽, 样高)
+      const 字节 = 图.data
+      const 红 = Math.round(墨[0] * 255)
+      const 绿 = Math.round(墨[1] * 255)
+      const 蓝 = Math.round(墨[2] * 255)
+      for (let i = 0; i < 字节.length; i += 4) {
+        const 亮 = (字节[i] * 0.299 + 字节[i + 1] * 0.587 + 字节[i + 2] * 0.114) / 255
+        字节[i] = 红
+        字节[i + 1] = 绿
+        字节[i + 2] = 蓝
+        字节[i + 3] = Math.round(取遮罩(亮, 补值) * 255)
+      }
+      const 实帧 = new Uint8ClampedArray(字节)
+      if (跨 > 0 && 上帧字节 && 上帧字节.length === 字节.length) {
+        for (let i = 0; i < 字节.length; i += 4) {
+          for (let k = 0; k < 4; k += 1) 字节[i + k] = Math.round((1 - 跨) * 上帧字节[i + k] + 跨 * 字节[i + k])
+        }
+      }
+      取样笔!.putImageData(图, 0, 0)
+      上帧字节 = 实帧
+      上帧视频秒 = 视频!.currentTime
+      上帧备妥 = true
+      已上传真实帧 = true
+    }
     平笔.imageSmoothingEnabled = true
     平笔.imageSmoothingQuality = 'high'
-    平笔.globalAlpha = 淡值
+    平笔.globalAlpha = 淡值 * (1 - 混)
     平笔.drawImage(取样布, 0, 0, 画布.width, 画布.height)
     平笔.globalAlpha = 1
+    if (可取样 && 混合权重 > 0) 混合权重 = 取下一混合权重(混合权重, 取回退罩(进))
   }
 
   function 清空(): void {
@@ -401,13 +791,13 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     }
   }
 
-  function 画(入场进度: number, 退场进度: number | null, 配色: 配色方案): void {
+  function 画(入场进度: number, 退场进度: number | null, 配色: 配色方案, banBen = 0): void {
     if (!宽 || !高) return
     const 进 = 夹(入场进度)
     const 淡值 = 退场进度 === null ? 1 : 1 - 夹(退场进度)
     const 墨 = 拆色(配色.带)
-    驱动(进)
-    if (进 <= 0) {
+    驱动(进, 退场进度, banBen)
+    if (进 <= 归零阈) {
       清空()
       静止重画 = null
       return
@@ -418,14 +808,23 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
 
   function 释放(): void {
     静止重画 = null
-    已落位 = false
-    上次进 = -1
-    if (视频) {
-      视频.pause()
-      定位(视频, 0)
+    当前批次 = -1
+    if (视频) 视频.pause()
+    视频 = null
+    if (共享视频) {
+      共享视频.pause()
+      共享视频.removeAttribute('src')
+      共享视频.load()
+      共享视频.remove()
+      共享视频 = null
     }
+    报过视频错 = false
+    报过速率降级 = false
+    速率上限 = 速率初值
+    复位批次()
     if (着色) {
-      着色.上下文.deleteTexture(着色.贴图)
+      着色.上下文.deleteTexture(着色.贴图甲)
+      着色.上下文.deleteTexture(着色.贴图乙)
       着色.上下文.deleteProgram(着色.程序)
       着色 = null
     }
@@ -443,6 +842,7 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
   if (视频 && Number.isFinite(视频.duration) && 视频.duration > 0) {
     覆盖秒 = 取覆盖秒(视频.duration)
   }
+  if (视频) 定位(视频, 时刻表[0] ?? 0)
   宽 = Math.max(1, 画布.clientWidth || 1)
   高 = Math.max(1, 画布.clientHeight || 1)
   时刻表 = 取覆盖表(宽 / Math.max(1, 高))

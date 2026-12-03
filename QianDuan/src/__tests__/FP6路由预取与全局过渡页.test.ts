@@ -17,6 +17,7 @@ import {
   jieXiGuoDuWenAn,
   kaiShiLuYouYuQu,
   quYuQuJiaoJie,
+  取入场锚点,
   shangBaoJiuXu,
   tuiJinLuYouPiCi,
   zhongZhiYuQu,
@@ -117,7 +118,8 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
     expect(guoDuZhuangTai.value.banBen).toBe(qianBanBen + 1)
     expect(guoDuZhuangTai.value.wenAn).toBe(huoQuFanYi('guoDuZaiRu', 'guoWangZhanJi'))
-    expect(guoDuZhuangTai.value.ruChangQiDian).toBe(Date.now())
+    expect(guoDuZhuangTai.value.ruChangQiDian, '落锚前 ruChangQiDian 必须为 0').toBe(0)
+    expect(取入场锚点(), '未落锚时入场钟按阶段起点走').toBe(Date.now())
     expect(guoDuZhuangTai.value.tuiChangQiDian).toBe(0)
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(0)
     expect(guoDuZhuangTai.value.dongJieJinDu).toBe(0)
@@ -154,7 +156,7 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     await yunXing
 
     const banBen = guoDuZhuangTai.value.banBen
-    const 入场起点 = guoDuZhuangTai.value.ruChangQiDian
+    const 入场起点 = 取入场锚点()
     shangBaoJiuXu(banBen)
     expect(guoDuZhuangTai.value.jiuXu).toBe(true)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
@@ -258,7 +260,7 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
 
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
-    const 距兜底 = guoDuZhuangTai.value.ruChangQiDian + GuoDuTuiChangShouWeiHaoMiao - Date.now()
+    const 距兜底 = 取入场锚点() + GuoDuTuiChangShouWeiHaoMiao - Date.now()
     await vi.advanceTimersByTimeAsync(Math.max(0, 距兜底 - 3))
     expect(guoDuZhuangTai.value.jieDuan, '就绪再早也不许早于入场兜底退场').toBe('ruChang')
     await vi.advanceTimersByTimeAsync(5)
@@ -562,7 +564,7 @@ describe('FP-05 过渡渲染源码契约（源码级·锁定不回归）', () =>
     const 源 = 读源('components/页面过渡/过渡渲染.ts')
     const 设时处 = 源.match(/视频\.currentTime =/g) ?? []
     expect(设时处.length, '改 currentTime 的地方必须只有一个').toBe(1)
-    expect(源).toContain('> 漂移容差')
+    expect(源).toContain('差α > 容差上限α')
     expect(源).toContain('视频.playbackRate')
   })
 

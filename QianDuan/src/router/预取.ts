@@ -54,6 +54,26 @@ function guanBiZhuangTai(): GuoDuZhuangTai {
 export const guoDuZhuangTai = shallowRef<GuoDuZhuangTai>(guanBiZhuangTai())
 
 let luYouPiCi = 0
+let 入场阶段起点 = 0
+
+export function 取入场阶段起点(): number {
+  return 入场阶段起点
+}
+
+export function 取入场锚点(): number {
+  const 当 = guoDuZhuangTai.value
+  if (当.ruChangQiDian > 0) return 当.ruChangQiDian
+  return 入场阶段起点
+}
+
+export function 首帧落锚(banBen: number, 时刻: number): boolean {
+  const 当 = guoDuZhuangTai.value
+  if (当.banBen !== banBen || 当.jieDuan !== 'ruChang') return false
+  if (当.ruChangQiDian > 0) return false
+  if (!Number.isFinite(时刻) || 时刻 <= 0) return false
+  guoDuZhuangTai.value = { ...当, ruChangQiDian: 时刻 }
+  return true
+}
 
 interface YuQuJiaoJieJiLu {
   piCi: number
@@ -115,11 +135,40 @@ function faQiRenWu(renWu: YuQuRenWu, to: RouteLocationNormalized): Promise<unkno
 let jiuXuBanBen = 0
 let jiuXuTiJiao: (() => void) | null = null
 let chaoShiDingShiQi: ReturnType<typeof setTimeout> | null = null
+let tuiChangDingShiQi: ReturnType<typeof setTimeout> | null = null
 
 function qingChaoShiDingShiQi(): void {
   if (chaoShiDingShiQi === null) return
   clearTimeout(chaoShiDingShiQi)
   chaoShiDingShiQi = null
+}
+
+function qingTuiChangDingShiQi(): void {
+  if (tuiChangDingShiQi === null) return
+  clearTimeout(tuiChangDingShiQi)
+  tuiChangDingShiQi = null
+}
+
+function anPaiTuiChangGuanBi(banBen: number, 起点: number): void {
+  qingTuiChangDingShiQi()
+  tuiChangDingShiQi = setTimeout(
+    () => {
+      tuiChangDingShiQi = null
+      const 当 = guoDuZhuangTai.value
+      if (当.banBen !== banBen || 当.jieDuan !== 'tuiChang') return
+      jieShuGuoDu(banBen)
+    },
+    Math.max(0, 起点 + GuoDuTuiChangHaoMiao + GuoDuTuiChangShouWeiHaoMiao - Date.now()),
+  )
+}
+
+export function shouHuiTuiChangQiDian(banBen: number, 时刻: number): boolean {
+  const 当 = guoDuZhuangTai.value
+  if (当.banBen !== banBen || 当.jieDuan !== 'tuiChang') return false
+  if (!Number.isFinite(时刻) || 时刻 <= 当.tuiChangQiDian) return false
+  guoDuZhuangTai.value = { ...当, tuiChangQiDian: 时刻 }
+  anPaiTuiChangGuanBi(banBen, 时刻)
+  return true
 }
 
 function fangXiaJiuXuDengDai(): void {
@@ -150,7 +199,7 @@ function dengDaiJiuXu(banBen: number): Promise<void> {
 
 function anPaiChaoShiShangBao(banBen: number): void {
   qingChaoShiDingShiQi()
-  const 起点 = guoDuZhuangTai.value.ruChangQiDian
+  const 起点 = 取入场锚点()
   chaoShiDingShiQi = setTimeout(
     () => {
       chaoShiDingShiQi = null
@@ -168,20 +217,24 @@ function anPaiChaoShiShangBao(banBen: number): void {
   )
 }
 
+async function dengDaiRuChangZuiDuan(): Promise<void> {
+  for (let 轮 = 0; 轮 < 4; 轮 += 1) {
+    const 差 = 取入场锚点() + GuoDuTuiChangShouWeiHaoMiao - Date.now()
+    await dengDaiHaoMiao(Math.max(0, 差))
+    if (差 <= 0) return
+  }
+}
+
 async function tuiChuDengDai(banBen: number, piCi: number): Promise<void> {
-  const 起点 = guoDuZhuangTai.value.ruChangQiDian
   anPaiChaoShiShangBao(banBen)
-  await Promise.all([
-    dengDaiHaoMiao(Math.max(0, 起点 + GuoDuTuiChangShouWeiHaoMiao - Date.now())),
-    dengDaiJiuXu(banBen),
-  ])
+  await Promise.all([dengDaiRuChangZuiDuan(), dengDaiJiuXu(banBen)])
   qingChaoShiDingShiQi()
   if (piCi !== luYouPiCi) return
   const dangQian = guoDuZhuangTai.value
   if (dangQian.banBen !== banBen || dangQian.jieDuan !== 'ruChang') return
   const tuiChangQiDian = Date.now()
   const yiBoFang = Math.min(
-    Math.max(0, tuiChangQiDian - dangQian.ruChangQiDian),
+    Math.max(0, tuiChangQiDian - 取入场锚点()),
     GuoDuRuChangHaoMiao,
   )
   guoDuZhuangTai.value = {
@@ -195,15 +248,15 @@ async function tuiChuDengDai(banBen: number, piCi: number): Promise<void> {
     jiuXu: dangQian.jiuXu,
     chaoShi: dangQian.chaoShi,
   }
-  void dengDaiHaoMiao(GuoDuTuiChangHaoMiao + GuoDuTuiChangShouWeiHaoMiao).then(() =>
-    jieShuGuoDu(banBen),
-  )
+  anPaiTuiChangGuanBi(banBen, tuiChangQiDian)
 }
 
 export function jieShuGuoDu(banBen: number): void {
   if (guoDuZhuangTai.value.banBen !== banBen) return
   qingChaoShiDingShiQi()
+  qingTuiChangDingShiQi()
   fangXiaJiuXuDengDai()
+  入场阶段起点 = 0
   guoDuZhuangTai.value = guanBiZhuangTai()
 }
 
@@ -225,12 +278,12 @@ export async function kaiShiLuYouYuQu(
   }
 
   const banBen = ++guoDuBanBen
-  const ruChangQiDian = Date.now()
+  入场阶段起点 = Date.now()
   guoDuZhuangTai.value = {
     jieDuan: 'ruChang',
     wenAn: jieXiGuoDuWenAn(peiZhi.wenAn),
     banBen,
-    ruChangQiDian,
+    ruChangQiDian: 0,
     tuiChangQiDian: 0,
     tuiChangShiChang: 0,
     dongJieJinDu: 0,
@@ -244,11 +297,12 @@ export async function kaiShiLuYouYuQu(
 
 export function boFangYanShiGuoDu(moNiJiuXuHaoMiao = GuoDuRuChangZuiDuanHaoMiao): number {
   const banBen = ++guoDuBanBen
+  入场阶段起点 = Date.now()
   guoDuZhuangTai.value = {
     jieDuan: 'ruChang',
     wenAn: jieXiGuoDuWenAn(undefined),
     banBen,
-    ruChangQiDian: Date.now(),
+    ruChangQiDian: 入场阶段起点,
     tuiChangQiDian: 0,
     tuiChangShiChang: 0,
     dongJieJinDu: 0,
@@ -266,6 +320,8 @@ export function boFangYanShiGuoDu(moNiJiuXuHaoMiao = GuoDuRuChangZuiDuanHaoMiao)
 export function zhongZhiYuQu(): void {
   luYouPiCi += 1
   jiaoJieCun.clear()
+  qingTuiChangDingShiQi()
   fangXiaJiuXuDengDai()
+  入场阶段起点 = 0
   guoDuZhuangTai.value = guanBiZhuangTai()
 }

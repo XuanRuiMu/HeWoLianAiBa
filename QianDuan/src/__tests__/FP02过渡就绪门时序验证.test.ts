@@ -11,6 +11,7 @@ import {
   tuiJinLuYouPiCi,
   zhongZhiYuQu,
   type YuJiaZaiPeiZhi,
+  取入场锚点,
 } from '@/router/预取'
 
 const { chuFaCuoWuShangBao } = vi.hoisted(() => ({ chuFaCuoWuShangBao: vi.fn() }))
@@ -60,7 +61,7 @@ async function 跑一轮(次序: number, 项: { 名: string; 预取耗时: numbe
   await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
   expect(guoDuZhuangTai.value.jieDuan, '竞速失败后必须进入入场').toBe('ruChang')
   const banBen = guoDuZhuangTai.value.banBen
-  const ruChangQiDian = guoDuZhuangTai.value.ruChangQiDian
+  const ruChangQiDian = 取入场锚点()
 
   await vi.advanceTimersByTimeAsync(项.预取耗时 - JingSuHaoMiao)
   duiXian('wan')
