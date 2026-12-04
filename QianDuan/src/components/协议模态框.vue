@@ -231,6 +231,10 @@ onBeforeUnmount(() => {
 
 .xieyi-tanchuang {
   width: 100%;
+  box-sizing: border-box;
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'Hiragino Sans GB', sans-serif;
+  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
   max-width: 600px;
   max-height: calc(100dvh - 96px);
   display: flex;
@@ -273,8 +277,8 @@ onBeforeUnmount(() => {
   width: 32px;
   height: 32px;
   margin: 0;
-  background: var(--tanchuang-fanhui-beijing);
-  border: 1px solid var(--tanchuang-biankuang);
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: var(--yuanjiao-xiao);
   color: var(--wen-zi-ci-se);
   transition:
@@ -344,6 +348,7 @@ onBeforeUnmount(() => {
 }
 
 .xieyi-zhang {
+  font-family: inherit;
   margin: var(--jiange-da) 0 var(--jiange-xiao);
   font-size: var(--ziti-da);
   font-weight: 700;
@@ -353,6 +358,7 @@ onBeforeUnmount(() => {
 }
 
 .xieyi-jie {
+  font-family: inherit;
   margin: var(--jiange-zhong) 0 var(--jiange-6);
   font-size: var(--ziti-zhong);
   font-weight: 700;
@@ -361,14 +367,20 @@ onBeforeUnmount(() => {
 }
 
 .xieyi-duan {
+  font-family: inherit;
   margin: 0;
   font-size: var(--ziti-zhong);
   font-weight: 400;
   line-height: 1.8;
   color: var(--wenben-zhuse);
   white-space: pre-line;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
+  overflow-wrap: break-word;
+  word-break: normal;
+  line-break: strict;
+  text-wrap: wrap;
+  letter-spacing: 0;
+  font-kerning: normal;
+  font-variant-ligatures: normal;
 }
 
 .xieyi-duan + .xieyi-duan {
@@ -376,7 +388,7 @@ onBeforeUnmount(() => {
 }
 
 .xieyi-dibu {
-  padding: 16px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: var(--jiange-zhong) var(--jiange-da) calc(var(--jiange-da) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--tanchuang-biankuang);
   flex-shrink: 0;
 }
