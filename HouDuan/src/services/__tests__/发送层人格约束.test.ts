@@ -20,8 +20,21 @@ describe('发送层人格约束', () => {
       const shiJi = await yuan<typeof import('../表情包选取')>()
       return { ...shiJi }
     })
+    const 解析 = vi.fn(async () => ({
+      laiYuan: '未命中' as const,
+      duanMing: '不存在的梗图',
+      mingCheng: '',
+      jieXiFangShi: '未命中' as const,
+      shuoMing: '测试注入：图库与微信表情都没有',
+      tiaoMu: null,
+    }))
+    vi.doMock('../表情包解析', async (yuan) => {
+      const shiJi = await yuan<typeof import('../表情包解析')>()
+      return { ...shiJi, 解析短名: 解析 }
+    })
     const { 发送表情包消息 } = await import('../表情包选取')
     const 结果 = await 发送表情包消息('u-1', 'j-1', '不存在的梗图')
+    expect(解析, '必须真的按短名查过一次').toHaveBeenCalledWith('不存在的梗图')
     expect(结果).toBeNull()
   })
 })
