@@ -52,9 +52,9 @@ export function gouJianShengChanTargets(riZhiWenJian: string): RiZhiTargetPeiZhi
       options: {
         file: riZhiWenJian,
         frequency: 'daily',
-        size: '500m',
+        size: '100m',
         mkdir: true,
-        limit: { count: 30 },
+        limit: { count: 5 },
       },
       level: 'trace',
     },
