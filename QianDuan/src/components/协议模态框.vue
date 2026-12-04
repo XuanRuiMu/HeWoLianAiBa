@@ -261,6 +261,7 @@ onBeforeUnmount(() => {
 
 .xieyi-biaoti {
   margin: 0;
+  font-family: inherit;
   font-size: var(--ziti-da);
   font-weight: 700;
   line-height: 1.4;
@@ -395,6 +396,7 @@ onBeforeUnmount(() => {
 
 .xieyi-zhidao {
   width: 100%;
+  font-family: inherit;
   min-height: var(--shuru-anniu-re-ku);
   padding: var(--jiange-12) var(--jiange-da);
   background: var(--tanchuang-biaoti);
