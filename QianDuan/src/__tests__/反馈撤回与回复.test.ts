@@ -110,6 +110,29 @@ describe('我的反馈展示管理员回复', () => {
     wrapper.unmount()
   })
 
+  it('切回我的反馈时重新拉取，能看见刚到的回复', async () => {
+    const { wrapper } = await daKaiWoDe([jiaXiang()])
+    fankuiApiJia.huoQuWoDeFanKui.mockClear()
+    fankuiApiJia.huoQuWoDeFanKui.mockResolvedValue({
+      lie_biao: [
+        jiaXiang({
+          zhuang_tai: 'yiJieJue',
+          guan_li_bei_zhu: '刚刚回复的内容',
+          hui_fu_shi_jian: '2026-12-04T07:40:00.000Z',
+          hui_fu_wei_du: true,
+        }),
+      ],
+      hai_you_geng_duo: false,
+    })
+    await wrapper.find('[data-testid="fankui-tab-tijiao"]').trigger('click')
+    await wrapper.find('[data-testid="fankui-tab-wode"]').trigger('click')
+    await flushPromises()
+    expect(fankuiApiJia.huoQuWoDeFanKui).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-testid="fankui-wode-xinhuifu"]').exists()).toBe(true)
+    expect(wrapper.find(`[data-testid="fankui-wode-huifu-${FanKuiId}"]`).text()).toContain('刚刚回复的内容')
+    wrapper.unmount()
+  })
+
   it('点开回复后调已读接口并清掉新回复标记', async () => {
     fankuiApiJia.biaoJiFanKuiHuiFuYiDu.mockResolvedValue(undefined)
     const { wrapper, 反馈仓库 } = await daKaiWoDe([
