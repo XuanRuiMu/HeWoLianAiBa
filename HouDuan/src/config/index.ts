@@ -113,6 +113,14 @@ export const peiZhi = {
     yuJuChaoShiHaoMiao: parseInt(huoQuHuanJingBianLiang('SHU_JU_KU_YU_JU_CHAO_SHI_HAO_MIAO', '30000'), 10),
   },
 
+  shuJuKuJiuXu: {
+    shiBaiCiShu: parseInt(huoQuHuanJingBianLiang('SHU_JU_KU_JIU_XU_SHI_BAI_CI_SHU', '3'), 10),
+    shiBaiChuangKouHaoMiao: parseInt(
+      huoQuHuanJingBianLiang('SHU_JU_KU_JIU_XU_SHI_BAI_CHUANG_KOU_HAO_MIAO', '180000'),
+      10,
+    ),
+  },
+
   jwtMiYao: huoQuHuanJingBianLiangBiTian('JWT_SECRET'),
   jwtGuoQi: huoQuHuanJingBianLiang('JWT_EXPIRES_IN', '25m'),
 

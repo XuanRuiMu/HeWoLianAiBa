@@ -29,6 +29,7 @@ vi.mock('../config', () => ({
       kongXianChaoShiHaoMiao: 1000,
       yuJuChaoShiHaoMiao: 1000,
     },
+    shuJuKuJiuXu: { shiBaiCiShu: 3, shiBaiChuangKouHaoMiao: 180000 },
   },
 }))
 
@@ -38,7 +39,7 @@ vi.mock('../utils/debug日志', () => ({
 }))
 
 import { 数据库, tanCeShuJuKuJiuXu } from '../数据库'
-import { biaoJiYiJiuXu, shiFouJiuXu } from '../utils/依赖就绪'
+import { biaoJiYiJiuXu, biaoJiWeiJiuXu, shiFouJiuXu, 重置就绪状态 } from '../utils/依赖就绪'
 import { debug日志 } from '../utils/debug日志'
 
 function 造错误(文案: string, 代码?: string): Error {
@@ -53,6 +54,7 @@ function 错误类型(): string[] {
 
 beforeEach(() => {
   收到语句.length = 0
+  重置就绪状态()
   biaoJiYiJiuXu('postgres')
   vi.mocked(debug日志.info).mockReset()
   vi.mocked(debug日志.warn).mockReset()
@@ -84,20 +86,38 @@ describe('数据库连接就绪判定', () => {
     expect(shiFouJiuXu('postgres')).toBe(true)
   })
 
-  it('连接被拒绝时才把数据库标记为不可用', async () => {
+  it('单次连接被拒绝只记计数，不把数据库判定为不可用', async () => {
     当前查询.fn = async () => {
       throw 造错误('connect ECONNREFUSED 127.0.0.1:5432', 'ECONNREFUSED')
     }
     await expect(数据库.query('SELECT 1')).rejects.toThrow()
+    expect(shiFouJiuXu('postgres')).toBe(true)
+    expect(错误类型()).toContain('数据库连接池')
+  })
+
+  it('连续三次连接被拒绝才把数据库标记为不可用', async () => {
+    当前查询.fn = async () => {
+      throw 造错误('connect ECONNREFUSED 127.0.0.1:5432', 'ECONNREFUSED')
+    }
+    for (let i = 0; i < 3; i += 1) {
+      await expect(数据库.query('SELECT 1')).rejects.toThrow()
+    }
     expect(shiFouJiuXu('postgres')).toBe(false)
     expect(错误类型()).toContain('数据库连接池')
   })
 
-  it('认证失败时标记不可用', async () => {
+  it('连接池空闲错误按同样口径累计，单次不翻转', () => {
+    biaoJiWeiJiuXu('postgres', new Error('Connection terminated due to connection timeout'))
+    expect(shiFouJiuXu('postgres')).toBe(true)
+  })
+
+  it('连续三次认证失败才标记不可用', async () => {
     当前查询.fn = async () => {
       throw 造错误('password authentication failed for user "lianaiba"', '28P01')
     }
-    await expect(数据库.query('SELECT 1')).rejects.toThrow()
+    for (let i = 0; i < 3; i += 1) {
+      await expect(数据库.query('SELECT 1')).rejects.toThrow()
+    }
     expect(shiFouJiuXu('postgres')).toBe(false)
   })
 
@@ -117,10 +137,13 @@ describe('数据库连接就绪判定', () => {
     expect(收到语句[0][0]).toBe('SELECT 1')
   })
 
-  it('探测失败时把数据库标记为不可用', async () => {
+  it('探测连续三次失败才把数据库标记为不可用', async () => {
     当前查询.fn = async () => {
       throw 造错误('connect ETIMEDOUT 127.0.0.1:5432', 'ETIMEDOUT')
     }
+    expect(await tanCeShuJuKuJiuXu()).toBe(false)
+    expect(shiFouJiuXu('postgres')).toBe(true)
+    await tanCeShuJuKuJiuXu()
     expect(await tanCeShuJuKuJiuXu()).toBe(false)
     expect(shiFouJiuXu('postgres')).toBe(false)
   })
