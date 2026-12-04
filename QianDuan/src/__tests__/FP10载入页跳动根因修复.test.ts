@@ -24,6 +24,11 @@ function 取规则(样式: string, 选择器: string): string {
   return new RegExp(`${选择器.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(样式)?.[1] ?? ''
 }
 
+function 取令牌长(名: string): number {
+  const 值 = getComputedStyle(document.documentElement).getPropertyValue(名)
+  return Number.parseFloat(值) || 0
+}
+
 const 载入样式 = 取样式(载入页源)
 const 菜单样式 = 取样式(菜单源)
 
@@ -109,6 +114,9 @@ describe('FP-10 载入页内容定高：任意内容不改变卡片在流高度�
   })
 
   it('挂载到应用壳层，内容与错误切换时卡片在流子节点与槽位高度保持不变', async () => {
+    const 令牌样式 = document.createElement('style')
+    令牌样式.textContent = 令牌源
+    document.head.appendChild(令牌样式)
     const 壳 = 建壳()
     const 包 = 建页()
     await nextTick()
@@ -125,7 +133,7 @@ describe('FP-10 载入页内容定高：任意内容不改变卡片在流高度�
 
     const 标题高 = (): string => getComputedStyle(卡.querySelector('.zairu-biaoti') as Element).height
     const 趣语高 = (): string => getComputedStyle(卡.querySelector('.zairu-tishi') as Element).height
-    const 趣语定高 = 'calc(var(--jiange-da) + var(--jiange-12))'
+    const 趣语定高 = `${取令牌长('--jiange-da') + 取令牌长('--jiange-12')}px`
     expect(标题高()).toBe('29px')
     expect(趣语高()).toBe(趣语定高)
     expect(卡.querySelector('.zairu-duixiang-id')).toBeNull()
@@ -167,6 +175,7 @@ describe('FP-10 载入页内容定高：任意内容不改变卡片在流高度�
     expect(标题高()).toBe('29px')
 
     包.unmount()
+    令牌样式.remove()
   })
 
   it('错误态仅在允许重试时提供重试按钮，点击触发重试而不影响卡片在流结构', async () => {

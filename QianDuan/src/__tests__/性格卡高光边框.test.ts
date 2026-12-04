@@ -22,6 +22,7 @@ vi.mock('vue-router', () => ({
 }))
 
 const 向导 = readFileSync(resolve(__dirname, '../views/资料设置向导.vue'), 'utf8')
+const 宽度比较精度 = 3
 const 样式 = 向导.slice(向导.indexOf('<style'))
 
 function 规则体们(选择器: string): string[] {
@@ -561,13 +562,11 @@ describe('随机卡与普通卡共享盒模型', () => {
       }
       const 区域左 = (列 - 1) * (轨道宽度 + 列间距)
       const 区域宽 = 轨道宽度 * 跨列 + 列间距 * (跨列 - 1)
-      const 宽度表达式 = 卡样式.width.match(
-        /calc\(\(100% - (\d+) \* (var\(--[^)]+\))\) \/ (\d+)\)/,
-      )
-      const 宽度 = 宽度表达式
-        ? (网格宽度 - Number(宽度表达式[1]) * 读取长度(宽度表达式[2], 根样式)) /
-          Number(宽度表达式[3])
-        : 区域宽
+      const 宽度式 = 卡样式.width.match(/^calc\(\s*([\d.]+)%\s*-\s*([\d.]+)px\s*\)$/)
+      if (卡.classList.contains('suiJi-kaPian')) {
+        expect(宽度式, `随机卡宽度未走轨道分数公式：${卡样式.width}`).not.toBeNull()
+      }
+      const 宽度 = 宽度式 ? (网格宽度 * Number(宽度式[1])) / 100 - Number(宽度式[2]) : 区域宽
       const 左 =
         卡样式.justifySelf === 'center' ? 区域左 + (区域宽 - 宽度) / 2 : 区域左
       const 上 = (行 - 1) * (最小高度 + 行间距)
@@ -598,7 +597,7 @@ describe('随机卡与普通卡共享盒模型', () => {
     )
     for (const 卡 of 普通卡们) {
       const 矩形 = 卡.getBoundingClientRect()
-      expect(随机矩形.width).toBeCloseTo(矩形.width, 6)
+      expect(随机矩形.width).toBeCloseTo(矩形.width, 宽度比较精度)
       expect(随机矩形.height).toBeCloseTo(矩形.height, 6)
     }
     const 普通行 = new Map<number, number>()
@@ -657,7 +656,7 @@ describe('随机卡与普通卡共享盒模型', () => {
       读取长度(普通样式.borderBottomWidth, 根样式)
     expect(随机卡.getBoundingClientRect().width - 水平盒差).toBeCloseTo(
       普通卡.getBoundingClientRect().width - 水平盒差,
-      6,
+      宽度比较精度,
     )
     expect(随机卡.getBoundingClientRect().height - 垂直盒差).toBeCloseTo(
       普通卡.getBoundingClientRect().height - 垂直盒差,

@@ -198,6 +198,9 @@ describe('文本输入框与语音待机框外高完全相等', () => {
   })
 
   it('挂载两态实测：外壳可视外高相等且都等于总高令牌，边框盒模型推导一致', () => {
+    const 令牌样式 = document.createElement('style')
+    令牌样式.textContent = 令牌源
+    document.head.appendChild(令牌样式)
     const 文本 = mount(图文输入区, {
       props: {
         kuaiLieBiao: [],
@@ -230,16 +233,16 @@ describe('文本输入框与语音待机框外高完全相等', () => {
         样式.minHeight && 样式.minHeight !== 'auto' ? 样式.minHeight : 样式.height
       const 文本高 = 取高度(文本样式)
       const 语音高 = 取高度(语音样式)
-      expect(文本高, '文本态未消费总高令牌').toBe('var(--shuru-tiao-zong-gao)')
+      const 令牌 = 令牌名(取声明(取规则(输入区源, '.shuru-kuang-waike'), 'min-height'))
+      const 令牌值 = 求几何(`var(${令牌})`)
+      expect(文本高, '文本态未消费总高令牌').toBe(`${令牌值}px`)
       expect(语音高, '语音态未消费总高令牌').toBe(文本高)
-      expect(文本样式.minHeight).toBe('var(--shuru-tiao-zong-gao)')
+      expect(文本样式.minHeight, '文本态未消费总高令牌').toBe(`${令牌值}px`)
       expect(文本样式.boxSizing).toBe(语音样式.boxSizing)
       expect(文本样式.boxSizing).toBe('border-box')
       expect(语音壳.attributes('class')).toContain('xian-shi')
       expect(语音.find('.yuyin-zhunbei-an').exists()).toBe(true)
 
-      const 令牌 = 令牌名(文本高)
-      const 令牌值 = 求几何(`var(${令牌})`)
       const 文本外高 = 外高(取规则(输入区源, '.shuru-kuang-waike'))
       const 语音外高 = 外高(取规则(输入栏源, '.yuyin-zhunbei-waike'))
       expect(文本外高, '文本态外高与令牌推导不一致').toBeCloseTo(令牌值, 6)
@@ -271,6 +274,7 @@ describe('文本输入框与语音待机框外高完全相等', () => {
     } finally {
       文本.unmount()
       语音.unmount()
+      令牌样式.remove()
     }
   })
 

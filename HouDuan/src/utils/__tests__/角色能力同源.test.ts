@@ -30,7 +30,7 @@ function 取矩阵(源: string): Record<string, string[]> {
   const 命中 = /const 角色能力矩阵[^=]*= \{([\s\S]*?)\n\}/.exec(源)
   if (!命中) throw new Error('对端源里找不到 角色能力矩阵 的声明')
   const 结果: Record<string, string[]> = {}
-  for (const 行 of 命中[1].split('\n')) {
+  for (const 行 of 命中[1].split(/\r?\n/).map((原始行) => 原始行.trim())) {
     const 项 = /^\s*(\w+):\s*\[([^\]]*)\],?$/.exec(行)
     if (项) {
       结果[项[1]] = 项[2]

@@ -38,6 +38,7 @@ const 添加微信源 = 读源('views/添加微信.vue')
 const 载入聊天源 = 读源('views/载入聊天.vue')
 const 挑战源 = 读源('views/挑战主页.vue')
 const 生成仓库源 = 读源('stores/角色生成.ts')
+const 令牌源 = 读源('styles/设计令牌.css')
 
 function 取样式(源: string): string {
   return [...源.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
@@ -51,6 +52,11 @@ function 取规则(样式: string, 选择器: string): string {
     new RegExp(`${选择器.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(样式)?.[1] ??
     ''
   )
+}
+
+function 取令牌长(名: string): number {
+  const 值 = getComputedStyle(document.documentElement).getPropertyValue(名)
+  return Number.parseFloat(值) || 0
 }
 
 const 载入样式 = 取样式(载入页源)
@@ -193,6 +199,10 @@ describe('FP-11 三入口加载框：单一展示组件与单一控制器', () =
 
 describe('FP-11 三场景渲染：无编号槽位与错误层', () => {
   it('三场景渲染相同的在流结构与槽位高度，仅场景标记不同且均不出现编号', async () => {
+    const 令牌样式 = document.createElement('style')
+    令牌样式.textContent = 令牌源
+    document.head.appendChild(令牌样式)
+    const 趣语定高 = `${取令牌长('--jiange-da') + 取令牌长('--jiange-12')}px`
     const 结构: string[][] = []
     for (const 场景 of ['puTong', 'paiWei', 'huiYi'] as const) {
       建壳()
@@ -204,9 +214,7 @@ describe('FP-11 三场景渲染：无编号槽位与错误层', () => {
       expect(卡.querySelector('.zairu-duixiang-id')).toBeNull()
       expect(卡.textContent).not.toContain('UID')
       expect(getComputedStyle(卡.querySelector('.zairu-biaoti') as Element).height).toBe('29px')
-      expect(getComputedStyle(卡.querySelector('.zairu-tishi') as Element).height).toBe(
-        'calc(var(--jiange-da) + var(--jiange-12))',
-      )
+      expect(getComputedStyle(卡.querySelector('.zairu-tishi') as Element).height).toBe(趣语定高)
       结构.push(Array.from(卡.children).map((子) => (子 as HTMLElement).className))
       包.unmount()
       document.body.innerHTML = ''
@@ -214,6 +222,7 @@ describe('FP-11 三场景渲染：无编号槽位与错误层', () => {
     expect(结构[0]).toEqual(['zairu-touxiang-wei', 'zairu-mingcheng-wei', 'zairu-zhuangtai'])
     expect(结构[1]).toEqual(结构[0])
     expect(结构[2]).toEqual(结构[0])
+    令牌样式.remove()
   })
 
   it('无论传入什么，载入页都不渲染编号槽位，也不出现 UID 字样', async () => {

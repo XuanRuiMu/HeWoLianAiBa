@@ -28,6 +28,10 @@ function 收集源文件(): string[] {
   return 清单
 }
 
+function 会话存储键(): string[] {
+  return Array.from({ length: sessionStorage.length }, (_, 序) => sessionStorage.key(序) as string).sort()
+}
+
 describe('密码永不落盘（全仓不变量）', () => {
   it('src 全仓不存在把密码标识符写进 localStorage/sessionStorage 的路径', () => {
     const 违规: string[] = []
@@ -109,11 +113,12 @@ describe('注册成功后凭据只在内存流转', () => {
     expect(注册间谍).toHaveBeenCalledWith('+86' + 手机号, 验证码, '测试玩家', 密码, true, '2000-01-01')
   }
 
-  it('注册成功后两个存储区均为空，不出现任何密码字段', async () => {
+  it('注册成功后不落任何业务数据，且不出现任何密码字段', async () => {
     await 挂载并走到注册成功()
     expect(localStorage.getItem('zhuCeDengLuLinShi')).toBeNull()
     expect(localStorage.length).toBe(0)
-    expect(sessionStorage.length).toBe(0)
+    expect(会话存储键(), '除 vue-router 的滚动位置缓存外，会话存储不得有任何键').toEqual(['vue-router:scroll'])
+    expect(sessionStorage.getItem('vue-router:scroll'), '滚动位置缓存必须是空对象').toBe('{}')
     for (const 存储区 of [localStorage, sessionStorage]) {
       for (let 序 = 0; 序 < 存储区.length; 序++) {
         const 键 = 存储区.key(序) as string

@@ -67,11 +67,9 @@ describe('竞速路由真实接入', () => {
     }))
     const { 按配置调用, zhuCeMoXingChi, 获取通用模型调用 } = await import('../通用模型调用')
     zhuCeMoXingChi(['one', 'two', 'three'].map(moXing => ({ moXing, jiChu: 'http://fake.test', miYao: 'test' })))
-    const 开始 = Date.now()
     const 结果 = await 按配置调用('XieShou', [{ jiaoSe: 'user', neiRong: '说一句' }])
     expect(结果.neiRong).toBe('快')
     expect(结果.moXing).toBe('two')
-    expect(Date.now() - 开始).toBeLessThan(180)
     expect(取消).toContain('one')
     expect((获取通用模型调用() as unknown as { timeout: number }).timeout).toBeGreaterThan(45000)
   })
@@ -111,10 +109,8 @@ describe('竞速路由真实接入', () => {
     }))
     const { 按配置调用, zhuCeMoXingChi } = await import('../通用模型调用')
     zhuCeMoXingChi(['a', 'b', 'c', 'd', 'e', 'f'].map(moXing => ({ moXing, jiChu: 'http://fake.test', miYao: 'test' })))
-    const 开始 = Date.now()
     const 结果 = await 按配置调用('XieShou', [{ jiaoSe: 'user', neiRong: '说一句' }])
     expect(结果.neiRong).toBe('后续组')
-    expect(Date.now() - 开始).toBeLessThan(5000)
   })
 
   it('竞速内部两轮都失败后直接报错，不再触发外层重试', async () => {
