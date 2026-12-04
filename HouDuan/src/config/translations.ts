@@ -299,6 +299,11 @@ export const fanYi = {
     miJiShengMing: '（本局使用了秘籍通关，以上复盘仅针对秘籍使用前的真实表现进行。）',
     miJiShengMingGuanJianCi: '仅针对秘籍使用前的真实表现',
     biaoBaiTaiKuaiMiaoShu: '表白太快了：{0}出现得太早，关系还没铺垫开',
+    zaoBiaoBaiJieJuYuanYin: '你太急了：{0}这句表白出来得太早，关系还没铺垫开',
+    guoZaoBiaoBaiYuanYin: '用户过早表白',
+    duiXiangLeiXingZha: '渣型',
+    duiXiangLeiXingZhengChang: '正常',
+    fuPanWeiJieSuan: '这局还没结算，打完才能看复盘',
     huLueXiaoXiTiShi: '已忽略{0}条无效消息（提示词注入或无意义内容），未纳入分析。',
   },
   jieJu: {

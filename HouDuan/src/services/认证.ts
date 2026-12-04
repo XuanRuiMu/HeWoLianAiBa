@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs'
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
 import { peiZhi } from '../config'
+import { debug日志 } from '../utils/debug日志'
 import { huoQuFanYi } from '../config/translations'
 import {CuoWuDaiMa} from '../config/错误码注册表'
 import { shengChengLingPai, xieRuCheXiaoShiJianCuo, cunChuRefreshToken, randomUUID, xiaoHaoRefreshToken, jianCeRefreshTokenChongFu, cheXiaoYongHuSuoYouRefreshToken, shanChuRefreshToken } from '../utils/jwt'
@@ -11,7 +12,7 @@ import { jiLuShenJiRiZhi } from './审计日志'
 import { yinBiShouJiHao } from '../utils/掩码'
 import { guiYiWeiGuoJiHao, jieXiShouJiHao, shiFouDaLuHao } from '../utils/手机号'
 import { shiQuYouXiao } from '../config/语言与时区'
-import { 内部转展示, 内部转用户形态, 解析性别 } from '../utils/性别'
+import { 内部转展示, 内部转用户形态, 解析性别, type 性别内部形态 } from '../utils/性别'
 import { 取管理角色, 取角色能力, type 管理角色, type 管理能力 } from '../utils/角色能力'
 import { 包装依赖调用 } from '../utils/依赖错误'
 import type { 登录失败原因 } from './登录失败'
@@ -27,6 +28,8 @@ export interface 注册参数 {
   ip: string
   jing_wai?: boolean
   shi_qu?: string
+  mo_ren_xing_bie?: string | null
+  mo_ren_dui_xiang_xing_bie?: string | null
 }
 
 export interface 登录参数 {
@@ -76,6 +79,86 @@ export function 映射用户(row: Record<string, unknown>): YongHuXinXi {
     chuang_jian_shi_jian: row.创建时间 ? String(row.创建时间) : new Date().toISOString(),
     geng_xin_shi_jian: row.更新时间 ? String(row.更新时间) : new Date().toISOString(),
   }
+}
+
+const 账号镜像表清单 = ['用户编号', '游戏用户编号'] as const
+
+export async function 确保账号镜像(用户ID: string): Promise<boolean> {
+  let quanBuChengGong = true
+  for (const 表名 of 账号镜像表清单) {
+    let ciBiaoChengGong = false
+    for (let ciShu = 0; ciShu < 2 && !ciBiaoChengGong; ciShu += 1) {
+      try {
+        await 数据库.query(`INSERT INTO "${表名}" ("ID") VALUES ($1) ON CONFLICT DO NOTHING`, [用户ID])
+        ciBiaoChengGong = true
+      } catch (cuoWu) {
+        const daiMa = (cuoWu as { code?: string }).code
+        if (daiMa === '42P01') {
+          debug日志.warn('认证服务', '账号镜像表不存在，本环境未分库，跳过该表', {
+            xiang_qing: { biao: 表名, yong_hu_id: 用户ID },
+          })
+          ciBiaoChengGong = true
+          break
+        }
+        debug日志.warn('认证服务', '账号镜像写入失败，准备重试', {
+          xiang_qing: { biao: 表名, yong_hu_id: 用户ID, ci_shu: ciShu + 1, cuo_wu: String(cuoWu).slice(0, 200) },
+        })
+      }
+    }
+    if (!ciBiaoChengGong) {
+      debug日志.error('认证服务', '账号镜像写入两次均失败', { xiang_qing: { biao: 表名, yong_hu_id: 用户ID } })
+      quanBuChengGong = false
+    }
+  }
+  return quanBuChengGong
+}
+
+export type 恋爱资料字段 = Partial<{
+  默认性别: string | null
+  目标性别: string | null
+  性格选择: string | null
+  渣男渣女变体: boolean
+  活跃角色ID: string | null
+}>
+
+export async function 更新用户恋爱资料(
+  用户ID: string,
+  字段: 恋爱资料字段,
+): Promise<boolean> {
+  const 键 = (Object.keys(字段) as Array<keyof 恋爱资料字段>).filter((jian) => 字段[jian] !== undefined)
+  if (!(await 确保账号镜像(用户ID))) return false
+  if (键.length === 0) return true
+  const 赋值 = 键.map((jian, xu) => `"${jian}" = $${xu + 1}`).join(', ')
+  const 参数 = 键.map((jian) => 字段[jian] as unknown)
+  const gengXin = await 数据库.query(
+    `UPDATE "用户恋爱资料" SET ${赋值} WHERE "用户ID" = $${键.length + 1}`,
+    [...参数, 用户ID],
+  )
+  if ((gengXin.rowCount || 0) > 0) return true
+  const 列 = 键.map((jian) => `"${jian}"`).join(', ')
+  const 占位 = 键.map((_, xu) => `$${xu + 2}`).join(', ')
+  const chaRu = await 数据库.query(
+    `INSERT INTO "用户恋爱资料" ("用户ID", ${列}) VALUES ($1, ${占位}) ON CONFLICT DO NOTHING`,
+    [用户ID, ...参数],
+  )
+  if ((chaRu.rowCount || 0) === 0) {
+    await 数据库.query(
+      `UPDATE "用户恋爱资料" SET ${赋值} WHERE "用户ID" = $${键.length + 1}`,
+      [...参数, 用户ID],
+    )
+  }
+  return true
+}
+
+function 解析注册性别(原始值: string | null | undefined): {
+  yiBiaoDa: boolean
+  heFa: boolean
+  值: 性别内部形态 | null
+} {
+  if (原始值 === undefined) return { yiBiaoDa: false, heFa: true, 值: null }
+  if (原始值 === null) return { yiBiaoDa: true, heFa: true, 值: null }
+  const 内部 = 解析性别(原始值)
+  return { yiBiaoDa: true, heFa: 内部 !== null, 值: 内部 }
 }
 
 export function 校验手机号格式(shouJiHao: string): boolean {
@@ -152,7 +235,7 @@ export async function 按手机号查用户(
 ): Promise<YongHuXinXi | null> {
   const guoJiHao = guiYiWeiGuoJiHao(shouJiHao)
   const jieGuo = await 数据库.query(
-    `SELECT * FROM "用户" WHERE "手机号" IN ($1, $2) LIMIT 1`,
+    `SELECT * FROM "用户完整资料" WHERE "手机号" IN ($1, $2) LIMIT 1`,
     [guoJiHao, shouJiHao],
   )
   if (jieGuo.rows.length === 0) return null
@@ -161,7 +244,7 @@ export async function 按手机号查用户(
 
 export async function 按ID查用户(id: string): Promise<YongHuXinXi | null> {
   const jieGuo = await 数据库.query(
-    `SELECT * FROM "用户" WHERE "ID" = $1 LIMIT 1`,
+    `SELECT * FROM "用户完整资料" WHERE "ID" = $1 LIMIT 1`,
     [id],
   )
   if (jieGuo.rows.length === 0) return null
@@ -275,6 +358,16 @@ function huoQuHeFaShiQu(canShu: 注册参数): string | null {
   return yuan.trim()
 }
 
+async function 建立登录态(
+  用户ID: string,
+): Promise<{ 令牌: string; 刷新令牌: string; 刷新令牌ID: string }> {
+  const 令牌 = shengChengLingPai({ 用户ID, tokenType: 'access' })
+  const refreshTokenId = randomUUID()
+  await cunChuRefreshToken(用户ID, refreshTokenId)
+  const fuHe令牌 = `${用户ID}:${refreshTokenId}`
+  return { 令牌, 刷新令牌: fuHe令牌, 刷新令牌ID: fuHe令牌 }
+}
+
 export async function zhuCe(canShu: 注册参数): Promise<ZhuCeJieGuo> {
   if (!校验手机号格式(canShu.shou_ji_hao)) {
     return { cheng_gong: false, cuo_wu_ma: 'CAN_SHU_CUO_WU', ti_shi: huoQuFanYi('renZheng', 'shouJiHaoGeShiCuoWu'), juTiYuanYin: 'SHOU_JI_HAO_DI_QU_BU_FU' }
@@ -302,20 +395,11 @@ export async function zhuCe(canShu: 注册参数): Promise<ZhuCeJieGuo> {
   if (zhouSui === null) {
     return { cheng_gong: false, cuo_wu_ma: 'CAN_SHU_CUO_WU', ti_shi: huoQuFanYi('renZheng', 'chuShengRiQiGeShiCuoWu'), juTiYuanYin: 'CHU_SHENG_RI_QI_BU_HE_FA' }
   }
-  if (zhouSui < 14 || zhouSui < peiZhi.zhuCe.zuiXiaoNianLing) {
+  if (zhouSui < peiZhi.zhuCe.zuiXiaoNianLing) {
     return { cheng_gong: false, cuo_wu_ma: 'CAN_SHU_CUO_WU', ti_shi: huoQuFanYi('renZheng', 'weiChengNianRenJinZhi'), juTiYuanYin: 'CHU_SHENG_RI_QI_BU_HE_FA' }
   }
 
-  const zongShuJieGuo = await 数据库.query(`SELECT COUNT(*) AS "总数" FROM "用户"`)
-  if (Number(zongShuJieGuo.rows[0]?.总数 || 0) >= peiZhi.tiYanBan.zuiDaYongHuShu) {
-    return { cheng_gong: false, cuo_wu_ma: 'XIAN_LIU', ti_shi: huoQuFanYi('renZheng', 'tiYanBanManYuan') }
-  }
-
   const guoJiHao = guiYiWeiGuoJiHao(canShu.shou_ji_hao)
-  const yiCunZai = await 按手机号查用户(guoJiHao)
-  if (yiCunZai) {
-    return { cheng_gong: false, cuo_wu_ma: 'CHONG_TU', ti_shi: huoQuFanYi('renZheng', 'shouJiHaoYiZhuCe') }
-  }
 
   if (canShu.jing_wai === true) {
     if (shiFouDaLuHao(guoJiHao)) {
@@ -332,6 +416,49 @@ export async function zhuCe(canShu: 注册参数): Promise<ZhuCeJieGuo> {
     if (maJiaoYan !== '通过') {
       return 验证码失败结果(maJiaoYan)
     }
+  }
+
+  const 默认性别 = 解析注册性别(canShu.mo_ren_xing_bie)
+  const 目标性别 = 解析注册性别(canShu.mo_ren_dui_xiang_xing_bie)
+  if (!默认性别.heFa || !目标性别.heFa) {
+    return { cheng_gong: false, cuo_wu_ma: 'CAN_SHU_CUO_WU', ti_shi: huoQuFanYi('anQuan', 'shenFenBuHeFa') }
+  }
+  const 恋爱资料入参: 恋爱资料字段 = {}
+  if (默认性别.yiBiaoDa) 恋爱资料入参.默认性别 = 内部转用户形态(默认性别.值)
+  if (目标性别.yiBiaoDa) 恋爱资料入参.目标性别 = 内部转展示(目标性别.值)
+
+  const yiCunZai = await 按手机号查用户(guoJiHao)
+  if (yiCunZai) {
+    if (canShu.jing_wai === true) {
+      return { cheng_gong: false, cuo_wu_ma: 'CHONG_TU', ti_shi: huoQuFanYi('renZheng', 'shouJiHaoYiZhuCe') }
+    }
+    if (!(await 更新用户恋爱资料(yiCunZai.id, 恋爱资料入参))) {
+      return { cheng_gong: false, cuo_wu_ma: 'NEI_BU_CUO_WU', ti_shi: huoQuFanYi('renZheng', 'zhuCeFuWuWuXianZhi') }
+    }
+    const 已有用户 = (await 按ID查用户(yiCunZai.id)) || yiCunZai
+    const 已有登录态 = await 建立登录态(已有用户.id)
+    await shanChuYanZhengMa(guoJiHao)
+    await jiLuShenJiRiZhi({
+      yong_hu_id: 已有用户.id,
+      ip: canShu.ip,
+      shi_jian_lei_xing: huoQuFanYi('shenJi', 'zhuCeChengGong'),
+      xiang_qing: { shou_ji_hao: yinBiShouJiHao(guoJiHao), yiCunZai: true },
+    })
+    return {
+      cheng_gong: true,
+      shu_ju: {
+        令牌: 已有登录态.令牌,
+        刷新令牌: 已有登录态.刷新令牌,
+        刷新令牌ID: 已有登录态.刷新令牌ID,
+        用户: 已有用户,
+        新用户: false,
+      },
+    }
+  }
+
+  const zongShuJieGuo = await 数据库.query(`SELECT COUNT(*) AS "总数" FROM "用户"`)
+  if (Number(zongShuJieGuo.rows[0]?.总数 || 0) >= peiZhi.tiYanBan.zuiDaYongHuShu) {
+    return { cheng_gong: false, cuo_wu_ma: 'XIAN_LIU', ti_shi: huoQuFanYi('renZheng', 'tiYanBanManYuan') }
   }
 
   const qingLiYongHuMing = canShu.yong_hu_ming.trim()
@@ -370,7 +497,14 @@ export async function zhuCe(canShu: 注册参数): Promise<ZhuCeJieGuo> {
     }
     throw cuoWu
   }
-  const yongHu = 映射用户(chaRuJieGuo.rows[0])
+  const 新用户ID = String(chaRuJieGuo.rows[0].ID)
+  if (!(await 确保账号镜像(新用户ID))) {
+    return { cheng_gong: false, cuo_wu_ma: 'NEI_BU_CUO_WU', ti_shi: huoQuFanYi('renZheng', 'zhuCeFuWuWuXianZhi') }
+  }
+  if (!(await 更新用户恋爱资料(新用户ID, 恋爱资料入参))) {
+    return { cheng_gong: false, cuo_wu_ma: 'NEI_BU_CUO_WU', ti_shi: huoQuFanYi('renZheng', 'zhuCeFuWuWuXianZhi') }
+  }
+  const yongHu = (await 按ID查用户(新用户ID)) || 映射用户(chaRuJieGuo.rows[0])
   await shanChuYanZhengMa(guoJiHao)
   await jiLuShenJiRiZhi({
     yong_hu_id: yongHu.id,
@@ -379,13 +513,8 @@ export async function zhuCe(canShu: 注册参数): Promise<ZhuCeJieGuo> {
     xiang_qing: { shou_ji_hao: yinBiShouJiHao(guoJiHao) },
   })
 
-  const lingPai = shengChengLingPai({
-    用户ID: yongHu.id,
-    tokenType: 'access',
-  })
-  const refreshTokenId = randomUUID()
-  await cunChuRefreshToken(yongHu.id, refreshTokenId)
-  const fuHeShuaXinLingPai = `${yongHu.id}:${refreshTokenId}`
+  const 登录态 = await 建立登录态(yongHu.id)
+  const lingPai = 登录态.令牌
 
   try {
     await 数据库.query(
@@ -394,16 +523,15 @@ export async function zhuCe(canShu: 注册参数): Promise<ZhuCeJieGuo> {
       [yongHu.id, peiZhi.xieYiBanBen, canShu.ip || ''],
     )
   } catch (cuoWu) {
-    const { debug日志: riZhi } = await import('../utils/debug日志')
-    riZhi.error('认证服务', '协议留痕落库失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    debug日志.error('认证服务', '协议留痕落库失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
   }
 
   return {
     cheng_gong: true,
     shu_ju: {
       令牌: lingPai,
-      刷新令牌: fuHeShuaXinLingPai,
-      刷新令牌ID: fuHeShuaXinLingPai,
+      刷新令牌: 登录态.刷新令牌,
+      刷新令牌ID: 登录态.刷新令牌ID,
       用户: yongHu,
       新用户: true,
     },
@@ -659,14 +787,14 @@ export async function 设置默认性别(
     return { cheng_gong: false, ti_shi: huoQuFanYi('anQuan', 'shenFenBuHeFa') }
   }
 
-  const gengXinJieGuo = await 数据库.query(
-    `UPDATE "用户" SET "默认性别" = $1, "更新时间" = NOW() WHERE "ID" = $2 RETURNING *`,
-    [归一值, canShu.yong_hu_id],
-  )
-  if (gengXinJieGuo.rows.length === 0) {
+  const dangQianYongHu = await 按ID查用户(canShu.yong_hu_id)
+  if (!dangQianYongHu) {
     return { cheng_gong: false, ti_shi: huoQuFanYi('tongYong', 'ziYuanBuCunZai') }
   }
-  const yongHu = 映射用户(gengXinJieGuo.rows[0])
+  if (!(await 更新用户恋爱资料(canShu.yong_hu_id, { 默认性别: 归一值 }))) {
+    return { cheng_gong: false, ti_shi: huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu') }
+  }
+  const yongHu = (await 按ID查用户(canShu.yong_hu_id)) || dangQianYongHu
   await jiLuShenJiRiZhi({
     yong_hu_id: canShu.yong_hu_id,
     ip: '127.0.0.1',
@@ -687,14 +815,14 @@ export async function 设置默认对象性别(
     }
     落库值 = 内部转展示(内部)
   }
-  const gengXinJieGuo = await 数据库.query(
-    `UPDATE "用户" SET "目标性别" = $1, "更新时间" = NOW() WHERE "ID" = $2 RETURNING *`,
-    [落库值, canShu.yong_hu_id],
-  )
-  if (gengXinJieGuo.rows.length === 0) {
+  const dangQianYongHu = await 按ID查用户(canShu.yong_hu_id)
+  if (!dangQianYongHu) {
     return { cheng_gong: false, ti_shi: huoQuFanYi('tongYong', 'ziYuanBuCunZai') }
   }
-  const yongHu = 映射用户(gengXinJieGuo.rows[0])
+  if (!(await 更新用户恋爱资料(canShu.yong_hu_id, { 目标性别: 落库值 }))) {
+    return { cheng_gong: false, ti_shi: huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu') }
+  }
+  const yongHu = (await 按ID查用户(canShu.yong_hu_id)) || dangQianYongHu
   await jiLuShenJiRiZhi({
     yong_hu_id: canShu.yong_hu_id,
     ip: '127.0.0.1',

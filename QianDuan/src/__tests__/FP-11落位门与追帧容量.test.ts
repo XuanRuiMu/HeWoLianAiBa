@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { 设备表, 回放, 评, 帧毫秒, 入场毫秒 } from './过渡夹具仿真'
+import { 设备表, 回放, 评, 帧毫秒 } from './过渡夹具仿真'
 import {
   取覆盖表,
   取覆盖时刻,
@@ -21,7 +21,7 @@ const 读源 = (相对: string): string => readFileSync(resolve(源码根, 相�
 
 describe('FP-11 落位门：一个批次令牌 + 一支旗', () => {
   it.each(设备表)('$名 全程无取消，相邻 seek 间隔 ≥1×实测落位', ({ 名, 比 }) => {
-    const { 发, 取消, 最小间隔 } = 回放({ 名, 比, 入场毫秒, 退场毫秒: 0, 落位毫秒: 慢盘毫秒 })
+    const { 发, 取消, 最小间隔 } = 回放({ 名, 比, 页面就绪: -1, 落位毫秒: 慢盘毫秒, 总帧: 500 })
     expect(取消, '上一次寻帧还在飞就重发，慢盘上等于永远落不了位').toBe(0)
     if (发 > 1) expect(最小间隔).toBeGreaterThanOrEqual(慢盘毫秒 - 1e-6)
   })
@@ -55,7 +55,7 @@ describe('FP-11 落位门：一个批次令牌 + 一支旗', () => {
     expect(源, 'seeked 必须比对令牌').toMatch(/seeked[\s\S]{0,120}在飞令牌 !== 当前令牌\) return/)
     expect(源, '复位批次必须递增令牌').toMatch(/function 复位批次\(\): void \{[\s\S]{0,80}当前令牌 \+= 1/)
     for (const { 名, 比 } of 设备表) {
-      const { 序 } = 回放({ 名, 比, 入场毫秒, 退场毫秒: 0, 落位毫秒: 慢盘毫秒 })
+      const { 序 } = 回放({ 名, 比, 页面就绪: -1, 落位毫秒: 慢盘毫秒, 总帧: 500 })
       const 首真 = 序.findIndex((x) => x.真帧 && x.进 > 0)
       expect(首真, `${名} 没有取到真实帧`).toBeGreaterThan(0)
       expect(Math.abs(序[首真].罩 - 序[首真 - 1].罩), `${名} 首批仍是上一批末帧`).toBeLessThanOrEqual(0.05)
@@ -108,8 +108,7 @@ describe('FP-11 容差与追帧：一个量纲（α）', () => {
         const { 序, 发 } = 回放({
           名,
           比,
-          入场毫秒,
-          退场毫秒: 0,
+          页面就绪: -1,
           落位毫秒: 5,
           停顿: [{ 起: 300, 长 }],
         })

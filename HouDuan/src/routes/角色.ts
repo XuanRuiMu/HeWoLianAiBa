@@ -21,6 +21,7 @@ import {
   caiJueRenShe,
   renSheJuJueTiShi,
   shiFouHeFaNianLingShuRu,
+  yingJianRenShe,
   NianLingXiaXian,
   NianLingShangXian,
 } from '../services/人设审核'
@@ -225,7 +226,38 @@ luYou.post('/确认', async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
 
   try {
     const daiQueRenJiaoSe = await duQuDaiQueRenJiaoSe(yongHu.用户ID)
-    const jiaoSeYuanShi = daiQueRenJiaoSe ?? xuanZhongJiaoSe
+    if (!daiQueRenJiaoSe) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'queShaoCanShu'), CuoWuDaiMa.ROLE_GENERATION_INPUT_INVALID)
+    }
+
+    const daiShenHeZiDuan: XinMuZhongDeTaZiDing = {
+      wei_xin_ming: daiQueRenJiaoSe.wei_xin_ming,
+      zhen_shi_ming: daiQueRenJiaoSe.zhen_shi_ming,
+      nian_ling: daiQueRenJiaoSe.nian_ling,
+      ...((daiQueRenJiaoSe as unknown as XinMuZhongDeTaZiDing).tong_yong_ti_shi_ci
+        ? { tong_yong_ti_shi_ci: (daiQueRenJiaoSe as unknown as XinMuZhongDeTaZiDing).tong_yong_ti_shi_ci }
+        : {}),
+    }
+    const yingJian = yingJianRenShe(daiShenHeZiDuan)
+    if (yingJian.juJue) {
+      return shiBaiXiangYing(
+        xiangYing,
+        400,
+        renSheJuJueTiShi(yingJian.yuanYinMa ?? 'shenHeBuKeYong'),
+        CuoWuDaiMa.ROLE_GENERATION_PERSONA_REJECTED,
+      )
+    }
+    const renSheCaiJue = await caiJueRenShe(daiShenHeZiDuan)
+    if (renSheCaiJue.jieLun === 'juJue') {
+      return shiBaiXiangYing(
+        xiangYing,
+        400,
+        renSheJuJueTiShi(renSheCaiJue.yuanYinMa ?? 'shenHeBuKeYong'),
+        CuoWuDaiMa.ROLE_GENERATION_PERSONA_REJECTED,
+      )
+    }
+
+    const jiaoSeYuanShi = daiQueRenJiaoSe
     const xiZhengHouJiaoSe = chongZhuZhaXingZiDuan(
       qingXiRenSheDuiXiang(
         jiaoSeYuanShi as unknown as Record<string, unknown>,

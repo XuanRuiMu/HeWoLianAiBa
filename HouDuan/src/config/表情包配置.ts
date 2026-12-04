@@ -100,8 +100,6 @@ export const YuYiJianSuoPeiZhi = {
 } as const
 
 export const BiaoQingPinKong = {
-  danLunShangXian: quQiaDuanZhengShu('BIAO_QING_BAO_DAN_LUN_SHANG_XIAN', 1, 1, 3),
-  meiXiaoShiShangXian: quQiaDuanZhengShu('BIAO_QING_BAO_MEI_XIAO_SHI_SHANG_XIAN', 4, 1, 12),
   tongTuQuChongXiaoShi: quQiaDuanZhengShu('BIAO_QING_BAO_TONG_TU_QU_CHONG_XIAO_SHI', 24, 1, 168),
 } as const
 
@@ -217,9 +215,9 @@ export const BiaoQingFaSongYuanYin = {
 export const BiaoQingHouXuanWenAn = {
   biaoTi: '【表情包候选】',
   daiTiShuoMing: [
-    '只能从下面这几行里原样抄短名，不许自己编名字；名字抄错这张图就发不出去。',
-    '想发就照抄 `[表情包:短名]` 原样写进正文，位置随你：开头、句中、结尾、整条只发图都行。',
-    '不想要这些图、只想打个小表情，就写 `[表情:微信微笑]` 这种格式，别塞进表情包标记里。',
+    '【本轮发图判定·必答】系统已经替你挑好这轮的图；不出标记这张就白挑了，所以先答发不发，给不出"不发"的理由就必须发。',
+    '要发就把 `[表情包:短名]` 原样抄进正文，放在某条消息最前面，后面接着写话也行；短名只许照抄，抄错发不出去。',
+    '不发只有这几种：对方严肃求助、情绪危机、深夜倾诉、强负面（真难受、生气、崩溃），或候选都刚发过；说不出哪种就必须发。',
   ] as readonly string[],
   hangMoBan: '- {biao_qing_bao_shi_li} 情绪:{qing_xu} 场景:{chang_jing} 图:{miao_shu}',
   changJingKong: '通用',
@@ -231,8 +229,9 @@ export const BiaoQingHouXuanWenAn = {
 export const BiaoQingYiZhiWenAn = '【这一轮别发表情包】这一轮就说话，不发图。'
 
 export const BiaoQingChuanSongGuiZe: readonly string[] = [
-  '发不发、发哪张、放在哪儿，全部由系统决定：给候选就从候选里挑，没给候选就不要写表情包标记。',
-  '接到好笑的事、对方自嘲、玩梗 → 优先挑好笑类；对方难过需要安慰 → 先认真文字，要发也只挑安慰类；对方严肃求助、情绪危机、深夜倾诉 → 系统不给候选，只许认真文字。',
+  '系统只把能发的图筛出来摆到你面前；发哪张、在哪条消息里发你自己定，但不发是例外，得先过"不发"那几条。',
+  '默认发一张；上一轮刚发过的那张别再挑，想只打小表情就写 `[表情:微信微笑]`，但小表情顶不掉这张图。',
+  '接到好笑的事、对方自嘲、玩梗 → 优先好笑类；对方难过要安慰 → 先认真文字，要发只挑安慰类。',
 ]
 
 export const BiaoQingFaSongShiJiWenAn = BiaoQingChuanSongGuiZe.join('\n')
@@ -304,7 +303,7 @@ export const BiaoQingMiDu = {
 
 export const BiaoQingYiTuWenAn = {
   biaoTi: '【表情包意图】',
-  dingYi: `biao_qing_yi_tu 只是本轮的心情底色，用来筛表情包候选；发不发、发哪张、放在哪儿由系统判定，写手不自己决定。取值：${表情运行标签.join('、')}，不想给就给 null。系统给了候选就照抄其中的表情包标记，${表情包前缀表.join('、')}三种写法完全等价，别把表情写成表情包。`,
+  dingYi: `biao_qing_yi_tu 只是本轮的心情底色，用来筛表情包候选：系统按它筛出这一轮能发的图，发不发、发哪张、放在哪儿由写手自己定。取值：${表情运行标签.join('、')}，不想给就给 null。系统给了候选，写手就照抄其中的表情包标记，${表情包前缀表.join('、')}三种写法完全等价，别把表情写成表情包。`,
   shiJi:
     '时机：接到好笑的事/对方自嘲/玩梗给「好笑」；对方分享喜事给「庆祝」；对方难过先写认真文字、可给「安慰」；答应请求或表达喜欢给「撒娇」；对方刚发表情包回敬时按对方那张的情绪给；话题接不下去给「破冰」。给得准，系统才更容易放行。',
   weiJi: '对方严肃求助、情绪危机、深夜倾诉时不要给底色，系统也不会给候选，这种场景只许认真文字。',
@@ -465,3 +464,147 @@ export const 表情时段常识配置: {
 }
 
 export const 表情时段提示前缀 = '现在{shi_duan}（{xiao_shi}点），挑图先看时间：'
+
+export const 表情三层闸配置 = {
+  zhengJingShiGuanJianCi: [
+    '面试',
+    '笔试',
+    '考试',
+    '答辩',
+    '论文',
+    '述职',
+    '汇报',
+    '合同',
+    '报销',
+    '病历',
+    '加班',
+    'deadline',
+    'ddl',
+    '项目上线',
+    '复盘会',
+    '甲方',
+    '领导找我',
+    '老板找我',
+  ] as readonly string[],
+  zhengJingShiPaiChuCi: ['玩笑', '逗你', '说着玩', '玩梗', '开玩笑'] as readonly string[],
+  qingSuGuanJianCi: [
+    '想跟你说',
+    '跟你说个事',
+    '我最近',
+    '心里',
+    '难受',
+    '委屈',
+    '压力',
+    '睡不着',
+    '想哭',
+    '烦',
+    '害怕',
+  ] as readonly string[],
+  qiangFuMianGuanJianCi: [
+    '很难受',
+    '特别难受',
+    '痛苦',
+    '绝望',
+    '想哭',
+    '哭到',
+    '撑不住',
+    '崩溃',
+    '委屈死',
+    '抑郁',
+    '失眠',
+    '害怕',
+    '焦虑',
+    '烦死',
+    '生气',
+    '愤怒',
+    '恶心',
+    '我疼',
+    '好疼',
+    '好痛',
+  ] as readonly string[],
+  qiangFuMianPaiChuCi: [
+    '笑死',
+    '笑崩溃',
+    '笑不活',
+    '笑喷',
+    '好笑',
+    '太逗',
+    '搞笑',
+    '绷不住了哈哈哈',
+  ] as readonly string[],
+  fuMianFangXiangCi: ['难过', '低落', '负面', '悲伤', '沮丧', '压抑', '不安', '痛苦', '难受'] as readonly string[],
+  qingQingNanGuoCi: ['有点难过', '不太开心', '有点委屈', '有点烦', '有点累', '心情不好', '低落'] as readonly string[],
+  qiangFuMianQiangDuYuZhi: 55,
+  shenYeQingSuZuiDuanWenBenChangDu: 12,
+  shenYeQingSuQiangDuYuZhi: 45,
+} as const
+
+export const 表情度配置 = {
+  quanZhong: {
+    jieDuan: 0.35,
+    siWei: 0.35,
+    xingWei: 0.3,
+  },
+  siWeiShangXian: 100,
+  xingWei: {
+    jinQiTiaoShu: 4,
+    qianQiTiaoShu: 4,
+    changDuJiZhun: 10,
+    duanHuiFuChangDu: 4,
+    zhuDongCi: [
+      '在吗',
+      '在么',
+      '早安',
+      '晚安',
+      '早',
+      '睡了吗',
+      '干嘛呢',
+      '我回来了',
+      '跟你说',
+      '好久不见',
+      '嗨',
+      'hi',
+      '你好',
+    ] as readonly string[],
+    huiBiCi: ['不想聊', '换个话题', '算了', '没什么', '随便', '不想说', '别问了', '再说吧'] as readonly string[],
+    changDuQuanZhong: 0.22,
+    zhuDongQuanZhong: 0.18,
+    huiBiFaFen: 0.22,
+    lengChangQuanZhong: 0.3,
+    lengChangShangXian: 1,
+    lengChangZengLiang: 0.36,
+    lengChangHuiLuo: 0.18,
+    lengChangBanShuaiHaoMiao: 6 * 60 * 60 * 1000,
+  },
+} as const
+
+export const 表情抽签配置 = {
+  gaoYiTuJiChu: 0.48,
+  zhongYiTuJiChu: 0.46,
+  diYiTuJiChu: 0.41,
+  duJiaCheng: 0.025,
+  quanZhongXiShu: {
+    di: 0.45,
+    gao: 0.35,
+  },
+} as const
+
+export const 表情爱用图配置 = {
+  zhongZiShuLiang: 6,
+  zhongZiQuanZhong: 1.6,
+  jiChuQuanZhong: 1,
+  meiCiZengLiang: 0.35,
+  quanZhongShangXian: 3,
+  quanZhongXiaXian: 0.4,
+  banShuaiHaoMiao: 72 * 60 * 60 * 1000,
+  lianXuYiZhiXiShu: 0.6,
+  aiYongTuJiaFen: 10,
+  xinTuZhuRuBiLi: 0.15,
+  xinTuQuanZhongShangXian: 1,
+  pianHaoXiShu: {
+    zuiDi: 0.75,
+    zuiGao: 1.15,
+    jiChu: 1.35,
+    xiShu: 0.35,
+  },
+} as const

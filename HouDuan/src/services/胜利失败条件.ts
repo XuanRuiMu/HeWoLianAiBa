@@ -18,6 +18,7 @@ import {
 import { debug日志, jiLuYouXiJieJu, jiLuSocketShiJian } from '../utils/debug日志'
 import { 是否通关结局, 渲染被删原因, 渲染结局文案, 随机结局趣味文案 } from '../utils/结局'
 import { 归一角色性别, type 角色性别 } from '../utils/性别'
+import { 判早表白 } from './复盘消息整理'
 import { yanZhengUUID } from '../utils/验证'
 import { jieSuanTiaoZhanDuiJu } from './挑战积分'
 import type {
@@ -609,6 +610,7 @@ export async function chuLiYongHuBiaoBai(
   hao_gan_du_zong_fen: number,
   chuFaXiaoXiIdLieBiao?: string[],
   yuanWen?: string,
+  dui_hua_li_shi?: DuiHuaLiShiXiang[],
 ): Promise<YouXiJieShuJieGuo | null> {
   if (typeof yuanWen === 'string' && !shiMingQueBiaoBai(yuanWen)) {
     debug日志.info('胜负判定', '判定为表白但原文不含明确表白用语，按亲近表达处理', {
@@ -616,6 +618,13 @@ export async function chuLiYongHuBiaoBai(
       jiao_se_id,
       xiang_qing: { yuan_wen: yuanWen, hao_gan_du: hao_gan_du_zong_fen } })
     return null
+  }
+
+  if (await shiZaoQiBiaoBai(yong_hu_id, jiao_se_id, dui_hua_li_shi)) {
+    await kouChuZaoQiBiaoBaiXinRenDu(yong_hu_id, jiao_se_id)
+    return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'shi_bai_guo_zao_biao_bai', {
+      lei_xing: '过早表白',
+      hao_gan_du: hao_gan_du_zong_fen }, chuFaXiaoXiIdLieBiao)
   }
 
   const jiaoSe = await huoQuJiaoSeJiBenXinXi(jiao_se_id)
@@ -637,6 +646,16 @@ export async function chuLiYongHuBiaoBai(
   return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'shi_bai_guo_zao_biao_bai', {
     lei_xing: '过早表白',
     hao_gan_du: hao_gan_du_zong_fen }, chuFaXiaoXiIdLieBiao)
+}
+
+async function shiZaoQiBiaoBai(
+  yong_hu_id: string,
+  jiao_se_id: string,
+  dui_hua_li_shi?: DuiHuaLiShiXiang[],
+): Promise<boolean> {
+  if (!Array.isArray(dui_hua_li_shi) || dui_hua_li_shi.length === 0) return false
+  const 关系阶段 = await huoQuDangQianJieDuanMing(yong_hu_id, jiao_se_id)
+  return 判早表白(dui_hua_li_shi, 关系阶段) !== null
 }
 
 async function kouChuZaoQiBiaoBaiXinRenDu(
@@ -1070,7 +1089,7 @@ export async function jianCeYongHuXiaoXiBingChuLi(
 
   const tongYongYueShu = QueXinDuYueShu.tongYongJianCe
   if (jianCeJieGuo.biao_bai.shi_fou_biao_bai && jianCeJieGuo.biao_bai.que_xin_du > tongYongYueShu) {
-    return chuLiYongHuBiaoBai(yong_hu_id, jiao_se_id, hao_gan_du_zong_fen, chuFaXiaoXiIdLieBiao, xiao_xi)
+    return chuLiYongHuBiaoBai(yong_hu_id, jiao_se_id, hao_gan_du_zong_fen, chuFaXiaoXiIdLieBiao, xiao_xi, dui_hua_li_shi)
   }
 
   if (jianCeJieGuo.hu_shan.shi_fou_hu_shan && jianCeJieGuo.hu_shan.que_xin_du > tongYongYueShu) {

@@ -239,6 +239,9 @@
           <span>{{ huoQuFanYi('zhanJi', 'fuPanShengChengZhong') }}</span>
         </div>
       </div>
+      <div v-if="fuPanMoShi && fuPanWeiJieSuan" class="fupan-jiazai-qu" role="alert" data-testid="fu-pan-wei-jie-suan">
+        <div class="fupan-jiazai-tishi">{{ huoQuFanYi('zhanJi', 'fuPanWeiJieSuan') }}</div>
+      </div>
       <div v-if="fuPanMoShi && fuPanShiBai && !fuPanZongJie" class="fupan-jiazai-qu" role="alert" data-testid="fu-pan-shi-bai">
         <div class="fupan-jiazai-tishi">
           <span>{{ huoQuFanYi('zhanJi', 'fuPanShengChengShiBai') }}</span>
@@ -264,6 +267,12 @@
         data-testid="fu-pan-zong-jie"
       >
         <div class="fupan-zongjie-biaoti">{{ huoQuFanYi('zhanJi', 'fuPanZongJie') }}</div>
+        <div v-if="fuPanGuDingZiDuan.length > 0" class="fupan-guding-kuai" data-testid="fu-pan-gu-ding-zi-duan">
+          <div v-for="xiang in fuPanGuDingZiDuan" :key="'guding-' + xiang.biaoTi" class="fupan-guding-hang">
+            <span class="fupan-guding-biaoqian">{{ xiang.biaoTi }}</span>
+            <span class="fupan-guding-neirong">{{ xiang.neiRong }}</span>
+          </div>
+        </div>
         <template v-if="fuPanZongJieFenKuai">
           <div v-if="fuPanJieJuFenKuai.length > 0" class="fupan-jieju-kuai" data-testid="fu-pan-jie-ju">
             <div v-for="fenKuai in fuPanJieJuFenKuai" :key="'jieju-' + fenKuai.biaoTi" class="fupan-jieju-hang">
@@ -1006,6 +1015,8 @@ const {
   huoQuQingGanLeiXing,
   fuPanZongJie,
   fuPanZongJieFenKuai,
+  fuPanGuDingZiDuan,
+  fuPanWeiJieSuan,
   fuPanJieJuFenKuai,
   fuPanQiTaFenKuai,
   fuPanJiaZaiZhong,
@@ -2059,6 +2070,36 @@ onBeforeUnmount(() => {
 }
 
 .fupan-jieju-neirong {
+  color: var(--wenben-zhuse);
+}
+
+.fupan-guding-kuai {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-4);
+  padding: var(--jiange-8) var(--jiange-10);
+  margin-bottom: var(--jiange-10);
+  border-radius: 8px;
+  background: rgba(108, 92, 231, 0.06);
+  border: 0.5px solid rgba(108, 92, 231, 0.28);
+}
+
+.fupan-guding-hang {
+  display: flex;
+  align-items: baseline;
+  gap: var(--jiange-4);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.fupan-guding-biaoqian {
+  flex: none;
+  font-weight: 700;
+  color: var(--yanse-zhanji, #6c5ce7);
+}
+
+.fupan-guding-neirong {
   color: var(--wenben-zhuse);
 }
 

@@ -43,7 +43,7 @@ describe('协议弹窗正文结构与阅读排版', () => {
     expect(源码).toContain('class="xieyi-gengxin"')
   })
 
-  it('用户协议正文拆出十个章、二十个以上节与多个自然段', async () => {
+  it('燃烧之陨协议正文拆出八个章、二十个以上节与多个自然段', async () => {
     const 包 = mount(XieyiMoTaiKuang, {
       props: { xianShi: true, leiXing: 'yongHuXieYi' },
       attachTo: document.body,
@@ -51,26 +51,26 @@ describe('协议弹窗正文结构与阅读排版', () => {
     await nextTick()
     const 弹窗 = document.querySelector('[role="dialog"]')
     expect(弹窗).not.toBeNull()
-    expect(弹窗?.querySelector('h2')?.textContent?.trim()).toBe('用户协议')
-    expect(弹窗?.querySelectorAll('.xieyi-zhang').length).toBeGreaterThanOrEqual(10)
+    expect(弹窗?.querySelector('h2')?.textContent?.trim()).toBe('燃烧之陨协议')
+    expect(弹窗?.querySelectorAll('.xieyi-zhang').length).toBeGreaterThanOrEqual(8)
     expect(弹窗?.querySelectorAll('.xieyi-jie').length).toBeGreaterThanOrEqual(20)
     expect(弹窗?.querySelectorAll('.xieyi-duan').length).toBeGreaterThanOrEqual(20)
     expect(弹窗?.querySelector('pre')).toBeNull()
-    expect(弹窗?.querySelector('.xieyi-zhang')?.textContent?.trim()).toBe('一、引言')
-    expect(弹窗?.querySelector('.xieyi-jie')?.textContent?.trim()).toBe('2.1 服务内容')
+    expect(弹窗?.querySelector('.xieyi-zhang')?.textContent?.trim()).toBe('一、总则')
+    expect(弹窗?.querySelector('.xieyi-jie')?.textContent?.trim()).toBe('1.1 协议主体')
     包.unmount()
   })
 
-  it('隐私政策复用同一套分层，章节标题来自原文', async () => {
+  it('游戏协议复用同一套分层，章节标题来自原文', async () => {
     const 包 = mount(XieyiMoTaiKuang, {
       props: { xianShi: true, leiXing: 'yinSiZhengCe' },
       attachTo: document.body,
     })
     await nextTick()
     const 弹窗 = document.querySelector('[role="dialog"]')
-    expect(弹窗?.querySelector('h2')?.textContent?.trim()).toBe('隐私政策')
-    expect(弹窗?.querySelector('.xieyi-zhang')?.textContent?.trim()).toBe('一、数据控制者信息')
-    expect(弹窗?.querySelector('.xieyi-jie')?.textContent?.trim()).toBe('2.1 身份信息')
+    expect(弹窗?.querySelector('h2')?.textContent?.trim()).toBe('和我恋爱吧游戏协议')
+    expect(弹窗?.querySelector('.xieyi-zhang')?.textContent?.trim()).toBe('一、本协议的地位')
+    expect(弹窗?.querySelector('.xieyi-jie')?.textContent?.trim()).toBe('2.1 服务内容')
     包.unmount()
   })
 

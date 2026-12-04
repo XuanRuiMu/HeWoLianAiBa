@@ -4,6 +4,7 @@ import { debug日志 } from '../utils/debug日志'
 import { shiQuXianZaiShiJian } from '../config/语言与时区'
 import { 构建主动关怀提示, type GuanHuaiTiShiShuRu } from './Prompt构建器'
 import { 附加通用知识常驻卡 } from './通用知识检索'
+import type { DuiHuaLiShiXiang } from '../types'
 
 const MoXingMing = 'XieShou' as const
 
@@ -13,6 +14,89 @@ export function 构建主动关怀系统提示(): string {
 
 export const GuanHuaiZuiDaZiShu = 80
 export const FuDuXiangSiDuYuZhi = 0.5
+
+// 判据不是「断了多久」，是「上一轮断在哪儿」：角色问句没被答 / 玩家情绪句 / 明确收尾。
+export type GuanHuaiDuanDianLeiXing = 'jiaoSeWenJuWeiDa' | 'wanJiaQingXuJu' | 'mingQueShouWei' | 'wu'
+
+export interface GuanHuaiTiShiShuRuKuoZhan extends GuanHuaiTiShiShuRu {
+  断点?: GuanHuaiDuanDianLeiXing
+  降级试探?: boolean
+}
+
+const ShouWeiGuanJianJu: readonly string[] = [
+  '晚安', '睡了', '先睡', '去睡', '睡觉了', '先忙', '先这样', '不聊了', '拜拜', '再见',
+  '回头聊', '晚点聊', '改天聊', '我去上课', '我去上班', '下班再说', '待会儿聊', '先挂了',
+  'good night', 'gn', 'bye', 'ttyl',
+]
+
+const QingXuGuanJianJu: readonly string[] = [
+  '累', '烦', '难过', '难受', '委屈', '想哭', '哭了', '伤心', '崩溃', '焦虑', '压力',
+  '孤独', '失眠', '郁闷', 'emo', '心疼', '生气', '气死', '不开心', '不爽', '害怕', '紧张',
+  '好开心', '太开心', '激动', '兴奋',
+]
+
+function zuiHouYiTiaoKeYong(liShi: DuiHuaLiShiXiang[]): DuiHuaLiShiXiang | null {
+  for (let i = liShi.length - 1; i >= 0; i--) {
+    const xiaoXi = liShi[i]
+    if (!xiaoXi || xiaoXi.yi_che_hui) continue
+    if (String(xiaoXi.nei_rong || '').trim() === '') continue
+    return xiaoXi
+  }
+  return null
+}
+
+function shiWenJu(neiRong: string): boolean {
+  const wen = (neiRong || '').trim()
+  if (wen === '') return false
+  if (/[?？]\s*$/.test(wen)) return true
+  return /(吗|呢|么|好不好|行不行|要不要|是不是)\s*[。…~～!！]*$/.test(wen)
+}
+
+function shiShouWei(neiRong: string): boolean {
+  const wen = (neiRong || '').trim().toLowerCase()
+  if (wen === '') return false
+  return ShouWeiGuanJianJu.some((ju) => wen.includes(ju))
+}
+
+function shiQingXu(neiRong: string): boolean {
+  const wen = (neiRong || '').trim().toLowerCase()
+  if (wen === '') return false
+  return QingXuGuanJianJu.some((ju) => wen.includes(ju))
+}
+
+export function panDuanGuanHuaiDuanDian(liShi: DuiHuaLiShiXiang[]): GuanHuaiDuanDianLeiXing {
+  const zuiHou = zuiHouYiTiaoKeYong(liShi)
+  if (!zuiHou) return 'wu'
+  const neiRong = String(zuiHou.nei_rong || '')
+  if (zuiHou.fa_song_zhe_lei_xing === 'jiaose') {
+    if (shiWenJu(neiRong)) return 'jiaoSeWenJuWeiDa'
+    const wanJiaShangYiJu = [...liShi].reverse().find(
+      (xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'yonghu' && !xiaoXi.yi_che_hui,
+    )
+    if (wanJiaShangYiJu && shiShouWei(String(wanJiaShangYiJu.nei_rong || ''))) return 'mingQueShouWei'
+    return 'wu'
+  }
+  if (shiShouWei(neiRong)) return 'mingQueShouWei'
+  if (shiQingXu(neiRong)) return 'wanJiaQingXuJu'
+  return 'wu'
+}
+
+const DuanDianTiShi: Record<GuanHuaiDuanDianLeiXing, readonly string[]> = {
+  jiaoSeWenJuWeiDa: [
+    '【上一轮断在哪儿】上一轮你问的那句 TA 没接。别再追问、别再提那个问题，也别装作没问过；换个不用回答的说法，轻轻递一句过去。',
+  ],
+  wanJiaQingXuJu: [
+    '【上一轮断在哪儿】上一轮 TA 说了一句带着情绪的话，话头就停在那儿。这次先接住那句情绪本身，别催、别问东问西、别讲道理。',
+  ],
+  mingQueShouWei: [
+    '【上一轮断在哪儿】上一轮是 TA 主动收的尾（去忙/去睡/回头聊）。别把话头硬拽回来，一两句轻轻的，等不等回应都行。',
+  ],
+  wu: [],
+}
+
+const JiangJiTiShi: readonly string[] = [
+  '【这条是低强度试探】你已经很久没等到 TA 了。放低强度：不追问去处、不索取回应、不算旧账，一句话就够，TA 不回也不追。',
+]
 
 const GuanHuaiWenAnQianZhui = 'guan_huai_wen_an:'
 const GuanHuaiWenAnBaoLiuTiaoShu = 5
@@ -85,11 +169,18 @@ export function guanHuaiXiangSiDu(xinWenBen: string, liShiWenBenLieBiao: string[
   return zuiDa
 }
 
-export async function shengChengGuanHuaiNeiRong(shuRu: GuanHuaiTiShiShuRu): Promise<string | null> {
+export async function shengChengGuanHuaiNeiRong(shuRu: GuanHuaiTiShiShuRuKuoZhan): Promise<string | null> {
   try {
+    const tiShi = [
+      构建主动关怀提示(shuRu),
+      ...(DuanDianTiShi[shuRu.断点 ?? 'wu'] ?? []),
+      ...(shuRu.降级试探 === true ? JiangJiTiShi : []),
+    ]
+      .filter((hang) => hang.trim() !== '')
+      .join('\n')
     const xiangYing = await 按配置调用(MoXingMing, [
       { jiaoSe: 'system', neiRong: 构建主动关怀系统提示() },
-      { jiaoSe: 'user', neiRong: 构建主动关怀提示(shuRu) },
+      { jiaoSe: 'user', neiRong: tiShi },
     ])
     const neiRong = (xiangYing.neiRong || '').trim()
     if (neiRong === '') {

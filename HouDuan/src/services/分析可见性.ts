@@ -51,10 +51,6 @@ export function 模式可明说对象设定(moShi: 分析模式): boolean {
   return moShi === 'puTong'
 }
 
-export function 模式带隐藏消息(moShi: 分析模式): boolean {
-  return moShi === 'paiWei'
-}
-
 function 对象设定事实(laiYuan: 角色可见性来源, 玩家已知: boolean): 可见性事实[] {
   const xingGe = String(laiYuan.性格 ?? '').trim()
   return [

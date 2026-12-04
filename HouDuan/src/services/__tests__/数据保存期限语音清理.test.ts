@@ -27,6 +27,7 @@ describe.skipIf(!数据库可达)('语音文件保存期限', () => {
       [手机号, '语音清理测试'],
     )
     用户ID = String(yongHu.rows[0].ID)
+    await 数据库.query('INSERT INTO "用户编号" ("ID") VALUES ($1) ON CONFLICT DO NOTHING', [用户ID])
     文件路径 = path.join(MeiTiPeiZhi.cunChuGenMuLu, 哈希.slice(0, 2), 哈希)
     await fs.promises.mkdir(path.dirname(文件路径), { recursive: true })
     await fs.promises.writeFile(文件路径, 'voice')
@@ -38,6 +39,7 @@ describe.skipIf(!数据库可达)('语音文件保存期限', () => {
   })
 
   afterAll(async () => {
+    await 数据库.query('DELETE FROM "用户编号" WHERE "ID" = $1', [用户ID]).catch(() => undefined)
     await 数据库.query('DELETE FROM "用户" WHERE "手机号" = $1', [手机号]).catch(() => undefined)
     await fs.promises.rm(文件路径, { force: true }).catch(() => undefined)
     await 数据库.end().catch(() => undefined)

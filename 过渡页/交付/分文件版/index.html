@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>过渡页</title>
+<style>
+  html,body{margin:0;height:100%;background:#efeeed;color:#22201d;
+    font-family:"Times New Roman",Georgia,"Songti SC",serif;overflow:hidden}
+  #加载层{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:#efeeed;z-index:1}
+  .标签{display:flex;flex-direction:column;align-items:center;gap:16px;color:#bfae8f;
+    letter-spacing:.42em;font-size:12px}
+  .名{font-size:44px;letter-spacing:.12em;color:#b8a88a;font-weight:700;font-family:Georgia,serif}
+  .线{width:1px;height:70px;background:#e0d8c8;position:relative;overflow:hidden}
+  .线 span{position:absolute;inset:0;background:#b8a88a;transform-origin:top;transform:scaleY(0);
+    transition:transform .35s ease-out}
+  .按钮{margin-top:6px;padding:14px 34px;background:#22201d;color:#efeeed;border:0;
+    letter-spacing:.34em;font-size:12px;cursor:pointer;font-family:inherit}
+  .按钮:hover{background:#000}
+  #墨{position:fixed;inset:0;z-index:9;pointer-events:none;display:block}
+  #占位{position:fixed;inset:0;z-index:1;background:#efeeed;display:flex;
+    align-items:center;justify-content:center;letter-spacing:.3em;color:#b8a88a;font-size:13px}
+  #调{position:fixed;left:16px;bottom:16px;z-index:20;font:12px/1.6 system-ui,sans-serif;
+    color:#8a7f6d;background:rgba(255,255,255,.72);padding:6px 10px;border-radius:4px}
+  #报{position:fixed;right:16px;bottom:16px;z-index:20;font:12px/1.5 system-ui,sans-serif;
+    color:#b03a2e;background:rgba(255,255,255,.9);padding:6px 10px;border-radius:4px;display:none;max-width:60vw}
+</style>
+</head>
+<body>
+<div id="占位">过渡后的页面（占位）</div>
+<div id="加载层">
+  <div class="标签">
+    <div class="名">THORGAL</div>
+    <div class="线"><span id="线甲"></span></div>
+    <div>LE&nbsp;LOMBARD</div>
+    <div class="线"><span id="线乙"></span></div>
+    <button class="按钮" id="进">探 究</button>
+  </div>
+</div>
+<canvas id="墨"></canvas>
+<video id="源" src="./transition.mp4" muted playsinline webkit-playsinline preload="auto"></video>
+<div id="调">点「探究」播放一次</div>
+<div id="报"></div>
+<script>
+(function(){
+  var 墨 = document.getElementById('墨');
+  var 源 = document.getElementById('源');
+  var 加载层 = document.getElementById('加载层');
+  var 占位 = document.getElementById('占位');
+  var 报 = document.getElementById('报');
+  var 宽 = 0, 高 = 0, 比 = 1, gl = null, 程 = null, U = {}, 贴 = null;
+
+  function 报错(t){
+    报.style.display = 'block';
+    报.textContent = String(t).slice(0, 200);
+    console.error(t);
+  }
+
+  function 设尺寸(){
+    宽 = window.innerWidth || 1440;
+    高 = window.innerHeight || 900;
+    比 = Math.min(window.devicePixelRatio || 1, 1.6);
+    墨.width = Math.floor(宽 * 比);
+    墨.height = Math.floor(高 * 比);
+    墨.style.width = 宽 + 'px';
+    墨.style.height = 高 + 'px';
+    if (gl) gl.viewport(0, 0, 墨.width, 墨.height);
+  }
+
+  function 建GL(){
+    var 顶 = 'attribute vec2 p; varying vec2 uv; void main(){ uv = p*0.5+0.5; gl_Position=vec4(p,0.0,1.0); }';
+    var 片 = 'precision highp float; varying vec2 uv; uniform sampler2D tex; uniform vec2 res; uniform vec2 tsz;' +
+      'uniform vec2 lgo; uniform float lgw;' +
+      'float mark(vec2 p){ vec2 d=(p-lgo)/vec2(lgw,lgw*0.155);' +
+      ' float a=step(0.0,d.x)*step(d.x,1.0)*step(-0.5,d.y)*step(d.y,0.5); return a; }' +
+      'void main(){ vec2 r=res/tsz; vec2 c=(uv-0.5)*r+0.5;' +
+      ' vec3 v=texture2D(tex,c).rgb; float l=dot(v,vec3(0.299,0.587,0.114));' +
+      ' float m=1.0-smoothstep(0.05,0.15,l);' +
+      ' vec3 col=mix(vec3(0.039,0.039,0.047), vec3(1.0), mark(uv));' +
+      ' gl_FragColor=vec4(col*m, m); }';
+    var g = 墨.getContext('webgl', {alpha:true, premultipliedAlpha:false});
+    if (!g) return null;
+    function 编(型, 文){
+      var s = g.createShader(型); g.shaderSource(s, 文); g.compileShader(s);
+      if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s));
+      return s;
+    }
+    var pr = g.createProgram();
+    g.attachShader(pr, 编(g.VERTEX_SHADER, 顶));
+    g.attachShader(pr, 编(g.FRAGMENT_SHADER, 片));
+    g.linkProgram(pr);
+    if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(pr));
+    g.useProgram(pr);
+    var b = g.createBuffer();
+    g.bindBuffer(g.ARRAY_BUFFER, b);
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), g.STATIC_DRAW);
+    var 位 = g.getAttribLocation(pr, 'p');
+    g.enableVertexAttribArray(位);
+    g.vertexAttribPointer(位, 2, g.FLOAT, false, 0, 0);
+    var t = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, t);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    U = {
+      tex: g.getUniformLocation(pr, 'tex'),
+      res: g.getUniformLocation(pr, 'res'),
+      tsz: g.getUniformLocation(pr, 'tsz'),
+      lgo: g.getUniformLocation(pr, 'lgo'),
+      lgw: g.getUniformLocation(pr, 'lgw')
+    };
+    程 = pr; 贴 = t; gl = g;
+    return g;
+  }
+
+  var 小布 = document.createElement('canvas');
+  var 小笔 = 小布.getContext('2d', {willReadFrequently:true});
+  function 建2D(){
+    小布.width = 320;
+    小布.height = Math.max(1, Math.round(320 * (高 / Math.max(1, 宽))));
+    return 墨.getContext('2d');
+  }
+  var 平笔 = null;
+  function 准备2D(){
+    if (平笔) return;
+    var 新 = document.createElement('canvas');
+    新.id = '墨';
+    新.width = 墨.width; 新.height = 墨.height;
+    新.style.cssText = 墨.style.cssText;
+    墨.parentNode.replaceChild(新, 墨);
+    墨 = 新;
+    平笔 = 墨.getContext('2d');
+  }
+
+  function 画(){
+    if (!源.videoWidth) return;
+    if (gl) {
+      gl.bindTexture(gl.TEXTURE_2D, 贴);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, 源);
+      gl.uniform1i(U.tex, 0);
+      gl.uniform2f(U.res, 墨.width, 墨.height);
+      gl.uniform2f(U.tsz, 源.videoWidth, 源.videoHeight);
+      var 标 = Math.min(宽 * 0.6, 600);
+      gl.uniform2f(U.lgo, (宽 - 标) / 2, 高 / 2 - 标 * 0.08);
+      gl.uniform1f(U.lgw, 标);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return;
+    }
+    准备2D();
+    if (!平笔) return;
+    平笔.setTransform(1, 0, 0, 1, 0, 0);
+    平笔.clearRect(0, 0, 墨.width, 墨.height);
+    小笔.drawImage(源, 0, 0, 小布.width, 小布.height);
+    var d = 小笔.getImageData(0, 0, 小布.width, 小布.height).data;
+    平笔.setTransform(比, 0, 0, 比, 0, 0);
+    var 步 = 2;
+    for (var y = 0; y < 小布.height; y += 步) {
+      for (var x = 0; x < 小布.width; x += 步) {
+        var i = (y * 小布.width + x) * 4;
+        var 亮 = (d[i] * 0.299 + d[i+1] * 0.587 + d[i+2] * 0.114) / 255;
+        var 罩 = 1 - 平滑(0.05, 0.15, 亮);
+        if (罩 < 0.02) continue;
+        平笔.fillStyle = 'rgba(10,10,12,' + 罩.toFixed(3) + ')';
+        平笔.fillRect(x / 小布.width * 墨.width, y / 小布.height * 墨.height,
+          步 / 小布.width * 墨.width + 1, 步 / 小布.height * 墨.height + 1);
+      }
+    }
+  }
+
+  function 平滑(a, b, x){
+    var t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+
+  var 播放中 = false;
+  function 播(){
+    if (播放中) return;
+    播放中 = true;
+    var 提示 = document.getElementById('调'); if (提示) 提示.style.display = 'none';
+    try { 源.currentTime = 0; } catch (e) {}
+    var 帧 = function(){
+      画();
+      if (源.ended) { 收尾(); return; }
+      requestAnimationFrame(帧);
+    };
+    var p = 源.play();
+    requestAnimationFrame(帧);
+    if (p && p.catch) p.catch(function(e){ 报错('播放失败：' + e); 播放中 = false; });
+  }
+
+  function 收尾(){
+    播放中 = false;
+    墨.style.transition = 'opacity .4s';
+    墨.style.opacity = 0;
+    加载层.style.display = 'none';
+    占位.style.display = 'flex';
+    setTimeout(function(){
+      墨.style.opacity = 1;
+      源.currentTime = 0;
+      setTimeout(画, 60);
+    }, 1600);
+  }
+
+  document.getElementById('进').addEventListener('click', 播);
+
+  try { 建GL(); } catch (e) { gl = null; 报错('WebGL 不可用，改用 2D：' + e); }
+
+  window.addEventListener('resize', function(){ 设尺寸(); 画(); });
+  设尺寸();
+
+  源.addEventListener('loadeddata', 画);
+  源.addEventListener('canplay', 画);
+
+  setTimeout(function(){
+    document.getElementById('线甲').style.transform = 'scaleY(1)';
+    document.getElementById('线乙').style.transform = 'scaleY(1)';
+  }, 120);
+
+  var 参 = new URLSearchParams(location.search);
+  if (参.has('t')) {
+    源.addEventListener('loadeddata', function(){
+      源.pause();
+      源.currentTime = Number(参.get('t'));
+    });
+    源.addEventListener('seeked', 画);
+  }
+})();
+</script>
+</body>
+</html>

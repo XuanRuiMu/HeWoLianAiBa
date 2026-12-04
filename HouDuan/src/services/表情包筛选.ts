@@ -1,5 +1,6 @@
 ﻿import {
   YuYiJianSuoPeiZhi,
+  表情爱用图配置,
   表情阶段宽松风格,
   表情圈层仅大众气质,
   表情圈层门槛阶段,
@@ -20,6 +21,8 @@ export interface ShaiXuanCanShu {
   zuiJinDuanMing: readonly string[]
   shiDuanChangShi?: ShiDuanChangShi
   kouWei?: BiaoQingKouWei
+  yunXuQingXu?: readonly string[] | null
+  aiYongTuQuanZhong?: ReadonlyMap<string, number> | null
 }
 
 export interface DaiPaiXu {
@@ -52,6 +55,12 @@ function 气质允许(tiaoMu: 表情包条目, renSheQiZhi: readonly string[]): 
   return tiaoMuQiZhi.some((qiZhi) => renSheQiZhi.includes(qiZhi))
 }
 
+function 情绪允许(tiaoMu: 表情包条目, yunXuQingXu?: readonly string[] | null): boolean {
+  if (!Array.isArray(yunXuQingXu) || yunXuQingXu.length === 0) return true
+  const qingXu = typeof tiaoMu.qingXuBiaoQian === 'string' ? tiaoMu.qingXuBiaoQian : ''
+  return yunXuQingXu.includes(qingXu)
+}
+
 function 圈层允许(tiaoMu: 表情包条目, canShu: ShaiXuanCanShu): boolean {
   const men = tiaoMu.quanCengMenKan ?? 大众门槛
   if (men === 大众门槛) return true
@@ -71,6 +80,7 @@ export function 取允许集(quanBu: readonly 表情包条目[], canShu: ShaiXua
       风格允许(tiaoMu, canShu.yunXuFengGe) &&
       阶段允许(tiaoMu, canShu) &&
       气质允许(tiaoMu, canShu.renSheQiZhi) &&
+      情绪允许(tiaoMu, canShu.yunXuQingXu) &&
       圈层允许(tiaoMu, canShu),
   )
 }
@@ -108,6 +118,10 @@ export function 打分排序(houXuan: readonly DaiPaiXu[], canShu: ShaiXuanCanSh
         else if (kouWei.ciQiZhi !== '' && tiaoMuQiZhi.includes(kouWei.ciQiZhi)) fen += ciKouWeiFen
       } else if (气质命中(xiang.tiaoMu, canShu.renSheQiZhi)) {
         fen += qiZhiFen
+      }
+      const 偏好权重 = canShu.aiYongTuQuanZhong?.get(xiang.tiaoMu.duanMing)
+      if (typeof 偏好权重 === 'number' && Number.isFinite(偏好权重)) {
+        fen += (偏好权重 - 1) * 表情爱用图配置.aiYongTuJiaFen
       }
       if (canShu.shiDuanChangShi && 时段冲突(xiang.tiaoMu, canShu.shiDuanChangShi)) fen -= shiDuanFaFen
       return { tiaoMu: xiang.tiaoMu, fen }

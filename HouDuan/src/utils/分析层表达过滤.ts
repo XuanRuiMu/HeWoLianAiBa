@@ -1,22 +1,11 @@
 import { debug日志 } from './debug日志'
+import { xiaoChuShuZhiXieLu } from './数值泄露过滤'
 
 export type 身份词策略 = 'quanBuJinZhi' | 'jinZhiWaiHao' | 'quanBuYunXu'
 
 export interface 表达过滤选项 {
   身份词策略: 身份词策略
 }
-
-const 后台数值词: RegExp[] = [
-  /信任度|亲密度|趣味度|关怀度|好感度|总分值?|分值|关系阶段/,
-  /你在讨好|讨好(?:对方|TA|她|他)|(?:TA|对方|他|她)?在试探你|试探你的态度/,
-]
-
-const 阶段词 = '冷淡|疏远|认识|熟悉|朋友|好友|暧昧|心动|热恋|深爱|试探期'
-
-const 阶段句型 = new RegExp(
-  `(?:关系|这段|你们|你俩|你们俩|TA|对方)[^。！？；\\n]{0,8}(?:${阶段词})` +
-    `|(?:进入|已经|还在|处在|处于|到了|升到|降到|停在|卡在|迈入|步入)[^。！？；\\n]{0,3}(?:${阶段词})`,
-)
 
 function 身份词句型(策略: 身份词策略): RegExp[] {
   if (策略 === 'quanBuYunXu') return []
@@ -51,7 +40,7 @@ function qieJu(wenBen: string): string[] {
 }
 
 /**
- * 抹去 AI 分析结果里「只有后台才知道」的身份词与读心断言。
+ * 抹去 AI 分析结果里「只有后台才知道」的身份词与确切报值。
  * 只用于军师/复盘出参，不能用于玩家可见的原始聊天内容。
  * 逐句整句丢弃，避免把半句话留在玩家面前。
  */
@@ -61,8 +50,8 @@ export function guoLvFenXiBiaoDa(
   选项: 表达过滤选项,
 ): string {
   if (!wenBen) return ''
-  const juXing = [...后台数值词, 阶段句型, ...身份词句型(选项.身份词策略)]
-  const yuanHang = wenBen.split('\n')
+  const juXing = 身份词句型(选项.身份词策略)
+  const yuanHang = xiaoChuShuZhiXieLu(wenBen).split('\n')
   const baoLiuHang: string[] = []
   let shuaiDiao = 0
   for (const yuan of yuanHang) {
@@ -78,7 +67,7 @@ export function guoLvFenXiBiaoDa(
     if (baoLiuJu.length > 0) baoLiuHang.push(baoLiuJu.join('').trim())
   }
   if (shuaiDiao > 0) {
-    debug日志.debug('分析表达过滤', `${changJing}抹去后台身份/读心表述`, {
+    debug日志.debug('分析表达过滤', `${changJing}抹去后台身份词表述`, {
       xiang_qing: { changJing, juShu: shuaiDiao, ceLve: 选项.身份词策略 },
     })
   }

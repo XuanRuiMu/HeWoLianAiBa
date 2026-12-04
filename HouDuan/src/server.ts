@@ -34,6 +34,7 @@ import { 依赖闸门中间件 } from './middleware/依赖闸门'
 import { CuoWuDaiMa, YingYongCuoWu } from './config/错误码注册表'
 import { qiDongShenJiRiZhiGuiDangDingShiQi, tingZhiShenJiRiZhiGuiDang } from './services/审计日志归档'
 import { qiDongShuJuBaoCunQingLiDingShiQi, tingZhiShuJuBaoCunQingLi } from './services/数据保存期限'
+import { qiDongGuanHuaiXunJianDingShiQi, tingZhiGuanHuaiXunJianDingShiQi } from './services/主动关怀调度器'
 import { chuangJianHTTPRiZhiZhongJianJian } from './utils/debug日志'
 import jianKangJianChaLuYou, { qingQiuJiShu, qingQiuHaoShi } from './routes/健康检查'
 import riZhiJieShouLuYou from './routes/日志接收'
@@ -311,10 +312,12 @@ if (require.main === module) {
     chuShiHuaMoXingLuYou()
     void 自检模型名可用()
     qiDongShuJuBaoCunQingLiDingShiQi()
+    qiDongGuanHuaiXunJianDingShiQi()
 
     const tingJi = async (): Promise<void> => {
       tingZhiShenJiRiZhiGuiDang()
       tingZhiShuJuBaoCunQingLi()
+      tingZhiGuanHuaiXunJianDingShiQi()
       await 优雅停机({
         SocketIO: io,
         HTTP服务器: fuWuQi,

@@ -133,12 +133,20 @@ export async function jiLuZhangHaoWeiGui(canShu: {
     const shiChang = jiSuanZhangHaoFengJinShiChang(ciShu)
     jiBie = ciShu === 1 ? 'feng_jin_1_fen' : ciShu === 2 ? 'feng_jin_1_tian' : 'yong_feng'
     jieFengShiJian = shiChang === undefined ? null : new Date(Date.now() + shiChang)
-    await keHuDuan.query(
-      `INSERT INTO "账号封禁" ("用户ID", "违规次数", "级别", "解封时间", "最后原因", "申诉状态", "更新时间")
-       VALUES ($1, $2, $3, $4, $5, 'wu', NOW())
-       ON CONFLICT ("用户ID") DO UPDATE SET "违规次数" = "账号封禁"."违规次数" + 1, "级别" = $3, "解封时间" = $4, "最后原因" = $5, "申诉状态" = 'wu', "更新时间" = NOW()`,
-      [用户ID, ciShu, jiBie, jieFengShiJian, `${leiXing}：${yuanYin}`.slice(0, 500)],
-    )
+    if (suoHang.rows.length > 0) {
+      await keHuDuan.query(
+        `UPDATE "账号封禁" SET "违规次数" = "违规次数" + 1, "级别" = $2, "解封时间" = $3, "最后原因" = $4, "申诉状态" = 'wu', "更新时间" = NOW()
+         WHERE "用户ID" = $1`,
+        [用户ID, jiBie, jieFengShiJian, `${leiXing}：${yuanYin}`.slice(0, 500)],
+      )
+    } else {
+      await keHuDuan.query(
+        `INSERT INTO "账号封禁" ("用户ID", "违规次数", "级别", "解封时间", "最后原因", "申诉状态", "更新时间")
+         VALUES ($1, $2, $3, $4, $5, 'wu', NOW())
+         ON CONFLICT DO NOTHING`,
+        [用户ID, ciShu, jiBie, jieFengShiJian, `${leiXing}：${yuanYin}`.slice(0, 500)],
+      )
+    }
     await keHuDuan.query('COMMIT')
   } catch (cuoWu) {
     await keHuDuan.query('ROLLBACK').catch(() => undefined)

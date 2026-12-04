@@ -3,6 +3,7 @@ import { 构建军师可见性, 判分析模式, 构建默认军师可见性 } f
 import { gouJianJunShiQiuZhuPrompt } from '../Prompt构建器'
 import { shengChengJunShiZhiDao } from '../军师求助'
 import { 整理军师输入 } from '../军师输入'
+import { huoQuFanYi } from '../../config/translations'
 import { sheZhiMockTiaoYong } from '../../utils/通用模型调用'
 import { JunShiPeiZhi } from '../../config/军师配置'
 import type { DuiHuaLiShiXiang, JunShiQiuZhuCanShu } from '../../types'
@@ -177,10 +178,23 @@ describe('军师输出层与纪律一致', () => {
       造参数(构建军师可见性({ 是否渣型: false, 随机性格: false, 对局模式: 'putong' }, 好感度)),
     )
     const 正文 = JSON.stringify(结果)
-    expect(正文).not.toContain('暧昧')
+    expect(正文).toContain('暧昧')
     expect(正文).not.toContain('430')
     expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toBe('先约个饭')
     expect(结果.zhi_dao_fen_duan?.kanDaoDeJiXiang).toContain('20分钟')
+  })
+
+  it('阶段词放开，朋友与表白建议原样通过', async () => {
+    造回复({
+      当前局面: '你们是朋友，别急着表白。',
+      下一步怎么回: '你俩认识这么久了，该主动点了。',
+      关键提醒: '',
+    })
+    const 结果 = await shengChengJunShiZhiDao(
+      造参数(构建军师可见性({ 是否渣型: false, 性格: 'ISTJ', 随机性格: false, 对局模式: 'putong' }, 好感度)),
+    )
+    expect(结果.zhi_dao_fen_duan?.dangQianJuMian).toBe('你们是朋友，别急着表白。')
+    expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toContain('认识这么久了')
   })
 
   it('玩家自己太急时不被甩锅给渣型', async () => {
@@ -196,58 +210,48 @@ describe('军师输出层与纪律一致', () => {
   })
 })
 
-describe('撤回原文只在排位作为隐藏消息出现', () => {
-  it('普通模式的撤回消息不进证据也不进隐藏消息', () => {
-    const 输入 = 整理军师输入(
-      [
-        {
-          id: 'w-1',
-          fa_song_zhe_lei_xing: 'yonghu',
-          fa_song_zhe_ming: '用户',
-          nei_rong: '对方撤回了一条消息',
-          shi_jian: '12:00',
-          yi_che_hui: true,
-          neiRongYuanWen: '我其实早就想表白了',
-        },
-        { id: 'u-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '在吗', shi_jian: '12:01' },
-      ],
-      { 包含隐藏消息: false },
-    )
-    expect(输入.证据段).toHaveLength(1)
-    expect(输入.隐藏消息).toHaveLength(0)
+describe('撤回原文一律不进军师，只留玩家可见的撤回提示', () => {
+  function 造撤回记录(原文: string) {
+    return [
+      {
+        id: 'w-1',
+        fa_song_zhe_lei_xing: 'yonghu' as const,
+        fa_song_zhe_ming: '用户',
+        nei_rong: '对方撤回了一条消息',
+        shi_jian: '12:00',
+        yi_che_hui: true,
+        neiRongYuanWen: 原文,
+      },
+      { id: 'u-1', fa_song_zhe_lei_xing: 'yonghu' as const, fa_song_zhe_ming: '用户', nei_rong: '在吗', shi_jian: '12:01' },
+    ]
+  }
+
+  it('撤回消息渲染成撤回提示，原文不进证据', () => {
+    const 输入 = 整理军师输入(造撤回记录('我其实早就想表白了'))
+    expect(输入.证据段.map((段) => 段.原始消息ID)).toEqual(['w-1', 'u-1'])
+    expect(输入.证据段[0].文本).toBe(huoQuFanYi('liaoTian', 'ninCheHuiLeYiTiaoXiaoXi'))
+    expect(输入.证据段[0].是撤回提示).toBe(true)
     expect(输入.文本).not.toContain('我其实早就想表白了')
   })
 
-  it('排位把撤回原文放进隐藏消息，不当成玩家可见聊天', () => {
-    const 输入 = 整理军师输入(
-      [
-        {
-          id: 'w-1',
-          fa_song_zhe_lei_xing: 'yonghu',
-          fa_song_zhe_ming: '用户',
-          nei_rong: '对方撤回了一条消息',
-          shi_jian: '12:00',
-          yi_che_hui: true,
-          neiRongYuanWen: '我其实早就想表白了',
-        },
-        { id: 'u-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '在吗', shi_jian: '12:01' },
-      ],
-      { 包含隐藏消息: true },
-    )
-    expect(输入.证据段).toHaveLength(1)
-    expect(输入.隐藏消息).toEqual([{ 说话者: '用户', 文本: '我其实早就想表白了', 来源: '已撤回' }])
-    expect(输入.文本).not.toContain('我其实早就想表白了')
+  it('排位模式同样只看到撤回提示，不再有隐藏原文通道', () => {
+    const 输入 = 整理军师输入(造撤回记录('我其实早就想表白了'))
+    expect(输入.证据段.some((段) => 段.文本.includes('想表白'))).toBe(false)
+    expect(对象属性(输入)).not.toContain('隐藏消息')
   })
 
-  it('隐藏消息参与指纹，避免同一段可见聊天复用旧结论', () => {
-    const 甲 = 整理军师输入(
-      [{ id: 'w-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '撤回', shi_jian: '12:00', yi_che_hui: true, neiRongYuanWen: '版本一' }],
-      { 包含隐藏消息: true },
-    )
-    const 乙 = 整理军师输入(
-      [{ id: 'w-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '撤回', shi_jian: '12:00', yi_che_hui: true, neiRongYuanWen: '版本二' }],
-      { 包含隐藏消息: true },
-    )
-    expect(甲.指纹).not.toBe(乙.指纹)
+  it('只有撤回提示时没有可分析内容，原文变化不影响指纹', () => {
+    const 甲 = 整理军师输入([
+      { id: 'w-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '撤回', shi_jian: '12:00', yi_che_hui: true, neiRongYuanWen: '版本一' },
+    ])
+    const 乙 = 整理军师输入([
+      { id: 'w-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '撤回', shi_jian: '12:00', yi_che_hui: true, neiRongYuanWen: '版本二' },
+    ])
+    expect(甲.可分析).toBe(false)
+    expect(甲.指纹).toBe(乙.指纹)
   })
 })
+
+function 对象属性(zhi: unknown): string {
+  return Object.keys(zhi as Record<string, unknown>).join(',')
+}

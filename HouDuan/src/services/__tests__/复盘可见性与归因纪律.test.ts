@@ -63,14 +63,16 @@ function kuShuJuXiaoXi(neiRong: string, faSongZhe: 'yonghu' | 'jiaose' = 'yonghu
   }
 }
 
+let haoGanDuXiang: Record<string, unknown> = {
+  信任度: 150, 亲密度: 110, 趣味度: 90, 关怀度: 80, 总分: 430, 关系阶段: '熟悉', 互动次数: 9,
+}
+
 function 造查询(角色行: Record<string, unknown>, 结局行: Record<string, unknown> = {}) {
   查询
     .mockResolvedValueOnce({ rows: [{ 有效消息数: 3 }] })
     .mockResolvedValueOnce({ rows: [] })
     .mockResolvedValueOnce({ rows: [角色行] })
-    .mockResolvedValueOnce({
-      rows: [{ 信任度: 150, 亲密度: 110, 趣味度: 90, 关怀度: 80, 总分: 430, 关系阶段: '熟悉', 互动次数: 9 }],
-    })
+    .mockResolvedValueOnce({ rows: [haoGanDuXiang] })
     .mockResolvedValueOnce({ rows: [结局行] })
 }
 
@@ -159,6 +161,9 @@ describe('复盘输入按已知与未知分区', () => {
 
 describe('复盘归因纪律兜底', () => {
   it('玩家自己太急时，把用户表现里的甩锅渣型句子删掉并补上表白太快', async () => {
+    haoGanDuXiang = {
+      信任度: 80, 亲密度: 70, 趣味度: 50, 关怀度: 50, 总分: 250, 关系阶段: '认识', 互动次数: 3,
+    }
     造查询(
       {
         微信昵称: '对方',

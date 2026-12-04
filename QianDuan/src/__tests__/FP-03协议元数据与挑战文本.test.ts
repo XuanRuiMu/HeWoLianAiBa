@@ -28,10 +28,17 @@ function shouJiWenBenWenJian(muLu: string): string[] {
 }
 
 describe('FP-03 协议元数据', () => {
-  it('两份协议头部均显示最新更新日期2026.05.10与版本号v1.0', () => {
-    for (const luJing of xieYiLuJing) {
+  it('两份协议头部均显示版本号与生效日期，且二者不互相矛盾', () => {
+    const qiWang = [
+      [0, '版本号：v2.0'],
+      [1, '版本号：v3.0'],
+    ] as const
+    for (const [xuHao, banBenHao] of qiWang) {
+      const luJing = xieYiLuJing[xuHao]
       const neiRong = readFileSync(luJing, 'utf8')
-      expect(neiRong, luJing).toContain('最新更新日期2026.05.10，版本号v1.0')
+      expect(neiRong, luJing).toContain(banBenHao)
+      expect(neiRong, luJing).toContain('生效日期：自本服务正式对外提供之日起')
+      expect(neiRong, luJing).toContain('最新更新日期：2026年12月4日')
     }
   })
 
@@ -49,7 +56,7 @@ describe('FP-03 协议元数据', () => {
   it('节编号与标题之间统一为一个空格', () => {
     for (const luJing of xieYiLuJing) {
       const neiRong = readFileSync(luJing, 'utf8')
-      expect(neiRong.match(/^\d+\.\d+[^ \d]/gm) ?? []).toEqual([])
+      expect(neiRong.match(/^\d+(?:\.\d+)+[^\s\d.]/gm) ?? []).toEqual([])
     }
   })
 

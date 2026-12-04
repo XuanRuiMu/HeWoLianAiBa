@@ -468,10 +468,10 @@ export interface LiShiXuanXiang {
   现在?: Date
 }
 
-export function zhanShiLiShiWenBen(
+function 取历史窗口(
   liShi: DuiHuaLiShiXiang[],
   xuanXiang: LiShiXuanXiang,
-): string {
+): DuiHuaLiShiXiang[] {
   const zuiDa = xuanXiang.最多条数 ?? AI配置.prompt.liShiXiaoXiShuLiang
   const buZhang = Math.max(1, AI配置.prompt.liShiCaiDuanBuZhang)
   const zongShu = liShi[0]?.duiHuaZongTiaoShu
@@ -480,7 +480,14 @@ export function zhanShiLiShiWenBen(
   const liQi = youZongShu
     ? Math.max(0, Math.min(liShi.length, Math.floor(Math.max(0, zongShu - zuiDa) / buZhang) * buZhang - (zongShu - liShi.length)))
     : Math.floor(Math.max(0, liShi.length - zuiDa) / buZhang) * buZhang
-  const zuiJin = liShi.slice(liQi)
+  return liShi.slice(liQi)
+}
+
+export function zhanShiLiShiWenBen(
+  liShi: DuiHuaLiShiXiang[],
+  xuanXiang: LiShiXuanXiang,
+): string {
+  const zuiJin = 取历史窗口(liShi, xuanXiang)
   if (zuiJin.length === 0) return ''
   const chaXun = gouJianYinYongChaXun(liShi)
   const xianZai = xuanXiang.现在 ?? new Date()
@@ -493,6 +500,67 @@ export function zhanShiLiShiWenBen(
       return xuanXiang.时间在前
         ? `[${shiJian}] ${faSongZhe}: ${zhanShiFenXiYongZhengWen(xiaoXi, undefined, chaXun)}`
         : `${faSongZhe}(${shiJian}): ${zhanShiFenXiYongZhengWen(xiaoXi, undefined, chaXun)}`
+    })
+    .join('\n')
+}
+
+
+export const 说话者标记左 = '⟦'
+export const 说话者标记右 = '⟧'
+export const 可见换行符 = '␤'
+export const 可见制表符 = '␉'
+
+const 三方标记正则 = /<<<[^<>\n]{0,60}>>>/g
+const 说话者标记正则 = /[⟦⟧]/g
+const 隐形控制字符正则 = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\u2060-\u206F\uFEFF]/g
+
+export function 清理伪造标记(wenBen: unknown): string {
+  return String(wenBen ?? '')
+    .replace(三方标记正则, '')
+    .replace(说话者标记正则, '')
+}
+
+export function 单行化(wenBen: unknown): string {
+  return String(wenBen ?? '')
+    .replace(隐形控制字符正则, '')
+    .replace(/\r\n|\r|\n/g, 可见换行符)
+    .replace(/\t/g, 可见制表符)
+}
+
+export function 安全单行文本(wenBen: unknown, zuiDaZiFu = 2000): string {
+  const 净 = 单行化(清理伪造标记(wenBen))
+  const 上限 = Number.isFinite(zuiDaZiFu) && zuiDaZiFu > 0 ? Math.trunc(zuiDaZiFu) : 2000
+  return [...净].slice(0, 上限).join('')
+}
+
+export function 历史行(
+  xuHao: number,
+  faSongZhe: string,
+  shiJian: string,
+  zhengWen: string,
+): string {
+  const kaiShi = `<<<HISTORY_${xuHao}_START>>>`
+  const jieShu = `<<<HISTORY_${xuHao}_END>>>`
+  return `${kaiShi}${说话者标记左}${安全单行文本(faSongZhe, 20)}${说话者标记右}(${安全单行文本(shiJian, 60)}) ${安全单行文本(zhengWen, 2000)}${jieShu}`
+}
+
+export function 渲染单行历史(
+  liShi: DuiHuaLiShiXiang[],
+  xuanXiang: LiShiXuanXiang,
+): string {
+  const zuiJin = 取历史窗口(liShi, xuanXiang)
+  if (zuiJin.length === 0) return ''
+  const chaXun = gouJianYinYongChaXun(liShi)
+  const xianZai = xuanXiang.现在 ?? new Date()
+  return zuiJin
+    .map((xiaoXi, suoYin) => {
+      const faSongZhe =
+        xiaoXi.fa_song_zhe_lei_xing === 'jiaose' ? xuanXiang.角色名 : xuanXiang.用户名
+      const shiJian = zhanShiXiaoXiShiJian(xiaoXi, xianZai)
+      const yinYong = zhanShiYinYongHang(xiaoXi, chaXun)
+      const zhengWen = zhanShiFenXiZaiTiZhengWen(xiaoXi)
+      const quanWen = yinYong ? `${yinYong} ${zhengWen}` : zhengWen
+      return 历史行(suoYin + 1, faSongZhe, shiJian, quanWen)
     })
     .join('\n')
 }

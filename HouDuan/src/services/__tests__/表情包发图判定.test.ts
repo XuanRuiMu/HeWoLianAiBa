@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { panDuanFaTu, type BiaoQingZaiTiJueCe } from '../表情包载体'
+import { BiaoQingMiDu } from '../../config/表情包配置'
 import type { AIYinQingShuRu, DirectorCeLue, DuiHuaLiShiXiang } from '../../types'
 
 function 决策(gengDuo: Partial<BiaoQingZaiTiJueCe> = {}): BiaoQingZaiTiJueCe {
@@ -32,6 +33,14 @@ function 策(意图: string | null): DirectorCeLue {
   return { biao_qing_yi_tu: 意图 } as DirectorCeLue
 }
 
+function 命中率(yiTu: string, faTuQuanZhong: number, 次数 = 200): number {
+  let 命中 = 0
+  for (let xuHao = 0; xuHao < 次数; xuHao += 1) {
+    if (panDuanFaTu(输入(`m-${xuHao}`), 策(yiTu), 决策({ faTuQuanZhong })).fa) 命中 += 1
+  }
+  return 命中 / 次数
+}
+
 describe('发图判定', () => {
   it('门控不给候选时一律不发，原因沿用门控原因', () => {
     const jue = panDuanFaTu(输入(), 策('好笑'), 决策({ geiHouXuan: false, yuanYin: '危机' }))
@@ -39,28 +48,29 @@ describe('发图判定', () => {
     expect(jue.yuanYin).toBe('危机')
   })
 
-  it('上一轮刚发过图就抑制，回敬例外', () => {
-    const yiBan = panDuanFaTu(输入(), 策('好笑'), 决策({ shangCiFaTuLunShu: 1 }))
-    expect(yiBan.fa).toBe(false)
-    expect(yiBan.yuanYin).toBe('连续发图抑制')
+  it('刚发过图不再硬拦，靠权重降概率，回敬例外', () => {
+    const 未发过 = 命中率('好笑', 1.6)
+    const 刚发过 = 命中率('好笑', 1.6 * BiaoQingMiDu.gangFaGuoTuCheng)
+    expect(刚发过).toBeLessThan(未发过)
+    expect(刚发过).toBeGreaterThan(0)
 
     const huiJing = panDuanFaTu(输入(), 策('好笑'), 决策({ shangCiFaTuLunShu: 1, yuanYin: '回敬' }))
     expect(huiJing.fa).toBe(true)
     expect(huiJing.qiangDu).toBe('高')
   })
 
-  it('高意图且关系到了就发，关系没到不发', () => {
-    expect(panDuanFaTu(输入(), 策('庆祝'), 决策()).fa).toBe(true)
+  it('高意图且关系到了大概率发，关系没到一律不发', () => {
+    expect(命中率('庆祝', 2)).toBeGreaterThan(0.85)
     const lengDan = panDuanFaTu(输入(), 策('庆祝'), 决策({ guanXiJieDuanXuHao: 1 }))
     expect(lengDan.fa).toBe(false)
+    expect(lengDan.yuanYin).toBe('关系太浅')
   })
 
-  it('中意图按权重抽签，权重为 0 时不发、为满时必发', () => {
+  it('中意图按权重抽签：权重为 0 不发，权重越高命中率越高', () => {
     const ling = panDuanFaTu(输入(), 策('安慰'), 决策({ faTuQuanZhong: 0 }))
     expect(ling.fa).toBe(false)
     expect(ling.yuanYin).toBe('判定不发')
-    const man = panDuanFaTu(输入(), 策('安慰'), 决策({ faTuQuanZhong: 2 }))
-    expect(man.fa).toBe(true)
+    expect(命中率('安慰', 1.6)).toBeGreaterThan(命中率('安慰', 0.4))
   })
 
   it('同一轮同一输入判定稳定，不随重试抖动', () => {

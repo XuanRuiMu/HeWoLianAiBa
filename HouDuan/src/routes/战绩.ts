@@ -167,6 +167,8 @@ interface QianDuan复盘批注 {
 }
 
 interface QianDuan档案详情 extends QianDuan档案列表项 {
+  dui_xiang_lei_xing?: string | null
+  xing_ge?: string | null
   fu_pan_shu_ju: QianDuan复盘时间线条目[] | null
   fu_pan_nei_rong?: string | null
   fu_pan_pi_zhu: QianDuan复盘批注[] | null
@@ -250,6 +252,8 @@ export function guoLvMinGanZiDuanXiangQing(
     sort_order: dang_an.sort_order,
     zui_hou_liang_tiao: guoLvZuiHouLiangTiao(dang_an.zui_hou_liang_tiao),
     fu_pan_shu_ju: guoLvFuPanShiJianXian(dang_an.fu_pan_shu_ju),
+    dui_xiang_lei_xing: dang_an.dui_xiang_lei_xing ?? null,
+    xing_ge: dang_an.xing_ge ?? null,
     fu_pan_nei_rong: dang_an.fu_pan_nei_rong === null || dang_an.fu_pan_nei_rong === undefined ? null : shuangChongGuolv(dang_an.fu_pan_nei_rong),
     fu_pan_pi_zhu: dang_an.fu_pan_pi_zhu === null || dang_an.fu_pan_pi_zhu === undefined ? null : guoLv复盘批注(dang_an.fu_pan_pi_zhu),
     fu_pan_duan: fuPan.fu_pan_duan,
@@ -602,9 +606,14 @@ luYou.get(
         return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('tongYong', 'ziYuanBuCunZai'), CuoWuDaiMa.RESOURCE_NOT_FOUND)
       }
 
+      if (dangAn.jie_guo_lei_xing_yuan === 'jinxing_zhong') {
+        return shiBaiXiangYing(xiangYing, 409, huoQuFanYi('fuPan', 'fuPanWeiJieSuan'), CuoWuDaiMa.RESOURCE_CONFLICT)
+      }
       const qianDuanDangAn = guoLvMinGanZiDuanXiangQing(dangAn)
       const junShiJiLu = await huoQuJunShiJiLuLieBiao(yongHu.用户ID, dangAn.jiao_se_id)
       const shuJu = {
+        dui_xiang_lei_xing: qianDuanDangAn.dui_xiang_lei_xing ?? null,
+        xing_ge: qianDuanDangAn.xing_ge ?? null,
         fu_pan_nei_rong: qianDuanDangAn.fu_pan_nei_rong,
         fu_pan_shi_jian_xian: qianDuanDangAn.fu_pan_shu_ju ?? [],
         fu_pan_pi_zhu: qianDuanDangAn.fu_pan_pi_zhu,
@@ -639,6 +648,9 @@ luYou.post('/复盘/:dangAnId/生成', changGuiXianLiu, async (qingQiu: RenZheng
   try {
     const dangAn = await huoQu档案详情(yongHu.用户ID, dangAnId)
     if (!dangAn) return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('tongYong', 'ziYuanBuCunZai'), CuoWuDaiMa.RESOURCE_NOT_FOUND)
+    if (dangAn.jie_guo_lei_xing_yuan === 'jinxing_zhong') {
+      return shiBaiXiangYing(xiangYing, 409, huoQuFanYi('fuPan', 'fuPanWeiJieSuan'), CuoWuDaiMa.RESOURCE_CONFLICT)
+    }
     if (await huoQuFuPanYouXiaoXiaoXiShu(yongHu.用户ID, dangAn.jiao_se_id) === 0) return chengGongXiangYing(xiangYing, { fu_pan_nei_rong: null, fu_pan_shi_jian_xian: [], fu_pan_pi_zhu: null, jun_shi_zhi_dao_ji_lu: [], jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.无聊天记录 })
     const jieGuo = await qiDongFuPanShengCheng(yongHu.用户ID, dangAn.jiao_se_id, dangAnId)
     if (!jieGuo) return chengGongXiangYing(xiangYing, { fu_pan_nei_rong: null, fu_pan_shi_jian_xian: [], fu_pan_pi_zhu: null, fu_pan_duan: [], fu_pan_fen_zu: [], jun_shi_zhi_dao_ji_lu: [], jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.生成失败 })

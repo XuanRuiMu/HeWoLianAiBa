@@ -70,6 +70,8 @@ export interface 档案列表项 {
 }
 
 export interface 档案详情 extends 档案列表项 {
+  dui_xiang_lei_xing?: string
+  xing_ge?: string
   fu_pan_shu_ju: 复盘时间线条目[] | null
   fu_pan_nei_rong?: string | null
   fu_pan_pi_zhu: 复盘批注[] | null
@@ -896,6 +898,8 @@ export async function huoQu档案详情(
   let fuPanZongDuanShu = 0
   let fuPanHaiYouGengDuo = false
   let fuPanZhuangTai: string | null = null
+  let fuPanDuiXiangLeiXing: string | null = null
+  let fuPanXingGe = ''
   let legacyPiZhu: FuPanPiZhuDingWei[] | null = null
   let legacyPiZhuKeDingWei: boolean | undefined
   if (shuJuHang.复盘数据) {
@@ -908,6 +912,8 @@ export async function huoQu档案详情(
         if (Number.isInteger(jieXi.zong_duan_shu)) fuPanZongDuanShu = Math.max(0, jieXi.zong_duan_shu)
         fuPanHaiYouGengDuo = jieXi.hai_you_geng_duo === true
         if (typeof jieXi.zhuang_tai === 'string') fuPanZhuangTai = jieXi.zhuang_tai
+        if (typeof jieXi.dui_xiang_lei_xing === 'string') fuPanDuiXiangLeiXing = jieXi.dui_xiang_lei_xing
+        if (typeof jieXi.xing_ge === 'string') fuPanXingGe = jieXi.xing_ge
         if (Array.isArray(jieXi.legacy_pi_zhu)) legacyPiZhu = jieXi.legacy_pi_zhu
         if (typeof jieXi.legacy_pi_zhu_ke_ding_wei === 'boolean') legacyPiZhuKeDingWei = jieXi.legacy_pi_zhu_ke_ding_wei
         if (Array.isArray(jieXi.pi_zhu)) {
@@ -959,6 +965,12 @@ export async function huoQu档案详情(
     fu_pan_zong_duan_shu: fuPanZongDuanShu,
     fu_pan_hai_you_geng_duo: fuPanHaiYouGengDuo,
     fu_pan_zhuang_tai: fuPanZhuangTai,
+    ...(youXiJieShu ? {
+      dui_xiang_lei_xing:
+        fuPanDuiXiangLeiXing ||
+        huoQuFanYi('fuPan', Boolean(shuJuHang.是否渣型) ? 'duiXiangLeiXingZha' : 'duiXiangLeiXingZhengChang'),
+      xing_ge: fuPanXingGe || (shuJuHang.MBTI ? String(shuJuHang.MBTI) : undefined),
+    } : {}),
     legacy_pi_zhu: legacyPiZhu,
     legacy_pi_zhu_ke_ding_wei: legacyPiZhuKeDingWei,
     chuang_jian_shi_jian: chuangJianShiJian,
@@ -988,6 +1000,8 @@ export async function gengXinFuPanNeiRong(
     zong_duan_shu?: number
     hai_you_geng_duo?: boolean
     zhuang_tai?: string
+    dui_xiang_lei_xing?: string
+    xing_ge?: string
   },
 ): Promise<void> {
   const shuJu = {
@@ -997,6 +1011,8 @@ export async function gengXinFuPanNeiRong(
     zong_duan_shu: fu_pan_xiang_qing?.zong_duan_shu ?? 0,
     hai_you_geng_duo: fu_pan_xiang_qing?.hai_you_geng_duo ?? false,
     ...(fu_pan_xiang_qing?.zhuang_tai ? { zhuang_tai: fu_pan_xiang_qing.zhuang_tai } : {}),
+    ...(fu_pan_xiang_qing?.dui_xiang_lei_xing ? { dui_xiang_lei_xing: fu_pan_xiang_qing.dui_xiang_lei_xing } : {}),
+    ...(fu_pan_xiang_qing?.xing_ge ? { xing_ge: fu_pan_xiang_qing.xing_ge } : {}),
   }
   await 数据库.query(
     `UPDATE "游戏档案"

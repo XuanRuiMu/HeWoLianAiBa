@@ -178,15 +178,28 @@ describe('候选块整体字数收敛', () => {
     expect(kuai.length).toBeLessThan(700)
   })
 
-  it('候选块把发不发的决定权交给系统，不再让写手自己判断', () => {
-    expect(BiaoQingHouXuanWenAn.daiTiShuoMing).toHaveLength(3)
+  it('候选块把发图写成必答项：给了候选就默认要发，只有明文列出的场合才不发', () => {
+    expect(BiaoQingHouXuanWenAn.daiTiShuoMing.length).toBeGreaterThanOrEqual(3)
     const kuai = 组装表情候选块([zaoXiang(1), zaoXiang(2)])
-    expect(kuai).toContain('只能从下面这几行里原样抄短名')
+    expect(kuai).toContain('短名只许照抄')
     expect(kuai).toContain('[表情:微信微笑]')
-    expect(kuai).toContain('照抄 `[表情包:短名]`')
-    expect(kuai).toContain('全部由系统决定')
+    expect(kuai).toContain('把 `[表情包:短名]` 原样抄进正文')
+    expect(kuai).toContain('发不发、发哪张、放在哪儿你自己定')
+    expect(kuai).toContain('默认发一张')
+    expect(kuai).toContain('上一轮刚发过的那张别再挑')
+    expect(kuai).toContain('不发只有这几种')
+    expect(kuai).toContain('说不出哪种就必须发')
+    expect(kuai).not.toContain('全部由系统决定')
     expect(kuai).not.toContain('由写手自己判断')
     expect(kuai).not.toContain('高概率发一张')
+  })
+
+  it('候选块不再写连续没发图的条数与保底，密度只由抽签和判定决定', () => {
+    const kuai = 组装表情候选块([zaoXiang(1), zaoXiang(2)])
+    expect(kuai).not.toContain('你已经连续')
+    expect(kuai).not.toContain('空窗')
+    expect(kuai).not.toContain('必须发一张的保底')
+    expect(kuai).toContain('【本轮发图判定·必答】')
   })
 })
 

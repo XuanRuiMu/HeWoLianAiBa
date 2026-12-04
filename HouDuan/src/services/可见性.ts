@@ -21,6 +21,10 @@ export interface KeJianShangXiaWen {
   白名单: string[]
 }
 
+export function 是否公开账号(biaoZhi: unknown): boolean {
+  return biaoZhi !== false
+}
+
 export function panDuanKeJian(keJianXing: KeJianXing, wen: KeJianShangXiaWen): boolean {
   const shiBenRen = wen.chaKanZheId !== null && wen.chaKanZheId === wen.yongYouZheId
   if (shiBenRen) {

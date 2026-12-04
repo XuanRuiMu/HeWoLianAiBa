@@ -41,6 +41,10 @@ describe('FP-12 兜底旗标与复位口径', () => {
     )
     expect(源, '混合期间真帧必须让位给回退罩').toContain('淡值 * (1 - 混)')
     const 载入 = 读源('components/页面过渡载入.vue')
-    expect(载入, '入场钟必须在落位之前保持 0').toMatch(/锚 > 0 \? Math\.min\(1/)
+    expect(载入, '入场进度必须由视频位置反算，不许再按墙钟折算').toMatch(
+      /当前进\.value = ranran\.取入场进度\(zhuang\.jiuXu, zhuang\.banBen\)/,
+    )
+    expect(载入, '入场进度必须写进就绪快照，退场冻结用它').toContain('记入场进度(当前进.value)')
+    expect(载入, '载入组件不许再引用墙钟入场总时长').not.toContain('入场总时长')
   })
 })

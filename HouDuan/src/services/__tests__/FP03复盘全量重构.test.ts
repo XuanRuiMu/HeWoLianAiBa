@@ -141,12 +141,12 @@ describe('FP03 全量点评与表达过滤', () => {
     expect(guoLvFuPanDuanLieBiao(jieGuo.duanLieBiao, [{ xu_hao: 1, ping_lun: '   ', qing_gan: '积极' }])[0].pi_zhu).toBeUndefined()
   })
 
-  it('过滤身份与读心句时保留前端契约“对象类型：渣型”', () => {
+  it('阶段词与语义判断放开，只保留确切报值拦截，前端契约“对象类型：渣型”不变', () => {
     const wenBen = '对象类型：渣型\n用户表现：TA在试探你。\n用户表现：你在讨好对方。\n改进建议：先把对方的话逐句核实。'
     const jieGuo = baoHuDuiXiangLeiXingZiDuan(wenBen)
     expect(jieGuo).toContain('对象类型：渣型')
-    expect(jieGuo).not.toContain('TA在试探你')
-    expect(jieGuo).not.toContain('你在讨好')
+    expect(jieGuo).toContain('TA在试探你')
+    expect(jieGuo).toContain('你在讨好')
     expect(jieGuo).toContain('改进建议：先把对方的话逐句核实。')
   })
 })

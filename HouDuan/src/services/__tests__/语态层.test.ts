@@ -3,6 +3,7 @@ import { gouJianYuTaiCeng } from '../语态层'
 import * as 语态控制器 from '../语态控制器'
 import { quYuTaiZhiLing } from '../语态控制器'
 import { gouJianWriterPrompt } from '../Prompt构建器'
+import { 构建Writer提示块 } from '../Prompt构建器'
 import type { AIYinQingShuRu } from '../../types'
 
 function 造输入(追加: Record<string, unknown> = {}): AIYinQingShuRu {
@@ -140,17 +141,16 @@ describe('Writer 提示词接入', () => {
     expect(提示).not.toContain('【这一轮你就这样回】')
   })
 
-  it('语态层在动态区且本轮消息收尾，历史前缀不被动态块打断', () => {
-    const 提示 = gouJianWriterPrompt(造输入(), { shi_fou_hui_fu: true })
-    const 语态位 = 提示.indexOf('【这一轮你就这样回】')
-    const 人设位 = 提示.indexOf('【你自己】')
-    const 历史位 = 提示.indexOf('【刚才聊了什么】')
-    const 本轮位 = 提示.indexOf('对方刚发给你的消息')
-    expect(人设位).toBeGreaterThan(-1)
-    expect(历史位).toBeGreaterThan(人设位)
-    expect(语态位).toBeGreaterThan(历史位)
-    expect(本轮位).toBeGreaterThan(语态位)
-    expect(提示.endsWith('对方已经知道的信息不用重复。')).toBe(false)
+  it('语态层进 system，历史与本轮消息进 user，本轮消息收尾', () => {
+    const 块 = 构建Writer提示块(造输入(), { shi_fou_hui_fu: true })
+    expect(块.xiTong).toContain('【你自己】')
+    expect(块.xiTong).toContain('【这一轮你就这样回】')
+    expect(块.yongHu).not.toContain('【这一轮你就这样回】')
+    const 历史位 = 块.yongHu.indexOf('【刚才聊了什么】')
+    const 本轮位 = 块.yongHu.indexOf('对方刚发给你的消息')
+    expect(历史位).toBeGreaterThan(-1)
+    expect(本轮位).toBeGreaterThan(历史位)
+    expect(块.yongHu.trimEnd().endsWith('对方已经知道的信息不用重复。')).toBe(false)
   })
 
   it('Writer 提示词带话题实体硬约束', () => {

@@ -3,6 +3,7 @@ import request from 'supertest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const 数据库桩 = vi.hoisted(() => ({ query: vi.fn() }))
+const 性别状态 = vi.hoisted(() => ({ 默认性别: null as string | null, 目标性别: null as string | null }))
 
 function 放行(_qingQiu: unknown, _xiangYing: unknown, xiaYiBu: () => void): void {
   xiaYiBu()
@@ -80,8 +81,20 @@ function 用户行(性别值: string | null) {
 function 桩落库() {
   数据库桩.query.mockImplementation(async (yuJu: unknown, canShu?: unknown[]) => {
     const wenBen = String(yuJu)
-    if (wenBen.includes('UPDATE "用户"')) {
+    if (wenBen.includes('SELECT * FROM "用户完整资料"')) {
+      return {
+        rows: [{
+          ...用户行(null),
+          默认性别: 性别状态.默认性别,
+          目标性别: 性别状态.目标性别,
+        }],
+        rowCount: 1,
+      }
+    }
+    if (wenBen.includes('UPDATE "用户恋爱资料"')) {
       const 落库值 = (canShu?.[0] ?? null) as string | null
+      if (wenBen.includes('"默认性别"')) 性别状态.默认性别 = 落库值
+      if (wenBen.includes('"目标性别"')) 性别状态.目标性别 = 落库值
       return { rows: [用户行(落库值)], rowCount: 1 }
     }
     return { rows: [], rowCount: 0 }
@@ -89,7 +102,7 @@ function 桩落库() {
 }
 
 function 更新语句参数() {
-  return 数据库桩.query.mock.calls.filter(([yuJu]) => String(yuJu).includes('UPDATE "用户"'))
+  return 数据库桩.query.mock.calls.filter(([yuJu]) => String(yuJu).includes('UPDATE "用户恋爱资料"'))
 }
 
 describe('默认性别可清空为未设置', () => {

@@ -9,10 +9,18 @@ const huanJing = vi.hoisted(() => ({
   ciKu: true,
   cuoWuRiZhi: [] as string[],
   queShiJieGou: [] as Array<{ biao: string; lie: string; laiYuanQianYi: string }>,
+  镜像修复次数: 0,
+  镜像修复失败: false,
 }))
 
 vi.mock('../../启动结构自检', () => ({
   查找缺失结构: vi.fn(async () => huanJing.queShiJieGou),
+  查找缺失拆分结构: vi.fn(async () => []),
+  修复账号镜像: vi.fn(async () => {
+    if (huanJing.镜像修复失败) throw new Error('镜像表不可写')
+    huanJing.镜像修复次数 += 1
+    return 1
+  }),
 }))
 
 vi.mock('../../utils/debug日志', () => ({
@@ -191,6 +199,37 @@ describe('FP-DEG 配置非法拒绝启动 / 依赖不可用降级启动', () => 
   beforeEach(() => {
     重置就绪状态()
     huanJing.cuoWuRiZhi.length = 0
+    huanJing.镜像修复次数 = 0
+    huanJing.镜像修复失败 = false
+  })
+
+  it('启动时补写用户编号镜像，账号已建但镜像缺失的行自动自愈', async () => {
+    huanJing.postgres = true
+    huanJing.redis = true
+    huanJing.ciKu = true
+    const tuiChu = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    try {
+      await 启动前强校验()
+      expect(tuiChu).not.toHaveBeenCalled()
+      expect(huanJing.镜像修复次数).toBe(1)
+    } finally {
+      tuiChu.mockRestore()
+    }
+  })
+
+  it('镜像自愈失败只记错误，不阻塞启动', async () => {
+    huanJing.postgres = true
+    huanJing.redis = true
+    huanJing.ciKu = true
+    huanJing.镜像修复失败 = true
+    const tuiChu = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    try {
+      await 启动前强校验()
+      expect(tuiChu).not.toHaveBeenCalled()
+      expect(huanJing.cuoWuRiZhi.some((hang) => hang.includes('账号镜像自愈失败'))).toBe(true)
+    } finally {
+      tuiChu.mockRestore()
+    }
   })
 
   it('rediss:// 未启用 TLS → 拒绝启动', () => {

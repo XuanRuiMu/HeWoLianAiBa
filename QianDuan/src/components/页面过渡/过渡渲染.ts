@@ -1,12 +1,7 @@
-import {
-  GuoDuRuChangHaoMiao,
-  GuoDuTuiChangHaoMiao,
-  GuoDuTuiChangShouWeiHaoMiao,
-} from '@/router/预取'
+import { GuoDuTuiChangHaoMiao, GuoDuTuiChangShouWeiHaoMiao } from '@/router/预取'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 
 export const 节奏 = {
-  入场总时长: GuoDuRuChangHaoMiao,
   入场最短停留: GuoDuTuiChangShouWeiHaoMiao,
   退场总时长: GuoDuTuiChangHaoMiao,
 }
@@ -36,9 +31,11 @@ const 容差上限α = 0.05
 const 追帧窗口毫秒 = 120
 const 追帧上限α每帧 = 0.02
 const 判据帧每秒 = 60
+const 判据帧毫秒 = 1000 / 判据帧每秒
+const 呈现最小间隔毫秒 = 判据帧毫秒 - 0.5
 const 追帧容量α = 追帧上限α每帧 * 判据帧每秒 * (追帧窗口毫秒 / 1000)
 const 追帧速率上限 = 1.5
-const 跨帧触发倍 = 1.5
+const 跨帧触发倍 = 0.5
 const 跨帧上限帧数 = 4
 const 混合帧数 = 3
 const 取样宽上限 = 320
@@ -47,6 +44,19 @@ const 速率初值 = 12
 let 速率上限 = 速率初值
 const 速率安全值 = 8
 const 速率微调阈值 = 0.04
+const 自然速率 = 1
+const 入场α每帧预算 = 0.03
+export const 未就绪封顶 = 0.999
+
+export interface 过渡诊断 {
+  就绪: number
+  淡出: number
+  出图数: number
+  首图: number
+}
+
+export const 诊断: 过渡诊断 | null = import.meta.env.DEV ? { 就绪: -1, 淡出: -1, 出图数: 0, 首图: -1 } : null
+if (import.meta.env.DEV && 诊断) (window as unknown as Record<string, unknown>).__过渡诊断 = 诊断
 
 export const 覆盖曲线: Array<{ 比例: number; 时刻: number[] }> = [
   { 比例: 0.46, 时刻: [0, 1.004, 1.059, 1.075, 1.091, 1.107, 1.122, 1.138, 1.153, 1.169, 1.184, 1.2, 1.218, 1.236, 1.254, 1.272, 1.29, 1.311, 1.334, 1.375, 1.65] },
@@ -116,13 +126,28 @@ export function 取覆盖时刻(入场进度: number, 时刻: number[]): number 
   return 时刻[低] + (时刻[高] - 时刻[低]) * (格 - 低)
 }
 
+export function 取覆盖进(视频秒: number, 时刻: number[]): number {
+  if (!时刻.length || !Number.isFinite(视频秒)) return 0
+  const 首 = 时刻[0]
+  const 末 = 时刻[时刻.length - 1]
+  if (!(末 > 首)) return 0
+  if (视频秒 <= 首) return 0
+  if (视频秒 >= 末) return 1
+  for (let i = 1; i < 时刻.length; i += 1) {
+    if (视频秒 > 时刻[i]) continue
+    const 段 = (视频秒 - 时刻[i - 1]) / Math.max(1e-9, 时刻[i] - 时刻[i - 1])
+    return 夹((i - 1 + 段) / (时刻.length - 1))
+  }
+  return 1
+}
+
 export function 取播放速率(入场进度: number, 时刻: number[]): number {
   const 进 = 夹(入场进度)
   const 差 = 取覆盖斜率(进, 时刻)
   const 斜率 = 差
   const 按判据 =
-    斜率 > 0 && Number.isFinite(斜率) ? 追帧上限α每帧 * 斜率 * 判据帧每秒 : Number.POSITIVE_INFINITY
-  return Math.min(速率上限, 按判据, Math.max(速率下限, 差 * (1000 / 节奏.入场总时长)))
+    斜率 > 0 && Number.isFinite(斜率) ? 入场α每帧预算 * 斜率 * 判据帧每秒 : Number.POSITIVE_INFINITY
+  return Math.min(速率上限, 按判据, 自然速率)
 }
 
 export function 取覆盖斜率(进: number, 时刻: number[]): number {
@@ -349,6 +374,9 @@ let 跨帧帧数 = 0
 let 跨帧剩余 = 0
 let 本帧取样 = false
 let 本批已落位 = false
+let 入场进度 = 0
+let 需归零 = true
+let 上次出图 = Number.NEGATIVE_INFINITY
 let 阶段: 入场阶段 = '未就绪'
 let 上帧视频秒 = Number.NaN
 let 上帧备妥 = false
@@ -374,6 +402,9 @@ function 复位批次(): void {
   跨帧剩余 = 0
   本帧取样 = false
   本批已落位 = false
+  入场进度 = 0
+  需归零 = true
+  上次出图 = Number.NEGATIVE_INFINITY
   阶段 = '未就绪'
   上帧视频秒 = Number.NaN
   上帧备妥 = false
@@ -480,8 +511,25 @@ const 拆色 = (色: string): [number, number, number] => {
 
 export interface 渲染器 {
   设尺寸(宽: number, 高: number, 比: number): void
-  画(入场进度: number, 退场进度: number | null, 配色: 配色方案, banBen?: number): void
+  取入场进度(页面就绪: boolean, banBen?: number): number
+  画(入场进度: number, 退场进度: number | null, 配色: 配色方案, banBen?: number, 页面就绪?: boolean): void
   释放(): void
+}
+
+let 已预热素材 = false
+
+export function 预热过渡素材(): void {
+  if (已预热素材) return
+  已预热素材 = true
+  const 预热视频 = 建视频源()
+  if (!预热视频) return
+  const 停住预热 = (): void => {
+    预热视频.pause()
+  }
+  const 起播预热 = 预热视频.play()
+  if (起播预热 && typeof 起播预热.catch === 'function') 起播预热.catch(() => undefined)
+  if (预热视频.readyState >= 2) 停住预热()
+  else 预热视频.addEventListener('loadeddata', 停住预热, { once: true })
 }
 
 export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
@@ -565,7 +613,12 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     定位(视频, 秒)
   }
 
-  function 驱动(进: number, 退场进度: number | null, banBen: number): void {
+  function 起播(视频: HTMLVideoElement): void {
+    const 起播 = 视频.play()
+    if (起播 && typeof 起播.catch === 'function') 起播.catch(() => undefined)
+  }
+
+  function 驱动(进: number, 退场进度: number | null, banBen: number, 页面就绪: boolean): void {
     if (!视频) return
     if (banBen !== 当前批次) {
       当前批次 = banBen
@@ -575,7 +628,22 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
       if (阶段 !== '未就绪') {
         复位批次()
         停住(0)
+        return
       }
+      if (退场进度 !== null) {
+        停住(0)
+        return
+      }
+      if (需归零) {
+        if (!(视频.readyState >= 2 && 视频.videoWidth > 0 && Math.abs(视频.currentTime) < 归零阈)) {
+          停住(0)
+          return
+        }
+        需归零 = false
+      }
+      本批已落位 = true
+      设播放速率(视频, 取播放速率(进, 时刻表))
+      if (视频.paused) 起播(视频)
       return
     }
     if (!覆盖秒 && 视频.duration > 0) 覆盖秒 = 取覆盖秒(视频.duration)
@@ -583,6 +651,12 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     const 目标 = 取覆盖时刻(进, 时刻表)
     if (退场进度 !== null || 进 >= 1) {
       if (!视频.paused) 视频.pause()
+      跨帧权重 = 0
+      跨帧帧数 = 0
+      跨帧剩余 = 0
+      混合权重 = 0
+      上帧是遮罩 = false
+      本帧取样 = 视频.readyState >= 2 && 视频.videoWidth > 0
       定位(视频, 目标)
       if (!已上传真实帧 && !已上报空批次) {
         已上报空批次 = true
@@ -596,6 +670,13 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
         })
       }
       return
+    }
+    if (!页面就绪 && 进 >= 未就绪封顶 - 1e-9) {
+      if (!视频.paused) 视频.pause()
+      跨帧权重 = 0
+      跨帧帧数 = 0
+      跨帧剩余 = 0
+      本批已落位 = true
     }
     const 决策 = 取本帧决策({
       进,
@@ -644,8 +725,13 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
   }
 
   function 出图(进: number, 墨: [number, number, number], 淡值: number): void {
+    if (诊断) {
+      诊断.出图数 += 1
+      if (诊断.首图 < 0) 诊断.首图 = performance.now()
+    }
     const 补值 = 平滑(补齐起算, 1, 进)
     const 可取样 = 视频 !== null && 本帧取样
+
     const 混 = 可取样 ? 混合权重 : 0
     const 有上帧 = 上帧备妥
     const 跨 = 可取样 && 有上帧 ? 跨帧权重 : 0
@@ -779,6 +865,7 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     高 = Math.max(1, Math.floor(新高))
     比 = Math.min(Math.max(新比, 1), 1.5)
     时刻表 = 取覆盖表(宽 / Math.max(1, 高))
+    上次出图 = Number.NEGATIVE_INFINITY
     画布.width = Math.floor(宽 * 比)
     画布.height = Math.floor(高 * 比)
     const 样宽 = Math.max(1, Math.min(取样宽上限, 宽))
@@ -791,19 +878,36 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     }
   }
 
-  function 画(入场进度: number, 退场进度: number | null, 配色: 配色方案, banBen = 0): void {
+  function 取入场进度(页面就绪: boolean, banBen: number): number {
+    if (banBen !== 当前批次) return 0
+    if (!视频 || !时刻表.length) return 入场进度
+    if (!(视频.readyState >= 2) || !(视频.videoWidth > 0)) return 入场进度
+    const 封顶 = 页面就绪 ? 1 : 未就绪封顶
+    入场进度 = Math.min(封顶, Math.max(入场进度, 取覆盖进(视频.currentTime, 时刻表)))
+    return 入场进度
+  }
+
+  function 画(入场进度值: number, 退场进度: number | null, 配色: 配色方案, banBen = 0, 页面就绪 = false): void {
     if (!宽 || !高) return
-    const 进 = 夹(入场进度)
+    if (诊断) {
+      if (页面就绪 && 诊断.就绪 < 0) 诊断.就绪 = performance.now()
+      if (退场进度 !== null && 诊断.淡出 < 0) 诊断.淡出 = performance.now()
+    }
+    const 进 = 夹(入场进度值)
     const 淡值 = 退场进度 === null ? 1 : 1 - 夹(退场进度)
     const 墨 = 拆色(配色.带)
-    驱动(进, 退场进度, banBen)
+    驱动(进, 退场进度, banBen, 页面就绪)
     if (进 <= 归零阈) {
       清空()
       静止重画 = null
       return
     }
+    if (退场进度 === null && performance.now() - 上次出图 < 呈现最小间隔毫秒) {
+      return
+    }
+    上次出图 = performance.now()
     出图(进, 墨, 淡值)
-    静止重画 = () => 出图(进, 墨, 淡值)
+    静止重画 = () => 画(进, 退场进度, 配色, banBen, 页面就绪)
   }
 
   function 释放(): void {
@@ -847,5 +951,5 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
   高 = Math.max(1, 画布.clientHeight || 1)
   时刻表 = 取覆盖表(宽 / Math.max(1, 高))
 
-  return { 设尺寸, 画, 释放 }
+  return { 设尺寸, 取入场进度, 画, 释放 }
 }

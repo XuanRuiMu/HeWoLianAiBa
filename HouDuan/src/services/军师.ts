@@ -21,7 +21,7 @@ import {
   type JunShiZhiDaoZhuangTaiXinXi,
 } from './军师缓存'
 import { debug日志, jiLuJunShiQiuZhu } from '../utils/debug日志'
-import { 判分析模式, 模式带隐藏消息, 构建军师可见性, type 角色可见性来源 } from './分析可见性'
+import { 构建军师可见性, type 角色可见性来源 } from './分析可见性'
 import type { HaoGanDuXinXi, JunShiZhiDaoFenDuan } from '../types'
 
 export interface JunShiLieBiaoXiangYing {
@@ -197,8 +197,7 @@ export async function qingQiuJunShiZhiDao(
     .filter((xiaoXi) => xiaoXi.fa_song_zhe_lei_xing !== 'xitong')
     .reverse()
 
-  const 模式 = 判分析模式(可见性来源)
-  const 军师输入 = 整理军师输入(youXiaoXiaoXi, { 包含隐藏消息: 模式带隐藏消息(模式) })
+  const 军师输入 = 整理军师输入(youXiaoXiaoXi)
 
   if (!军师输入.可分析) {
     jiLuJunShiQiuZhu(canShu.yong_hu_id, canShu.jiao_se_id, false, 'WU_LIAO_TIAN_JI_LU')
@@ -344,12 +343,7 @@ export async function huoQuJunShiZhiDaoZhuangTaiXinXi(
     mei_ye_tiao_shu: AI配置.prompt.junShiLiShiXiaoXiShuLiang,
   })
   const dangQianLieBiao = xiaoXiJieGuo.lie_biao.reverse()
-  const 角色行 = await 数据库.query(`SELECT "对局模式", "随机性格" FROM "角色" WHERE "ID" = $1 LIMIT 1`, [jiao_se_id])
-  const 当前模式 = 判分析模式({
-    对局模式: 角色行.rows[0]?.对局模式 ? String(角色行.rows[0].对局模式) : '',
-    随机性格: 角色行.rows[0]?.随机性格 === true,
-  })
-  const 当前输入 = 整理军师输入(dangQianLieBiao, { 包含隐藏消息: 模式带隐藏消息(当前模式) })
+  const 当前输入 = 整理军师输入(dangQianLieBiao)
   const dangQianHaXi = 当前输入.指纹
   const shiChongFu = 当前输入.可分析 ? await jianChaJunShiChongFu(yong_hu_id, jiao_se_id, dangQianHaXi) : false
 

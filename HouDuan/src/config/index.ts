@@ -164,7 +164,7 @@ xianLiu: {
     },
   },
 
-  xieYiBanBen: huoQuHuanJingBianLiang('PROTOCOL_VERSION', 'v1.0'),
+  xieYiBanBen: huoQuHuanJingBianLiang('PROTOCOL_VERSION', 'v2.0'),
 
   moRenMoXing: {
     api密钥: huoQuJiMi('MAGPIE_MO_XING_CHI_MI_YAO'),

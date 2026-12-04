@@ -69,11 +69,12 @@ describe('军师统一输入', () => {
       造消息('j-2', 'jiaose', '还行', { lei_xing: 'yuYin', mei_ti_lei_bie: 'yuyin' }),
     ])
 
-    expect(输入.证据段.map((段) => 段.原始消息ID)).toEqual(['u-1', 'j-1', 'j-2'])
-    expect(输入.证据段.map((段) => 段.段ID)).toEqual(['E1', 'E2', 'E3'])
+    expect(输入.证据段.map((段) => 段.原始消息ID)).toEqual(['w-1', 'u-1', 'j-1', 'j-2'])
+    expect(输入.证据段.map((段) => 段.段ID)).toEqual(['E1', 'E2', 'E3', 'E4'])
     expect(输入.文本).toContain('你昨天睡得好吗')
     expect(输入.文本).toContain('听不到')
     expect(输入.文本).not.toContain('撤回内容')
+    expect(输入.文本).toContain('撤回了一条消息')
     expect(输入.文本).not.toContain('内心活动')
     expect(输入.文本).not.toContain('系统占位')
   })
@@ -203,6 +204,9 @@ describe('无有效证据不进真实模型', () => {
     expect(调用).not.toHaveBeenCalled()
     expect(结果.zhi_dao_fen_duan).toBeNull()
     expect(结果.zhi_dao_zheng_duan).not.toContain('对方撤回了一条消息')
+    expect(整理军师输入([
+      { fa_song_zhe_lei_xing: 'jiaose', fa_song_zhe_ming: '对方', nei_rong: '对方撤回了一条消息', shi_jian: '12:00', yi_che_hui: true },
+    ]).可分析).toBe(false)
     expect(结果.zhi_dao_zheng_duan.length).toBeGreaterThan(0)
   })
 

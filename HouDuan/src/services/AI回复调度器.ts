@@ -24,7 +24,7 @@ import { shengChengDanFaZhaMenJian } from '../config/单发闸门'
 import { 转义表情标记 } from './表情标记'
 import { 未命中兜底表情, 解析短名 } from './表情包解析'
 import { 取最近表情短名 } from './表情包频率'
-import { 读取发图记录, 登记发图, 计一小时内, 是重发同一张 } from './表情包限流'
+import { 读取发图记录, 登记发图, 是重发同一张 } from './表情包限流'
 import { BiaoQingBaoYunXing, BiaoQingFaSongYuanYin, BiaoQingPinKong, 表情包标记 } from '../config/表情包配置'
 import { chuLiQueXiKouJian } from './亲密度缺席扣减'
 import {
@@ -1180,34 +1180,6 @@ private 当地现在小时(): number {
             shangYiDuanShiBiaoQingBao = false
             continue
           }
-          if (yiFaBiaoQingBaoShu >= BiaoQingPinKong.danLunShangXian) {
-            debug日志.info('AI调度器', '表情包超出单轮上限，这一段不发，后面的文字照发', {
-              xiang_qing: {
-                jiao_se_id: this.角色ID,
-                yong_hu_id: this.用户ID,
-                lun_ci: 处理ID,
-                duan_ming: duan.neiRong,
-                yi_fa_shu: yiFaBiaoQingBaoShu,
-                shang_xian: BiaoQingPinKong.danLunShangXian,
-              },
-            })
-            shangYiDuanShiBiaoQingBao = false
-            continue
-          }
-          if (计一小时内(发图记录) >= BiaoQingPinKong.meiXiaoShiShangXian) {
-            debug日志.info('AI调度器', '表情包超出每小时上限，这一段不发，后面的文字照发', {
-              xiang_qing: {
-                jiao_se_id: this.角色ID,
-                yong_hu_id: this.用户ID,
-                lun_ci: 处理ID,
-                duan_ming: duan.neiRong,
-                shang_xian: BiaoQingPinKong.meiXiaoShiShangXian,
-              },
-            })
-            benLunYouBeiXianLiu = true
-            shangYiDuanShiBiaoQingBao = false
-            continue
-          }
           const benLunJieXi = await 解析短名(duan.neiRong).catch(() => null)
           const guiFanMing =
             benLunJieXi && benLunJieXi.laiYuan === '图库'
@@ -1402,65 +1374,23 @@ private 当地现在小时(): number {
 
     const benLunYiFaChuTiaoShu =
       yiFaSongLieBiao.length + (yiFaBiaoQingBaoShu - jinRuShiBiaoQingBaoShu) + yiFaXiaoBiaoQingShu
-    if (benLunYiFaChuTiaoShu === 0 && 消息列表.length > 0) {
-      const yuanShiWenBen = 消息列表.join('\n')
-      const douDiWenBen = qingXiBiaoQingBaoCanPian(yuanShiWenBen)
-      if (douDiWenBen !== '' && !this.已送达过(douDiWenBen)) {
-        const 保存结果 = await 保存角色XiaoXi({
+    if (benLunYiFaChuTiaoShu === 0) {
+      this.连续沉默轮数 += 1
+      this.执行沉默表现(轮次)
+      debug日志.info('AI调度器', '整轮一条都没发出去，交给沉默判定，不用原文补发', {
+        xiang_qing: {
+          jiao_se_id: this.角色ID,
           yong_hu_id: this.用户ID,
-          jiao_se_id: this.角色ID,
-          nei_rong: douDiWenBen,
-        })
-        this.自上一条角色消息以来的用户消息计数 = 0
-        benLunYiFaChuNeiRong = true
-        yiFaSongLieBiao.push(douDiWenBen)
-        yiFaWenZiDuanLieBiao.push(douDiWenBen)
-        this.登记送达(douDiWenBen)
-        try {
-          this.推送角色回复([保存结果], 轮次)
-        } catch (cuoWu) {
-          debug日志.error('AI调度器', '兜底文字推送异常', {
-            xiang_qing: { jiao_se_id: this.角色ID, xiao_xi_id: 保存结果?.id, cuo_wu: String(cuoWu) },
-          })
-        }
-        jiLuSocketShiJian('角色回复', this.用户ID, {
-          jiao_se_id: this.角色ID,
-          xiao_xi_shu: 1,
-          xiao_xi_id: 保存结果?.id,
-          lai_yuan: BiaoQingFaSongYuanYin.douDiBuFa,
-        })
-        debug日志.warn('AI调度器', '整轮一条都没发出去，已用清洗后的原文补一条兜底文字', {
-          xiang_qing: {
-            jiao_se_id: this.角色ID,
-            lun_ci: 处理ID,
-            yuan_yin: BiaoQingFaSongYuanYin.zhengLunKong,
-            duan_shu: chuLiDuanShu,
-          },
-        })
-      } else if (douDiWenBen === '') {
-        debug日志.info('AI调度器', '整轮只有表情包且一个都没发出去，本轮不补任何替代内容', {
-          xiang_qing: {
-            jiao_se_id: this.角色ID,
-            yong_hu_id: this.用户ID,
-            lun_ci: 处理ID,
-            yuan_yin: BiaoQingFaSongYuanYin.douDiBuFa,
-            duan_shu: chuLiDuanShu,
-            fa_tu_jue_ce_yuan_yin: ai结果.fa_tu_jue_ce?.yuanYin ?? null,
-            bei_xian_liu: benLunYouBeiXianLiu,
-          },
-        })
-      } else {
-        debug日志.warn('AI调度器', '整轮内容都与最近送达重复，本轮不再补发', {
-          xiang_qing: {
-            jiao_se_id: this.角色ID,
-            yong_hu_id: this.用户ID,
-            lun_ci: 处理ID,
-            yuan_yin: BiaoQingFaSongYuanYin.zhengLunKong,
-          },
-        })
-      }
+          lun_ci: 处理ID,
+          yuan_yin: 消息列表.length > 0 ? BiaoQingFaSongYuanYin.zhengLunKong : BiaoQingFaSongYuanYin.douDiBuFa,
+          lian_xu_chen_mo_lun_shu: this.连续沉默轮数,
+          duan_shu: chuLiDuanShu,
+          fa_tu_jue_ce_yuan_yin: ai结果.fa_tu_jue_ce?.yuanYin ?? null,
+          bei_xian_liu: benLunYouBeiXianLiu,
+        },
+      })
+      jiLuSocketShiJian('角色回复', this.用户ID, { jiao_se_id: this.角色ID, xiao_xi_shu: 0, lei_xing: 'chen_mo' })
     }
-
     if (最新消息文本 && benLunYiFaChuNeiRong) {
       let 好感度变化: HaoGanDuPingPanJieGuo | null = null
       if (yiFaSongLieBiao.length > 0) {

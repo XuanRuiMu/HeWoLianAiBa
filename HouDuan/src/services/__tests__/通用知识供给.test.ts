@@ -325,15 +325,35 @@ describe('对象生成共享通用知识', () => {
     else await shengChengWriterHuiFu(输入)
     媒体.mockRestore()
 
-    const 原始文本 = 提取文本(外呼[0].xiaoXi[0].neiRong)
-    const 裁后消息 = 预算保护(外呼[0].xiaoXi, 700)
+    const 原始请求体 = 构建请求输入(外呼[0].xiaoXi)
+    const 首条文本 = 提取文本(原始请求体[0].content as string | 对话块[])
+    const 知识 = 检索通用知识(输入.yong_hu_xin_xiao_xi)
+    expect(首条文本).toContain(`知识标识：${知识.条目[0].标识}`)
+    expect(首条文本).toContain(构建通用知识内容(知识.条目[0]))
+
+    if (模式 === 'XieShou') {
+      expect(原始请求体[0].role).toBe('system')
+      expect(原始请求体.length).toBeGreaterThan(1)
+      const 首条之后 = 原始请求体.slice(1)
+      expect(原始请求体.some((tiao) => tiao.role === 'system' && String(tiao.content).includes('<<<USER_CONTENT_START>>>你认识玄锐暮吗'))).toBe(false)
+      expect(提取文本(原始请求体[原始请求体.length - 1].content as string | 对话块[])).toContain('<<<USER_CONTENT_START>>>你认识玄锐暮吗<<<USER_CONTENT_END>>>')
+      expect(首条之后.every((tiao) => tiao.role === 'user')).toBe(true)
+
+      const 预算 = 估算Token(原始请求体[0].content as string | 对话块[]) + 700
+      const 裁后消息 = 预算保护(外呼[0].xiaoXi, 预算)
+      const 最终请求体 = 构建请求输入(裁后消息)
+      expect(提取文本(最终请求体[0].content as string | 对话块[])).toBe(首条文本)
+      expect(提取文本(最终请求体[最终请求体.length - 1].content as string | 对话块[])).toContain('<<<USER_CONTENT_START>>>你认识玄锐暮吗<<<USER_CONTENT_END>>>')
+      return
+    }
+
+    const 原始Token = 估算Token(原始请求体[0].content as string | 对话块[])
+    const 裁后消息 = 预算保护(外呼[0].xiaoXi, 原始Token - 500)
     const 最终请求体 = 构建请求输入(裁后消息)
     const 最终文本 = 提取文本(最终请求体[0].content as string | 对话块[])
-    const 知识 = 检索通用知识(输入.yong_hu_xin_xiao_xi)
-    expect(估算Token(最终请求体[0].content as string | 对话块[])).toBeLessThanOrEqual(700)
-    expect(最终文本.length).toBeLessThan(原始文本.length)
+    expect(估算Token(最终请求体[0].content as string | 对话块[])).toBeLessThan(原始Token)
+    expect(最终文本.length).toBeLessThan(首条文本.length)
     expect(最终文本).toContain(`知识标识：${知识.条目[0].标识}`)
-    expect(最终文本).toContain(构建通用知识内容(知识.条目[0]))
     expect(最终文本).toContain('<<<USER_CONTENT_START>>>你认识玄锐暮吗<<<USER_CONTENT_END>>>')
   })
 

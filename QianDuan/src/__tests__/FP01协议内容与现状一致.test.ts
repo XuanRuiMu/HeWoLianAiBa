@@ -5,97 +5,93 @@ import { describe, expect, it } from 'vitest'
 const 源码根 = resolve(__dirname, '..')
 const 读 = (相对: string) => readFileSync(resolve(源码根, 相对), 'utf8')
 
-const 隐私 = 读('assets/yinSiZhengCe.txt')
-const 协议 = 读('assets/yongHuXieYi.txt')
+const 燃烧之陨协议 = 读('assets/yongHuXieYi.txt')
+const 恋爱吧游戏协议 = 读('assets/yinSiZhengCe.txt')
 
-describe('协议元数据冻结', () => {
-  it('两份协议的最后更新日期与版本号保持原值不被改动', () => {
-    expect(隐私).toContain('最新更新日期2026.05.10，版本号v1.0')
-    expect(协议).toContain('最新更新日期2026.05.10，版本号v1.0')
+describe('协议元数据', () => {
+  it('统一协议与产品协议各自标注版本号与生效日期', () => {
+    expect(燃烧之陨协议).toContain('版本号：v2.0')
+    expect(燃烧之陨协议).toContain('生效日期：自本服务正式对外提供之日起')
+    expect(恋爱吧游戏协议).toContain('版本号：v3.0')
+    expect(恋爱吧游戏协议).toContain('生效日期：自本服务正式对外提供之日起')
   })
 
-  it('章节骨架不变：隐私政策首章与首节、用户协议首章与首节维持原标题', () => {
-    expect(隐私).toContain('一、数据控制者信息')
-    expect(隐私).toContain('2.1 身份信息')
-    expect(协议).toContain('一、引言')
-    expect(协议).toContain('2.1 服务内容')
-  })
-})
-
-describe('隐私政策与项目现状一致', () => {
-  it('删除与实现不符的陈述：游戏结束即清好感度、语音通话、微信昵称、使用数据90天', () => {
-    expect(隐私).not.toContain('游戏结束（胜利/失败/放弃）后即时')
-    expect(隐私).not.toContain('语音通话')
-    expect(隐私).not.toContain('微信昵称')
-    expect(隐私).not.toContain('采集之日起90天')
+  it('产品协议声明其从属于燃烧之陨协议，冲突时以统一协议为准', () => {
+    expect(恋爱吧游戏协议).toContain('《燃烧之陨协议》项下')
+    expect(恋爱吧游戏协议).toContain('一、本协议的地位')
+    expect(燃烧之陨协议).toContain('三层文件结构')
   })
 
-  it('如实披露好友功能：申请、消息与按手机号或用户名搜索', () => {
-    expect(隐私).toContain('好友申请')
-    expect(隐私).toContain('好友消息')
-    expect(隐私).toContain('手机号或用户名')
-  })
-
-  it('身份信息补充好友场景实际收集的头像与签名', () => {
-    expect(隐私).toContain('头像')
-    expect(隐私).toContain('签名')
-  })
-
-  it('保存期限表与后端清理任务一致：聊天30天、语音7天、通知90天、审计日志185天', () => {
-    expect(隐私).toContain('30天')
-    expect(隐私).toContain('7天')
-    expect(隐私).toContain('90天')
-    expect(隐私).toContain('185天')
-  })
-
-  it('好感度与游戏数据如实声明保存至账号注销，而非游戏结束清理', () => {
-    expect(隐私).toContain('保存至账号注销')
-  })
-
-  it('图片、表情包与视频媒体披露为服务器保存至账号注销', () => {
-    expect(隐私).toContain('图片')
-    expect(隐私).toContain('表情包')
-    expect(隐私).toContain('保存至账号注销')
-  })
-
-  it('外观自定义上传（自定义聊天背景、气泡、对象头像）披露为服务器保存', () => {
-    expect(隐私).toContain('自定义聊天背景')
-    expect(隐私).toContain('气泡')
-    expect(隐私).toContain('服务器')
-  })
-
-  it('排行榜公开字段与挑战积分实现一致，不含不存在的微信昵称', () => {
-    expect(隐私).toContain('挑战模式积分榜')
-    expect(隐私).toContain('段位')
-  })
-
-  it('注册后手机号回填披露为仅内存临时保留，不再声称写入本地存储', () => {
-    expect(隐私).toContain('回填')
-    expect(隐私).toContain('临时')
-    expect(隐私).toContain('不写入任何本地存储')
-    expect(隐私).not.toContain('zhuCeDengLuLinShi')
+  it('两份文本均不含作废的旧邮箱域名与旧日期', () => {
+    for (const 文本 of [燃烧之陨协议, 恋爱吧游戏协议]) {
+      expect(文本).not.toContain('lianaiba.app')
+      expect(文本).not.toContain('2026.05.10')
+    }
   })
 })
 
-describe('用户协议与项目现状一致', () => {
-  it('服务描述覆盖实际存在的核心功能：好友、挑战、外观自定义', () => {
-    expect(协议).toContain('好友')
-    expect(协议).toContain('挑战')
-    expect(协议).toContain('自定义')
+describe('统一协议与后端实现一致', () => {
+  it('年龄准入口径为十八周岁，且不向未成年人提供虚拟伴侣服务', () => {
+    expect(燃烧之陨协议).toContain('十八周岁')
+    expect(燃烧之陨协议).toContain('不向未成年人')
   })
 
-  it('账号登录方式如实描述为密码登录，验证码仅用于注册与密码找回', () => {
-    expect(协议).not.toContain('验证码登录')
-    expect(协议).toContain('密码登录')
+  it('收集清单覆盖注册必填项与可选展示项', () => {
+    for (const 字段 of ['手机号', '用户名', '密码（仅存不可逆哈希）', '生日', '时区', '头像', '签名']) {
+      expect(燃烧之陨协议, 字段).toContain(字段)
+    }
   })
 
-  it('用户生成内容覆盖上传的媒体素材', () => {
-    expect(协议).toContain('上传')
+  it('真实身份信息认证引用网络安全法第二十六条', () => {
+    expect(燃烧之陨协议).toContain('第二十六条')
+  })
+
+  it('注销后按项目库范围删除，并声明法律要求的留存例外', () => {
+    expect(燃烧之陨协议).toContain('注销后删除')
+    expect(燃烧之陨协议).toContain('第二十四条')
+  })
+
+  it('协议同意留痕保存三年，与后端留痕表一致', () => {
+    expect(燃烧之陨协议).toContain('协议同意留痕')
+    expect(燃烧之陨协议).toContain('三年')
+  })
+
+  it('跨境调用如实披露为境外中转渠道，并要求单独同意', () => {
+    expect(燃烧之陨协议).toContain('境外中转渠道')
+    expect(燃烧之陨协议).toContain('模型网关')
+    expect(燃烧之陨协议).toContain('单独同意')
   })
 })
 
-describe('隐私政策语音用途与现实一致', () => {
-  it('语音同时披露用于AI对话语音消息与好友语音消息', () => {
-    expect(隐私).toContain('AI对话语音消息与好友语音消息功能')
+describe('恋爱吧产品协议与实现一致', () => {
+  it('保存期限表的数值与 ShuJuBaoCunQiXian 及审计日志配置一致', () => {
+    expect(恋爱吧游戏协议).toContain('180天')
+    expect(恋爱吧游戏协议).toContain('7天')
+    expect(恋爱吧游戏协议).toContain('90天')
+    expect(恋爱吧游戏协议).toContain('185天')
+    expect(恋爱吧游戏协议).not.toContain('30天')
+  })
+
+  it('服务内容覆盖实际存在的核心玩法：好感度、挑战排位、外观自定义', () => {
+    for (const 词 of ['好感度', '段位', '排行榜', '聊天背景', '气泡', '对象头像']) {
+      expect(恋爱吧游戏协议, 词).toContain(词)
+    }
+  })
+
+  it('披露好友功能申请、消息与按手机号或用户名搜索', () => {
+    expect(恋爱吧游戏协议).toContain('好友申请')
+    expect(恋爱吧游戏协议).toContain('好友消息')
+    expect(恋爱吧游戏协议).toContain('手机号或用户名')
+  })
+
+  it('依第21号令逐项落实，并禁止把诱导沉迷依赖作为服务目标', () => {
+    expect(恋爱吧游戏协议).toContain('第21号令')
+    expect(恋爱吧游戏协议).toContain('虚拟伴侣')
+    expect(恋爱吧游戏协议).toContain('诱导沉迷')
+  })
+
+  it('语音功能如实披露为语音消息与语音识别，不宣称语音通话', () => {
+    expect(恋爱吧游戏协议).toContain('语音')
+    expect(恋爱吧游戏协议).not.toContain('语音通话')
   })
 })

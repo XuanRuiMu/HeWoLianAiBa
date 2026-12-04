@@ -5,7 +5,6 @@ import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 
 export const JingSuHaoMiao = 60
 export const GuoDuChaoShiHaoMiao = 8000
-export const GuoDuRuChangHaoMiao = 1000
 export const GuoDuRuChangZuiDuanHaoMiao = 620
 export const GuoDuTuiChangHaoMiao = 420
 export const GuoDuChaoShiTuiChangHaoMiao = 900
@@ -55,6 +54,36 @@ export const guoDuZhuangTai = shallowRef<GuoDuZhuangTai>(guanBiZhuangTai())
 
 let luYouPiCi = 0
 let 入场阶段起点 = 0
+let 入场进度快照 = 0
+
+export interface 探针项 {
+  时: number
+  点: string
+  banBen: number
+  就绪: boolean
+  进: number
+  加: Record<string, unknown>
+}
+
+export const 探针: 探针项[] | null = import.meta.env.DEV ? [] : null
+if (import.meta.env.DEV && 探针) (window as unknown as Record<string, unknown>).__过渡探针 = 探针
+
+export function 记探针(点: string, banBen: number, 加: Record<string, unknown> = {}): void {
+  if (!探针) return
+  const 当 = guoDuZhuangTai.value
+  探针.push({ 时: +performance.now().toFixed(1), 点, banBen, 就绪: !!当.jiuXu, 进: 入场进度快照, 加 })
+  if (探针.length > 3000) 探针.shift()
+}
+
+export function 记入场进度(值: number): void {
+  if (!Number.isFinite(值)) return
+  入场进度快照 = Math.min(1, Math.max(0, 值))
+  记探针('记入场进度', guoDuZhuangTai.value.banBen, { 值: +入场进度快照.toFixed(4) })
+}
+
+export function 取入场进度快照(): number {
+  return 入场进度快照
+}
 
 export function 取入场阶段起点(): number {
   return 入场阶段起点
@@ -68,6 +97,7 @@ export function 取入场锚点(): number {
 
 export function 首帧落锚(banBen: number, 时刻: number): boolean {
   const 当 = guoDuZhuangTai.value
+  记探针('首帧落锚', banBen, { 段: 当.jieDuan, 当批: 当.banBen, 锚: 当.ruChangQiDian })
   if (当.banBen !== banBen || 当.jieDuan !== 'ruChang') return false
   if (当.ruChangQiDian > 0) return false
   if (!Number.isFinite(时刻) || 时刻 <= 0) return false
@@ -150,6 +180,7 @@ function qingTuiChangDingShiQi(): void {
 }
 
 function anPaiTuiChangGuanBi(banBen: number, 起点: number): void {
+  记探针('anPaiTuiChangGuanBi', banBen, { 起点 })
   qingTuiChangDingShiQi()
   tuiChangDingShiQi = setTimeout(
     () => {
@@ -180,6 +211,7 @@ function fangXiaJiuXuDengDai(): void {
 
 export function shangBaoJiuXu(banBen: number): void {
   const dangQian = guoDuZhuangTai.value
+  记探针('shangBaoJiuXu', banBen, { 段: dangQian.jieDuan, 当批: dangQian.banBen, 已就绪: dangQian.jiuXu })
   if (dangQian.jieDuan === 'guanBi' || dangQian.banBen !== banBen) return
   if (dangQian.jiuXu) return
   guoDuZhuangTai.value = { ...dangQian, jiuXu: true }
@@ -187,6 +219,7 @@ export function shangBaoJiuXu(banBen: number): void {
 }
 
 function dengDaiJiuXu(banBen: number): Promise<void> {
+  记探针('dengDaiJiuXu', banBen, { 当批: guoDuZhuangTai.value.banBen, 就绪: guoDuZhuangTai.value.jiuXu })
   if (guoDuZhuangTai.value.banBen === banBen && guoDuZhuangTai.value.jiuXu) {
     return Promise.resolve()
   }
@@ -233,10 +266,7 @@ async function tuiChuDengDai(banBen: number, piCi: number): Promise<void> {
   const dangQian = guoDuZhuangTai.value
   if (dangQian.banBen !== banBen || dangQian.jieDuan !== 'ruChang') return
   const tuiChangQiDian = Date.now()
-  const yiBoFang = Math.min(
-    Math.max(0, tuiChangQiDian - 取入场锚点()),
-    GuoDuRuChangHaoMiao,
-  )
+  const yiBoFang = 取入场进度快照()
   guoDuZhuangTai.value = {
     jieDuan: 'tuiChang',
     wenAn: dangQian.wenAn,
@@ -244,7 +274,7 @@ async function tuiChuDengDai(banBen: number, piCi: number): Promise<void> {
     ruChangQiDian: dangQian.ruChangQiDian,
     tuiChangQiDian,
     tuiChangShiChang: GuoDuTuiChangHaoMiao,
-    dongJieJinDu: yiBoFang / GuoDuRuChangHaoMiao,
+    dongJieJinDu: yiBoFang,
     jiuXu: dangQian.jiuXu,
     chaoShi: dangQian.chaoShi,
   }
@@ -257,6 +287,7 @@ export function jieShuGuoDu(banBen: number): void {
   qingTuiChangDingShiQi()
   fangXiaJiuXuDengDai()
   入场阶段起点 = 0
+  入场进度快照 = 0
   guoDuZhuangTai.value = guanBiZhuangTai()
 }
 
@@ -278,6 +309,7 @@ export async function kaiShiLuYouYuQu(
   }
 
   const banBen = ++guoDuBanBen
+  记探针('入场起批', banBen, { 段: guoDuZhuangTai.value.jieDuan })
   入场阶段起点 = Date.now()
   guoDuZhuangTai.value = {
     jieDuan: 'ruChang',
@@ -323,5 +355,6 @@ export function zhongZhiYuQu(): void {
   qingTuiChangDingShiQi()
   fangXiaJiuXuDengDai()
   入场阶段起点 = 0
+  入场进度快照 = 0
   guoDuZhuangTai.value = guanBiZhuangTai()
 }

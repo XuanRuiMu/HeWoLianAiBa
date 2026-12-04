@@ -80,7 +80,6 @@ const ZhaMenJian = 'zhui_jia_yi_fa:u-1:j-1'
 const PaiQiSuoJian = 'zhu_dong_guan_huai_suo:u-1:j-1'
 const ZaiXianYongHuId = '11111111-1111-1111-1111-111111111111'
 const ZaiXianJiaoSeId = '22222222-2222-2222-2222-222222222222'
-const ChuFaPaiQiSuoJian = `zhu_dong_guan_huai_suo:${ZaiXianYongHuId}:${ZaiXianJiaoSeId}`
 
 function zaoJiaoSe(): AIJiaoSeXinXi {
   return {
@@ -174,6 +173,12 @@ let chongTuZhuangTai: string
 let chongTuShiYou: string
 let jingMoChaXunCiShu: number
 let jingMoChaXunZhi: number[]
+let zuiHouHaoMiao: number
+let paiQiId: string
+let paiQiChongTu: boolean
+let youXiJieShu: boolean
+let beiFengJin: boolean
+let jiaoSeFengCun: boolean
 
 function anZhuangShuJuKuFenFa(): void {
   chaXunMock.mockImplementation(async (yuJu: unknown) => {
@@ -181,10 +186,23 @@ function anZhuangShuJuKuFenFa(): void {
     if (wen.includes('FROM "好感度"')) {
       return { rows: [{ zhuangTai: chongTuZhuangTai, shiYou: chongTuShiYou, shengJiJiShu: 0 }] }
     }
-    if (wen.includes('AS haoMiao')) {
+    if (wen.includes('AS "haoMiao"')) {
+      if (!wen.includes('"发送者"')) return { rows: [{ haoMiao: zuiHouHaoMiao }] }
       const zhi = jingMoChaXunZhi.length > 0 ? (jingMoChaXunCiShu < jingMoChaXunZhi.length ? jingMoChaXunZhi[jingMoChaXunCiShu] : jingMoChaXunZhi[jingMoChaXunZhi.length - 1]) : jingMoHaoMiao
       jingMoChaXunCiShu += 1
       return { rows: [{ haoMiao: zhi }] }
+    }
+    if (wen.includes('INSERT INTO "主动关怀排期"')) {
+      return { rows: paiQiChongTu ? [] : [{ ID: paiQiId }] }
+    }
+    if (wen.includes('FROM "游戏结局"')) {
+      return { rows: youXiJieShu ? [{ 结果状态: 'sheng_li_ai_qing' }] : [] }
+    }
+    if (wen.includes('FROM "账号封禁"')) {
+      return { rows: beiFengJin ? [{ 违规次数: 1, 级别: 'feng_jin_1_tian', 解封时间: new Date(Date.now() + 3600000).toISOString(), 最后原因: '违规', 申诉状态: 'wu' }] : [] }
+    }
+    if (wen.includes('SELECT "封存" FROM "角色"')) {
+      return { rows: [{ 封存: jiaoSeFengCun }] }
     }
     if (wen.includes('AT TIME ZONE')) {
       return { rows: [] }
@@ -234,6 +252,12 @@ beforeEach(() => {
   chongTuShiYou = ''
   jingMoChaXunCiShu = 0
   jingMoChaXunZhi = []
+  zuiHouHaoMiao = 25 * 3600 * 1000
+  paiQiId = 'pai-qi-1'
+  paiQiChongTu = false
+  youXiJieShu = false
+  beiFengJin = false
+  jiaoSeFengCun = false
   anZhuangShuJuKuFenFa()
 })
 
@@ -423,7 +447,7 @@ describe('主动关怀调度器升级', () => {
   })
 })
 
-describe('主动关怀排期与触发源', () => {
+describe('主动关怀排期落库与触发源', () => {
   let setTimeoutSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
@@ -433,35 +457,46 @@ describe('主动关怀排期与触发源', () => {
 
   afterEach(() => {
     vi.restoreAllMocks()
+    delete process.env['ZHU_DONG_GUAN_HUAI_QI_YONG']
   })
 
-  it('排期锁 NX 失败（已有关怀排期）时不堆叠定时器', async () => {
-    redisSet.mockResolvedValue(null)
-    await anPaiGuanHuai('u-1', 'j-1')
-    expect(redisSet).toHaveBeenCalledWith(PaiQiSuoJian, '1', 'PX', expect.any(Number), 'NX')
+  const 排期写入次数 = (): number =>
+    chaXunMock.mock.calls.filter(([yuJu]) => String(yuJu).includes('INSERT INTO "主动关怀排期"')).length
+
+  it('静默满 20 小时时把排期写进表，不再用进程内定时器', async () => {
+    const chengGong = await anPaiGuanHuai('u-1', 'j-1')
+    expect(chengGong).toBe(true)
+    expect(setTimeoutSpy).not.toHaveBeenCalled()
+    const xieRu = chaXunMock.mock.calls.find(([yuJu]) => String(yuJu).includes('INSERT INTO "主动关怀排期"'))
+    expect(xieRu).toBeDefined()
+    expect(String(xieRu![0])).toContain(`ON CONFLICT ("用户ID", "角色ID") WHERE "状态" = '待发'`)
+    const canShu = xieRu![1] as unknown[]
+    expect(canShu[0]).toBe('u-1')
+    expect(canShu[1]).toBe('j-1')
+    expect(new Date(String(canShu[2])).getTime()).toBeGreaterThan(Date.now())
+    expect(Number(canShu[4])).toBe(25 * 3600 * 1000)
+    expect(canShu[5]).toBe('Asia/Shanghai')
+  })
+
+  it('同一会话已有待发排期时唯一索引冲突，不重复排期', async () => {
+    paiQiChongTu = true
+    const chengGong = await anPaiGuanHuai('u-1', 'j-1')
+    expect(chengGong).toBe(false)
+    expect(排期写入次数()).toBe(1)
     expect(setTimeoutSpy).not.toHaveBeenCalled()
   })
 
-  it('排期锁 NX 成功时安排一次定时发送', async () => {
-    await anPaiGuanHuai('u-1', 'j-1')
-    expect(redisSet).toHaveBeenCalledWith(PaiQiSuoJian, '1', 'PX', expect.any(Number), 'NX')
-    expect(setTimeoutSpy).toHaveBeenCalledTimes(1)
-    const yanChi = setTimeoutSpy.mock.calls[0][1] as number
-    expect(yanChi).toBeGreaterThan(0)
-    expect(redisGet).toHaveBeenCalledWith(YiFaJian)
-  })
-
-  it('触发源检查：静默满20小时才进入排期，不足则直接放弃', async () => {
+  it('触发源检查：静默按玩家最后一条算，满 20 小时才进入排期', async () => {
     await jianChaBingAnPaiGuanHuaiDuiHua(ZaiXianYongHuId, ZaiXianJiaoSeId)
-    expect(redisSet).toHaveBeenCalledWith(ChuFaPaiQiSuoJian, '1', 'PX', expect.any(Number), 'NX')
-    expect(setTimeoutSpy).toHaveBeenCalledTimes(1)
+    const jingMoChaXun = chaXunMock.mock.calls.find(([yuJu]) => String(yuJu).includes('AS "haoMiao"'))
+    expect(jingMoChaXun).toBeDefined()
+    expect(String(jingMoChaXun![0])).toContain(`AND "发送者" = 'yonghu'`)
+    expect(排期写入次数()).toBe(1)
 
-    redisSet.mockClear()
-    setTimeoutSpy.mockClear()
+    const qian = 排期写入次数()
     jingMoHaoMiao = 2 * 3600 * 1000
     await jianChaBingAnPaiGuanHuaiDuiHua(ZaiXianYongHuId, ZaiXianJiaoSeId)
-    expect(setTimeoutSpy).not.toHaveBeenCalled()
-    expect(redisSet).not.toHaveBeenCalled()
+    expect(排期写入次数()).toBe(qian)
   })
 
   it('触发源检查：静默查询失败不崩不排期', async () => {
@@ -469,8 +504,8 @@ describe('主动关怀排期与触发源', () => {
       throw new Error('SHU_JU_KU_DUAN_KAI')
     })
     await expect(jianChaBingAnPaiGuanHuaiDuiHua(ZaiXianYongHuId, ZaiXianJiaoSeId)).resolves.toBeUndefined()
+    expect(排期写入次数()).toBe(0)
     expect(setTimeoutSpy).not.toHaveBeenCalled()
-    expect(redisSet).not.toHaveBeenCalled()
   })
 
   it('在线巡检：只扫socket在线用户，静默会话进入排期', async () => {
@@ -489,35 +524,36 @@ describe('主动关怀排期与触发源', () => {
     chaXunMock.mockImplementation(async (yuJu: unknown) => {
       const wen = String(yuJu)
       if (wen.includes('GROUP BY "角色ID"')) return { rows: [{ 角色ID: 'j-1' }] }
-      if (wen.includes('AS haoMiao')) return { rows: [{ haoMiao: 25 * 3600 * 1000 }] }
+      if (wen.includes('AS "haoMiao"')) return { rows: [{ haoMiao: 25 * 3600 * 1000 }] }
       if (wen.includes('AT TIME ZONE')) return { rows: [] }
+      if (wen.includes('INSERT INTO "主动关怀排期"')) return { rows: [{ ID: paiQiId }] }
       if (wen.includes('FROM "用户"')) return { rows: [{ 时区: 'Asia/Shanghai' }] }
       return { rows: [] }
     })
     await zhiXingYiCiGuanHuaiXunJian()
-    expect(setTimeoutSpy).toHaveBeenCalledTimes(1)
+    expect(排期写入次数()).toBe(1)
     const xunJianChaXun = chaXunMock.mock.calls.find(([yuJu]) => String(yuJu).includes('GROUP BY "角色ID"'))
     expect(xunJianChaXun![1]).toEqual([ZaiXianYongHuId, '20', 10])
   })
 
-  it('在线巡检：无在线用户或无静默会话时不排期', async () => {
+  it('在线巡检：先清到点排期，无在线用户或无静默会话时不新排', async () => {
     const io = zaoIo()
     huoQuIoMock.mockReturnValue({ sockets: { adapter: { rooms: new Map() } }, ...io })
-    await zhiXingYiCiGuanHuaiXunJian()
-    expect(setTimeoutSpy).not.toHaveBeenCalled()
-    expect(chaXunMock).not.toHaveBeenCalled()
-
-    huoQuIoMock.mockReturnValue({
-      sockets: { adapter: { rooms: new Map([[ZaiXianYongHuId, new Set(['s-1'])]]) } },
-      ...io,
-    })
     chaXunMock.mockImplementation(async (yuJu: unknown) => {
       const wen = String(yuJu)
-      if (wen.includes('GROUP BY "角色ID"')) return { rows: [] }
+      if (wen.includes('FROM "主动关怀排期"') && wen.includes(`"状态" = '待发'`)) return { rows: [] }
       return { rows: [] }
     })
-    setTimeoutSpy.mockClear()
     await zhiXingYiCiGuanHuaiXunJian()
+    expect(排期写入次数()).toBe(0)
+    expect(chaXunMock.mock.calls.some(([yuJu]) => String(yuJu).includes('GROUP BY "角色ID"'))).toBe(false)
+  })
+
+  it('总开关关闭时零查询零排期', async () => {
+    process.env['ZHU_DONG_GUAN_HUAI_QI_YONG'] = 'false'
+    await expect(anPaiGuanHuai('u-1', 'j-1')).resolves.toBe(false)
+    await expect(jianChaBingAnPaiGuanHuaiDuiHua(ZaiXianYongHuId, ZaiXianJiaoSeId)).resolves.toBeUndefined()
+    expect(chaXunMock).not.toHaveBeenCalled()
     expect(setTimeoutSpy).not.toHaveBeenCalled()
   })
 

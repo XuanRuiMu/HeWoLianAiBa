@@ -24,6 +24,7 @@ import {
 } from '../services/外观自定义'
 import { panDingMeiTiShenHeChuCan } from '../services/媒体审核出参'
 import { chaXunZhangHaoFengJin, jiLuZhangHaoWeiGui } from '../services/账号封禁'
+import { 是否公开账号 } from '../services/可见性'
 import { 获取IP } from '../services/IP封禁'
 import {
   QiPaoAiMoRen,
@@ -74,11 +75,38 @@ function duQuQiPao(sheZhi: Record<string, unknown>, jian: string, moRen: string)
 
 async function queBaoSheZhiHang(用户ID: string): Promise<Record<string, unknown>> {
   await 数据库.query(
-    `INSERT INTO "用户设置" ("用户ID") VALUES ($1) ON CONFLICT ("用户ID") DO NOTHING`,
+    `INSERT INTO "用户设置" ("用户ID") VALUES ($1) ON CONFLICT DO NOTHING`,
     [用户ID],
   )
-  const jieGuo = await 数据库.query(`SELECT * FROM "用户设置" WHERE "用户ID" = $1 LIMIT 1`, [用户ID])
+  const jieGuo = await 数据库.query(`SELECT * FROM "用户设置完整" WHERE "用户ID" = $1 LIMIT 1`, [用户ID])
   return jieGuo.rows[0] as Record<string, unknown>
+}
+
+async function 写入账号公开设置(
+  用户ID: string,
+  字段: Partial<{ 公开账号: boolean; 公开手机号: boolean; 公开邮箱: boolean }>,
+): Promise<void> {
+  const 键 = (Object.keys(字段) as Array<keyof typeof 字段>).filter((jian) => 字段[jian] !== undefined)
+  if (键.length === 0) return
+  const 参数 = 键.map((jian) => 字段[jian] as unknown)
+  const 赋值 = 键.map((jian, xu) => `"${jian}" = $${xu + 1}`).join(', ')
+  const gengXin = await 数据库.query(
+    `UPDATE "账号公开设置" SET ${赋值}, "更新时间" = NOW() WHERE "用户ID" = $${键.length + 1}`,
+    [...参数, 用户ID],
+  )
+  if ((gengXin.rowCount || 0) > 0) return
+  const 列 = 键.map((jian) => `"${jian}"`).join(', ')
+  const 占位 = 键.map((_, xu) => `$${xu + 2}`).join(', ')
+  const chaRu = await 数据库.query(
+    `INSERT INTO "账号公开设置" ("用户ID", ${列}) VALUES ($1, ${占位}) ON CONFLICT DO NOTHING`,
+    [用户ID, ...参数],
+  )
+  if ((chaRu.rowCount || 0) === 0) {
+    await 数据库.query(
+      `UPDATE "账号公开设置" SET ${赋值}, "更新时间" = NOW() WHERE "用户ID" = $${键.length + 1}`,
+      [...参数, 用户ID],
+    )
+  }
 }
 
 async function jieShouTuPianShangChuan(
@@ -221,7 +249,7 @@ luYou.get('/', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Resp
       liao_tian_bei_jing_shen: zhanShiShen,
       qi_pao_zi_ji: duQuQiPao(sheZhi, '气泡自己', QiPaoZiJiMoRen),
       qi_pao_ai: duQuQiPao(sheZhi, '气泡AI', QiPaoAiMoRen),
-      gong_kai_zhang_hao: sheZhi['公开账号'] !== false,
+      gong_kai_zhang_hao: 是否公开账号(sheZhi['公开账号']),
       gong_kai_shou_ji_hao: sheZhi['公开手机号'] === true,
       gong_kai_you_xiang: sheZhi['公开邮箱'] === true,
       bang_ding_you_xiang: String(sheZhi['绑定邮箱'] || ''),
@@ -377,15 +405,11 @@ luYou.put('/隐私', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing
   const gongKaiYouXiang = quZhi('gongKaiYouXiang', 'gong_kai_you_xiang')
   try {
     await queBaoSheZhiHang(yongHu.用户ID)
-    if (gongKaiZhangHao !== null) {
-      await 数据库.query(`UPDATE "用户设置" SET "公开账号" = $1, "更新时间" = NOW() WHERE "用户ID" = $2`, [gongKaiZhangHao, yongHu.用户ID])
-    }
-    if (gongKaiShouJi !== null) {
-      await 数据库.query(`UPDATE "用户设置" SET "公开手机号" = $1, "更新时间" = NOW() WHERE "用户ID" = $2`, [gongKaiShouJi, yongHu.用户ID])
-    }
-    if (gongKaiYouXiang !== null) {
-      await 数据库.query(`UPDATE "用户设置" SET "公开邮箱" = $1, "更新时间" = NOW() WHERE "用户ID" = $2`, [gongKaiYouXiang, yongHu.用户ID])
-    }
+    const 公开字段: Partial<{ 公开账号: boolean; 公开手机号: boolean; 公开邮箱: boolean }> = {}
+    if (gongKaiZhangHao !== null) 公开字段.公开账号 = gongKaiZhangHao
+    if (gongKaiShouJi !== null) 公开字段.公开手机号 = gongKaiShouJi
+    if (gongKaiYouXiang !== null) 公开字段.公开邮箱 = gongKaiYouXiang
+    await 写入账号公开设置(yongHu.用户ID, 公开字段)
     return chengGongXiangYing(xiangYing, { cheng_gong: true })
   } catch (cuoWu) {
     debug日志.error('用户设置接口', '保存隐私设置失败', { xiang_qing: { cuo_wu: String(cuoWu) } })

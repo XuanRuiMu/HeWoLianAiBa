@@ -22,12 +22,12 @@ import {
   shouHuiTuiChangQiDian,
   首帧落锚,
   取入场阶段起点,
+  记入场进度,
   dengDaiHaoMiao,
-  GuoDuRuChangHaoMiao,
   GuoDuTuiChangShouWeiHaoMiao,
 } from '@/router/预取'
 import { 使用主题仓库, 浅色值 } from '@/stores/主题'
-import { 建渲染器, 取配色, 本批落位, type 渲染器 } from '@/components/页面过渡/过渡渲染'
+import { 建渲染器, 取配色, 本批落位, 预热过渡素材, type 渲染器 } from '@/components/页面过渡/过渡渲染'
 import { 等待请求空闲 } from '@/api/请求'
 import { GuoDuJiuXuPeiZhi } from '@/config/站点配置'
 
@@ -41,6 +41,7 @@ const luYouQi = useRouter()
 const 主题仓库 = 使用主题仓库()
 const shiQianSe = computed(() => 主题仓库.dangQianZhuti === 浅色值)
 
+const 当前进 = ref(0)
 let ranran: 渲染器 | null = null
 let bangDingHuabu: HTMLCanvasElement | null = null
 let zhen: number | null = null
@@ -77,9 +78,9 @@ function huiZhi(): void {
         zhuang = zhuangTai.value
       }
     }
-    const 锚 = zhuang.ruChangQiDian > 0 ? zhuang.ruChangQiDian : 0
-    const jinDu = 锚 > 0 ? Math.min(1, Math.max(0, (Date.now() - 锚) / GuoDuRuChangHaoMiao)) : 0
-    ranran.画(jinDu, null, peiSe, zhuang.banBen)
+    当前进.value = ranran.取入场进度(zhuang.jiuXu, zhuang.banBen)
+    记入场进度(当前进.value)
+    ranran.画(当前进.value, null, peiSe, zhuang.banBen, zhuang.jiuXu)
     return
   }
   if (退场锚点批 !== zhuang.banBen) {
@@ -192,7 +193,7 @@ watch(
     if (xin.jieDuan !== 'guanBi') return
     if (旧 && 旧.jieDuan === 'tuiChang' && ranran) {
       const 进 = Math.min(1, Math.max(0, 旧.dongJieJinDu))
-      ranran.画(进, 1, 取配色(shiQianSe.value), xin.banBen)
+      ranran.画(进, 1, 取配色(shiQianSe.value), xin.banBen, true)
     }
     tingZhi()
   },
@@ -222,6 +223,12 @@ const qingChuLuYouJianTing = luYouQi.afterEach((to, from) => {
 
 onMounted(() => {
   window.addEventListener('resize', gengXinChiCun)
+  const 空闲时预热 = (): void => 预热过渡素材()
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(空闲时预热, { timeout: 1200 })
+  } else {
+    requestAnimationFrame(() => setTimeout(空闲时预热, 0))
+  }
   if (zhuangTai.value.jieDuan !== 'guanBi') qiDong()
 })
 

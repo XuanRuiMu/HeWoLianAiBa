@@ -1,0 +1,26 @@
+# GTA6 世界服务 systemd 单元
+# 安装：install -m 644 lianaiba-gta6.service /etc/systemd/system/lianaiba-gta6.service
+#       systemctl daemon-reload && systemctl enable --now lianaiba-gta6
+# 命名沿用仓库既有的「项目名[-子域]」形态（lianaiba.service / lianaiba-guanli.service），
+# 不在 systemd 命名空间里另起一个平级的裸名 gta6。
+# 密钥只放 EnvironmentFile，不进本文件：GTA6_JWT_SECRET 必须与恋爱吧 JWT_SECRET 同一份 64 字符原文。
+
+[Unit]
+Description=GTA6 世界服务（/GTA6/ 子路径，端口 8787）
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lianaiba
+Group=lianaiba
+WorkingDirectory=/opt/lianaiba-gta6/GTA6
+EnvironmentFile=/opt/lianaiba-gta6/GTA6/.env
+ExecStart=/usr/bin/node --import tsx server/网络/世界服务.ts
+Restart=always
+RestartSec=10
+MemoryMax=512M
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

@@ -2,7 +2,7 @@
 import { 取全部启用, type 表情包条目 } from './表情包库'
 import { 取允许集, 打分排序, type DaiPaiXu } from './表情包筛选'
 import { 时段冲突, type ShiDuanChangShi } from './表情包时段'
-import { YuYiJianSuoPeiZhi, 表情运行标签 } from '../config/表情包配置'
+import { YuYiJianSuoPeiZhi, 表情运行标签, 表情爱用图配置 } from '../config/表情包配置'
 import { 数据库 } from '../数据库'
 import { debug日志 } from '../utils/debug日志'
 import type { BiaoQingKouWei } from './表情口味'
@@ -17,9 +17,50 @@ export interface 语义候选参数 {
   yiTu?: string
   shiDuanChangShi?: ShiDuanChangShi
   kouWei?: BiaoQingKouWei
+  yunXuQingXu?: readonly string[] | null
+  aiYongTuQuanZhong?: ReadonlyMap<string, number> | null
+  zhongZi?: string
 }
 
 const 本地向量缓存 = new Map<string, number[]>()
+
+function 哈希比例(zhongZi: string): number {
+  if (zhongZi === '') return 0.5
+  let haXi = 2166136261
+  for (let wei = 0; wei < zhongZi.length; wei += 1) {
+    haXi ^= zhongZi.charCodeAt(wei)
+    haXi = Math.imul(haXi, 16777619) >>> 0
+  }
+  haXi ^= haXi >>> 16
+  haXi = Math.imul(haXi, 0x7feb352d) >>> 0
+  haXi ^= haXi >>> 15
+  haXi = Math.imul(haXi, 0x846ca68b) >>> 0
+  haXi ^= haXi >>> 16
+  return (haXi >>> 0) / 4294967296
+}
+
+function 应注入新图(zhongZi: string): boolean {
+  return 哈希比例(`${zhongZi}|xin_tu_zhu_ru`) < 表情爱用图配置.xinTuZhuRuBiLi
+}
+
+function 挑选新图(
+  允许集: readonly 表情包条目[],
+  偏好: ReadonlyMap<string, number> | null | undefined,
+  已有: readonly 表情包条目[],
+  数量: number,
+  zhongZi: string,
+): 表情包条目 | null {
+  if (!应注入新图(zhongZi) || 数量 <= 0) return null
+  const 已在候选 = new Set(已有.map((xiang) => xiang.duanMing))
+  const 新图 = 允许集.filter((xiang) => {
+    if (已在候选.has(xiang.duanMing)) return false
+    const 权重 = 偏好?.get(xiang.duanMing)
+    return typeof 权重 !== 'number' || !Number.isFinite(权重) || 权重 <= 表情爱用图配置.xinTuQuanZhongShangXian
+  })
+  if (新图.length === 0) return null
+  const 序号 = Math.floor(哈希比例(`${zhongZi}|xin_tu_xuan`) * 新图.length) % 新图.length
+  return 新图[序号] ?? null
+}
 
 function 取意图标签(query: string): string {
   return 表情运行标签.find((biaoQian) => query.includes(biaoQian)) ?? ''
@@ -178,6 +219,8 @@ export async function 语义候选(params: 语义候选参数): Promise<表情�
     zuiJinDuanMing: params.excludeDuanMing,
     shiDuanChangShi: params.shiDuanChangShi,
     kouWei: params.kouWei,
+    yunXuQingXu: params.yunXuQingXu,
+    aiYongTuQuanZhong: params.aiYongTuQuanZhong,
   }
   const yunXuJi = 取允许集(quanBu, shaiXuanCanShu)
   if (yunXuJi.length === 0) {
@@ -213,6 +256,14 @@ export async function 语义候选(params: 语义候选参数): Promise<表情�
   const juLiNei = paiXu.filter((xiang) => xiang.juLi < YuYiJianSuoPeiZhi.juLiShangXian)
   const daFenYuan = juLiNei.length > 0 ? juLiNei : paiXu
   const jieGuo = 打分排序(daFenYuan, shaiXuanCanShu)
+  const 新图 = 挑选新图(yunXuJi, params.aiYongTuQuanZhong, jieGuo, params.shuLiang, params.zhongZi ?? '')
+  if (新图) {
+    const 位置 = Math.max(0, Math.floor(哈希比例(`${params.zhongZi ?? ''}|xin_tu_wei`) * Math.min(jieGuo.length + 1, params.shuLiang)))
+    jieGuo.splice(位置, 0, 新图)
+    debug日志.debug('语义表情检索', '低频注入了一张没发过的新图', {
+      xiang_qing: { duan_ming: 新图.duanMing, wei_zhi: 位置 },
+    })
+  }
   if (jieGuo.length > 0) {
     const shiDuanChangShi = params.shiDuanChangShi
     const shiDuanChongTuShu = shiDuanChangShi

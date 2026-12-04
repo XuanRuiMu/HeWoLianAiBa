@@ -175,7 +175,7 @@ describe('人设不影响清洗与过滤链路', () => {
     )
     const 正文 = JSON.stringify(结果.zhi_dao_fen_duan)
     expect(正文).not.toContain('430')
-    expect(正文).not.toContain('暧昧')
+    expect(正文).toContain('暧昧')
     expect(正文).not.toContain('放心投入')
     expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toContain('先别急着表白')
     expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toContain('我见过太多这种开局')

@@ -10,7 +10,6 @@ import { 整理军师输入, 渲染军师证据文本 } from './军师输入'
 import {
   构建默认军师可见性,
   模式可明说对象设定,
-  模式带隐藏消息,
   type 分析可见性,
 } from './分析可见性'
 import type { JunShiQiuZhuCanShu, JunShiQiuZhuJieGuo, JunShiZhiDaoFenDuan } from '../types'
@@ -57,11 +56,11 @@ export async function shengChengJunShiZhiDao(
   try {
     void _shangXiaWen
     const 可见性基 = canShu.ke_jian_xing ?? 构建默认军师可见性(canShu.hao_gan_du)
-    const 输入 = 整理军师输入(canShu.dui_hua_li_shi, { 包含隐藏消息: 模式带隐藏消息(可见性基.模式) })
+    const 输入 = 整理军师输入(canShu.dui_hua_li_shi)
     if (!输入.可分析) {
       return { zhi_dao_fen_duan: null, zhi_dao_zheng_duan: huoQuJiangJiWenBen() }
     }
-    const 可见性: 分析可见性 = { ...可见性基, 隐藏消息: 输入.隐藏消息 }
+    const 可见性: 分析可见性 = { ...可见性基, 隐藏消息: [] }
     const duiHuaWenBen = 渲染军师证据文本(输入)
     const zhiShiJianSuo = 检索通用知识(duiHuaWenBen)
     const zhiShiCeng = zhiShiJianSuo.被注入攻击拦截 ? '' : 构建军师知识层(zhiShiJianSuo)

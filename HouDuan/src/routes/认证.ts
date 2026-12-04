@@ -168,6 +168,8 @@ luYou.post('/注册', zhuCeXianLiu, 手机号验证中间件, 用户名验证中
   const tongYiXieYi = huoQuTongYiXieYi(qingQiuTi)
   const chuShengRiQi = huoQuChuShengRiQi(qingQiuTi)
   const jingWai = huoQuJingWaiBiaoZhi(qingQiuTi)
+  const moRenXingBie = jieXiKeQingKongXingBie(qingQiuTi, 'moRenXingBie')
+  const moRenDuiXiangXingBie = jieXiKeQingKongXingBie(qingQiuTi, 'moRenDuiXiangXingBie')
 
   if (!shouJiHao || !yongHuMing || !miMa || tongYiXieYi === undefined || !chuShengRiQi) {
     return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'queShaoCanShu'), CuoWuDaiMa.REQUEST_MISSING_PARAMETER)
@@ -205,6 +207,8 @@ luYou.post('/注册', zhuCeXianLiu, 手机号验证中间件, 用户名验证中
     ip: huoQuIp(qingQiu),
     jing_wai: jingWai,
     shi_qu: huoQuShiQuCanShu(qingQiuTi),
+    mo_ren_xing_bie: moRenXingBie.yiBiaoDaYiTu ? moRenXingBie.zhi : undefined,
+    mo_ren_dui_xiang_xing_bie: moRenDuiXiangXingBie.yiBiaoDaYiTu ? moRenDuiXiangXingBie.zhi : undefined,
   })
 
   if (!jieGuo.cheng_gong) {

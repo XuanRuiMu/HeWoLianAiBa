@@ -1,7 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type { RouteLocationNormalized } from 'vue-router'
 import {
-  GuoDuRuChangHaoMiao,
   GuoDuTuiChangHaoMiao,
   GuoDuTuiChangShouWeiHaoMiao,
   JingSuHaoMiao,

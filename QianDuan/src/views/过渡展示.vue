@@ -94,7 +94,7 @@
         <dd class="dushu-zhi">{{ jiuXuWenBen }}</dd>
       </div>
       <div class="dushu-xiang">
-        <dt class="dushu-jian">入场已播</dt>
+        <dt class="dushu-jian">素材秒</dt>
         <dd class="dushu-zhi">{{ ruChangYiBoHaoMiao }} ms</dd>
       </div>
       <div class="dushu-xiang">
@@ -108,13 +108,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  GuoDuRuChangHaoMiao,
   GuoDuTuiChangHaoMiao,
   GuoDuTuiChangShouWeiHaoMiao,
   boFangYanShiGuoDu,
   type GuoDuJieDuan,
 } from '@/router/预取'
-import { 建渲染器, 配色表, type 渲染器 } from '@/components/页面过渡/过渡渲染'
+import { 建渲染器, 取覆盖表, 取覆盖时刻, 配色表, type 渲染器 } from '@/components/页面过渡/过渡渲染'
 
 const 取样表: Record<string, { 宽: number; 高: number }> = {
   手机: { 宽: 390, 高: 844 },
@@ -156,11 +155,20 @@ let ranran: 渲染器 | null = null
 let zhen: number | null = null
 let jiuXuDingShiQi: ReturnType<typeof setTimeout> | null = null
 
+const 当前进 = ref(0)
+const 批次 = ref(1)
+
+const dangQianBi = computed(() => {
+  const 样 = 取样表[取样键.value]
+  if (样) return 样.宽 / 样.高
+  return (window.innerWidth || 1280) / (window.innerHeight || 720)
+})
+
 const ruChangJinDu = computed(() => {
   if (定帧.value) return 定入场.value
   if (jieDuan.value === 'guanBi') return 收场入场.value
   if (jieDuan.value === 'tuiChang') return dongJieJinDu.value
-  return 夹((xianZai.value - ruChangQiDian.value) / GuoDuRuChangHaoMiao)
+  return 当前进.value
 })
 
 const tuiChangJinDu = computed(() => {
@@ -180,7 +188,9 @@ const jieDuanWenBen = computed(() => {
 const ruChangJinDuWenBen = computed(() => ruChangJinDu.value.toFixed(3))
 const tuiChangJinDuWenBen = computed(() => tuiChangJinDu.value.toFixed(3))
 const jiuXuWenBen = computed(() => (jiuXu.value ? '已上报' : '等待中'))
-const ruChangYiBoHaoMiao = computed(() => Math.round(ruChangJinDu.value * GuoDuRuChangHaoMiao))
+const ruChangYiBoHaoMiao = computed(() =>
+  Math.round(取覆盖时刻(ruChangJinDu.value, 取覆盖表(dangQianBi.value)) * 1000),
+)
 const tuiChangShiChangHaoMiao = computed(() => Math.round(tuiChangShiChang.value))
 
 function 夹(zhi: number): number {
@@ -213,15 +223,23 @@ function huiZhi(): void {
   if (!ranran) return
   const peiSe = 配色表[配色键.value]
   if (定帧.value) {
-    ranran.画(定入场.value, 定退场.value, peiSe)
+    ranran.画(定入场.value, 定退场.value, peiSe, 批次.value, true)
     return
   }
   if (jieDuan.value === 'ruChang') {
-    ranran.画(ruChangJinDu.value, null, peiSe)
+    当前进.value = ranran.取入场进度(jiuXu.value, 批次.value)
+    ranran.画(当前进.value, null, peiSe, 批次.value, jiuXu.value)
+    if (
+      jiuXu.value &&
+      Date.now() - ruChangQiDian.value >= GuoDuTuiChangShouWeiHaoMiao &&
+      (!走满全程.value || 当前进.value >= 1 - 1e-9)
+    ) {
+      tuiChang()
+    }
     return
   }
   if (jieDuan.value === 'tuiChang') {
-    ranran.画(dongJieJinDu.value, tuiChangJinDu.value, peiSe)
+    ranran.画(dongJieJinDu.value, tuiChangJinDu.value, peiSe, 批次.value, true)
   }
 }
 
@@ -268,7 +286,7 @@ function tuiChang(): void {
   if (jieDuan.value !== 'ruChang') return
   tuiChangQiDian.value = Date.now()
   tuiChangShiChang.value = GuoDuTuiChangHaoMiao
-  dongJieJinDu.value = 夹((tuiChangQiDian.value - ruChangQiDian.value) / GuoDuRuChangHaoMiao)
+  dongJieJinDu.value = 夹(当前进.value)
   jieDuan.value = 'tuiChang'
   kaiZhen()
 }
@@ -276,10 +294,6 @@ function tuiChang(): void {
 function shangBaoJiuXu(): void {
   if (jieDuan.value !== 'ruChang' || jiuXu.value) return
   jiuXu.value = true
-  const zuiZaoTuiChang =
-    ruChangQiDian.value +
-    (走满全程.value ? GuoDuRuChangHaoMiao : GuoDuTuiChangShouWeiHaoMiao)
-  jiuXuDingShiQi = setTimeout(tuiChang, Math.max(0, zuiZaoTuiChang - Date.now()))
 }
 
 function tiQianShangBao(): void {
@@ -306,6 +320,8 @@ function boFang(): void {
   收场入场.value = 0
   收场退场.value = 0
   定帧.value = false
+  批次.value += 1
+  当前进.value = 0
   jieDuan.value = 'ruChang'
   ruChangQiDian.value = Date.now()
   tuiChangQiDian.value = 0

@@ -47,6 +47,20 @@ export async function 加载审核词库(): Promise<void> {
   }
 }
 
+const 拟人化互动服务最低准入年龄 = 18
+
+export function 校验注册准入年龄(zuiXiaoNianLing: number): 启动判定 {
+  if (!Number.isFinite(zuiXiaoNianLing) || zuiXiaoNianLing < 拟人化互动服务最低准入年龄) {
+    return {
+      keQiDong: false,
+      cuoWuMa: CuoWuDaiMa.ZHU_CE_NIAN_LING_BU_HE_GUI,
+      shuoMing:
+        '本应用属于人工智能拟人化互动服务，依《人工智能拟人化互动服务管理暂行办法》第十四条不得向未成年人提供虚拟伴侣类服务，注册最小年龄必须不小于 18 周岁',
+    }
+  }
+  return { keQiDong: true, cuoWuMa: '', shuoMing: '' }
+}
+
 export async function 启动前强校验(): Promise<void> {
   const lianJie = String(peiZhi.redisLianJie || '')
   const redissPanDing = 校验redissTLS(gouJianRedisLianJiePeiZhi(lianJie, process.env.REDIS_PASSWORD), lianJie)
@@ -58,6 +72,15 @@ export async function 启动前强校验(): Promise<void> {
   }
   if (/^rediss:\/\//i.test(lianJie.trim())) {
     debug日志.info('启动校验', 'rediss加密传输已启用')
+  }
+
+  const nianLingPanDing = 校验注册准入年龄(peiZhi.zhuCe.zuiXiaoNianLing)
+  if (!nianLingPanDing.keQiDong) {
+    debug日志.error('启动校验', nianLingPanDing.shuoMing, {
+      xiang_qing: { cuo_wu_ma: nianLingPanDing.cuoWuMa, zui_xiao_nian_ling: peiZhi.zhuCe.zuiXiaoNianLing },
+    })
+    process.exit(1)
+    return
   }
 
   const redisJiuXu = await tanCeRedisJiuXu()
@@ -80,8 +103,8 @@ export async function 启动前强校验(): Promise<void> {
   }
 
   if (shuJuKuJiuXu) {
-    const { 查找缺失结构 } = await import('./启动结构自检')
-    const queShi = await 查找缺失结构()
+    const { 查找缺失结构, 查找缺失拆分结构, 修复账号镜像 } = await import('./启动结构自检')
+    const queShi = [...(await 查找缺失结构()), ...(await 查找缺失拆分结构())]
     if (queShi.length > 0) {
       debug日志.error('启动校验', '数据库缺少代码依赖的结构，拒绝启动，请先执行对应迁移', {
         xiang_qing: {
@@ -93,6 +116,15 @@ export async function 启动前强校验(): Promise<void> {
       return
     }
     debug日志.info('启动校验', '必需数据结构校验通过')
+
+    try {
+      const 补行数 = await 修复账号镜像()
+      debug日志.info('启动校验', '账号镜像自愈完成', { xiang_qing: { bu_hang_shu: 补行数 } })
+    } catch (cuoWu) {
+      debug日志.error('启动校验', '账号镜像自愈失败，已继续启动', {
+        xiang_qing: { cuo_wu: String(cuoWu).slice(0, 300) },
+      })
+    }
   }
 
   await 加载审核词库()

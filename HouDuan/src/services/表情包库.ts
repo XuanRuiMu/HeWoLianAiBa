@@ -356,7 +356,23 @@ function quLaiYuanDuanMing(
   return caiJian
 }
 
-function jieDuanYuanDaoXuHao(原值: string, wenJianMing: string): number {
+export function 规范关系阶段下限(原值: unknown, wenJianMing = ''): number {
+  const 最高档 = 表情关系阶段顺序.length - 1
+  if (typeof 原值 === 'number') {
+    if (!Number.isFinite(原值)) return 最高档
+    const 取整 = Math.trunc(原值)
+    if (取整 < 0) return 0
+    return 取整 > 最高档 ? 最高档 : 取整
+  }
+  if (typeof 原值 !== 'string') {
+    if (原值 !== undefined && 原值 !== null) {
+      debug日志.warn(日志类型, '关系阶段下限类型非法，按最严阶段处理', {
+        xiang_qing: { wen_jian_ming: wenJianMing },
+      })
+      return 最高档
+    }
+    return 0
+  }
   const jianHua = 原值.trim()
   if (jianHua === '') return 0
   const xuHao = 表情关系阶段顺序.indexOf(jianHua)
@@ -364,7 +380,7 @@ function jieDuanYuanDaoXuHao(原值: string, wenJianMing: string): number {
   debug日志.warn(日志类型, '关系阶段下限不在白名单，按最严阶段处理', {
     xiang_qing: { wen_jian_ming: wenJianMing },
   })
-  return 表情关系阶段顺序.length - 1
+  return 最高档
 }
 
 function moRenBiaoZhu(moRenDuanMing: string): 表情包标注 {
@@ -478,12 +494,7 @@ async function duQuBiaoZhu(
       xiang_qing: { wen_jian_ming: wenJianMing },
     })
   }
-  const jieDuanYuan = quZiDuanWenBen(
-    duiXiang,
-    '关系阶段下限',
-    表情载体配置.jieDuanZuiDaChang,
-    wenJianMing,
-  )
+  const jieDuanYuan = duiXiang['关系阶段下限']
   return {
     duanMing,
     miaoShu: quYaPingZiDuanWenBen(duiXiang, '描述', 表情描述最大长, wenJianMing),
@@ -496,7 +507,7 @@ async function duQuBiaoZhu(
     ),
     qiYong,
     fengGe: fengGeHeFa ? fengGeYuan : 表情默认风格,
-    guanXiJieDuanXiaXian: jieDuanYuanDaoXuHao(jieDuanYuan, wenJianMing),
+    guanXiJieDuanXiaXian: 规范关系阶段下限(jieDuanYuan, wenJianMing),
     renSheQiZhi: quZiDuanShuZu(duiXiang, '人设气质', 10, wenJianMing),
     quanCengMenKan: (() => {
       const men = quZiDuanWenBen(duiXiang, '圈层门槛', 10, wenJianMing).trim()

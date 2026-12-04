@@ -266,11 +266,48 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
     const zongJie = jieGuo?.fu_pan_nei_rong || ''
 
-    expect(zongJie).toContain('对象类型：渣型')
     expect(zongJie).toContain('用户表现：')
-    expect(zongJie).toContain('第2段『我最近总是很忙，回复简短』')
     expect(zongJie).toContain('表白太快了')
+    expect(zongJie).toContain('你太急了')
+    expect(zongJie).not.toContain('渣型')
     expect(zongJie).not.toContain('后台配置是渣型')
+  })
+
+  it('渣型局的表白不算早时，照样点出渣型警示并保留对象类型', async () => {
+    查询
+      .mockResolvedValueOnce({ rows: [{ 有效消息数: 20 }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [{ 微信昵称: '对方', 性别: '女', MBTI: 'ISTJ', 是否渣型: true }],
+      })
+      .mockResolvedValueOnce({
+        rows: [{ 信任度: 200, 亲密度: 190, 趣味度: 180, 关怀度: 180, 总分: 750, 关系阶段: '热恋', 互动次数: 30 }],
+      })
+    消息列表.mockResolvedValueOnce({
+      lie_biao: Array.from({ length: 20 }, (_, suoYin) =>
+        kuShuJuXiaoXi(suoYin === 19 ? '我喜欢你，做我女朋友吧' : `聊第${suoYin}句`),
+      ),
+      zong_shu: 20,
+    })
+    调用模型.mockResolvedValueOnce({
+      neiRong: JSON.stringify({
+        pi_zhu: [{ xu_hao: 20, pi_zhu_nei_rong: '这句话来得太早', qing_gan: '消极' }],
+        zha_dian_ti_shi: '第20段『我喜欢你，做我女朋友吧』是套路，下次先看TA有没有主动付出',
+        zong_jie: {
+          dui_xiang_lei_xing: '渣型',
+          yong_hu_biao_xian: '被话术带住了',
+          guan_jian_zhuan_zhe_dian: '对方讲感情要慢慢来',
+          gai_jin_jian_yi: '别急着交心',
+        },
+      }),
+    })
+
+    const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
+    const zongJie = jieGuo?.fu_pan_nei_rong || ''
+
+    expect(zongJie).toContain('对象类型：渣型')
+    expect(zongJie).toContain('渣型警示')
+    expect(zongJie).not.toContain('你太急了')
   })
 
   it('渣型警示的正文只来自可见聊天：模型甩后台身份断言时不产生空警示或身份词', async () => {

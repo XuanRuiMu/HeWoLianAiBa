@@ -12,7 +12,7 @@ import { yanZhengUUID } from '../utils/验证'
 import { ShenHeFuWuBuKeYongJian, YunXuXiaoXiLeiXing, guiYiHuaShangChuanShiChang, shiHaoYouShangChuanLeiBie } from '../config/媒体配置'
 import { liuShiBaoCunMeiTi, MeiTiCunChuCuoWu, shengChengQianMingURL } from '../services/媒体存储'
 import { panDingMeiTiShenHeChuCan } from '../services/媒体审核出参'
-import { panDuanKeJian, shiHeFaKeJianXing } from '../services/可见性'
+import { panDuanKeJian, shiHeFaKeJianXing, 是否公开账号 } from '../services/可见性'
 import { shenHeNeiRongAnQuan } from '../services/安全审核'
 import { chaXunZhangHaoFengJin, jiLuZhangHaoWeiGui } from '../services/账号封禁'
 import { 获取IP } from '../services/IP封禁'
@@ -59,14 +59,14 @@ luYou.get('/搜索', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing
   }
   try {
     const jieGuo = await 数据库.query(
-      `SELECT u."ID", u."手机号", u."用户名", u."昵称", u."头像", u."签名", u."签名可见性", u."签名白名单", s."公开账号", s."公开手机号"
-       FROM "用户" u LEFT JOIN "用户设置" s ON s."用户ID" = u."ID"
+      `SELECT u."ID", u."手机号", u."用户名", u."昵称", u."头像", u."签名", u."签名可见性", u."签名白名单", a."公开账号", a."公开手机号"
+       FROM "用户" u LEFT JOIN "账号公开设置" a ON a."用户ID" = u."ID"
        WHERE (u."手机号" = $1 OR u."用户名" = $1 OR u."ID"::text = $1) AND u."ID" <> $2 LIMIT 10`,
       [guanJianZi, yongHu.用户ID],
     )
     const lieBiao = []
     for (const row of jieGuo.rows) {
-      if (row['公开账号'] === false) continue
+      if (!是否公开账号(row['公开账号'])) continue
       const duiFangId = String(row['ID'])
       const youShiHaoYou = await shiHaoYou(yongHu.用户ID, duiFangId)
       const keJianXingRaw = row['签名可见性']
@@ -111,8 +111,8 @@ luYou.post('/申请', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
   try {
     const muBiao = await 数据库.query(`SELECT "ID" FROM "用户" WHERE "ID" = $1 LIMIT 1`, [jieShouZheId])
     if (!muBiao.rows.length) return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('tongYong', 'ziYuanBuCunZai'))
-    const sheZhi = await 数据库.query(`SELECT "公开账号" FROM "用户设置" WHERE "用户ID" = $1 LIMIT 1`, [jieShouZheId])
-    if (sheZhi.rows.length > 0 && sheZhi.rows[0]['公开账号'] === false) {
+    const sheZhi = await 数据库.query(`SELECT "公开账号" FROM "账号公开设置" WHERE "用户ID" = $1 LIMIT 1`, [jieShouZheId])
+    if (sheZhi.rows.length > 0 && !是否公开账号(sheZhi.rows[0]['公开账号'])) {
       return shiBaiXiangYing(xiangYing, 403, huoQuFanYi('haoYou', 'duiFangJuJueTianJia'))
     }
     if (await shiHaoYou(yongHu.用户ID, jieShouZheId)) {
@@ -125,11 +125,18 @@ luYou.post('/申请', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
     if (yiCun.rows.length > 0) {
       return shiBaiXiangYing(xiangYing, 409, huoQuFanYi('haoYou', 'yiFaSongShenQing'))
     }
-    await 数据库.query(
-      `INSERT INTO "好友申请" ("申请者ID", "接收者ID", "状态") VALUES ($1, $2, 'pending')
-       ON CONFLICT ("申请者ID", "接收者ID") DO UPDATE SET "状态" = 'pending', "更新时间" = NOW()`,
+    const gengXinShenQing = await 数据库.query(
+      `UPDATE "好友申请" SET "状态" = 'pending', "更新时间" = NOW()
+       WHERE "申请者ID" = $1 AND "接收者ID" = $2`,
       [yongHu.用户ID, jieShouZheId],
     )
+    if ((gengXinShenQing.rowCount || 0) === 0) {
+      await 数据库.query(
+        `INSERT INTO "好友申请" ("申请者ID", "接收者ID", "状态") VALUES ($1, $2, 'pending')
+         ON CONFLICT DO NOTHING`,
+        [yongHu.用户ID, jieShouZheId],
+      )
+    }
     try {
       const { chuangJianTongZhi } = await import('../services/通知')
       await chuangJianTongZhi({ jie_shou_zhe_id: jieShouZheId, biao_ti: huoQuFanYi('tongZhi', 'xinHaoYouShenQingBiaoTi'), nei_rong: huoQuFanYi('tongZhi', 'xinHaoYouShenQingZhengWen') })

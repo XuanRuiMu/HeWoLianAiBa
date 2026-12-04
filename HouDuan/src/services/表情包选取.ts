@@ -4,6 +4,7 @@ import { 保存角色XiaoXi } from './AI输入准备'
 import { 短名转UUID, type 表情包条目 } from './表情包库'
 import { 解析短名, type JieXiJieGuo } from './表情包解析'
 import { 语义候选 } from './语义表情检索'
+import { 确保爱用图权重, 登记爱用图发送 } from './表情包限流'
 import { 取表情时段常识, type ShiDuanChangShi } from './表情包时段'
 import type { BiaoQingKouWei } from './表情口味'
 import { 表情书类别, 类别到消息类型 } from '../config/媒体配置'
@@ -73,6 +74,10 @@ export async function 候选包装(
   try {
     let lieBiao: 表情包条目[] = []
     if (jueCe && jueCe.geiHouXuan && typeof jueCe.yong_hu_xin_xiao_xi === 'string' && jueCe.yong_hu_xin_xiao_xi.trim() !== '') {
+      const 权重表 =
+        jueCe.yong_hu_id && jueCe.jiao_se_id
+          ? await 确保爱用图权重(jueCe.yong_hu_id, jueCe.jiao_se_id, jueCe.renSheZhongZiJian ?? '')
+          : null
       lieBiao = await 语义候选({
         query: `${意化 ?? ''} ${jueCe.yong_hu_xin_xiao_xi}`.trim(),
         yunXuFengGe: jueCe.yunXuFengGe,
@@ -83,6 +88,9 @@ export async function 候选包装(
         yiTu: 意化 ?? '',
         shiDuanChangShi,
         kouWei: jueCe.kouWei,
+        yunXuQingXu: jueCe.yunXuQingXu ?? null,
+        aiYongTuQuanZhong: 权重表,
+        zhongZi: `${jueCe.yong_hu_id ?? ''}|${jueCe.jiao_se_id ?? ''}|${jueCe.yong_hu_xin_xiao_xi}`,
       })
     }
     if (lieBiao.length === 0) {
@@ -178,6 +186,7 @@ export async function 发送表情包消息(
       mei_ti_id: null,
       duan_ming: tiaoMu.duanMing,
     })
+    void 登记爱用图发送(用户ID, jiaoSeId, tiaoMu.duanMing)
     return { leiXing: '图库', xiaoXi, jieXi }
   } catch (cuoWu) {
     debug日志.warn(RiZhiLeiXing, '表情包消息落库失败，本条丢弃', {

@@ -10,7 +10,7 @@ import { yinBiShouJiHao } from '../utils/掩码'
 import { huoQuJieDuanMing } from './好感度'
 import { huoQuAIJiaoSeXinXi } from './AI输入准备'
 import { jiaoSeShiFouBeiDuoShe } from './夺舍'
-import { 映射用户 } from './认证'
+import { 映射用户, 确保账号镜像 } from './认证'
 import { qingChuJiaoSeHuanCun } from '../middleware/管理员'
 import { 取管理角色, type 管理角色 } from '../utils/角色能力'
 import type { YongHuXinXi } from '../types'
@@ -155,7 +155,7 @@ export async function huoQuDuiHuaXiangQing(jiao_se_id: string): Promise<DuiHuaXi
   if (!jiaoSe) return null
 
   const jieGuo = await 数据库.query(
-    `SELECT r."用户ID", u.* FROM "角色" r JOIN "用户" u ON u."ID" = r."用户ID" WHERE r."ID" = $1 LIMIT 1`,
+    `SELECT r."用户ID", u.* FROM "角色" r JOIN "用户完整资料" u ON u."ID" = r."用户ID" WHERE r."ID" = $1 LIMIT 1`,
     [jiao_se_id],
   )
   const yongHu = jieGuo.rows.length > 0 ? 映射用户(jieGuo.rows[0]) : null
@@ -234,9 +234,16 @@ export async function chuangJianCeShiYongHu(
     [shou_ji_hao, yong_hu_ming, miMaHaXi],
   )
 
+  const 新用户行 = chaRuJieGuo.rows[0]
+  const 新用户ID = String(新用户行.ID)
+  if (!(await 确保账号镜像(新用户ID))) {
+    return { cheng_gong: false, ti_shi: huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'), zhuang_tai_ma: 500 }
+  }
+  const 完整行 = await 数据库.query(`SELECT * FROM "用户完整资料" WHERE "ID" = $1 LIMIT 1`, [新用户ID])
+
   return {
     cheng_gong: true,
-    yong_hu: 映射用户(chaRuJieGuo.rows[0]),
+    yong_hu: 映射用户(完整行.rows[0] ?? 新用户行),
     chu_shi_mi_ma: chuShiMiMa,
   }
 }
@@ -245,7 +252,7 @@ export async function dengLuCeShiYongHu(
   shou_ji_hao: string,
 ): Promise<{ cheng_gong: boolean; ling_pai?: string; yong_hu?: YongHuXinXi; ti_shi?: string; zhuang_tai_ma?: number }> {
   const jieGuo = await 数据库.query(
-    `SELECT * FROM "用户" WHERE "手机号" = $1 AND "测试" = true LIMIT 1`,
+    `SELECT * FROM "用户完整资料" WHERE "手机号" = $1 AND "测试" = true LIMIT 1`,
     [shou_ji_hao],
   )
   if (jieGuo.rows.length === 0) {
@@ -265,6 +272,7 @@ export async function shanChuYongHu(
     return { cheng_gong: false, ti_shi: huoQuFanYi('guanLiYuan', 'buNengShanChuZiJi'), zhuang_tai_ma: 400 }
   }
 
+  await 数据库.query(`DELETE FROM "用户编号" WHERE "ID" = $1`, [mu_biao_yong_hu_id])
   const jieGuo = await 数据库.query(
     `DELETE FROM "用户" WHERE "ID" = $1 RETURNING *`,
     [mu_biao_yong_hu_id],

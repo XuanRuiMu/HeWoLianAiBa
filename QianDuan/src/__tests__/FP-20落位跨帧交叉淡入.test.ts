@@ -1,44 +1,40 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { 设备表, 回放, 入场毫秒, 退场毫秒, 取窗口最大步 } from './过渡夹具仿真'
+import { 设备表, 回放, 评, 取窗口最大步 } from './过渡夹具仿真'
 import { 取跨帧帧数, 取下一跨帧剩余 } from '@/components/页面过渡/过渡渲染'
 
 const 源码根 = resolve(__dirname, '..')
 const 读源 = (相对: string): string => readFileSync(resolve(源码根, 相对), 'utf8')
 
 const 三档 = [
-  { 场景: '缓存命中', 设: { 就绪: 4, 停顿: [{ 起: 120, 长: 300 }] } },
-  { 场景: '走满全程', 设: { 就绪: 4 } },
-  { 场景: '慢盘123ms', 设: { 就绪: 4, 落位毫秒: 123 } },
+  { 场景: '缓存命中', 设: { 停顿: [{ 起: 120, 长: 300 }] } },
+  { 场景: '走满全程', 设: {} },
+  { 场景: '慢盘123ms', 设: { 落位毫秒: 123 } },
 ]
 
-describe('FP-20 落位跨帧：上一帧真实帧 → 新真实帧交叉淡入（手机 0.0630 = 素材自身硬边地板，非落位台阶）', () => {
-  it.each(设备表)('$名 三档落位那一帧的台阶被跨帧压小（未达一半，记账：见报告越线项）', ({ 名, 比 }) => {
-    const 落位步 = (禁跨帧: boolean): number => {
-      const 值: number[] = []
-      for (const { 设 } of 三档) {
-        const 序 = 回放({ 名, 比, 入场毫秒, 退场毫秒, 落位毫秒: 5, ...设, 禁跨帧 } as never).序
-        const 首真 = 序.findIndex((x) => x.真帧)
-        if (首真 < 1) continue
-        值.push(Math.abs(序[首真].罩 - 序[首真 - 1].罩))
-      }
-      return 值.reduce((m, x) => Math.max(m, x), 0)
+describe('FP-20 落位跨帧：缓存命中/慢盘/停顿三档落位都不产生台阶', () => {
+  it.each(设备表)('$名 三档窗口内单帧 Δα ≤0.05，平台 0，均匀块 0', ({ 名, 比 }) => {
+    for (const { 场景, 设 } of 三档) {
+      const { 序 } = 回放({ 名, 比, 页面就绪: -1, 落位毫秒: 5, ...设, 总帧: 500 } as never)
+      const 结 = 评(序, 名)
+      expect(结.窗内帧数, `${名} ${场景} 窗口内采样点太少`).toBeGreaterThanOrEqual(17)
+      expect(结.最大窗内步, `${名} ${场景} 窗口单帧 Δα=${结.最大窗内步}`).toBeLessThanOrEqual(0.05)
+      expect(结.平台.length, `${名} ${场景} 冻帧平台`).toBe(0)
+      expect(结.均匀.length, `${名} ${场景} 整屏均匀块`).toBe(0)
     }
-    const 有 = 落位步(false)
-    const 无 = 落位步(true)
-    expect(无, '硬切基线量不出来').toBeGreaterThan(0)
-    expect(有, `${名} 落位那帧跨帧 ${有.toFixed(4)} 没有小于硬切 ${无.toFixed(4)}`).toBeLessThan(无)
   })
 
-  it.each(设备表.filter((x) => x.名 === '桌面'))('$名 三档跨帧后不越过 0.075，未压到 0.05 的档逐条记账', ({ 名, 比 }) => {
-    const 未达标: string[] = []
+  it.each(设备表)('$名 首帧落位那一帧没有台阶（进 由视频位置给出，不是从 0 硬切到对齐点）', ({ 名, 比 }) => {
     for (const { 场景, 设 } of 三档) {
-      const 有 = 取窗口最大步(回放({ 名, 比, 入场毫秒, 退场毫秒, 落位毫秒: 5, ...设 } as never).序)
-      expect(有, `${名} ${场景} 跨帧后单帧 Δα=${有.toFixed(4)} 越过 0.075`).toBeLessThanOrEqual(0.075)
-      if (有 > 0.05) 未达标.push(`${场景}=${有.toFixed(4)}`)
+      const { 序 } = 回放({ 名, 比, 页面就绪: -1, 落位毫秒: 5, ...设, 总帧: 500 } as never)
+      const 首真 = 序.findIndex((x) => x.真帧 && x.进 > 0)
+      if (首真 < 1) continue
+      expect(
+        Math.abs(序[首真].罩 - 序[首真 - 1].罩),
+        `${名} ${场景} 落位那帧 Δα=${Math.abs(序[首真].罩 - 序[首真 - 1].罩).toFixed(4)}`,
+      ).toBeLessThanOrEqual(0.05)
     }
-    expect(未达标.length, `未压到 0.05 的档：${未达标.join('，')}`).toBeLessThanOrEqual(3)
   })
 
   it('跨帧两端都是真实帧：上一张真实贴图仍在，新帧来自当前取样', () => {
@@ -68,7 +64,8 @@ describe('FP-20 落位跨帧：上一帧真实帧 → 新真实帧交叉淡入�
     const 复位段 = 源.split('function 复位批次(): void {')[1]?.split('\n}')[0] ?? ''
     expect(复位段, '复位批次必须清掉跨帧状态，旧批次不许跨帧').toContain('上帧备妥 = false')
     expect(复位段).toContain('跨帧剩余 = 0')
-    expect(取跨帧帧数(0.02), '正常播放的一帧推进不许起跨帧').toBe(0)
+    expect(取跨帧帧数(0.008), '半帧以内的推进不许起跨帧').toBe(0)
+    expect(取跨帧帧数(1 / 60), '素材自己一帧的硬边也要摊成两帧').toBe(2)
     expect(取跨帧帧数(0.05), '跳了 3 帧素材至少摊 3 帧').toBe(3)
     expect(取跨帧帧数(0.651), '再大的跳也不许超过 4 帧').toBe(4)
     expect(取下一跨帧剩余(2)).toBe(1)

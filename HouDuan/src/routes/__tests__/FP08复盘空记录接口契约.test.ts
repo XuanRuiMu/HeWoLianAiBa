@@ -139,6 +139,8 @@ describe('GET /战绩/复盘/:dangAnId 空记录契约', () => {
       jun_shi_zhi_dao_ji_lu: [],
       jia_zai_zhong: false,
       fu_pan_zhuang_tai: 'wu_liao_tian_ji_lu',
+      dui_xiang_lei_xing: null,
+      xing_ge: null,
     })
     expect(计数).toHaveBeenCalledWith(YongHu, JiaoSe)
     expect(生成).not.toHaveBeenCalled()
@@ -160,6 +162,29 @@ describe('GET /战绩/复盘/:dangAnId 空记录契约', () => {
     expect(xiangYing.body.shu_ju.fu_pan_nei_rong).toBe('用户表现：节奏稳')
     expect(xiangYing.body.shu_ju.fu_pan_zhuang_tai).toBe('yi_wan_cheng')
     expect(xiangYing.body.shu_ju.jia_zai_zhong).toBe(false)
+    expect(生成).not.toHaveBeenCalled()
+  })
+
+  it('局中未结算时 GET 复盘返回 409，不触发模型生成', async () => {
+    计数.mockResolvedValue(3)
+    档案详情.mockResolvedValue(zaoDangAn({ jie_guo_lei_xing_yuan: 'jinxing_zhong', jie_guo_lei_xing: '进行中' }))
+
+    const xiangYing = await request(chuangJianYingYong()).get(`/战绩/复盘/${DangAn}`)
+
+    expect(xiangYing.status).toBe(409)
+    expect(生成).not.toHaveBeenCalled()
+    expect(生成去重).not.toHaveBeenCalled()
+  })
+
+  it('局中未结算时 POST 生成返回 409，不触发模型生成', async () => {
+    计数.mockResolvedValue(3)
+    档案详情.mockResolvedValue(zaoDangAn({ jie_guo_lei_xing_yuan: 'jinxing_zhong', jie_guo_lei_xing: '进行中' }))
+    const yingYong = chuangJianYingYong()
+
+    const xiangYing = await request(yingYong).post(`/战绩/复盘/${DangAn}/生成`)
+
+    expect(xiangYing.status).toBe(409)
+    expect(生成去重).not.toHaveBeenCalled()
     expect(生成).not.toHaveBeenCalled()
   })
 

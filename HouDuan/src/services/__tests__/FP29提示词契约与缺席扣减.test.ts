@@ -118,12 +118,13 @@ describe('FP-29 Writer提示词契约（缓存层序与去游戏化）', () => {
     expect(tiShiCi).not.toContain('总分')
   })
 
-  it('出话层存在正面条款与真人锚（风格示例层默认开启）', () => {
+  it('出话层存在正面条款与真人锚（语体层给量化描述，不再给原句）', () => {
     const diYiCeng = gouJianDiYiCeng()
     expect(diYiCeng).toContain('你可以不同意对方')
     expect(diYiCeng).toContain('不用急着让TA好起来')
     const tiShiCi = gouJianWriterPrompt(zuZhuangShuRu())
-    expect(tiShiCi).toContain('【别人聊天就是这样聊的】')
+    expect(tiShiCi).toContain('【真人打字是什么样】')
+    expect(tiShiCi).not.toContain('【别人聊天就是这样聊的】')
   })
 
   it('始终输出完整结构化字段清单，不存在自述卡分支', () => {

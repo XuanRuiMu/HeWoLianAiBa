@@ -168,15 +168,15 @@ describe('调度器按段发送表情包', () => {
     expect(保存角色XiaoXi).not.toHaveBeenCalled()
   })
 
-  it('表情包有单轮上限：默认只发 1 张，其余丢弃但保留收尾文字', async () => {
+  it('同一轮写了几张就发几张，没有单轮上限', async () => {
     const { 推送序列, 运行 } = 造调度器()
     const 图 = Array.from({ length: 6 }, (_, xu) => `[表情包:图${xu + 1}]`).join('')
 
     await 运行([`${图}收尾话`])
 
-    expect(vi.mocked(发送表情包消息).mock.calls).toHaveLength(1)
+    expect(vi.mocked(发送表情包消息).mock.calls).toHaveLength(6)
     const 序列 = 推送序列()
-    expect(序列.filter((xiang) => xiang.startsWith('图:'))).toHaveLength(1)
+    expect(序列.filter((xiang) => xiang.startsWith('图:'))).toHaveLength(6)
     expect(序列[序列.length - 1]).toBe('文:收尾话')
   })
 
@@ -291,7 +291,7 @@ describe('表情包频控与兜底', () => {
     expect(vi.mocked(发送表情包消息)).toHaveBeenCalledTimes(1)
   })
 
-  it('每小时上限挡住第 5 张，前面 4 张照发', async () => {
+  it('没有每小时上限：连着 9 轮各发一张，一张都不挡', async () => {
     const { 推送序列, 运行 } = 造调度器()
     vi.mocked(发送表情包消息).mockImplementation(async (_yongHu: string, _jiaoSe: string, duanMing: string) => ({
       leiXing: '图库' as const,
@@ -306,12 +306,12 @@ describe('表情包频控与兜底', () => {
       },
     }))
 
-    for (let xuHao = 1; xuHao <= 5; xuHao += 1) {
+    for (let xuHao = 1; xuHao <= 9; xuHao += 1) {
       await 运行([`[表情包:图${xuHao}]`], xuHao)
     }
 
-    expect(vi.mocked(发送表情包消息)).toHaveBeenCalledTimes(4)
-    expect(推送序列().filter((xiang) => xiang.startsWith('图:'))).toHaveLength(4)
+    expect(vi.mocked(发送表情包消息)).toHaveBeenCalledTimes(9)
+    expect(推送序列().filter((xiang) => xiang.startsWith('图:'))).toHaveLength(9)
   })
 
   it('认不出的表情包不拿兜底表情凑数，整轮就是不发', async () => {
@@ -351,17 +351,17 @@ describe('限流跨实例与兜底闸门', () => {
     },
   })
 
-  it('断开重连换了调度器实例，每小时上限照样生效', async () => {
+  it('断开重连换了调度器实例，也没有每小时上限', async () => {
     vi.mocked(发送表情包消息).mockImplementation(图库实现)
     const 第一段 = 造调度器()
-    for (let xuHao = 1; xuHao <= 5; xuHao += 1) {
+    for (let xuHao = 1; xuHao <= 9; xuHao += 1) {
       await 第一段.运行([`[表情包:图${xuHao}]`], xuHao)
     }
-    expect(vi.mocked(发送表情包消息)).toHaveBeenCalledTimes(4)
+    expect(vi.mocked(发送表情包消息)).toHaveBeenCalledTimes(9)
 
     const 重连后 = 造调度器()
-    await 重连后.运行(['[表情包:换一张]'], 9)
-    expect(vi.mocked(发送表情包消息)).toHaveBeenCalledTimes(4)
+    await 重连后.运行(['[表情包:换一张]'], 17)
+    expect(vi.mocked(发送表情包消息)).toHaveBeenCalledTimes(10)
   })
 
   it('断开重连后，同一张图仍在 24 小时内不重复发', async () => {

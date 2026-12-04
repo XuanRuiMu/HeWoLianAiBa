@@ -44,6 +44,25 @@ describe('FP-19 播放速率上限与降级护栏', () => {
     }
   })
 
+  it('计数只许在 DEV 分支内：生产包不许留任何计数路径', () => {
+    const 源 = 读源('components/页面过渡/过渡渲染.ts')
+    expect(源, '诊断表必须由 import.meta.env.DEV 三元初始化，生产期落成 null').toContain(
+      'export const 诊断: 过渡诊断 | null = import.meta.env.DEV ?',
+    )
+    const 挂点 = 源.split(String.fromCharCode(10)).filter((行) => 行.includes('__过渡诊断 = 诊断'))
+    expect(挂点.length, '诊断表挂到 window 只许可一处').toBe(1)
+    expect(挂点[0], '挂点必须在 import.meta.env.DEV 判定之内').toContain('import.meta.env.DEV && 诊断')
+    const 行们 = 源.split(String.fromCharCode(10))
+    const 计数 = 行们.filter((行) => 行.trim() === '诊断.出图数 += 1')
+    expect(计数.length, '出图计数只许可一处').toBe(1)
+    const 计数行 = 行们.findIndex((行) => 行.trim() === '诊断.出图数 += 1')
+    expect(行们[计数行 - 1].trim(), '计数必须先过 if (诊断)，生产期 诊断 为 null 时整段不执行').toBe('if (诊断) {')
+    expect(源, '首帧时刻也只许在同一个 DEV 分支里记').toContain('if (诊断.首图 < 0) 诊断.首图 = performance.now()')
+    const 挂点行 = 行们.filter((行) => 行.includes('__过渡诊断 = 诊断'))
+    expect(挂点行.length, 'window 挂点只许一处').toBe(1)
+    expect(挂点行[0], '挂点必须在 import.meta.env.DEV 判定之内').toContain('if (import.meta.env.DEV && 诊断)')
+  })
+
   it('写点全部收敛到 设播放速率，一个裸写点都不许留', () => {
     const 源 = 读源('components/页面过渡/过渡渲染.ts')
     const 写点 = 源.match(/视频\.playbackRate =/g) ?? []

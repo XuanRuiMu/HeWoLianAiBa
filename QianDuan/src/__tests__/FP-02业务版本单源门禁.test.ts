@@ -57,8 +57,10 @@ describe('FP-02 业务版本号单源', () => {
   it('协议版本与 version.txt 刷新戳机制保持原样', () => {
     const 隐私 = 读('assets/yinSiZhengCe.txt')
     const 协议 = 读('assets/yongHuXieYi.txt')
-    expect(隐私).toContain('最新更新日期2026.05.10，版本号v1.0')
-    expect(协议).toContain('最新更新日期2026.05.10，版本号v1.0')
+    expect(隐私).toContain('版本号：v3.0')
+    expect(隐私).toContain('最新更新日期：2026年12月4日')
+    expect(协议).toContain('版本号：v2.0')
+    expect(协议).toContain('最新更新日期：2026年12月4日')
     const 配置源 = 读('config/站点配置.ts')
     expect(配置源).not.toContain('version.txt')
   })

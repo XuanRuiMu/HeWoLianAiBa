@@ -169,7 +169,7 @@ describe('FP-05 无空格门禁', () => {
     for (const luJing of xieYiWenBenLuJing) {
       const neiRong = readFileSync(luJing, 'utf8')
       for (const hang of neiRong.split('\n')) {
-        if (/^\d+\.\d+[^ \d]/.test(hang)) jieWeiGui.push(`${luJing} :: ${hang.trim().slice(0, 80)}`)
+        if (/^\d+(?:\.\d+)+[^\s\d.]/.test(hang)) jieWeiGui.push(`${luJing} :: ${hang.trim().slice(0, 80)}`)
       }
     }
     expect(jieWeiGui).toEqual([])

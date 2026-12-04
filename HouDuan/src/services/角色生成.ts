@@ -949,7 +949,11 @@ export async function baoCunJiaoSe(
   )
 
   await zhiXing.query(
-    `UPDATE "用户" SET "活跃角色ID" = $1, "目标性别" = $2, "性格选择" = $3, "渣男渣女变体" = $4 WHERE "ID" = $5`,
+    `INSERT INTO "用户编号" ("ID") VALUES ($1) ON CONFLICT DO NOTHING`,
+    [yongHuId],
+  )
+  const gengXinLianAi = await zhiXing.query(
+    `UPDATE "用户恋爱资料" SET "活跃角色ID" = $1, "目标性别" = $2, "性格选择" = $3, "渣男渣女变体" = $4 WHERE "用户ID" = $5`,
     [
       jiaoSeId,
       内部转展示(xingBieLuoKu),
@@ -958,6 +962,19 @@ export async function baoCunJiaoSe(
       yongHuId,
     ],
   )
+  if ((gengXinLianAi.rowCount || 0) === 0) {
+    await zhiXing.query(
+      `INSERT INTO "用户恋爱资料" ("用户ID", "活跃角色ID", "目标性别", "性格选择", "渣男渣女变体")
+       VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+      [
+        yongHuId,
+        jiaoSeId,
+        内部转展示(xingBieLuoKu),
+        jiaoSe.yu_she_lei_xing,
+        jiaoSe.shi_fou_zha_xing,
+      ],
+    )
+  }
   if (shiWuKeHuDuan) {
     await zhiXing.query('COMMIT')
   }

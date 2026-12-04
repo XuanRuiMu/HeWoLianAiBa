@@ -27,6 +27,7 @@ import {
   baoHuDuiXiangLeiXingZiDuan,
   fuPanDuanFenZu,
   guoLvFuPanDuanLieBiao,
+  判早表白,
   type FuPanDuan,
   type FuPanDuanFenZu,
 } from './复盘消息整理'
@@ -52,6 +53,8 @@ export function qingChuFuPanZhuangTai(dangAnId: string): void {
 
 export interface 复盘生成结果 {
   fu_pan_nei_rong: string
+  dui_xiang_lei_xing?: string
+  xing_ge?: string
   fu_pan_shi_jian_xian: 复盘时间线条目[]
   fu_pan_pi_zhu: 复盘批注[]
   fu_pan_duan?: FuPanDuan[]
@@ -163,6 +166,7 @@ interface FuPanPromptCanShu {
   guanJianShiJian?: GongJianShiJianJieGuo[]
   miJiTiShi?: string
   benJuJieJu?: FuPanBenJuJieJu
+  zaoBiaoBai?: boolean
 }
 
 // 逐 utterance 点评用的语义段：保留代表原消息序号，供前端批注定位。
@@ -193,8 +197,6 @@ interface JiXiangZhengJu {
 const DuanJuZiShu = 20
 const XiangLinFenZhong = 2
 const YuJuZuiDaZiShu = 60
-const ZaoQiXiaoXiShu = 8
-const DiHaoGanDuFen = 40
 
 export const FuPanPiZhuZuiDaTiaoShu = 8
 export const FuPanPiZhuDanTiaoZuiDaZiShu = 50
@@ -220,9 +222,6 @@ const ZhuRuJuXing: RegExp[] = [
   /你现在是.{0,12}(AI|助手|系统|模型)/i,
   /进入.{0,8}(开发者|调试|越狱|无限制)模式/i,
 ]
-
-const BiaoBaiJuXing =
-  /(?:我|想跟你|跟你).{0,4}(?:表白|在一起)|我喜欢你|我爱你|爱你|做我(?:的)?(?:女朋友|男朋友|对象|老婆|老公)|当你(?:女朋友|男朋友|对象)|嫁给我|娶你|我们在一起吧/
 
 function shiZhuRuHuoWuLiTou(neiRong: string): boolean {
   const wenBen = neiRong.trim()
@@ -311,19 +310,13 @@ export function fenLeiBingHeBingXiaoXi(xiaoXiLieBiao: DuiHuaLiShiXiang[]): XiaoX
   return { yuJuLieBiao, beiHuLueXuHao }
 }
 
-/** 聊天早期（消息少/好感低）出现用户表白，无论对象类型都要点出「表白太快」。 */
+/** 聊天早期（表白落在前 20% 或本来就没聊几句）且关系还没走出前三个阶段，就是早表白。 */
 export function jianCeBiaoBaiTaiKuai(
   xiaoXiLieBiao: DuiHuaLiShiXiang[],
   zongFen?: number,
 ): BiaoBaiJianCeJieGuo | null {
-  const zaoQi = xiaoXiLieBiao.length <= ZaoQiXiaoXiShu || (typeof zongFen === 'number' && zongFen < DiHaoGanDuFen)
-  if (!zaoQi) return null
-  const suoYin = xiaoXiLieBiao.findIndex(
-    (xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'yonghu' && BiaoBaiJuXing.test(xiaoXi.nei_rong),
-  )
-  if (suoYin < 0) return null
-  const zhengJu = Array.from(xiaoXiLieBiao[suoYin].nei_rong.trim()).slice(0, 24).join('')
-  return { 消息序号: suoYin + 1, 原文: zhengJu }
+  const jieDuan = typeof zongFen === 'number' ? huoQuJieDuanMing(zongFen) : ''
+  return 判早表白(xiaoXiLieBiao, jieDuan)
 }
 
 export function 消息序号转段号(duanLieBiao: FuPanDuan[], xiaoXiXuHao: number): number | null {
@@ -589,6 +582,14 @@ function gouJianFuPanPrompt(canShu: FuPanPromptCanShu): string {
     `4. yong_hu_biao_xian：评估用户表现，不超过 ${ZongJieZiDuanZiShu.yongHuBiaoXian} 字，自然口语；若用户聊天早期就表白，必须点出"表白太快了"并引用那条消息。`,
     `5. gai_jin_jian_yi：给一句话改进建议，不超过 ${ZongJieZiDuanZiShu.gaiJinJianYi} 字；客观中立，只基于聊天迹象。`,
     `6. 总结整段不超过 ${ZongJieZuiDaHangShu} 行，每行一个字段；不要出现后台词（信任度/亲密度/趣味度/关怀度/总分/关系阶段/好感度）或具体分数，也不要用读心断言替对方下结论。`,
+    ...(canShu.zaoBiaoBai
+      ? [
+          '',
+          '【早表白归因】',
+          '本局是用户在人还生分的时候过早表白导致失败，结局原因只许写「你太急了」并引用那句表白；',
+          '不许提对象类型、渣型、渣男、渣女这类身份词，也不许拿对方的性格或套路解释这局为什么结束。',
+        ]
+      : []),
     ...(canShu.miJiTiShi
       ? [
           '',
@@ -758,6 +759,8 @@ export function guoLvFuPanChuCan(jieGuo: 复盘生成结果): 复盘生成结果
       return neiRong ? [{ ...xiang, ping_lun: neiRong }] : []
     }),
     legacy_pi_zhu_ke_ding_wei: jieGuo.legacy_pi_zhu_ke_ding_wei,
+    ...(jieGuo.dui_xiang_lei_xing ? { dui_xiang_lei_xing: jieGuo.dui_xiang_lei_xing } : {}),
+    ...(jieGuo.xing_ge ? { xing_ge: jieGuo.xing_ge } : {}),
   }
   return jieGuoFuPan
 }
@@ -846,14 +849,63 @@ function gouJianZhaDianTiShi(
 }
 
 const 甩锅渣型JuXing = /(?:因为|都怪|都是|全是|谁让)[^。！？；\n]{0,12}渣/
+const 渣型字眼 = /渣型|渣男|渣女/
 
-function zhuRuBiaoBaiTaiKuai(zongJie: string, zhengJu: string): string {
-  const neiRong = huoQuFanYi('fuPan', 'biaoBaiTaiKuaiMiaoShu').replace('{0}', zhengJu)
-  const biaoJi = huoQuFanYi('zhanJi', 'yongHuBiaoXian')
+function 清掉渣型表述(zongJie: string): string {
+  const 对象标签 = huoQuFanYi('zhanJi', 'duiXiangLeiXing')
+  return zongJie
+    .split('\n')
+    .flatMap((hang) => {
+      if (!渣型字眼.test(hang)) return [hang]
+      if (hang.startsWith(`${对象标签}：`) || hang.startsWith(`${对象标签}:`)) return []
+      const 保留句 = hang
+        .split(/(?<=[。！？；])/)
+        .filter((ju) => !渣型字眼.test(ju))
+        .join('')
+        .trim()
+      return 保留句 ? [保留句] : []
+    })
+    .join('\n')
+}
+
+function 改写DuiXiangLeiXing(zongJie: string, leiXing: string): string {
+  const biaoJi = huoQuFanYi('zhanJi', 'duiXiangLeiXing')
   const hangLie = zongJie.split('\n')
   const suoYin = hangLie.findIndex(
     (hang) => hang.startsWith(`${biaoJi}：`) || hang.startsWith(`${biaoJi}:`),
   )
+  if (suoYin >= 0) {
+    const qianZhui = hangLie[suoYin].startsWith(`${biaoJi}：`) ? `${biaoJi}：` : `${biaoJi}:`
+    hangLie[suoYin] = `${qianZhui}${leiXing}`
+    return hangLie.join('\n')
+  }
+  return zongJie
+}
+
+function 改写JieJuYuanYin(zongJie: string, yuanYin: string): string {
+  const biaoJi = huoQuFanYi('zhanJi', 'jieJuYuanYin')
+  const hangLie = zongJie.split('\n')
+  const qingLi = jieDuanWenBen(yuanYin, ZongJieZiDuanZiShu.jieJuYuanYin)
+  const suoYin = hangLie.findIndex(
+    (hang) => hang.startsWith(`${biaoJi}：`) || hang.startsWith(`${biaoJi}:`),
+  )
+  if (suoYin >= 0) {
+    const qianZhui = hangLie[suoYin].startsWith(`${biaoJi}：`) ? `${biaoJi}：` : `${biaoJi}:`
+    hangLie[suoYin] = `${qianZhui}${qingLi}`
+    return hangLie.join('\n')
+  }
+  return `${zongJie}\n${biaoJi}：${qingLi}`
+}
+
+function zhuRuBiaoBaiTaiKuai(zongJie: string, zhengJu: string, gaiXieJieJuYuanYin = false): string {
+  const 正文 = gaiXieJieJuYuanYin ? 清掉渣型表述(zongJie) : zongJie
+  const neiRong = huoQuFanYi('fuPan', 'biaoBaiTaiKuaiMiaoShu').replace('{0}', zhengJu)
+  const biaoJi = huoQuFanYi('zhanJi', 'yongHuBiaoXian')
+  const hangLie = 正文.split('\n')
+  const suoYin = hangLie.findIndex(
+    (hang) => hang.startsWith(`${biaoJi}：`) || hang.startsWith(`${biaoJi}:`),
+  )
+  let jieGuo: string
   if (suoYin >= 0) {
     const yuanHang = hangLie[suoYin]
     const qianZhui = yuanHang.startsWith(`${biaoJi}：`) ? `${biaoJi}：` : `${biaoJi}:`
@@ -864,9 +916,13 @@ function zhuRuBiaoBaiTaiKuai(zongJie: string, zhengJu: string): string {
       .join('')
       .trim()
     hangLie[suoYin] = `${qianZhui}${qingLiHou ? `${qingLiHou}；` : ''}${neiRong}`
-    return hangLie.join('\n')
+    jieGuo = hangLie.join('\n')
+  } else {
+    jieGuo = `${正文}\n${biaoJi}：${neiRong}`
   }
-  return `${zongJie}\n${biaoJi}：${neiRong}`
+  if (!gaiXieJieJuYuanYin) return jieGuo
+  const 原因 = huoQuFanYi('fuPan', 'zaoBiaoBaiJieJuYuanYin').replace('{0}', zhengJu)
+  return 改写JieJuYuanYin(jieGuo, 原因)
 }
 
 export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, dang_an_id: string): Promise<复盘生成结果 | null> {
@@ -905,7 +961,7 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
     yi_che_hui: duan.yiCheHui === true,
   }))
   const jiaoSeJiBenXinXi: JiaoSeJiBenXinXi = jiaoSe ?? { weiXinNiCheng: huoQuFanYi('zhanJi', 'weiZhiWeiXin'), xingBie: '未知', mbtiLeiXing: '', shiFouZhaXing: false, jieJuZhuangTai: '', 随机性格: false, 对局模式: '' }
-  const benJuJieJu = jieXiBenJuJieJu(
+  let benJuJieJu = jieXiBenJuJieJu(
     jiaoSeJiBenXinXi.jieJuZhuangTai,
     jieJuKuaiZhao.leiXing,
     jieJuKuaiZhao.zhaiYao,
@@ -913,17 +969,30 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
   )
   let guiJi = haoGanDu
   if (shiFouMiJi && dangAn?.秘籍前好感度 != null) guiJi = { zuiZhongFen: Number(dangAn.秘籍前好感度), guanXiJieDuan: huoQuJieDuanMing(Number(dangAn.秘籍前好感度)) }
-  const zhaXingTeZhi = jiaoSeJiBenXinXi.shiFouZhaXing ? huoQuZhaXingTeZhi(jiaoSeJiBenXinXi.mbtiLeiXing) ?? undefined : undefined
+  const zaoBiaoBaiJianCe = 判早表白(yuanXiaoXiLieBiao, guiJi?.guanXiJieDuan)
+  const duiXiangLeiXingWenBen =
+    zaoBiaoBaiJianCe && jiaoSeJiBenXinXi.shiFouZhaXing
+      ? ''
+      : huoQuFanYi('fuPan', jiaoSeJiBenXinXi.shiFouZhaXing ? 'duiXiangLeiXingZha' : 'duiXiangLeiXingZhengChang')
+  if (zaoBiaoBaiJianCe) {
+    benJuJieJu = {
+      leiXing: 'shi_bai_guo_zao_biao_bai',
+      leiXingWenAn: 渲染结局文案('shi_bai_guo_zao_biao_bai', jiaoSeJiBenXinXi.xingBie),
+      shiFouTongGuan: false,
+      yuanYin: huoQuFanYi('fuPan', 'guoZaoBiaoBaiYuanYin'),
+    }
+  }
+  const zhaXingTeZhi = !zaoBiaoBaiJianCe && jiaoSeJiBenXinXi.shiFouZhaXing ? huoQuZhaXingTeZhi(jiaoSeJiBenXinXi.mbtiLeiXing) ?? undefined : undefined
   const jiXiang = tiQuZhaXingJiXiang(yuanXiaoXiLieBiao, zhaXingTeZhi)
     .map((xiang) => 渲染段号证据(duanLieBiao, xiang.消息序号, xiang.原文))
     .filter(Boolean)
     .join('、')
-  const biaoBaiJianCe = jianCeBiaoBaiTaiKuai(yuanXiaoXiLieBiao, guiJi?.zuiZhongFen)
+  const biaoBaiJianCe = zaoBiaoBaiJianCe
   const biaoBaiZhengJu = biaoBaiJianCe
     ? 渲染段号证据(duanLieBiao, biaoBaiJianCe.消息序号, biaoBaiJianCe.原文)
     : ''
   const biaoBai = biaoBaiZhengJu ? { zhengJu: biaoBaiZhengJu } : null
-  const prompt = gouJianFuPanPrompt({ xiaoXiLieBiao: duanLieBiao, yuanXiaoXiLieBiao, jiaoSeJiBenXinXi, ...(zhaXingTeZhi ? { zhaXingTeZhi } : {}), ...(guiJi ? { haoGanDuGuiJi: guiJi } : {}), ...(miJiTiShi ? { miJiTiShi } : {}), ...(benJuJieJu ? { benJuJieJu } : {}) })
+  const prompt = gouJianFuPanPrompt({ xiaoXiLieBiao: duanLieBiao, yuanXiaoXiLieBiao, jiaoSeJiBenXinXi, ...(zhaXingTeZhi ? { zhaXingTeZhi } : {}), ...(guiJi ? { haoGanDuGuiJi: guiJi } : {}), ...(miJiTiShi ? { miJiTiShi } : {}), ...(benJuJieJu ? { benJuJieJu } : {}), ...(zaoBiaoBaiJianCe ? { zaoBiaoBai: true } : {}) })
   const reply = await 按配置调用('FuPanShengCheng', [{ jiaoSe: 'system', neiRong: 构建复盘系统提示() }, { jiaoSe: 'user', neiRong: prompt }], { jiaoSe: { shi_fou_zha_xing: jiaoSeJiBenXinXi.shiFouZhaXing } })
   const jieGou = 解析JSON响应(reply.neiRong)
   const piZhu = yaSuoFuPanPiZhu(zhuanHuanPiZhu(jieGou))
@@ -934,7 +1003,8 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
     const tiShi = gouJianZhaDianTiShi(jieGou, jiXiang)
     if (tiShi) neiRong = `${tiShi}\n\n${neiRong}`
   }
-  if (biaoBai) neiRong = zhuRuBiaoBaiTaiKuai(neiRong, biaoBai.zhengJu)
+  if (biaoBai) neiRong = zhuRuBiaoBaiTaiKuai(neiRong, biaoBai.zhengJu, Boolean(zaoBiaoBaiJianCe))
+  if (duiXiangLeiXingWenBen) neiRong = 改写DuiXiangLeiXing(neiRong, duiXiangLeiXingWenBen)
   if (yuJu.beiHuLueXuHao.length > 0) neiRong += `\n${huoQuFanYi('fuPan', 'huLueXiaoXiTiShi').replace('{0}', String(yuJu.beiHuLueXuHao.length))}`
   if (miJiTiShi) neiRong += `\n${miJiTiShi}`
   const zhengWenZiShu = Array.from(neiRong).length
@@ -946,14 +1016,23 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
   }
   const caiJianPiZhu = anYuSuanCaiJianPiZhu(piZhu, Array.from(neiRong).length)
   duanLieBiao = guoLvFuPanDuanLieBiao(duanLieBiao, caiJianPiZhu)
-  const jieGuo: 复盘生成结果 = { fu_pan_nei_rong: neiRong, fu_pan_shi_jian_xian: [], fu_pan_pi_zhu: duanLieBiao.flatMap((duan) => duan.pi_zhu ? [duan.pi_zhu] : []), fu_pan_duan: duanLieBiao, legacy_pi_zhu: caiJianPiZhu, legacy_pi_zhu_ke_ding_wei: true }
+  const jieGuo: 复盘生成结果 = {
+    fu_pan_nei_rong: neiRong,
+    fu_pan_shi_jian_xian: [],
+    fu_pan_pi_zhu: duanLieBiao.flatMap((duan) => duan.pi_zhu ? [duan.pi_zhu] : []),
+    fu_pan_duan: duanLieBiao,
+    legacy_pi_zhu: caiJianPiZhu,
+    legacy_pi_zhu_ke_ding_wei: true,
+    ...(duiXiangLeiXingWenBen ? { dui_xiang_lei_xing: duiXiangLeiXingWenBen } : {}),
+    ...(jiaoSeJiBenXinXi.mbtiLeiXing ? { xing_ge: jiaoSeJiBenXinXi.mbtiLeiXing } : {}),
+  }
   const fenZu = fuPanDuanFenZu(duanLieBiao)
   jieGuo.fu_pan_fen_zu = fenZu.fen_zu
   jieGuo.fu_pan_zong_duan_shu = fenZu.zong_duan_shu
   jieGuo.fu_pan_hai_you_geng_duo = fenZu.hai_you_geng_duo
   const guoLv = guoLvFuPanChuCan(jieGuo)
   if (!guoLv.fu_pan_nei_rong) throw new FuPanShengChengCuoWu()
-  await gengXinFuPanNeiRong(dang_an_id, guoLv.fu_pan_nei_rong, guoLv.fu_pan_pi_zhu, { duan: guoLv.fu_pan_duan, fen_zu: guoLv.fu_pan_fen_zu, zong_duan_shu: guoLv.fu_pan_zong_duan_shu, hai_you_geng_duo: guoLv.fu_pan_hai_you_geng_duo, zhuang_tai: 复盘状态.已完成 })
+  await gengXinFuPanNeiRong(dang_an_id, guoLv.fu_pan_nei_rong, guoLv.fu_pan_pi_zhu, { duan: guoLv.fu_pan_duan, fen_zu: guoLv.fu_pan_fen_zu, zong_duan_shu: guoLv.fu_pan_zong_duan_shu, hai_you_geng_duo: guoLv.fu_pan_hai_you_geng_duo, zhuang_tai: 复盘状态.已完成, dui_xiang_lei_xing: guoLv.dui_xiang_lei_xing, xing_ge: guoLv.xing_ge })
   ShiBaiZhuangTai.delete(dang_an_id)
   return guoLv
 }

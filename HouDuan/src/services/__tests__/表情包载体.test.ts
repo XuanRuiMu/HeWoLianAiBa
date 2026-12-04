@@ -231,7 +231,7 @@ describe('节奏与回敬', () => {
     expect(jueCe.qiWangJianGeLunShu).toBeLessThan(BiaoQingMiDu.shangCiZhuiSuZuiDuoTiao)
   })
 
-  it('同一角色节奏稳定，不同角色节奏不雷同', () => {
+  it('不再拿角色 ID 抽签：同一人设不同角色 ID 节奏一致', () => {
     const jiZhun = panDuanBiaoQingZaiTi(zaoShuRu({ jiao_se_id: 'j-1' }), zaoCeLue())
     const chongFu = panDuanBiaoQingZaiTi(zaoShuRu({ jiao_se_id: 'j-1' }), zaoCeLue())
     expect(chongFu.qiWangJianGeLunShu).toBe(jiZhun.qiWangJianGeLunShu)
@@ -241,7 +241,7 @@ describe('节奏与回敬', () => {
         panDuanBiaoQingZaiTi(zaoShuRu({ jiao_se_id: `j-${xu + 2}` }), zaoCeLue())
           .qiWangJianGeLunShu,
     )
-    expect(new Set(qiTa).size).toBeGreaterThan(1)
+    expect(new Set(qiTa).size).toBe(1)
   })
 })
 

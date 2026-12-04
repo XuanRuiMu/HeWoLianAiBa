@@ -315,3 +315,41 @@ export function fuPanDuanFenZu(
     hai_you_geng_duo: zuiJin > 0,
   }
 }
+
+const 表白句Re =
+  /(?:我|想跟你|跟你).{0,4}(?:表白|在一起)|我喜欢你|我爱你|爱你|做我(?:的)?(?:女朋友|男朋友|对象|老婆|老公)|当你(?:女朋友|男朋友|对象)|嫁给我|娶你|我们在一起吧/
+
+export interface ZaoBaiJianCeJieGuo {
+  消息序号: number
+  原文: string
+}
+
+const 早表白前三阶段: readonly string[] = ['冷淡', '疏远', '认识']
+const 早表白对话比例 = 0.2
+const 早表白短对话条数 = 8
+
+/**
+ * 早表白：表白落在对话前 20%（或整段本来就没聊几句），且关系阶段还停在冷淡/疏远/认识。
+ * 只有这种局才把失败归因压回玩家自己身上，不许拿对象类型解释结局。
+ */
+export function 判早表白(
+  消息列表: Array<{ fa_song_zhe_lei_xing: string; nei_rong: string; yi_che_hui?: boolean }>,
+  关系阶段?: string,
+): ZaoBaiJianCeJieGuo | null {
+  const 阶段 = String(关系阶段 ?? '').trim()
+  if (阶段 && !早表白前三阶段.includes(阶段)) return null
+  const 有效 = 消息列表.filter(
+    (xiaoXi) =>
+      xiaoXi.yi_che_hui !== true &&
+      (xiaoXi.fa_song_zhe_lei_xing === 'yonghu' || xiaoXi.fa_song_zhe_lei_xing === 'jiaose'),
+  )
+  if (有效.length === 0) return null
+  const suoYin = 有效.findIndex(
+    (xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'yonghu' && 表白句Re.test(xiaoXi.nei_rong),
+  )
+  if (suoYin < 0) return null
+  const 位置比例 = (suoYin + 1) / 有效.length
+  if (位置比例 > 早表白对话比例 && 有效.length > 早表白短对话条数) return null
+  const 原文 = Array.from(有效[suoYin].nei_rong.trim()).slice(0, 24).join('')
+  return { 消息序号: suoYin + 1, 原文 }
+}

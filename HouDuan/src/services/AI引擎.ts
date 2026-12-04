@@ -6,7 +6,7 @@ import { redis } from '../redis'
 import { huoQuIo } from '../socket/io'
 import { shengChengDirectorCeLue } from './Director'
 import { shengChengWriterHuiFu } from './Writer'
-import { jianChaAiWei, panDuanShiFouCaiYang, panDuanShiFouMoXingChouJian, guoLvAiWeiXiaoXi, jianChaTaoHua, panDuanTaoHuaCaiYang, jianChaPaiBi } from '../config/去AI味配置'
+import { jianChaAiWei, panDuanShiFouCaiYang, panDuanShiFouMoXingChouJian, guoLvAiWeiXiaoXi, jianChaTaoHua, panDuanTaoHuaCaiYang, jianChaPaiBi, 检查出戏 } from '../config/去AI味配置'
 import { gouJianJiaoSeShangXiaWen, type 参数上下文 } from '../config/AI参数策略'
 import { 检索通用知识, 提取必答事实 } from './通用知识检索'
 import { qingXiBiaoQingBaoCanPian } from './表情包标记'
@@ -25,7 +25,7 @@ export * from './好感度评判'
 export * from './安全审核'
 export * from './军师求助'
 
-const ZuiDaTiaoShu = 5
+const 条数安全阀 = 10
 
 function shuoDaoLeShiShi(xiaoXiLieBiao: readonly string[], biDaShiShi: BiDaShiShi): boolean {
   const 合文 = xiaoXiLieBiao.join('\n')
@@ -35,7 +35,19 @@ function shuoDaoLeShiShi(xiaoXiLieBiao: readonly string[], biDaShiShi: BiDaShiSh
 }
 
 function xiuZhengTiaoShu(tiaoShu: number): number {
-  return Math.max(0, Math.min(ZuiDaTiaoShu, tiaoShu))
+  return Math.max(0, Math.min(条数安全阀, tiaoShu))
+}
+
+function 出戏条数(lieBiao: readonly string[]): number {
+  return lieBiao.filter((tiao) => 检查出戏(tiao).命中).length
+}
+
+function 出戏命中词(lieBiao: readonly string[]): string[] {
+  const 命中: string[] = []
+  for (const tiao of lieBiao) {
+    for (const ci of 检查出戏(tiao).命中词) if (!命中.includes(ci)) 命中.push(ci)
+  }
+  return 命中.slice(0, 5)
 }
 
 function hanWeiJinCi(wenBen: string): boolean {
@@ -276,16 +288,33 @@ jiang_ji_mo_shi,
         xiao_xi_lie_biao: [],
         shi_fou_hui_fu: false,
         shi_fou_che_hui: false,
-jiang_ji_mo_shi: false,
-          ce_lue: ceLue,
-        }
+        jiang_ji_mo_shi: false,
+        ce_lue: ceLue,
       }
+    }
     const zuiJinJiaoSeKaiTou = benLunShuRu.dui_hua_li_shi
       .filter((xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'jiaose')
       .slice(-6)
       .map((xiaoXi) => (xiaoXi.nei_rong || '').replace(/\s+/g, '').slice(0, 6))
       .filter((kaiTou) => kaiTou.length >= 3)
     let writerJieGuo = await shengChengWriterHuiFu(benLunShuRu, ceLue, shangXiaWen, waiBuXinHao, zhiShi, benLunShuRu.zuiJinDuanMing)
+    if (出戏条数(writerJieGuo.xiao_xi_lie_biao) > 0) {
+      debug日志.warn('AI引擎', 'Writer 出戏（自称AI、程序、模型或复述设定），整条重生成一次', {
+        xiang_qing: { jiao_se_id: shuRu.jiao_se_id, ming_zhong: 出戏命中词(writerJieGuo.xiao_xi_lie_biao) },
+      })
+      const 出戏重生成 = await shengChengWriterHuiFu(
+        {
+          ...benLunShuRu,
+          shengChengJiuCuo: '刚才那条把自己说成了程序、模型或者什么设定。整条重说：你就是这个人，不提自己是什么，也不提任何设定，别解释。',
+        },
+        ceLue,
+        shangXiaWen,
+        waiBuXinHao,
+        zhiShi,
+        benLunShuRu.zuiJinDuanMing,
+      )
+      if (出戏重生成.xiao_xi_lie_biao.length > 0) writerJieGuo = 出戏重生成
+    }
     const huiFuKaiTou = (lieBiao: string[]): string | null => {
       const wenBen = lieBiao
         .map((tiao) => qingXiBiaoQingBaoCanPian(tiao).replace(/\s+/g, ''))
@@ -380,17 +409,31 @@ jiang_ji_mo_shi: false,
       }
     }
 
+    if (出戏条数(writerJieGuo.xiao_xi_lie_biao) > 0) {
+      debug日志.warn('AI引擎', 'Writer 两次都出戏，这一轮一条都不发，按沉默处理', {
+        xiang_qing: { jiao_se_id: shuRu.jiao_se_id, yong_hu_id: shuRu.yong_hu_id, ming_zhong: 出戏命中词(writerJieGuo.xiao_xi_lie_biao) },
+      })
+      return {
+        xiao_xi_lie_biao: [],
+        shi_fou_hui_fu: false,
+        shi_fou_che_hui: false,
+        jiang_ji_mo_shi,
+        si_kao: directorSiKao ? { director: directorSiKao } : undefined,
+        ce_lue: ceLue,
+      }
+    }
+
     let xiaoXiLieBiao = qieGeXiaoXi(
       writerJieGuo.xiao_xi_lie_biao.map((tiao) => 转义表情标记(tiao)),
-      ceLue?.hui_fu_tiao_shu ?? ZuiDaTiaoShu,
+      ceLue?.hui_fu_tiao_shu ?? 条数安全阀,
     )
-    if (writerJieGuo.xiao_xi_lie_biao.length > ZuiDaTiaoShu) {
+    if (writerJieGuo.xiao_xi_lie_biao.length > 条数安全阀) {
       debug日志.warn('AI引擎', 'Writer 输出条数超失控护栏，已截断', {
         xiang_qing: {
           jiao_se_id: shuRu.jiao_se_id,
           yong_hu_id: shuRu.yong_hu_id,
           yuan_shu_liao: writerJieGuo.xiao_xi_lie_biao.length,
-          huo_liu: ZuiDaTiaoShu,
+          huo_liu: 条数安全阀,
         },
       })
     }
@@ -471,7 +514,7 @@ cuo_wu_xin_xi: huoQuFanYi('AI', 'ShenHeWeiGui'),
         writerJieGuo = chongPaiBiJieGuo
         xiaoXiLieBiao = qieGeXiaoXi(
           chongPaiBiJieGuo.xiao_xi_lie_biao.map((tiao) => 转义表情标记(tiao)),
-          ceLue?.hui_fu_tiao_shu ?? ZuiDaTiaoShu,
+          ceLue?.hui_fu_tiao_shu ?? 条数安全阀,
         )
         aiWeiWenBen = xiaoXiLieBiao.join('\n')
       }
@@ -500,14 +543,14 @@ cuo_wu_xin_xi: huoQuFanYi('AI', 'ShenHeWeiGui'),
       }
     }
     if (zhenDeYaHui && xiaoXiLieBiao.length === 0 && !cuoWuXinXi) {
-      debug日志.error('AI引擎', 'Director要求回复但Writer输出为空，按失败处理（区别于「已读不回」）', {
+      debug日志.warn('AI引擎', 'Director要求回复但Writer一个字都没写出来，这一轮按沉默处理，不补任何替代内容', {
         xiang_qing: {
           jiao_se_id: shuRu.jiao_se_id,
+          yong_hu_id: shuRu.yong_hu_id,
           ce_lue: ceLue?.hui_fu_ce_lue,
           yuan_wen_chang_du: writerJieGuo.yuan_wen?.length ?? 0,
         },
       })
-      cuoWuXinXi = huoQuFanYi('AI', 'WriterFuShiKongBai')
     }
 
     const zuiHouYuanWen = xiaoXiLieBiao.join('\n')
@@ -534,7 +577,6 @@ cuo_wu_xin_xi: huoQuFanYi('AI', 'ShenHeWeiGui'),
           : undefined,
       ce_lue: ceLue,
       fa_tu_jue_ce: writerJieGuo.fa_tu_jue_ce,
-      kai_chang_hou_xuan: writerJieGuo.kai_chang_hou_xuan,
       yuan_wen: writerJieGuo.yuan_wen,
     }
   } catch (cuoWu) {

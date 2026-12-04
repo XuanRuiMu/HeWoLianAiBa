@@ -47,16 +47,30 @@ describe('启动结构自检', () => {
   })
 })
 
+const 迁移目录 = resolve(__dirname, '../../QianYi/migrations')
+const 迁移文件清单 = readdirSync(迁移目录)
+const 迁移069路径 = resolve(迁移目录, 迁移文件清单.find((ming) => ming.startsWith('069_')) ?? '')
+
+function 读迁移(版本: string): string {
+  const wenJian = 迁移文件清单.find((ming) => ming.startsWith(`${版本}_`))
+  if (!wenJian) throw new Error(`找不到迁移 ${版本}`)
+  return readFileSync(resolve(迁移目录, wenJian), 'utf8')
+}
+
+function 读视图定义(路径: string, 视图名: string): string {
+  const sql = readFileSync(路径, 'utf8')
+  const 匹配 = sql.match(new RegExp(`CREATE OR REPLACE VIEW "${视图名}" AS([\\s\\S]*?)\\n\\s+FROM\\s`))
+  if (!匹配) throw new Error(`找不到视图 ${视图名} 的定义：${路径}`)
+  return 匹配[1]
+}
+
+function 读建表定义(sql: string, 表名: string): string {
+  const 匹配 = sql.match(new RegExp(`CREATE TABLE IF NOT EXISTS "${表名}"\\s*\\(([\\s\\S]*?)\\n\\);`))
+  if (!匹配) throw new Error(`找不到表 ${表名} 的建表定义`)
+  return 匹配[1]
+}
+
 describe('必需结构清单与迁移保持一致', () => {
-  const muLu = resolve(__dirname, '../../QianYi/migrations')
-  const wenJianLieBiao = readdirSync(muLu)
-
-  function 读迁移(版本: string): string {
-    const wenJian = wenJianLieBiao.find((ming) => ming.startsWith(`${版本}_`))
-    if (!wenJian) throw new Error(`找不到迁移 ${版本}`)
-    return readFileSync(resolve(muLu, wenJian), 'utf8')
-  }
-
   it('清单非空，保证自检不是空转', () => {
     expect(BiXuJieGou.length).toBeGreaterThan(0)
   })
@@ -66,6 +80,48 @@ describe('必需结构清单与迁移保持一致', () => {
       const sql = 读迁移(xiang.laiYuanQianYi)
       expect(sql).toContain(`"${xiang.biao}"`)
       expect(sql).toContain(`"${xiang.lie}"`)
+    }
+  })
+})
+
+describe('用户完整资料的清单列名与两处视图定义一致', () => {
+  const 视图来源 = [
+    { 说明: '069_账号数据分流', 路径: 迁移069路径 },
+    {
+      说明: '02_拆分项目库',
+      路径: resolve(__dirname, '../../../BuShu/拆分账号库/02_拆分项目库.sql'),
+    },
+  ]
+  const 相关清单 = BiXuJieGou.filter((xiang) => xiang.biao === '用户完整资料')
+
+  it('清单里存在 用户完整资料 的条目，保证下面的断言不是空转', () => {
+    expect(相关清单.length).toBeGreaterThan(0)
+  })
+
+  it('清单里的每一列都出现在视图 SELECT 列表里，而不是别的表的同名列', () => {
+    for (const 来源 of 视图来源) {
+      const 定义 = 读视图定义(来源.路径, '用户完整资料')
+      for (const xiang of 相关清单) {
+        expect(定义, `${来源.说明} 的视图定义缺少列 "${xiang.lie}"`).toContain(`"${xiang.lie}"`)
+      }
+    }
+  })
+})
+
+describe('069 清单里的列名与该迁移的建表/建视图一致', () => {
+  const 相关清单 = BiXuJieGou.filter((xiang) => xiang.laiYuanQianYi === '069')
+
+  it('清单里有 069 的条目，保证下面的断言不是空转', () => {
+    expect(相关清单.length).toBeGreaterThan(0)
+  })
+
+  it('每一条的列名都由 069 自己声明，而不是别处的同名列', () => {
+    const sql = 读迁移('069')
+    for (const xiang of 相关清单) {
+      const 定义 = sql.includes(`CREATE TABLE IF NOT EXISTS "${xiang.biao}"`)
+        ? 读建表定义(sql, xiang.biao)
+        : 读视图定义(迁移069路径, xiang.biao)
+      expect(定义, `069 里 ${xiang.biao} 缺少列 "${xiang.lie}"`).toContain(`"${xiang.lie}"`)
     }
   })
 })

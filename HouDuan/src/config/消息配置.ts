@@ -7,7 +7,7 @@ export const XiaoXiPeiZhi = {
   lianFaYuJingTiaoShu: 12,
   neiRongKuaiZuiDaKuaiShu: 20,
   neiRongKuaiZuiDaTuPianShu: 9,
-  wenZiTiaoShuShangXian: 5,
+  wenZiTiaoShuShangXian: 10,
   shouTiaoYuLanZuiDaChang: 500,
 }
 
