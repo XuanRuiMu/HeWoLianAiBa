@@ -511,6 +511,9 @@ export interface WoDeFanKuiXiang {
   zhuang_tai: string
   zheng_wen_zhai_yao: string
   guan_li_bei_zhu: string | null
+  hui_fu_shi_jian: string | null
+  hui_fu_tong_zhi_id: string | null
+  hui_fu_wei_du: boolean
   chuang_jian_shi_jian: string
 }
 
@@ -557,4 +560,5 @@ export const FanKuiZhuangTaiMap: Record<FanKuiZhuangTai, string> = {
   chuLiZhong: '处理中',
   yiJieJue: '已解决',
   yiJuJue: '已拒绝',
+  yiCheHui: '已撤回',
 }

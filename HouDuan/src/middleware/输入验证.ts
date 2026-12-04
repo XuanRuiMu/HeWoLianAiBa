@@ -34,7 +34,7 @@ export const 反馈通用分类集合: readonly string[] = ['gongNengYiChang', '
 
 export const 反馈全部分类集合: readonly string[] = [...反馈聊天分类集合, ...反馈通用分类集合]
 
-export const 反馈状态集合: readonly string[] = ['xinJian', 'chuLiZhong', 'yiJieJue', 'yiJuJue']
+export const 反馈状态集合: readonly string[] = ['xinJian', 'chuLiZhong', 'yiJieJue', 'yiJuJue', 'yiCheHui']
 
 export const 反馈消息类型集合: readonly string[] = ['wenben', 'xitong', 'neiXinHuoDong', 'tuPian', 'biaoQingBao', 'yuYin', 'wenJian']
 

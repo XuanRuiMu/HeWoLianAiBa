@@ -17,6 +17,7 @@ const wenAn = computed(() => {
   if (props.zhuangTai === 'xinJian') return huoQuFanYi('yiJianFanKui', 'woDeZhuangTaiXinJian')
   if (props.zhuangTai === 'chuLiZhong') return huoQuFanYi('yiJianFanKui', 'woDeZhuangTaiChuLiZhong')
   if (props.zhuangTai === 'yiJieJue') return huoQuFanYi('yiJianFanKui', 'woDeZhuangTaiYiJieJue')
+  if (props.zhuangTai === 'yiCheHui') return huoQuFanYi('yiJianFanKui', 'woDeZhuangTaiYiCheHui')
   return huoQuFanYi('yiJianFanKui', 'woDeZhuangTaiYiJuJue')
 })
 </script>
@@ -46,6 +47,11 @@ const wenAn = computed(() => {
 .fankui-zhuangtai-huizhang--yiJieJue {
   color: var(--chenggong-yanse);
   background: color-mix(in srgb, var(--chenggong-yanse) 14%, transparent);
+}
+
+.fankui-zhuangtai-huizhang--yiCheHui {
+  color: var(--wenben-tishi);
+  background: color-mix(in srgb, var(--wenben-tishi) 12%, transparent);
 }
 
 .fankui-zhuangtai-huizhang--yiJuJue {

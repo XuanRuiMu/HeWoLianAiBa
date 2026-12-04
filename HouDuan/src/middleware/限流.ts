@@ -152,6 +152,22 @@ export const fanKuiXianLiu = tongYongXianLiu(
   'tongYong',
 )
 
+export const fanKuiCheHuiXianLiu = tongYongXianLiu(
+  600000,
+  10,
+  'caoZuoPinFan',
+  (req) => huoQuYongHuId(req) || huoQuQingQiuIP(req),
+  'tongYong',
+)
+
+export const fanKuiYiDuXianLiu = tongYongXianLiu(
+  600000,
+  60,
+  'caoZuoPinFan',
+  (req) => huoQuYongHuId(req) || huoQuQingQiuIP(req),
+  'tongYong',
+)
+
 export const guanLiCaoZuoXianLiu = tongYongXianLiu(
   peiZhi.xianLiu.guanLi.chuangKou,
   peiZhi.xianLiu.guanLi.zuiDa,

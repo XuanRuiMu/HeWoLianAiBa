@@ -552,6 +552,8 @@ export const fanYi = {
     fanKuiZhuangTaiLiuZhuanBuHeFa: '该反馈当前状态不支持这个操作，请刷新后再试',
     fanKuiBeiZhuChaoXian: '管理备注不能超过500字',
     fanKuiChongFuZhong: '这条反馈正在提交中，请稍候片刻后查看结果',
+    fanKuiYiBeiChuLiBuNengCheHui: '这条反馈已经被管理员处理过，不能再撤回',
+    fanKuiCheHuiChongFu: '这条反馈已经撤回了，不用再操作一次',
   },
 } as const
 
