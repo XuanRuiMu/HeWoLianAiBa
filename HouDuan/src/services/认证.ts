@@ -766,7 +766,7 @@ export async function gengGaiYongHuMing(
     `UPDATE "用户" SET "用户名" = $1, "更新时间" = NOW() WHERE "ID" = $2 RETURNING *`,
     [qingLiYongHuMing, canShu.yong_hu_id],
   )
-  const yongHu = 映射用户(gengXinJieGuo.rows[0])
+  const yongHu = (await 按ID查用户(canShu.yong_hu_id)) || 映射用户(gengXinJieGuo.rows[0])
   await jiLuShenJiRiZhi({
     yong_hu_id: canShu.yong_hu_id,
     ip: canShu.ip,

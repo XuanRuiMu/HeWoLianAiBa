@@ -89,7 +89,7 @@ export async function anYongHuIdQuJiaoSe(用户ID: string): Promise<管理角色
     return huanCun.zhi
   }
   const jieGuo = await 数据库.query(
-    `SELECT "管理员", "运营", "审核员" FROM "用户" WHERE "ID" = $1 LIMIT 1`,
+    `SELECT "角色" FROM "账号权限" WHERE "用户ID" = $1 AND "产品" = '恋爱吧' LIMIT 1`,
     [用户ID],
   )
   const jiaoSe = jieGuo.rows.length === 0 ? null : 取管理角色(jieGuo.rows[0])

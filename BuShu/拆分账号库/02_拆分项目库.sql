@@ -39,7 +39,7 @@ CREATE USER MAPPING FOR PUBLIC SERVER "账号库服务器"
   OPTIONS (user :'账号库用户', password :'账号库密码');
 
 IMPORT FOREIGN SCHEMA public
-  LIMIT TO ("用户","账号公开设置","好友申请","账号封禁","协议留痕")
+  LIMIT TO ("用户","账号公开设置","好友申请","账号封禁","协议留痕","账号权限")
   FROM SERVER "账号库服务器" INTO public
   OPTIONS (import_default 'true');
 

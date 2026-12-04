@@ -31,6 +31,19 @@ CREATE TABLE IF NOT EXISTS "用户" (
     CONSTRAINT "用户_手机号_格式" CHECK ((("手机号")::text ~ '^\+[0-9]{4,16}$'::text) OR (("手机号")::text ~~ '注销\_%'::text))
 );
 
+CREATE TABLE IF NOT EXISTS "账号权限" (
+    "用户ID" uuid NOT NULL,
+    "产品" character varying(16) NOT NULL,
+    "角色" character varying(16) NOT NULL,
+    "授予人ID" uuid,
+    "授予时间" timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT "账号权限_pkey" PRIMARY KEY ("用户ID", "产品"),
+    CONSTRAINT "账号权限_产品合法" CHECK (((("产品")::text = ANY ((ARRAY['管理中心'::character varying, '恋爱吧'::character varying, 'GTA6'::character varying])::text[])))),
+    CONSTRAINT "账号权限_角色合法" CHECK (((("角色")::text = ANY ((ARRAY['chao_guan'::character varying, 'yun_ying'::character varying, 'shen_he_yuan'::character varying])::text[])))),
+    CONSTRAINT "账号权限_用户ID_fkey" FOREIGN KEY ("用户ID") REFERENCES "用户"("ID") ON DELETE CASCADE,
+    CONSTRAINT "账号权限_授予人ID_fkey" FOREIGN KEY ("授予人ID") REFERENCES "用户"("ID") ON DELETE SET NULL
+);
+
 CREATE TABLE IF NOT EXISTS "账号公开设置" (
     "用户ID" uuid NOT NULL,
     "公开账号" boolean DEFAULT true NOT NULL,

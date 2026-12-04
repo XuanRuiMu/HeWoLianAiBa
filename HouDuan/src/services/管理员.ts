@@ -12,7 +12,7 @@ import { huoQuAIJiaoSeXinXi } from './AI输入准备'
 import { jiaoSeShiFouBeiDuoShe } from './夺舍'
 import { 映射用户, 确保账号镜像 } from './认证'
 import { qingChuJiaoSeHuanCun } from '../middleware/管理员'
-import { 取管理角色, type 管理角色 } from '../utils/角色能力'
+import { 取管理角色, 管理产品, type 管理角色 } from '../utils/角色能力'
 import type { YongHuXinXi } from '../types'
 
 export interface YongHuLieBiaoXiang {
@@ -98,11 +98,13 @@ function yingSheShenJiRiZhi(row: Record<string, unknown>): Record<string, unknow
 export async function huoQuYongHuLieBiao(): Promise<YongHuLieBiaoXiang[]> {
   const jieGuo = await 数据库.query(
     `SELECT
-       u."ID", u."手机号", u."用户名", u."管理员", u."运营", u."审核员", u."测试", u."创建时间",
+       u."ID", u."手机号", u."用户名", p."角色", u."测试", u."创建时间",
        (SELECT COUNT(*) FROM "角色" r WHERE r."用户ID" = u."ID") AS jiao_se_shu,
        (SELECT COUNT(*) FROM "消息" m WHERE m."用户ID" = u."ID") AS xiao_xi_shu
      FROM "用户" u
-     ORDER BY u."创建时间" DESC`,
+     LEFT JOIN "账号权限" p ON p."用户ID" = u."ID" AND p."产品" = '恋爱吧'
+     ORDER BY u."创建时间" DESC
+`,
   )
 
   return jieGuo.rows.map((row): YongHuLieBiaoXiang => ({
@@ -324,15 +326,25 @@ export interface SheZhiGuanLiYuanJieGuo {
   zhuang_tai_ma?: number
 }
 
+async function 写入超管授权(yong_hu_id: string): Promise<void> {
+  const 更新 = (await 数据库.query(
+    `UPDATE "账号权限" SET "角色" = $3, "授予时间" = NOW() WHERE "用户ID" = $1 AND "产品" = $2`,
+    [yong_hu_id, 管理产品, 'chao_guan'],
+  )) as { rowCount?: number | null }
+  if ((更新.rowCount ?? 0) === 0) {
+    await 数据库.query(
+      `INSERT INTO "账号权限" ("用户ID", "产品", "角色") VALUES ($1, $2, $3)`,
+      [yong_hu_id, 管理产品, 'chao_guan'],
+    )
+  }
+}
+
 export async function sheZhiGuanLiYuanZhuangTai(
   mu_biao_yong_hu_id: string,
   mu_biao_zhuang_tai: boolean,
 ): Promise<SheZhiGuanLiYuanJieGuo> {
-  const chaXun = await 数据库.query(
-    `SELECT "管理员", "运营", "审核员" FROM "用户" WHERE "ID" = $1 LIMIT 1`,
-    [mu_biao_yong_hu_id],
-  )
-  if (chaXun.rows.length === 0) {
+  const cunZai = await 数据库.query(`SELECT 1 AS "存在" FROM "用户" WHERE "ID" = $1 LIMIT 1`, [mu_biao_yong_hu_id])
+  if (cunZai.rows.length === 0) {
     return {
       cheng_gong: false,
       yi_bian_geng: false,
@@ -342,19 +354,30 @@ export async function sheZhiGuanLiYuanZhuangTai(
     }
   }
 
-  const dangQianHang = chaXun.rows[0] as Record<string, unknown>
-  const xieHouJiaoSe = 取管理角色({ ...dangQianHang, 管理员: mu_biao_zhuang_tai })
-  if ((dangQianHang.管理员 === true) === mu_biao_zhuang_tai) {
+  const dangQian = await 数据库.query(
+    `SELECT "角色" FROM "账号权限" WHERE "用户ID" = $1 AND "产品" = $2 LIMIT 1`,
+    [mu_biao_yong_hu_id, 管理产品],
+  )
+  const dangQianJiaoSe = dangQian.rows.length === 0 ? null : 取管理角色(dangQian.rows[0] as Record<string, unknown>)
+  if (mu_biao_zhuang_tai && dangQianJiaoSe === 'chao_guan') {
     qingChuJiaoSeHuanCun(mu_biao_yong_hu_id)
-    return { cheng_gong: true, yi_bian_geng: false, jiao_se: xieHouJiaoSe }
+    return { cheng_gong: true, yi_bian_geng: false, jiao_se: 'chao_guan' }
+  }
+  if (!mu_biao_zhuang_tai && dangQianJiaoSe === null) {
+    qingChuJiaoSeHuanCun(mu_biao_yong_hu_id)
+    return { cheng_gong: true, yi_bian_geng: false, jiao_se: null }
   }
 
-  await 数据库.query(
-    `UPDATE "用户" SET "管理员" = $1, "更新时间" = NOW() WHERE "ID" = $2`,
-    [mu_biao_zhuang_tai, mu_biao_yong_hu_id],
-  )
+  if (mu_biao_zhuang_tai) {
+    await 写入超管授权(mu_biao_yong_hu_id)
+  } else {
+    await 数据库.query(
+      `DELETE FROM "账号权限" WHERE "用户ID" = $1 AND "产品" = $2`,
+      [mu_biao_yong_hu_id, 管理产品],
+    )
+  }
   qingChuJiaoSeHuanCun(mu_biao_yong_hu_id)
-  return { cheng_gong: true, yi_bian_geng: true, jiao_se: xieHouJiaoSe }
+  return { cheng_gong: true, yi_bian_geng: true, jiao_se: mu_biao_zhuang_tai ? 'chao_guan' : null }
 }
 
 export async function zhiXingGuanLiYuanZhongZi(): Promise<number> {
@@ -367,14 +390,21 @@ export async function zhiXingGuanLiYuanZhongZi(): Promise<number> {
   let tiShengShu = 0
   for (const shouJiHao of 白名单) {
     const jieGuo = await 数据库.query(
-      `UPDATE "用户" SET "管理员" = TRUE, "更新时间" = NOW()
-       WHERE "手机号" = $1 AND "管理员" = FALSE
-       RETURNING "ID"`,
-      [shouJiHao],
+      `SELECT "ID" FROM "用户" WHERE "手机号" IN ($1, $2)`,
+      [shouJiHao, shouJiHao.startsWith('+') ? shouJiHao : `+86` + shouJiHao],
     )
-    if (jieGuo.rows.length > 0) {
-      qingChuJiaoSeHuanCun(String(jieGuo.rows[0].ID))
-      tiShengShu += jieGuo.rows.length
+    for (const 行 of jieGuo.rows as Array<{ ID: string }>) {
+      const 编号 = String(行.ID)
+      const 现有 = await 数据库.query(
+        `SELECT "角色" FROM "账号权限" WHERE "用户ID" = $1 AND "产品" = $2 LIMIT 1`,
+        [编号, 管理产品],
+      )
+      if (现有.rows.length > 0 && 取管理角色(现有.rows[0] as Record<string, unknown>) === 'chao_guan') {
+        continue
+      }
+      await 写入超管授权(编号)
+      qingChuJiaoSeHuanCun(编号)
+      tiShengShu += 1
     }
   }
   debug日志.info(

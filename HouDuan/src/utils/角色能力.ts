@@ -12,11 +12,13 @@ export const 角色能力矩阵: Record<管理角色, readonly 管理能力[]> =
   shen_he_yuan: ['cha_kan', 'feng_jin_shen_he'],
 }
 
+/** 恋爱吧在统一号池里的产品标识：管理身份只认 账号权限 表里 产品=恋爱吧 的那一行 */
+export const 管理产品 = '恋爱吧'
+
+/** 角色取值只认号池 账号权限.角色，未知值一律视为无角色 */
 export function 取管理角色(行: Record<string, unknown>): 管理角色 | null {
-  if (行['管理员'] === true) return 'chao_guan'
-  if (行['运营'] === true) return 'yun_ying'
-  if (行['审核员'] === true) return 'shen_he_yuan'
-  return null
+  const 值 = 行['角色']
+  return typeof 值 === 'string' && (管理角色清单 as readonly string[]).includes(值) ? (值 as 管理角色) : null
 }
 
 export function 取角色能力(角色: 管理角色 | null): readonly 管理能力[] {
