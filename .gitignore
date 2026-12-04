@@ -115,3 +115,7 @@ HouDuan/.models/bge-small-zh-v1.5/modules.json
 HouDuan/.models/bge-small-zh-v1.5/config_sentence_transformers.json
 HouDuan/.models/bge-small-zh-v1.5/vocab.txt
 HouDuan/.models/
+
+# ─────────────────────────── 本地助手说明（含服务器与账号信息） ───────────────────────────
+# AGENTS.md 记录公网 IP、ECS 实例 ID、阿里云 AccessKey ID、部署路径与数据库结构；本仓库公开，故不入库，仅保留本地。
+AGENTS.md
