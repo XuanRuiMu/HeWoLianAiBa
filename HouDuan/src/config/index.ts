@@ -130,13 +130,11 @@ export const peiZhi = {
   duanXin: {
     fangWenMiYaoId: huoQuJiMi('ALIYUN_ACCESS_KEY_ID'),
     fangWenMiYaoMiMa: huoQuJiMi('ALIYUN_ACCESS_KEY_SECRET'),
-    // 全站短信签名统一为个人名义「燃烧之陨」（验证码与通知同签）：需要在
-    // 号码认证服务与短信服务两边都审核通过，否则对应通道会返回签名不存在
-    qianMing: huoQuHuanJingBianLiang('ALIYUN_SMS_SIGN_NAME', '燃烧之陨'),
+    qianMing: huoQuHuanJingBianLiang('ALIYUN_SMS_SIGN_NAME', ''),
     moBanDaiMa: huoQuHuanJingBianLiang('ALIYUN_SMS_TEMPLATE_CODE', ''),
     // 通知短信（反馈提醒等业务通知）走短信服务 dysmsapi，模板须在阿里云审核通过后填这里。
-    // 通知签名与验证码签名同为「燃烧之陨」，但保留独立键：任一通道出问题可以单独回退。
-    tongZhiQianMing: huoQuHuanJingBianLiang('ALIYUN_SMS_TONG_ZHI_SIGN_NAME', '燃烧之陨'),
+    // 当前账号是个人主体，没有短信资质，通知通道默认不启用，只按日志 + 管理端标记降级；
+    // 将来注册企业主体后补资质与模板即可，不需要改代码。
     tongZhiMoBanDaiMa: huoQuHuanJingBianLiang('ALIYUN_SMS_TONG_ZHI_TEMPLATE_CODE', ''),
     gongYingShang: huoQuHuanJingBianLiang('ALIYUN_SMS_PROVIDER', 'dysms'),
   },

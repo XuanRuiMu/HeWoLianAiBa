@@ -28,7 +28,6 @@ process.env.ALIYUN_ACCESS_KEY_ID = 'test-key-id'
 process.env.ALIYUN_ACCESS_KEY_SECRET = 'test-key-secret'
 process.env.ALIYUN_SMS_SIGN_NAME = '恒锐创岳'
 process.env.ALIYUN_SMS_TONG_ZHI_TEMPLATE_CODE = 'SMS_000001'
-process.env.ALIYUN_SMS_TONG_ZHI_SIGN_NAME = '燃烧之陨'
 process.env.ALIYUN_SMS_PROVIDER = 'dysms'
 
 const { faSongTongZhiDuanXin, 通知短信通道就绪 } = await import('../短信')
@@ -38,7 +37,7 @@ const { debug日志 } = await import('../../utils/debug日志')
 // 配置对象在模块加载时就定好，测试里直接改写内存配置，避免依赖 .env 真实值
 peiZhi.duanXin.fangWenMiYaoId = 'test-key-id'
 peiZhi.duanXin.fangWenMiYaoMiMa = 'test-key-secret'
-peiZhi.duanXin.tongZhiQianMing = '燃烧之陨'
+peiZhi.duanXin.qianMing = '恒锐创岳'
 peiZhi.duanXin.tongZhiMoBanDaiMa = 'SMS_000001'
 peiZhi.duanXin.gongYingShang = 'dysms'
 
@@ -106,7 +105,7 @@ describe('发送通知短信', () => {
     expect(结果).toMatchObject({ cheng_gong: true, qing_qiu_id: 'REQ-1', ye_wu_id: 'BIZ-1' })
     const 请求 = 发送短信.mock.calls[0][0] as Record<string, unknown>
     expect(请求.phoneNumbers).toBe('16622370059')
-    expect(请求.signName).toBe('燃烧之陨')
+    expect(请求.signName).toBe('恒锐创岳')
     expect(请求.templateCode).toBe('SMS_000001')
     expect(JSON.parse(String(请求.templateParam))).toEqual({ chan_pin: '和我恋爱吧', bian_hao: 'F-1' })
   })

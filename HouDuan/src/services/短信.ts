@@ -326,15 +326,15 @@ function 取业务短信客户端(): Dysmsapi | null {
 
 /** 通知短信只走短信服务（dysmsapi）：号码认证（pnvs）的模板是内置验证码文案，带不了业务通知内容 */
 export function 通知短信通道就绪(): { jiu_xu: boolean; yuan_yin: string } {
-  const { fangWenMiYaoId, fangWenMiYaoMiMa, tongZhiQianMing, tongZhiMoBanDaiMa, gongYingShang } = peiZhi.duanXin
+  const { fangWenMiYaoId, fangWenMiYaoMiMa, qianMing, tongZhiMoBanDaiMa, gongYingShang } = peiZhi.duanXin
   if (gongYingShang !== 'dysms') {
     return { jiu_xu: false, yuan_yin: `ALIYUN_SMS_PROVIDER=${gongYingShang}，通知短信只支持 dysms` }
   }
   if (!fangWenMiYaoId || !fangWenMiYaoMiMa) {
     return { jiu_xu: false, yuan_yin: 'ALIYUN_ACCESS_KEY_ID 或 ALIYUN_ACCESS_KEY_SECRET 未配置' }
   }
-  if (!tongZhiQianMing) {
-    return { jiu_xu: false, yuan_yin: 'ALIYUN_SMS_TONG_ZHI_SIGN_NAME 未配置' }
+  if (!qianMing) {
+    return { jiu_xu: false, yuan_yin: 'ALIYUN_SMS_SIGN_NAME 未配置' }
   }
   if (!tongZhiMoBanDaiMa) {
     return { jiu_xu: false, yuan_yin: 'ALIYUN_SMS_TONG_ZHI_TEMPLATE_CODE 未配置' }
@@ -390,7 +390,7 @@ export async function faSongTongZhiDuanXin(
     const xiangYing = await keHuDuan.sendSms(
       new SendSmsRequest({
         phoneNumbers: benDiHao,
-        signName: peiZhi.duanXin.tongZhiQianMing,
+        signName: peiZhi.duanXin.qianMing,
         templateCode: peiZhi.duanXin.tongZhiMoBanDaiMa,
         templateParam: JSON.stringify(模板参数),
       }),
