@@ -124,6 +124,9 @@ async function 清理账号库(
     if (!(await 表存在(keHuDuan, 表名))) continue
     await keHuDuan.query(语句, [用户ID])
   }
+  if (await 表存在(keHuDuan, '账号权限')) {
+    await keHuDuan.query(`DELETE FROM "账号权限" WHERE "用户ID" = $1`, [用户ID])
+  }
   if (!(await 表存在(keHuDuan, '用户'))) return
   await keHuDuan.query(
     `UPDATE "用户" SET
