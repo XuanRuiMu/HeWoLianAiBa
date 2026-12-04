@@ -1,6 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { huoQuWoDeFanKui, tiJiaoFanKui } from '@/api/意见反馈'
+import {
+  biaoJiFanKuiHuiFuYiDu,
+  cheHuiWoDeFanKui,
+  huoQuWoDeFanKui,
+  tiJiaoFanKui,
+} from '@/api/意见反馈'
 import type { BiaoQingXiang } from '@/api/表情'
 import { huoQuFanYi } from '@/config/翻译表'
 import { 归一前台错误, chuangJianQianTaiCuoWu } from '@/utils/前台错误'
@@ -156,6 +161,7 @@ export const 使用反馈仓库 = defineStore('反馈', () => {
   const woDeHaiYouGengDuo = ref(false)
   const woDeYiJiaZaiGuo = ref(false)
   const woDeJiaZaiShiBai = ref(false)
+  const cheHuiZhongId = ref<string | null>(null)
   let woDeQingQiuDaiCi = 0
   const waiBuXiaoXiLaiYuan = ref<XiaoXiLaiYuanHuoQu | null>(null)
 
@@ -279,6 +285,36 @@ export const 使用反馈仓库 = defineStore('反馈', () => {
     }
   }
 
+  async function cheHui(fanKuiId: string): Promise<WoDeFanKuiXiang> {
+    if (cheHuiZhongId.value) {
+      throw chuangJianQianTaiCuoWu({ yingXiang: huoQuFanYi('yiJianFanKui', 'woDeCheHuiChongFuZhong') })
+    }
+    cheHuiZhongId.value = fanKuiId
+    try {
+      const xiang = await cheHuiWoDeFanKui(fanKuiId)
+      woDeLieBiao.value = woDeLieBiao.value.map((jiu) => (jiu.id === xiang.id ? xiang : jiu))
+      return xiang
+    } finally {
+      cheHuiZhongId.value = null
+    }
+  }
+
+  async function biaoHuiFuYiDu(fanKuiId: string): Promise<void> {
+    const xiang = woDeLieBiao.value.find((jiu) => jiu.id === fanKuiId)
+    if (!xiang || !xiang.hui_fu_wei_du) return
+    woDeLieBiao.value = woDeLieBiao.value.map((jiu) =>
+      jiu.id === fanKuiId ? { ...jiu, hui_fu_wei_du: false } : jiu,
+    )
+    try {
+      await biaoJiFanKuiHuiFuYiDu(fanKuiId)
+    } catch (cuoWu: unknown) {
+      woDeLieBiao.value = woDeLieBiao.value.map((jiu) =>
+        jiu.id === fanKuiId ? { ...jiu, hui_fu_wei_du: true } : jiu,
+      )
+      throw cuoWu
+    }
+  }
+
   function chongZhiWoDe(): void {
     woDeQingQiuDaiCi += 1
     woDeLieBiao.value = []
@@ -300,6 +336,7 @@ export const 使用反馈仓库 = defineStore('反馈', () => {
     woDeHaiYouGengDuo,
     woDeYiJiaZaiGuo,
     woDeJiaZaiShiBai,
+    cheHuiZhongId,
     waiBuXiaoXiLaiYuan,
     zhuCeXiaoXiLaiYuan,
     shiFuJianXiaoXi,
@@ -315,6 +352,8 @@ export const 使用反馈仓库 = defineStore('反馈', () => {
     guanBiFanKui,
     tiJiao,
     jiaZaiWoDe,
+    cheHui,
+    biaoHuiFuYiDu,
     chongZhiWoDe,
   }
 })

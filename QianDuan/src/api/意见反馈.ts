@@ -46,6 +46,18 @@ export async function tiJiaoFanKui(canShu: FanKuiTiJiao): Promise<FanKuiTiJiaoJi
   return { id: shuJu.id }
 }
 
+function guiYiWoDeXiang(xiang: WoDeFanKuiXiang | null | undefined): WoDeFanKuiXiang {
+  const anQuan = xiang && typeof xiang === 'object' ? xiang : ({} as WoDeFanKuiXiang)
+  return {
+    ...anQuan,
+    guan_li_bei_zhu: typeof anQuan.guan_li_bei_zhu === 'string' ? anQuan.guan_li_bei_zhu : null,
+    hui_fu_shi_jian: typeof anQuan.hui_fu_shi_jian === 'string' ? anQuan.hui_fu_shi_jian : null,
+    hui_fu_tong_zhi_id:
+      typeof anQuan.hui_fu_tong_zhi_id === 'string' ? anQuan.hui_fu_tong_zhi_id : null,
+    hui_fu_wei_du: anQuan.hui_fu_wei_du === true,
+  }
+}
+
 export async function huoQuWoDeFanKui(yeMa: number): Promise<WoDeFanKuiYe> {
   const xiangYing = await http.get<{
     cheng_gong: boolean
@@ -55,9 +67,25 @@ export async function huoQuWoDeFanKui(yeMa: number): Promise<WoDeFanKuiYe> {
   })
   const shuJu = xiangYing.data?.shu_ju
   return {
-    lie_biao: shuJu?.lie_biao || [],
+    lie_biao: (shuJu?.lie_biao || []).map(guiYiWoDeXiang),
     hai_you_geng_duo: shuJu?.hai_you_geng_duo === true,
   }
+}
+
+export async function cheHuiWoDeFanKui(fanKuiId: string): Promise<WoDeFanKuiXiang> {
+  const xiangYing = await http.post<{
+    cheng_gong: boolean
+    shu_ju: WoDeFanKuiXiang | null
+  }>(`/反馈/我的/${encodeURIComponent(fanKuiId)}/撤回`, {})
+  const shuJu = xiangYing.data?.shu_ju
+  if (!shuJu || !shuJu.id) {
+    throw new Error(huoQuFanYi('yiJianFanKui', 'woDeCheHuiShiBai'))
+  }
+  return guiYiWoDeXiang(shuJu)
+}
+
+export async function biaoJiFanKuiHuiFuYiDu(fanKuiId: string): Promise<void> {
+  await http.put(`/反馈/我的/${encodeURIComponent(fanKuiId)}/已读`)
 }
 
 function guiYiGuanLiXiang(xiang: FanKuiGuanLiXiang | null | undefined): FanKuiGuanLiXiang {

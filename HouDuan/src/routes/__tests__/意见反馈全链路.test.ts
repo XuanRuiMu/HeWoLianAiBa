@@ -28,6 +28,8 @@ vi.mock('../../utils/debug日志', () => ({
 }))
 vi.mock('../../middleware/限流', () => ({
   fanKuiXianLiu: (_qingQiu: unknown, _xiangYing: unknown, xiaYiBu: () => void) => xiaYiBu(),
+  fanKuiCheHuiXianLiu: (_qingQiu: unknown, _xiangYing: unknown, xiaYiBu: () => void) => xiaYiBu(),
+  fanKuiYiDuXianLiu: (_qingQiu: unknown, _xiangYing: unknown, xiaYiBu: () => void) => xiaYiBu(),
 }))
 
 import luYou from '../意见反馈'
@@ -199,8 +201,8 @@ describe('我的反馈列表', () => {
     expect(xiangYing.body.shu_ju.ye_ma).toBe(2)
     expect(xiangYing.body.shu_ju.hai_you_geng_duo).toBe(true)
     const [lieBiaoYuJu, lieBiaoCanShu] = 查询.mock.calls[1] as [string, unknown[]]
-    expect(lieBiaoYuJu).toContain('WHERE "用户ID" = $1')
-    expect(lieBiaoYuJu).toContain('ORDER BY "创建时间" DESC')
+    expect(lieBiaoYuJu).toContain('WHERE f."用户ID" = $1')
+    expect(lieBiaoYuJu).toContain('ORDER BY f."创建时间" DESC')
     expect(lieBiaoCanShu[1]).toBe(20)
     expect(lieBiaoCanShu[2]).toBe(20)
   })

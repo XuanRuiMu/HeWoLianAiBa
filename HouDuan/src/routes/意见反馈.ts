@@ -4,12 +4,18 @@ import type { Request, Response } from 'express'
 import { huoQuFanYi, type FanYiJian } from '../config/translations'
 import { chengGongXiangYing, shiBaiXiangYing } from '../utils/xiangying'
 import { huoQuZhenShiIP } from '../utils/真实IP'
+import { yanZhengUUID } from '../utils/验证'
 import { redis } from '../redis'
 import type { RenZhengQingQiu } from '../middleware/认证'
-import { fanKuiXianLiu } from '../middleware/限流'
+import { fanKuiXianLiu, fanKuiCheHuiXianLiu, fanKuiYiDuXianLiu } from '../middleware/限流'
 import { 反馈提交验证中间件, 反馈读取字符串, 反馈读取数组 } from '../middleware/输入验证'
-import { tiJiaoFanKui, huoQuWoDeFanKuiLieBiao } from '../services/意见反馈'
-import { CuoWuDaiMa } from '../config/错误码注册表'
+import {
+  tiJiaoFanKui,
+  huoQuWoDeFanKuiLieBiao,
+  cheHuiWoDeFanKui,
+  biaoJiFanKuiHuiFuYiDu,
+} from '../services/意见反馈'
+import { CuoWuDaiMa, daiMaHuoQuZhuangTaiMa } from '../config/错误码注册表'
 
 const luYou = Router()
 
@@ -189,3 +195,72 @@ luYou.get(
 )
 
 export default luYou
+
+luYou.post(
+  '/我的/:fanKuiId/撤回',
+  fanKuiCheHuiXianLiu,
+  async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+    const yongHu = qingQiu.yong_hu
+    if (!yongHu) {
+      return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+    }
+
+    const fanKuiId = String(qingQiu.params.fanKuiId || '')
+    if (!yanZhengUUID(fanKuiId)) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'), CuoWuDaiMa.REQUEST_PARAMETER_INVALID)
+    }
+
+    try {
+      const jieGuo = await cheHuiWoDeFanKui(yongHu.用户ID, fanKuiId)
+      if (!jieGuo.cheng_gong || !jieGuo.fan_kui) {
+        const zhuangTaiMa = jieGuo.zhuang_tai_ma || 400
+        return shiBaiXiangYing(
+          xiangYing,
+          zhuangTaiMa,
+          jieGuo.ti_shi || huoQuFanYi('tongYong', 'caoZuoShiBai'),
+          daiMaHuoQuZhuangTaiMa(zhuangTaiMa),
+        )
+      }
+      debug日志.info('反馈接口', '用户撤回反馈', {
+        xiang_qing: { fan_kui_id: jieGuo.fan_kui.id, zhuang_tai: jieGuo.fan_kui.zhuang_tai },
+      })
+      return chengGongXiangYing(xiangYing, jieGuo.fan_kui)
+    } catch (cuoWu) {
+      debug日志.error('反馈接口', '撤回反馈失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+    }
+  },
+)
+
+luYou.put(
+  '/我的/:fanKuiId/已读',
+  fanKuiYiDuXianLiu,
+  async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+    const yongHu = qingQiu.yong_hu
+    if (!yongHu) {
+      return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+    }
+
+    const fanKuiId = String(qingQiu.params.fanKuiId || '')
+    if (!yanZhengUUID(fanKuiId)) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'), CuoWuDaiMa.REQUEST_PARAMETER_INVALID)
+    }
+
+    try {
+      const jieGuo = await biaoJiFanKuiHuiFuYiDu(yongHu.用户ID, fanKuiId)
+      if (!jieGuo.cheng_gong) {
+        const zhuangTaiMa = jieGuo.zhuang_tai_ma || 400
+        return shiBaiXiangYing(
+          xiangYing,
+          zhuangTaiMa,
+          jieGuo.ti_shi || huoQuFanYi('tongYong', 'caoZuoShiBai'),
+          daiMaHuoQuZhuangTaiMa(zhuangTaiMa),
+        )
+      }
+      return chengGongXiangYing(xiangYing, { yi_du_shu: jieGuo.yi_du_shu })
+    } catch (cuoWu) {
+      debug日志.error('反馈接口', '标记反馈回复已读失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+    }
+  },
+)

@@ -336,6 +336,12 @@ const 仅补迁移列登记: readonly 仅补迁移列登记项[] = [
     列名: '冲突升级计数',
     理由: '冲突升级计数，baseline 不含该玩法，由迁移补列',
   },
+  {
+    文件: '072_反馈撤回与回复已读.sql',
+    表名: '通知',
+    列名: '关联反馈ID',
+    理由: '管理员回复反馈的通知要回指意见反馈，用户端据此关联回复内容与已读状态，baseline 不含该关联能力',
+  },
 ]
 
 function 仅补迁移列键(项: 仅补迁移列身份): string {
@@ -434,6 +440,7 @@ describe('FP-15a 两方口径：消息表在 baseline + 迁移链一致（旧三
     '幂等键',
     '内容块',
     '被引用消息ID',
+    '来源',
     '创建时间',
   ]
 
@@ -441,8 +448,8 @@ describe('FP-15a 两方口径：消息表在 baseline + 迁移链一致（旧三
     expect(基线消息列).toEqual(期望消息列)
   })
 
-  it('迁移链对 消息 新增的列恰为三条且有据可查（032/033/035）；从 035 删列即红', () => {
-    expect(迁移消息列).toEqual(['内容块', '幂等键', '被引用消息ID'].sort())
+  it('迁移链对 消息 新增的列恰为四条且有据可查（032/033/035/070）；从 035 或 070 删列即红', () => {
+    expect(迁移消息列).toEqual(['内容块', '幂等键', '被引用消息ID', '来源'].sort())
   })
 
   it('两方一致（收敛态钉绝对值）：baseline ∪ 迁移链 == 同一份显式期望 ⇒ 新库/老库同一列集合', () => {
@@ -453,20 +460,22 @@ describe('FP-15a 两方口径：消息表在 baseline + 迁移链一致（旧三
     expect(收敛列集合(基线消息列, [])).toEqual(收敛列集合(基线消息列, 迁移消息列))
   })
 
-  it('治理列两方俱在：三条内容/引用列既在 baseline 也有补列迁移（旧口径只比两份建表脚本，这里更强）', () => {
-    for (const 列 of ['内容块', '幂等键', '被引用消息ID']) {
+  it('治理列两方俱在：四条内容/引用/来源列既在 baseline 也有补列迁移（旧口径只比两份建表脚本，这里更强）', () => {
+    for (const 列 of ['内容块', '幂等键', '被引用消息ID', '来源']) {
       expect(基线消息列, `${列} 缺于 baseline ⇒ 空卷首启的库没有该列`).toContain(列)
       expect(迁移消息列, `${列} 无补列迁移 ⇒ 存量库永远补不上（42703）`).toContain(列)
     }
   })
 
-  it('三列的迁移依据仍在：032 定义幂等键、033 定义内容块、035 定义被引用消息ID（补进建表语句不等于作废迁移）', () => {
+  it('各列的迁移依据仍在：032 定义幂等键、033 定义内容块、035 定义被引用消息ID、070 定义消息.来源（补进建表语句不等于作废迁移）', () => {
     const 零三二 = 读(resolve(迁移目录, '032_FP09消息幂等键.sql'))
     const 零三三 = 读(resolve(迁移目录, '033_FP10顺序化内容块.sql'))
     const 零三五 = 读(resolve(迁移目录, '035_引用消息.sql'))
+    const 零七零 = 读(resolve(迁移目录, '070_主动关怀排期表.sql'))
     expect(零三二).toContain('ALTER TABLE "消息" ADD COLUMN IF NOT EXISTS "幂等键" UUID')
     expect(零三三).toContain('ALTER TABLE "消息" ADD COLUMN IF NOT EXISTS "内容块" JSONB')
     expect(零三五).toContain('ALTER TABLE "消息" ADD COLUMN IF NOT EXISTS "被引用消息ID" UUID')
+    expect(零七零).toContain('ALTER TABLE "消息" ADD COLUMN IF NOT EXISTS "来源" VARCHAR(32)')
     expect(零三五).toMatch(/"被引用消息ID"[\s\S]{0,160}REFERENCES "消息"\("ID"\) ON DELETE SET NULL/)
     expect(零三五).not.toMatch(/REFERENCES "消息"\("ID"\)[^\n]*ON DELETE CASCADE/)
     expect(零三五).toContain('CHECK ("ID" <> "被引用消息ID")')

@@ -88,6 +88,18 @@ export async function biaoJiSuoYouTongZhiYiDu(yong_hu_id: string): Promise<void>
   )
 }
 
+export async function biaoJiGuanLianTongZhiYiDu(
+  yong_hu_id: string,
+  fan_kui_id: string,
+): Promise<number> {
+  const jieGuo = await 数据库.query(
+    `UPDATE "通知" SET "已读" = true, "已读时间" = NOW()
+     WHERE "接收者ID" = $1 AND "关联反馈ID" = $2 AND "已读" = false`,
+    [yong_hu_id, fan_kui_id],
+  )
+  return jieGuo.rowCount || 0
+}
+
 export async function chuangJianTongZhi(
   canShu: ChuangJianTongZhiCanShu,
   io?: Server | null,
