@@ -12,7 +12,7 @@
     "format": "prettier --write src/",
     "test": "vitest run",
     "generate-icons": "node scripts/generate-pwa-icons.mjs",
-    "校验协议": "node ../../燃烧之陨公共文件/协议/工具/校验派生文本.mjs"
+    "校验协议": "node scripts/校验协议.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

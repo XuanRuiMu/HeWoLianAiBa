@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
 .xieyi-tanchuang {
   width: 100%;
   max-width: 600px;
-  max-height: calc(100dvh - var(--jiange-da) * 4);
+  max-height: calc(100dvh - 96px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -270,8 +270,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: calc(var(--jiange-da) + var(--jiange-xiao));
-  height: calc(var(--jiange-da) + var(--jiange-xiao));
+  width: 32px;
+  height: 32px;
+  margin: 0;
   background: var(--tanchuang-fanhui-beijing);
   border: 1px solid var(--tanchuang-biankuang);
   border-radius: var(--yuanjiao-xiao);
@@ -327,7 +328,7 @@ onBeforeUnmount(() => {
 
 .xieyi-zhengwen {
   width: 100%;
-  max-width: 72ch;
+  max-width: 100%;
   margin-inline: auto;
 }
 
@@ -375,7 +376,7 @@ onBeforeUnmount(() => {
 }
 
 .xieyi-dibu {
-  padding: var(--jiange-zhong) var(--jiange-da) calc(var(--jiange-da) + var(--anquan-quyu-xia));
+  padding: 16px 24px calc(24px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--tanchuang-biankuang);
   flex-shrink: 0;
 }
