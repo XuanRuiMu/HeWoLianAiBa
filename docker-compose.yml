@@ -1,58 +1,9 @@
 name: lianaiba
 
+# 数据库与 Redis 不在本文件里起：统一由 总控制台/本地数据库/docker-compose.yml 提供三库实例
+# （bendiku-postgres / bendiku-redis，端口 127.0.0.1:5432、6379），与服务器同构。
+
 services:
-  postgres:
-
-    image: postgres:18-alpine
-    container_name: lianaiba-postgres
-    restart: unless-stopped
-
-    mem_limit: 2g
-    cpus: 2.0
-
-    ports:
-      - "127.0.0.1:5432:5432"
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-lianaiba}
-      POSTGRES_USER: ${POSTGRES_USER:-lianaiba}
-
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}
-    volumes:
-
-      - postgres_data:/var/lib/postgresql
-      - ./ShuJuKu:/docker-entrypoint-initdb.d:ro
-    networks:
-      - lianaiba-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lianaiba}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  redis:
-
-    image: redis:8.10-alpine
-    container_name: lianaiba-redis
-    restart: unless-stopped
-    mem_limit: 1g
-    cpus: 1.0
-
-    ports:
-      - "127.0.0.1:6379:6379"
-
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD} --maxmemory 512mb --maxmemory-policy allkeys-lru
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
-    volumes:
-      - redis_data:/data
-    networks:
-      - lianaiba-network
-    healthcheck:
-      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep PONG"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   HouDuan:
     build:
       context: ./HouDuan
@@ -77,8 +28,8 @@ services:
       NODE_ENV: production
       PORT: 3000
 
-      DATABASE_URL: ${DATABASE_URL}
-      REDIS_URL: ${REDIS_URL}
+      DATABASE_URL: postgresql://lianaiba:${POSTGRES_PASSWORD}@bendiku-postgres:5432/HeWoLianAiBa
+      REDIS_URL: redis://:${REDIS_PASSWORD}@bendiku-redis:6379
 
       REDIS_PASSWORD: ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?请在 .env 中设置 INTERNAL_TOKEN}
@@ -130,11 +81,6 @@ services:
       - media_uploads:/app/uploads/media
 
       - houDuan_logs:/app/logs
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
     networks:
       - lianaiba-network
 
@@ -171,6 +117,8 @@ services:
 networks:
   lianaiba-network:
     driver: bridge
+  bendiku-network:
+    external: true
 
 volumes:
   postgres_data:
