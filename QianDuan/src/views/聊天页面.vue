@@ -2077,7 +2077,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--jiange-4);
-  padding: var(--jiange-8) var(--jiange-10);
+  padding: var(--jiange-xiao) var(--jiange-10);
   margin-bottom: var(--jiange-10);
   border-radius: 8px;
   background: rgba(108, 92, 231, 0.06);

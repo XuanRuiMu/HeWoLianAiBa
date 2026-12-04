@@ -33,10 +33,10 @@ function 策(意图: string | null): DirectorCeLue {
   return { biao_qing_yi_tu: 意图 } as DirectorCeLue
 }
 
-function 命中率(yiTu: string, faTuQuanZhong: number, 次数 = 200): number {
+function 命中率(yiTu: string, faTuQuanZhong: number, 次数 = 200, 起 = 0): number {
   let 命中 = 0
   for (let xuHao = 0; xuHao < 次数; xuHao += 1) {
-    if (panDuanFaTu(输入(`m-${xuHao}`), 策(yiTu), 决策({ faTuQuanZhong })).fa) 命中 += 1
+    if (panDuanFaTu(输入(`m-${起 + xuHao}`), 策(yiTu), 决策({ faTuQuanZhong })).fa) 命中 += 1
   }
   return 命中 / 次数
 }
@@ -59,8 +59,13 @@ describe('发图判定', () => {
     expect(huiJing.qiangDu).toBe('高')
   })
 
-  it('高意图且关系到了大概率发，关系没到一律不发', () => {
-    expect(命中率('庆祝', 2)).toBeGreaterThan(0.85)
+  it('高意图且关系到了按设计概率抽签：十组 200 次窗口命中率落 0.35~0.55，关系没到一律不发', () => {
+    const 窗口 = Array.from({ length: 10 }, (_, xuHao) => 命中率('庆祝', 2, 200, xuHao * 1000))
+    const 均值 = 窗口.reduce((甲, 乙) => 甲 + 乙, 0) / 窗口.length
+    expect(Math.min(...窗口), `窗口最低 ${Math.min(...窗口)}`).toBeGreaterThanOrEqual(0.35)
+    expect(Math.max(...窗口), `窗口最高 ${Math.max(...窗口)}`).toBeLessThanOrEqual(0.55)
+    expect(均值, `十组窗口均值 ${均值}`).toBeGreaterThanOrEqual(0.42)
+    expect(均值, `十组窗口均值 ${均值}`).toBeLessThanOrEqual(0.52)
     const lengDan = panDuanFaTu(输入(), 策('庆祝'), 决策({ guanXiJieDuanXuHao: 1 }))
     expect(lengDan.fa).toBe(false)
     expect(lengDan.yuanYin).toBe('关系太浅')

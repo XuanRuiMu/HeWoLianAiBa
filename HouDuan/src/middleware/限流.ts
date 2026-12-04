@@ -247,3 +247,12 @@ export async function duanXinRiPeiEZhuJi(
     xiaYiBu()
   }
 }
+
+/** 内部通知短信：只由管理中心带 INTERNAL_TOKEN 调用，按键全局限速，防调用方打爆短信配额 */
+export const neiBuDuanXinXianLiu = tongYongXianLiu(
+  60 * 1000,
+  20,
+  'caoZuoPinFan',
+  () => 'nei_bu_duan_xin',
+  'tongYong',
+)

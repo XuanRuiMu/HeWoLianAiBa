@@ -154,6 +154,7 @@ export const fanYi = {
     jiaoBenBuWanZheng: '启动文件不完整',
     yiJuWeiFaWanCheng: '数据库升级未完成，启动已中止',
     huanCunJiaYuBuAnQuan: '缓存连接安全配置无效，启动已中止',
+    nianLingXiaXianBuFuHe: '注册年龄下限低于18周岁，启动已中止',
     qiDongHuanCunYiBuKeYong: '缓存服务暂不可用，启动已中止',
     qiDongShuJuKuYiBuKeYong: '数据服务暂不可用，启动已中止',
     shenHeZiDuanKuBuKeYong: '审核资源不可用，启动已中止',

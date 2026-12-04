@@ -39,6 +39,11 @@ export function huoQuMoRenMoXingMing(): string {
   return ming || (process.env.MAGPIE_MO_XING_MING || '').trim() || 'kilo-auto/free'
 }
 
+export function huoQuZuiJianMoXingMing(): string {
+  const ming = (process.env['MAGPIE_ZUI_JIAN_MO_XING'] || '').trim()
+  return ming || huoQuMoRenMoXingMing()
+}
+
 const ShangXiaWenTokenYuSuan = 60000
 
 export const 压缩阈值占上下文比例 = 0.6
@@ -140,7 +145,7 @@ export const AI配置 = {
     } as MoXingCanShu,
 
     RenSheShenHe: {
-      模型: huoQuMoRenMoXingMing(),
+      模型: huoQuZuiJianMoXingMing(),
       wenDu: 0,
       最大Tokens: 2000,
       思考模式: 'disabled',

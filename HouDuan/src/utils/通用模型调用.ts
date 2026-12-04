@@ -1,5 +1,5 @@
 import OpenAI from 'openai'
-import { AI配置 } from '../config/AI配置'
+import { AI配置, huoQuMoRenMoXingMing, huoQuZuiJianMoXingMing } from '../config/AI配置'
 import { 通用知识结束标记, 通用知识开始标记, 用户内容结束标记, 用户内容开始标记 } from '../config/通用知识库'
 import { peiZhi } from '../config'
 import { huoQuFanYi } from '../config/translations'
@@ -696,6 +696,12 @@ async function zouMoXingChi(
   chuShiCanShu?: RequestInit,
   waiBuXinHao?: AbortSignal,
 ): Promise<Response> {
+  const zuiJianMoXing = huoQuZuiJianMoXingMing()
+  const zhiDingMoXing = String(yuanBody.model ?? '').trim()
+  if (zuiJianMoXing !== huoQuMoRenMoXingMing() && zhiDingMoXing === zuiJianMoXing) {
+    debug日志.info('模型路由', '最简任务指定模型，跳过模型池', { xiang_qing: { mo_xing: zuiJianMoXing } })
+    return 访问池成员({ ...模型池[0], moXing: zuiJianMoXing }, yuanBody, chuShiCanShu)
+  }
   const 可用 = 取可用成员()
   if (可用.length === 0) {
     const 错误 = new Error('[模型池] 所有成员均在冷却中，本次无可用模型') as 分类错误

@@ -5,7 +5,7 @@ const tsDuan = tseslint.config(...tseslint.configs.recommended)
 
 export default [
   {
-    ignores: ['dist', 'node_modules', '*.d.ts', 'scripts/run_migration.js'],
+    ignores: ['dist', 'node_modules', '*.d.ts', '*.tmp.ts', 'scripts/run_migration.js'],
   },
   js.configs.recommended,
   ...tsDuan,

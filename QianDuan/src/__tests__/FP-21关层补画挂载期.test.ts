@@ -33,6 +33,7 @@ vi.mock('@/components/页面过渡/过渡渲染', () => ({
   }),
   取配色: () => ({ 带: '#ffffff' }),
   本批落位: () => false,
+  预热过渡素材: (): void => undefined,
 }))
 
 const 挂载 = async () => {

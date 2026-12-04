@@ -168,7 +168,7 @@ const xianRongBiao: Record<CuoWuDaiMa, Omit<CuoWuXianRong, 'message'>> = {
 }
 
 const fanYiJianBiao: Record<CuoWuDaiMa, string> = {
-  [CuoWuDaiMa.ZHU_CE_NIAN_LING_BU_HE_GUI]: 'fuWuBuKeYong',
+  [CuoWuDaiMa.ZHU_CE_NIAN_LING_BU_HE_GUI]: 'nianLingXiaXianBuFuHe',
   [CuoWuDaiMa.REQUEST_PARAMETER_INVALID]: 'canShuBuHeFa',
   [CuoWuDaiMa.REQUEST_MISSING_PARAMETER]: 'queShaoCanShu',
   [CuoWuDaiMa.REQUEST_BODY_INVALID]: 'canShuBuHeFa',

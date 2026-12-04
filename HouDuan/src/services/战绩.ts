@@ -968,7 +968,7 @@ export async function huoQu档案详情(
     ...(youXiJieShu ? {
       dui_xiang_lei_xing:
         fuPanDuiXiangLeiXing ||
-        huoQuFanYi('fuPan', Boolean(shuJuHang.是否渣型) ? 'duiXiangLeiXingZha' : 'duiXiangLeiXingZhengChang'),
+        huoQuFanYi('fuPan', shuJuHang.是否渣型 ? 'duiXiangLeiXingZha' : 'duiXiangLeiXingZhengChang'),
       xing_ge: fuPanXingGe || (shuJuHang.MBTI ? String(shuJuHang.MBTI) : undefined),
     } : {}),
     legacy_pi_zhu: legacyPiZhu,

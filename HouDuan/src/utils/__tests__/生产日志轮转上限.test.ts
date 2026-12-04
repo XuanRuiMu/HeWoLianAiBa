@@ -29,12 +29,12 @@ describe('生产日志轮转上限', () => {
     expect(xuanXiang.mkdir).toBe(true)
   })
 
-  it('单文件 100MB，历史保留 6 个', () => {
+  it('单文件 100MB，历史保留 5 个', () => {
     expect(jieXiRongLiang(xuanXiang.size)).toBe(100 * 1024 * 1024)
-    expect(xuanXiang.limit.count).toBe(6)
+    expect(xuanXiang.limit.count).toBe(5)
   })
 
-  it('最坏磁盘占用为活动文件加 6 个历史文件，合计 700MB', () => {
-    expect((xuanXiang.limit.count + 1) * jieXiRongLiang(xuanXiang.size)).toBe(700 * 1024 * 1024)
+  it('最坏磁盘占用为活动文件加 5 个历史文件，合计 600MB', () => {
+    expect((xuanXiang.limit.count + 1) * jieXiRongLiang(xuanXiang.size)).toBe(600 * 1024 * 1024)
   })
 })

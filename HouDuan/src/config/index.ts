@@ -132,6 +132,8 @@ export const peiZhi = {
     fangWenMiYaoMiMa: huoQuJiMi('ALIYUN_ACCESS_KEY_SECRET'),
     qianMing: huoQuHuanJingBianLiang('ALIYUN_SMS_SIGN_NAME', ''),
     moBanDaiMa: huoQuHuanJingBianLiang('ALIYUN_SMS_TEMPLATE_CODE', ''),
+    // 通知短信（反馈提醒等业务通知）走短信服务 dysmsapi，模板须在阿里云审核通过后填这里
+    tongZhiMoBanDaiMa: huoQuHuanJingBianLiang('ALIYUN_SMS_TONG_ZHI_TEMPLATE_CODE', ''),
     gongYingShang: huoQuHuanJingBianLiang('ALIYUN_SMS_PROVIDER', 'dysms'),
   },
 

@@ -8,7 +8,7 @@ import { huoQuFanYi } from './config/translations'
 import { debug日志, qingLiNeiBuCuoWu } from './utils/debug日志'
 import { 自检模型名可用 } from './utils/通用模型调用'
 import { renZhengZhongJianJian } from './middleware/认证'
-import { changGuiXianLiu, riZhiJieShouXianLiu } from './middleware/限流'
+import { changGuiXianLiu, riZhiJieShouXianLiu, neiBuDuanXinXianLiu } from './middleware/限流'
 import { anQuanZhongJianJian } from './middleware/安全'
 import { huoQuZhenShiIP } from './utils/真实IP'
 import { IP封禁中间件 } from './middleware/IP封禁'
@@ -39,6 +39,7 @@ import { chuangJianHTTPRiZhiZhongJianJian } from './utils/debug日志'
 import jianKangJianChaLuYou, { qingQiuJiShu, qingQiuHaoShi } from './routes/健康检查'
 import riZhiJieShouLuYou from './routes/日志接收'
 import gongNengKaiGuanLuYou from './routes/功能开关'
+import neiBuDuanXinLuYou from './routes/内部短信'
 import { renZhengSocketZhongJianJian } from './socket/认证'
 import { 初始化聊天Socket } from './socket/聊天'
 import { startRetryConsumer } from './services/重试消费者'
@@ -174,6 +175,7 @@ yingYong.use('/api/挑战/配置', (async (_qingQiu, xiangYing) => {
     return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
   }
 }) as import('express').RequestHandler)
+yingYong.use('/nei-bu/duan-xin', neiBuDuanXinXianLiu, neiBuDuanXinLuYou)
 yingYong.use(renZhengZhongJianJian)
 yingYong.use(anQuanZhongJianJian)
 

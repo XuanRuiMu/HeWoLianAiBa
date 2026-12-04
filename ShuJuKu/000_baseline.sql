@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS "消息" (
     "幂等键" UUID,
     "内容块" JSONB,
     "被引用消息ID" UUID REFERENCES "消息"("ID") ON DELETE SET NULL,
+    "来源" VARCHAR(32),
     "创建时间" TIMESTAMPTZ DEFAULT NOW()
 );
 

@@ -74,9 +74,9 @@ describe('协议弹窗正文结构与阅读排版', () => {
     包.unmount()
   })
 
-  it('正文行宽收在 72 字符以内，段落之间留出 12px 节奏', () => {
+  it('正文容器最大宽吃满弹窗，段落之间留出 12px 节奏', () => {
     const 正文 = 取块(样式, '.xieyi-zhengwen {')
-    expect(取值(正文, 'max-width')).toBe('72ch')
+    expect(取值(正文, 'max-width')).toBe('100%')
     const 段 = 取块(样式, '.xieyi-duan + .xieyi-duan {')
     expect(取值(段, 'margin-top')).toBe('var(--jiange-12)')
     const 章 = 取块(样式, '.xieyi-zhang {')
@@ -93,7 +93,7 @@ describe('协议弹窗正文结构与阅读排版', () => {
     expect(源码).toContain('ref="neirongQu"')
     expect(源码).toContain('tabindex="0"')
     const 弹窗 = 取块(样式, '.xieyi-tanchuang {')
-    expect(取值(弹窗, 'max-height')).toBe('calc(100dvh - var(--jiange-da) * 4)')
+    expect(取值(弹窗, 'max-height')).toBe('calc(100dvh - 96px)')
   })
 
   it('明暗两档只靠主题令牌，组件内不留手挑色值', () => {
@@ -113,8 +113,8 @@ describe('协议弹窗关闭与焦点边界', () => {
     expect(取值(热区, 'height')).toBe('var(--shuru-anniu-re-ku)')
     const 关闭 = 取块(样式, '.xieyi-guanbi {')
     expect(取值(关闭, 'position')).toBe('relative')
-    expect(取值(关闭, 'width')).toBe('calc(var(--jiange-da) + var(--jiange-xiao))')
-    expect(取值(关闭, 'height')).toBe('calc(var(--jiange-da) + var(--jiange-xiao))')
+    expect(取值(关闭, 'width')).toBe('32px')
+    expect(取值(关闭, 'height')).toBe('32px')
     expect(源码).toContain(":aria-label=")
     expect(源码).toContain('role="dialog"')
     expect(源码).toContain('aria-modal="true"')
