@@ -10,10 +10,10 @@ const 恋爱吧游戏协议 = 读('assets/yinSiZhengCe.txt')
 
 describe('协议元数据', () => {
   it('统一协议与产品协议各自标注版本号与生效日期', () => {
-    expect(燃烧之陨协议).toContain('版本号：v2.0')
-    expect(燃烧之陨协议).toContain('生效日期：自本服务正式对外提供之日起')
-    expect(恋爱吧游戏协议).toContain('版本号：v3.0')
-    expect(恋爱吧游戏协议).toContain('生效日期：自本服务正式对外提供之日起')
+    expect(燃烧之陨协议).toContain('版本号：V1.0')
+    expect(燃烧之陨协议).toContain('生效日期：2026年5月10日')
+    expect(恋爱吧游戏协议).toContain('版本号：V1.0')
+    expect(恋爱吧游戏协议).toContain('生效日期：2026年5月10日')
   })
 
   it('产品协议声明其从属于燃烧之陨协议，冲突时以统一协议为准', () => {

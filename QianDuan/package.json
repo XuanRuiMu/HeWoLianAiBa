@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run 校验协议 && npm run typecheck && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "vue-tsc --noEmit",
     "format": "prettier --write src/",
     "test": "vitest run",
-    "generate-icons": "node scripts/generate-pwa-icons.mjs"
+    "generate-icons": "node scripts/generate-pwa-icons.mjs",
+    "校验协议": "node ../../燃烧之陨公共文件/协议/工具/校验派生文本.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
