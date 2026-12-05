@@ -43,6 +43,12 @@ jobs:
           git clone --depth 1 git@github.com:XuanRuiMu/RanShaoZhiYun-GongGong.git "${{ github.workspace }}/../燃烧之陨公共文件"
           ssh-agent -k
 
+      - name: 构造协议校验工作区（另一项目与母本同级）
+        run: |
+          WS="$(dirname "${{ github.workspace }}")"
+          ln -sfn "${{ github.workspace }}" "$WS/和我恋爱吧"
+          git clone --depth 1 https://github.com/XuanRuiMu/GTA6-XuanRuiMu.git "$WS/GTA6内测版"
+
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
@@ -66,9 +72,9 @@ jobs:
       - name: Test
         run: npm run test
         env:
-          DATABASE_URL: postgresql://lianaiba:lianaiba_dev@localhost:5432/lianaiba_test
+          DATABASE_URL: postgresql://lianaiba:${{ secrets.CI_TEST_POSTGRES_PASSWORD || 'lianaiba_dev' }}@localhost:5432/lianaiba_test
           REDIS_URL: redis://:ci-redis@localhost:6379
-          JWT_SECRET: ci-test-jwt-secret-ci-test-jwt-secret-32
+          JWT_SECRET: ${{ secrets.CI_TEST_JWT_SECRET || 'ci-test-jwt-secret-ci-test-jwt-secret-32' }}
 
       - name: Build
         run: npm run build

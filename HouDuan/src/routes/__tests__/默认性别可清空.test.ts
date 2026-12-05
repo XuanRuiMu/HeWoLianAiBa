@@ -66,7 +66,7 @@ function 建应用() {
     ;(qingQiu as unknown as { yong_hu: unknown }).yong_hu = { 用户ID: 'u-1' }
     xiaYiBu()
   })
-  应用.use('/api/认证', luYou)
+  应用.use('/api/认证', luYou as unknown as express.RequestHandler)
   return 应用
 }
 
