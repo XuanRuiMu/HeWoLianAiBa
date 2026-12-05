@@ -28,7 +28,7 @@ describe('输入框文本起点与尾部控件解耦', () => {
     expect(规则).toContain('top: var(--shuru-kuang-shang-xia-neidian)')
   })
 
-  it('展开按钮改驻工具栏表情左侧，未展开时零占位且不可交互', () => {
+  it('展开按钮改驻工具栏表情左侧，未展开时透明占位且不可交互', () => {
     expect(输入区源).not.toContain('zhan-kai-anniu')
     const 展开位 = 输入栏源.indexOf('class="zhan-kai-anniu"')
     const 表情位 = 输入栏源.indexOf('class="biaoqing-anniu"')
@@ -36,18 +36,19 @@ describe('输入框文本起点与尾部控件解耦', () => {
     expect(表情位).toBeGreaterThan(展开位)
     const 按钮 = 取规则(输入栏源, '.zhan-kai-anniu')
     expect(按钮).toContain('position: relative')
-    expect(按钮).toContain('width: 0')
-    expect(按钮).toContain('overflow: hidden')
+    expect(按钮).toContain('width: var(--shuru-zhan-kai-kuan-du)')
+    expect(按钮).toContain('min-width: var(--shuru-zhan-kai-kuan-du)')
     expect(按钮).toContain('flex-shrink: 0')
     expect(按钮).toContain('opacity: 0')
     expect(按钮).toContain('pointer-events: none')
     expect(按钮).not.toContain('position: absolute')
     const 可见 = 取规则(输入栏源, '.zhan-kai-anniu.ke-jian')
-    expect(可见).toContain('width: 16px')
     expect(可见).toContain('opacity: 1')
     expect(可见).toContain('pointer-events: auto')
-    expect(取规则(输入栏源, '.zhan-kai-anniu.yi-zhan-kai svg')).toContain('transform: scaleY(-1)')
-    expect(输入栏源).toContain(':class="{ \'ke-jian\': keZhanKai, \'yi-zhan-kai\': zhanKai }"')
+    expect(可见).not.toContain('width:')
+    expect(输入栏源).toContain('<path d="M6 19.4l6-5.6 6 5.6" />')
+    expect(输入栏源).not.toContain('scaleY(-1)')
+    expect(输入栏源).toContain(':class="{ \'ke-jian\': keZhanKai }"')
     expect(输入栏源).toContain(':aria-hidden="!keZhanKai"')
     expect(输入栏源).toContain(':tabindex="keZhanKai ? 0 : -1"')
   })
@@ -61,9 +62,19 @@ describe('输入框文本起点与尾部控件解耦', () => {
     expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-track')).toContain('background: transparent')
     expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-thumb')).toContain('background: transparent')
     expect(输入区源).toContain('.shuru-kuang:hover::-webkit-scrollbar-thumb')
-    expect(输入区源).toContain('.shuru-kuang:focus::-webkit-scrollbar-thumb')
-    expect(取规则(输入区源, '.shuru-kuang:focus::-webkit-scrollbar-thumb')).toContain('background: var(--gundong-tiao-huakuai)')
-    expect(取规则(输入区源, '.shuru-kuang:focus::-webkit-scrollbar-track')).toContain('background: var(--gundong-tiao-guidao)')
+    expect(输入区源, '滚动条不再跟着焦点走，点别处不会消失').not.toContain(
+      '.shuru-kuang:focus::-webkit-scrollbar',
+    )
+    expect(输入区源).toContain('.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-thumb')
+    expect(取规则(输入区源, '.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-thumb')).toContain(
+      'background: var(--gundong-tiao-huakuai)',
+    )
+    expect(取规则(输入区源, '.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-track')).toContain(
+      'background: var(--gundong-tiao-guidao)',
+    )
+    expect(取规则(输入区源, '.shuru-kuang'), '滚动条常态占位').toContain(
+      'scrollbar-gutter: stable',
+    )
     expect(输入区源).toContain('scrollbar-color: transparent transparent')
     expect(输入区源).toContain('scrollbar-color: var(--gundong-tiao-huakuai) var(--gundong-tiao-guidao)')
     expect(令牌源).not.toContain('--shuru-zhan-kai-anniu-')

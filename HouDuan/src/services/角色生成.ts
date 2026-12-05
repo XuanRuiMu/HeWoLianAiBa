@@ -10,7 +10,7 @@ import {
 } from '../config/错误码注册表'
 import { huoQuNiChengKu } from '../utils/昵称解析'
 import { 剥离控制字符 } from '../utils/控制字符'
-import { 内部转展示, 落库性别或拒绝, 读回性别, 性别内部形态列表, type 性别内部形态 } from '../utils/性别'
+import { 内部转展示, 落库性别或拒绝, 读回性别, 解析性别, 性别内部形态列表, type 性别内部形态 } from '../utils/性别'
 import {
   type MBTI类型 as MBTILeiXing,
   type 身份类型 as ShenFenLeiXing,
@@ -246,14 +246,31 @@ export function daiQueRenJiaoSeJian(yong_hu_id: string): string {
   return `${DaiQuRenJiaoSeJianQianZhui}${yong_hu_id}`
 }
 
+export function daiQueRenWanJiaXingBieJian(yong_hu_id: string): string {
+  return `${DaiQuRenJiaoSeJianQianZhui}玩家性别:${yong_hu_id}`
+}
+
 export async function huanCunDaiQueRenJiaoSe(
   yong_hu_id: string,
   jiaoSe: ShengChengJiaoSeJieGuo,
+  wanJiaXingBie?: 性别内部形态 | null,
 ): Promise<void> {
   try {
     await redis.set(daiQueRenJiaoSeJian(yong_hu_id), JSON.stringify(jiaoSe), 'EX', DaiQuRenJiaoSeTtlMiao)
+    if (wanJiaXingBie) {
+      await redis.set(daiQueRenWanJiaXingBieJian(yong_hu_id), wanJiaXingBie, 'EX', DaiQuRenJiaoSeTtlMiao)
+    }
   } catch {
     return
+  }
+}
+
+export async function duQuDaiQueRenWanJiaXingBie(yong_hu_id: string): Promise<性别内部形态 | null> {
+  try {
+    const zhi = await redis.get(daiQueRenWanJiaXingBieJian(yong_hu_id))
+    return 解析性别(zhi)
+  } catch {
+    return null
   }
 }
 
@@ -272,7 +289,7 @@ export async function duQuDaiQueRenJiaoSe(yong_hu_id: string): Promise<ShengChen
 
 export async function qingChuDaiQueRenJiaoSe(yong_hu_id: string): Promise<void> {
   try {
-    await redis.del(daiQueRenJiaoSeJian(yong_hu_id))
+    await redis.del(daiQueRenJiaoSeJian(yong_hu_id), daiQueRenWanJiaXingBieJian(yong_hu_id))
   } catch {
     return
   }
@@ -803,6 +820,7 @@ export async function baoCunJiaoSe(
   jiaoSe: ShengChengJiaoSeJieGuo,
   duiJuMoShi: 'putong' | 'tiaozhan' = 'putong',
   落库后回调?: (jiaoSeId: string, jiaoSe: ShengChengJiaoSeJieGuo) => Promise<unknown>,
+  本局设置?: { 玩家性别?: 性别内部形态 | null },
 ): Promise<ShengChengJiaoSeJieGuo> {
   chongZhuZhaXingZiDuan(jiaoSe)
   if (!Number.isFinite(jiaoSe.hao_gan_du_zong_fen) && mbtiLieBiao.includes(jiaoSe.mbti_lei_xing)) {
@@ -855,8 +873,8 @@ export async function baoCunJiaoSe(
       "言语风格", "头像", "标签", "喜欢的类型", "家庭背景", "情感经历",
       "是否渣型", "渣法描述", "话术", "暴露方式", "识破线索", "预设类型",
       "IE类型", "热身类型", "回复延迟毫秒", "开场白", "MBTI", "微信昵称", "真实姓名", "世界信息", "对局模式", "音色ID",
-      "封存", "可继续聊天", "结局状态", "随机性格"
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34)
+      "封存", "可继续聊天", "结局状态", "随机性格", "玩家性别"
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35)
     RETURNING "ID", "公开编号"`,
     [
       yongHuId,
@@ -893,6 +911,7 @@ export async function baoCunJiaoSe(
       true,
       '',
       jiaoSe.sui_ji_xing_ge === true,
+      本局设置?.玩家性别 ?? null,
     ],
   )
 
@@ -953,26 +972,14 @@ export async function baoCunJiaoSe(
     [yongHuId],
   )
   const gengXinLianAi = await zhiXing.query(
-    `UPDATE "用户恋爱资料" SET "活跃角色ID" = $1, "目标性别" = $2, "性格选择" = $3, "渣男渣女变体" = $4 WHERE "用户ID" = $5`,
-    [
-      jiaoSeId,
-      内部转展示(xingBieLuoKu),
-      jiaoSe.yu_she_lei_xing,
-      jiaoSe.shi_fou_zha_xing,
-      yongHuId,
-    ],
+    `UPDATE "用户恋爱资料" SET "活跃角色ID" = $1, "性格选择" = $2, "渣男渣女变体" = $3 WHERE "用户ID" = $4`,
+    [jiaoSeId, jiaoSe.yu_she_lei_xing, jiaoSe.shi_fou_zha_xing, yongHuId],
   )
   if ((gengXinLianAi.rowCount || 0) === 0) {
     await zhiXing.query(
-      `INSERT INTO "用户恋爱资料" ("用户ID", "活跃角色ID", "目标性别", "性格选择", "渣男渣女变体")
-       VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
-      [
-        yongHuId,
-        jiaoSeId,
-        内部转展示(xingBieLuoKu),
-        jiaoSe.yu_she_lei_xing,
-        jiaoSe.shi_fou_zha_xing,
-      ],
+      `INSERT INTO "用户恋爱资料" ("用户ID", "活跃角色ID", "性格选择", "渣男渣女变体")
+       VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+      [yongHuId, jiaoSeId, jiaoSe.yu_she_lei_xing, jiaoSe.shi_fou_zha_xing],
     )
   }
   if (shiWuKeHuDuan) {

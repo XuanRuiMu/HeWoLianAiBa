@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS "角色" (
     "预设类型" VARCHAR(10),
     "IE类型" VARCHAR(1),
     "热身类型" VARCHAR(10),
+    "玩家性别" VARCHAR(10) CHECK ("玩家性别" IS NULL OR "玩家性别" IN ('nan', 'nv')),
     "回复延迟毫秒" INTEGER NOT NULL DEFAULT 10000,
     "开场白" JSONB,
     "MBTI" VARCHAR(4),

@@ -1401,7 +1401,7 @@ export function gouJianJunShiQiuZhuPrompt(
     '',
     ...junShiShuChuYaoQiuBuFen(),
     '',
-    '直接关系判断必须指出可见证据段或短锚文本。证据不足时只写能观察到的事实，其它字段留空。' ,
+    '直接关系判断必须引用可见证据的短锚文本（照抄原话几个字即可）。E1、E2 这类证据段编号只是给你定位用的内部标签，任何展示字段里都不许出现编号、方括号或 JSON 残片。证据不足时只写能观察到的事实，其它字段留空。',
   ]
     .filter(Boolean)
     .join('\n')

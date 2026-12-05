@@ -3,7 +3,12 @@
     <div
       ref="bianJiQiRef"
       class="shuru-kuang"
-      :class="{ 'zhan-kai': zhanKai, 'wei-kong': buYouNeiRong && !zuHeiZhong, 'zu-he-zhong': zuHeiZhong }"
+      :class="{
+        'zhan-kai': zhanKai,
+        'wei-kong': buYouNeiRong && !zuHeiZhong,
+        'zu-he-zhong': zuHeiZhong,
+        'gun-dong-zhong': gunDongZhong,
+      }"
       contenteditable="true"
       data-chat-input="true"
       spellcheck="false"
@@ -26,6 +31,7 @@
       @keyup="shangBaoGuangBiao"
       @compositionstart="kaiShiZuHe"
       @compositionend="jieShuZuHe"
+      @scroll.passive="chuLiGunDong"
     />
   </div>
 </template>
@@ -71,6 +77,17 @@ const emit = defineEmits<{
 
 const bianJiQiRef = ref<HTMLDivElement | null>(null)
 const zuHeiZhong = ref(false)
+const gunDongZhong = ref(false)
+let gunDongShouWei: ReturnType<typeof setTimeout> | null = null
+
+function chuLiGunDong(): void {
+  gunDongZhong.value = true
+  if (gunDongShouWei !== null) clearTimeout(gunDongShouWei)
+  gunDongShouWei = setTimeout(() => {
+    gunDongShouWei = null
+    gunDongZhong.value = false
+  }, 900)
+}
 let yiXuanRanQianMing = ''
 let yiXuanRanKuaiIds: string[] = []
 let tuoZhanKuaiId = ''
@@ -784,6 +801,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   tuoZhanKuaiId = ''
+  if (gunDongShouWei !== null) {
+    clearTimeout(gunDongShouWei)
+    gunDongShouWei = null
+  }
   if (duoHangZhen !== null) {
     cancelAnimationFrame(duoHangZhen)
     duoHangZhen = null
@@ -831,6 +852,7 @@ defineExpose({
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   resize: none;
 }
 
@@ -849,12 +871,12 @@ defineExpose({
 }
 
 .shuru-kuang:hover::-webkit-scrollbar-thumb,
-.shuru-kuang:focus::-webkit-scrollbar-thumb {
+.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-thumb {
   background: var(--gundong-tiao-huakuai);
 }
 
 .shuru-kuang:hover::-webkit-scrollbar-track,
-.shuru-kuang:focus::-webkit-scrollbar-track {
+.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-track {
   background: var(--gundong-tiao-guidao);
 }
 
@@ -865,7 +887,7 @@ defineExpose({
   }
 
   .shuru-kuang:hover,
-  .shuru-kuang:focus {
+  .shuru-kuang.gun-dong-zhong {
     scrollbar-color: var(--gundong-tiao-huakuai) var(--gundong-tiao-guidao);
   }
 }

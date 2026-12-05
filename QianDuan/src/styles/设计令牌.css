@@ -93,6 +93,9 @@
   --luyin-bo-xing-se: #1f5a3a;
   --shuru-zhan-kai-gao-du: calc(var(--shi-jiao-kou-gao-du) * 0.5);
   --shuru-tubiao-glyph-chicun: 22px;
+  --shuru-zhan-kai-kuan-du: 24px;
+  --shuru-zhan-kai-tubiao: 18px;
+  --shuru-fasong-neidian: calc(var(--jiange-12) + var(--jiange-2));
   --shuru-biaoqing-chicun: 1.2em;
   
   --xiaoxi-tu-pingmian-chicun: 120px;

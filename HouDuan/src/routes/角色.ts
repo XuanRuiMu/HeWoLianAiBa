@@ -12,6 +12,7 @@ import {
   touYingWanJiaKeJianJiaoSe,
   huanCunDaiQueRenJiaoSe,
   duQuDaiQueRenJiaoSe,
+  duQuDaiQueRenWanJiaXingBie,
   congTongYongTiShiCiTiQuRenShe,
   anIdChaJiaoSeXiangQing,
   type ShengChengJiaoSeJieGuo,
@@ -31,7 +32,6 @@ import { mbtiLieBiao } from '../config/角色配置'
 import type { RenZhengQingQiu } from '../middleware/认证'
 import { 性别验证中间件 } from '../middleware/输入验证'
 import { 解析性别 } from '../utils/性别'
-import { 设置默认性别 } from '../services/认证'
 import {
   CuoWuDaiMa,
   JiaoSeShengChengCuoWu,
@@ -148,12 +148,6 @@ luYou.post('/MBTI生成', 性别验证中间件, async (qingQiu: RenZhengQingQiu
 
   const zhengLiMuBiaoXingBie = 解析性别(muBiaoXingBie) ?? undefined
   const zhengLiYongHuXingBie = 解析性别(jieXiZiFuChuan(qingQiuTi, '用户性别', 'yong_hu_xing_bie')) ?? undefined
-  if (zhengLiYongHuXingBie) {
-    void 设置默认性别({
-      yong_hu_id: yongHu.用户ID,
-      mo_ren_xing_bie: zhengLiYongHuXingBie,
-    }).catch(() => undefined)
-  }
 
   const xinMuZhongDeTaJieXi = jieXiXinMuZhongDeTa(qingQiuTi.xinMuZhongDeTa)
   if (!xinMuZhongDeTaJieXi.cheng_gong) {
@@ -203,7 +197,7 @@ luYou.post('/MBTI生成', 性别验证中间件, async (qingQiu: RenZhengQingQiu
       sui_ji_xing_ge: suiJiXingGe,
       xin_mu_zhong_de_ta: shengXiaoZiDuan,
     })
-    void huanCunDaiQueRenJiaoSe(yongHu.用户ID, jiaoSe)
+    void huanCunDaiQueRenJiaoSe(yongHu.用户ID, jiaoSe, zhengLiYongHuXingBie ?? null)
     return chengGongXiangYing(xiangYing, touYingWanJiaKeJianJiaoSe(jiaoSe))
   } catch (cuoWu) {
     chuLiJiaoSeCuoWu(xiangYing, cuoWu, CuoWuDaiMa.ROLE_GENERATION_INITIALIZATION_FAILED)
@@ -257,6 +251,7 @@ luYou.post('/确认', async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
       )
     }
 
+    const benJuWanJiaXingBie = await duQuDaiQueRenWanJiaXingBie(yongHu.用户ID)
     const jiaoSeYuanShi = daiQueRenJiaoSe
     const xiZhengHouJiaoSe = chongZhuZhaXingZiDuan(
       qingXiRenSheDuiXiang(
@@ -280,6 +275,7 @@ luYou.post('/确认', async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
           })
         }
       },
+      { 玩家性别: benJuWanJiaXingBie },
     )
     const zuiZhongJiaoSe = await anIdChaJiaoSeXiangQing(String(baoCunHou.id))
     const huiXian = zuiZhongJiaoSe ?? baoCunHou

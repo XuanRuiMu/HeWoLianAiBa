@@ -11,6 +11,7 @@ export const BiXuJieGou: ReadonlyArray<BiXuLie> = [
   { biao: '用户编号', lie: 'ID', laiYuanQianYi: '069' },
   { biao: '用户恋爱资料', lie: '用户ID', laiYuanQianYi: '069' },
   { biao: '用户完整资料', lie: 'ID', laiYuanQianYi: '069' },
+  { biao: '角色', lie: '玩家性别', laiYuanQianYi: '075' },
 ]
 
 export const 拆分后必需结构: ReadonlyArray<BiXuLie> = [

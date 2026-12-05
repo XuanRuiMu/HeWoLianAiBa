@@ -6,6 +6,7 @@ import { chengGongXiangYing, shiBaiXiangYing } from '../utils/xiangying'
 import { changGuiXianLiu } from '../middleware/限流'
 import type { RenZhengQingQiu } from '../middleware/认证'
 import type { JunShiZhiDaoFenDuan } from '../types'
+import { 抹去分段的证据段编号, 抹去证据段编号 } from '../utils/证据段编号过滤'
 import {
   huoQuDangAnLieBiao,
   huoQu档案详情,
@@ -76,8 +77,10 @@ function zhuanHuanJunShiJiLu(ji_lu: 军师记录项): QianDuanJunShiZhiDaoJiLu {
     shi_jian: ji_lu.shi_jian,
     jiao_se_ming_zi: ji_lu.jiao_se_ming_zi,
     jun_shi_ming_chen: ji_lu.jun_shi_ming_chen,
-    jian_yi: ji_lu.jian_yi,
-    jian_yi_fen_duan: ji_lu.jian_yi_fen_duan ?? null,
+    jian_yi: 抹去证据段编号(ji_lu.jian_yi),
+    jian_yi_fen_duan: ji_lu.jian_yi_fen_duan
+      ? 抹去分段的证据段编号(ji_lu.jian_yi_fen_duan)
+      : null,
     dui_hua_zhai_yao: ji_lu.dui_hua_zhai_yao,
   }
 }

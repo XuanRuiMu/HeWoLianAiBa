@@ -22,6 +22,7 @@ import {
 } from './军师缓存'
 import { debug日志, jiLuJunShiQiuZhu } from '../utils/debug日志'
 import { 构建军师可见性, type 角色可见性来源 } from './分析可见性'
+import { 抹去分段的证据段编号, 抹去证据段编号 } from '../utils/证据段编号过滤'
 import type { HaoGanDuXinXi, JunShiZhiDaoFenDuan } from '../types'
 
 export interface JunShiLieBiaoXiangYing {
@@ -130,6 +131,10 @@ export function qingLiJunShiYuanWen(nei_rong: string): string {
 export function 清理军师记录撤回(ji_lu: QianDuan军师记录项): QianDuan军师记录项 {
   return {
     ...ji_lu,
+    jian_yi: 抹去证据段编号(ji_lu.jian_yi),
+    jian_yi_fen_duan: ji_lu.jian_yi_fen_duan
+      ? 抹去分段的证据段编号(ji_lu.jian_yi_fen_duan)
+      : null,
     dui_hua_zhai_yao: qingLiJunShiYuanWen(ji_lu.dui_hua_zhai_yao),
     liao_tian_ji_lu: ji_lu.liao_tian_ji_lu.map((xiaoXi) => ({
       ...xiaoXi,
@@ -318,6 +323,22 @@ export async function qingQiuJunShiZhiDao(
   }
 }
 
+function 清洗指导快照(
+  zhuangTai: JunShiZhiDaoZhuangTaiXinXi | null,
+): JunShiZhiDaoZhuangTaiXinXi | null {
+  if (!zhuangTai?.jie_guo) return zhuangTai
+  return {
+    ...zhuangTai,
+    jie_guo: {
+      ...zhuangTai.jie_guo,
+      zhiDaoNeiRong: 抹去证据段编号(zhuangTai.jie_guo.zhiDaoNeiRong),
+      zhiDaoFenDuan: zhuangTai.jie_guo.zhiDaoFenDuan
+        ? 抹去分段的证据段编号(zhuangTai.jie_guo.zhiDaoFenDuan)
+        : zhuangTai.jie_guo.zhiDaoFenDuan,
+    },
+  }
+}
+
 export async function huoQuJunShiZhiDaoZhuangTaiXinXi(
   yong_hu_id: string,
   jiao_se_id: string,
@@ -326,7 +347,7 @@ export async function huoQuJunShiZhiDaoZhuangTaiXinXi(
   ke_zai_ci_zhi_dao: boolean
   you_liao_tian_ji_lu: boolean
 }> {
-  const zhuangTai = await huoQuJunShiZhiDaoZhuangTai(yong_hu_id, jiao_se_id)
+  const zhuangTai = 清洗指导快照(await huoQuJunShiZhiDaoZhuangTai(yong_hu_id, jiao_se_id))
 
   if (zhuangTai?.zhuang_tai === 'zhi_dao_zhong') {
     return { zhuang_tai: zhuangTai, ke_zai_ci_zhi_dao: false, you_liao_tian_ji_lu: true }

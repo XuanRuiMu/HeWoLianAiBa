@@ -46,6 +46,7 @@ vi.mock('../../services/角色生成', () => ({
   chongZhuZhaXingZiDuan: (值: Record<string, unknown>) => 值,
   touYingWanJiaKeJianJiaoSe: (值: Record<string, unknown>) => 值,
   huanCunDaiQueRenJiaoSe: vi.fn(async () => undefined),
+  duQuDaiQueRenWanJiaXingBie: vi.fn(async () => null),
   duQuDaiQueRenJiaoSe: 待确认,
   congTongYongTiShiCiTiQuRenShe: vi.fn(() => ({})),
   anIdChaJiaoSeXiangQing: 查详情,

@@ -108,6 +108,7 @@ export interface AIJiaoSeXinXi {
   shi_jie_xin_xi: Record<string, unknown>
   chi_you_yu_yan?: string[]
   voice_id?: string
+  wan_jia_xing_bie?: 性别内部形态 | null
   ba_da_mo_kuai: {
     ji_ben_xin_xi: string
     wai_mao: string

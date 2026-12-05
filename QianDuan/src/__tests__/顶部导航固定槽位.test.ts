@@ -12,10 +12,10 @@ import { teZhengKaiGuanCuoWu } from '@/utils/TeZhengKaiGuan'
 import { chuangJianQianTaiCuoWu } from '@/utils/前台错误'
 import { QianTaiDaiMa } from '@/config/前台错误码'
 import {
+  计算顶栏布局,
   顶部菜单优先级表,
   type 顶栏元素项,
   type 顶栏显示条件,
-  type 顶栏所属,
 } from '@/config/顶部菜单优先级'
 import { DaoHangPeiZhi } from '@/config/站点配置'
 
@@ -154,14 +154,16 @@ describe('要求3 顶部导航：三按钮在所有页面参与统一空间判�
     expect(声明值(样式, 收起规则, 'width')).toEqual([])
   })
 
-  it('桌面三栏等宽居中，标题回流且由左右等宽留白维持光学居中', () => {
-    expect(声明值(样式, '.caidan-neirong', 'grid-template-columns')).toEqual([
-      'minmax(0, 1fr) auto minmax(0, 1fr)',
-    ])
-    expect(声明值(样式, '.caidan-zhong', 'justify-content')).toEqual(['center'])
+  it('左右两栏各按内容宽度排布，中央标题绝对居中且宽度由收纳结果约束', () => {
+    expect(声明值(样式, '.caidan-neirong', 'display')).toEqual(['flex'])
+    expect(声明值(样式, '.caidan-neirong', 'position')).toEqual(['relative'])
+    expect(声明值(样式, '.caidan-zhong', 'position')).toEqual(['absolute'])
+    expect(声明值(样式, '.caidan-zhong', 'left')).toEqual(['50%'])
+    expect(声明值(样式, '.caidan-zhong', 'transform')).toEqual(['translateX(-50%)'])
+    expect(声明值(样式, '.caidan-zhong', 'max-width')).toEqual(['var(--liaotian-biaoti-kuan)'])
+    expect(声明值(样式, '.caidan-you', 'margin-left')).toEqual(['auto'])
+    expect(声明值(样式, '.caidan-zuo', 'flex')).toEqual(['0 1 auto'])
     expect(声明值(样式, '.liaotian-biaoti-zu', 'position')).toEqual([])
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'left')).toEqual([])
-    expect(声明值(样式, '.liaotian-biaoti-zu', 'transform')).toEqual([])
   })
 })
 
@@ -214,14 +216,14 @@ describe('要求3 顶部导航：非聊天页中间完全空出', () => {
     expect(样式).not.toMatch(/@media\s*\(max-width:\s*374px\)\s*\{\s*\.jiaose-mingcheng-caidan/)
   })
 
-  it('会话名整页居中靠三栏等宽网格，军师在左组贴住标题左侧，中区不再有对称占位', () => {
+  it('会话名居中由中区绝对定位维持，军师留在左组，左右两栏不再互相预留空白', () => {
     expect(声明值(样式, '.liaotian-biaoti-zu', 'max-width')).toEqual([
       'var(--liaotian-biaoti-kuan)',
     ])
     expect(声明值(样式, '.jiaose-mingcheng-caidan', 'word-break')).toEqual(['break-all'])
-    expect(声明值(样式, '.caidan-zhong', 'pointer-events')).toEqual([])
+    expect(声明值(样式, '.caidan-zhong', 'pointer-events')).toEqual(['none'])
     expect(菜单源, '对称占位已删除').not.toContain('junshi-dui-chen')
-    expect(声明值(样式, '.junshi-anniu', 'margin-left')).toEqual(['auto'])
+    expect(声明值(样式, '.junshi-anniu', 'margin-left'), '军师不再靠 auto 边距挪位').toEqual([])
     const 左区 = 模板.slice(
       模板.indexOf('<div class="caidan-zuo">'),
       模板.indexOf('<div class="caidan-zhong">'),
@@ -592,30 +594,7 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
     return false
   }
 
-  function 模拟装填(
-    页: 测量页,
-    所属: 顶栏所属,
-    容宽: number,
-    宽源: Map<string, number>,
-  ): { 标识: string[]; 宽: number } {
-    const 候选 = 顶部菜单优先级表
-      .filter((项) => 项.所属 === 所属 && 条件成立模拟(项.条件, 页))
-      .slice()
-      .sort((甲: 顶栏元素项, 乙: 顶栏元素项) => 甲.编号 - 乙.编号)
-    const 入栈: string[] = []
-    let 宽 = 0
-    for (const 项 of 候选) {
-      const 项宽 = 宽源.get(项.选择器) ?? 项.预算宽
-      const 加后 = 入栈.length === 0 ? 项宽 : 宽 + DaoHangPeiZhi.neiJianGe + 项宽
-      if (项.常驻 || 加后 <= 容宽) {
-        入栈.push(项.标识)
-        宽 = 加后
-      }
-    }
-    return { 标识: 入栈, 宽 }
-  }
-
-  function 期望顶栏(页: 测量页, 可用宽: number): string[] {
+  function 期望布局(页: 测量页, 可用宽: number): { 可见: string[]; 左宽: number; 右宽: number; 标题宽: number } {
     const 宽源 = new Map(
       (可用宽 >= 768 ? 桌面元素宽 : 手机元素宽).map(([选择器, 宽]) => [选择器, 宽]),
     )
@@ -626,19 +605,28 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
             Math.max(DaoHangPeiZhi.biaoTiZuiXiaoKuanDu, 标题自然宽),
           )
         : 0
-    const 侧容宽 = Math.max(0, (可用宽 - DaoHangPeiZhi.lieJianGe * 2 - 标题目标) / 2)
-    let 左 = 模拟装填(页, '左', 侧容宽, 宽源)
-    let 右 = 模拟装填(页, '右', 侧容宽, 宽源)
-    const 余宽 = 可用宽 - DaoHangPeiZhi.lieJianGe * 2 - Math.max(左.宽, 右.宽) * 2
-    const 标题可留 = 标题目标 > 0 && 余宽 > 0
-    if (!标题可留 && 标题目标 > 0) {
-      const 空侧容宽 = Math.max(0, (可用宽 - DaoHangPeiZhi.lieJianGe * 2) / 2)
-      左 = 模拟装填(页, '左', 空侧容宽, 宽源)
-      右 = 模拟装填(页, '右', 空侧容宽, 宽源)
-    }
-    const 集 = new Set([...左.标识, ...右.标识])
-    if (标题可留) 集.add('biaoTi')
-    return [...集]
+    const 候选 = 顶部菜单优先级表
+      .filter((项) => 条件成立模拟(项.条件, 页))
+      .map((项: 顶栏元素项) => ({
+        标识: 项.标识,
+        所属: 项.所属,
+        编号: 项.编号,
+        常驻: 项.常驻,
+        宽: 项.标识 === 'biaoTi' ? 标题目标 : (宽源.get(项.选择器) ?? 项.预算宽),
+      }))
+    const 布局 = 计算顶栏布局({
+      可用宽,
+      列间距: DaoHangPeiZhi.lieJianGe,
+      组间距: DaoHangPeiZhi.neiJianGe,
+      候选,
+      标题宽: 标题目标,
+      标题最小宽: DaoHangPeiZhi.biaoTiZuiXiaoKuanDu,
+    })
+    return { 可见: [...布局.可见], 左宽: 布局.左宽, 右宽: 布局.右宽, 标题宽: 布局.标题宽 }
+  }
+
+  function 期望顶栏(页: 测量页, 可用宽: number): string[] {
+    return 期望布局(页, 可用宽).可见
   }
 
   const 菜单测试标识 = (标识: string): string =>
@@ -838,13 +826,19 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
       期望可见(环境.壳, { 顶栏: 聊天全开 })
       const 标题 = 环境.壳.get('.jiaose-mingcheng-caidan').element as HTMLElement
       const 内容 = 环境.壳.get('.caidan-neirong').element as HTMLElement
-      expect(Number.parseFloat(内容.style.getPropertyValue('--liaotian-biaoti-kuan'))).toBe(136)
+      expect(Number.parseFloat(内容.style.getPropertyValue('--liaotian-biaoti-kuan'))).toBe(
+        DaoHangPeiZhi.biaoTiZuiXiaoKuanDu,
+      )
       expect(标题.textContent).toBe('一个用于验证布局稳定性的很长对象名称')
       expect(声明值(样式, '.jiaose-mingcheng-caidan', 'overflow')).toEqual(['visible'])
       expect(声明值(样式, '.jiaose-mingcheng-caidan', 'text-overflow')).toEqual([])
+      expect(声明值(样式, '.caidan-zhong', 'max-width')).toEqual(['var(--liaotian-biaoti-kuan)'])
       环境.设置宽度(330)
       await 环境.稳定测量()
-      expect(Number.parseFloat(内容.style.getPropertyValue('--liaotian-biaoti-kuan'))).toBe(88)
+      const 窄标题宽 = Number.parseFloat(
+        内容.style.getPropertyValue('--liaotian-biaoti-kuan'),
+      )
+      expect(窄标题宽 === 0 || 窄标题宽 >= DaoHangPeiZhi.biaoTiZuiXiaoKuanDu).toBe(true)
     } finally {
       环境.清理()
     }
@@ -874,8 +868,14 @@ describe('FP-04 顶栏收纳：需求求和判定，低优先级先收，放得�
       await 环境.稳定测量()
       const 更窄顶栏 = 期望顶栏('liaoTian', 280)
       期望可见(环境.壳, { 顶栏: 更窄顶栏 })
-      expect(环境.壳.get('.junshi-anniu').classes()).toContain('junshi-shou-qi')
       await 断言更多菜单(环境.壳, 'liaoTian', 更窄顶栏)
+      环境.设置宽度(240)
+      await 环境.稳定测量()
+      const 极窄顶栏 = 期望顶栏('liaoTian', 240)
+      期望可见(环境.壳, { 顶栏: 极窄顶栏 })
+      expect(环境.壳.get('.junshi-anniu').classes().includes('junshi-shou-qi')).toBe(
+        !极窄顶栏.includes('junShi'),
+      )
     } finally {
       环境.清理()
     }
@@ -989,7 +989,8 @@ describe('R2/R4 导航收叙根因回归', () => {
     expect(菜单源, '旧顺序表已删除').not.toContain('mingLingShunXu')
     expect(菜单源, '旧档位判据已删除').not.toContain('mingLingKeJian')
     expect(菜单源).toContain("from '@/config/顶部菜单优先级'")
-    expect(菜单源).toMatch(/\.sort\(\(甲, 乙\) => 甲\.编号 - 乙\.编号\)/)
+    const 优先级源 = readFileSync(resolve(源码根, 'config/顶部菜单优先级.ts'), 'utf8')
+    expect(优先级源).toMatch(/\.sort\(\(甲, 乙\) => 甲\.编号 - 乙\.编号\)/)
     expect(模板).toMatch(/aria-hidden="false"[\s\S]{0,120}tabindex="0"/)
     const 右区 = 模板.slice(模板.indexOf('<div class="caidan-you">'))
     expect(右区.lastIndexOf('ref="yongHuChuFaQi"')).toBeGreaterThan(右区.indexOf('class="banben-wenben"'))
@@ -1013,26 +1014,25 @@ describe('R2/R4 导航收叙根因回归', () => {
     const 配置 = readFileSync(resolve(源码根, 'config/站点配置.ts'), 'utf8')
     for (const 键 of [
       'biaoTiZuiXiaoKuanDu',
-      'biaoTiYuLiang',
       'biaoTiShouNaKuanDu',
       'anNiuChiCun',
       'banBenKuanDu',
+      'junShiKuanDu',
       'yongHuKuanDu',
-      'xinXiTiaoKuanDu',
     ]) {
       expect(配置).toContain(键)
     }
     expect(菜单源, '标题上下限必须由配置驱动').toMatch(/DaoHangPeiZhi\.biaoTiZuiXiaoKuanDu/)
-    expect(菜单源, '按钮预算由优先级表给，不再散落在模板判据里').toMatch(
-      /取需宽\(项\.选择器, 项\.预算宽\)/,
-    )
+    expect(菜单源, '按钮预算由优先级表给，不再散落在模板判据里').toMatch(/取需宽\(项\)/)
   })
 
   it('收纳判据是实测宽度加实测间距的贪心装填，不用 scrollWidth / rect 越界把布局当尺子', () => {
     expect(菜单源).not.toContain('scrollWidth')
     expect(菜单源).not.toContain('quYuRect')
-    expect(菜单源).toMatch(/function 装填侧栏\(所属: 顶栏所属, 容宽: number, 间距: number\)/)
-    expect(菜单源, '常驻项无论如何都要入栈').toMatch(/if \(项\.常驻 \|\| 加后 <= 容宽\)/)
+    expect(菜单源).toMatch(/计算顶栏布局\(\{/)
+    expect(菜单源, '装填由优先级表里的纯函数统一裁决').toContain('计算顶栏布局')
+    const 装填源 = readFileSync(resolve(源码根, 'config/顶部菜单优先级.ts'), 'utf8')
+    expect(装填源, '常驻项无论如何都要入栈').toMatch(/项\.常驻 \|\| 加后组宽/)
     expect(菜单源, '间距读真实计算样式').toMatch(
       /读取间距\('\.caidan-neirong', DaoHangPeiZhi\.lieJianGe\)/,
     )

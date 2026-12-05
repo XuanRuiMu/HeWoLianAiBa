@@ -4,7 +4,7 @@ import type { MBTI类型 } from '../config/角色配置'
 import { AI配置 } from '../config/AI配置'
 import { debug日志, jiLuXiaoXiCaoZuo } from '../utils/debug日志'
 import { guJiZiFuShu } from '../utils/token估算'
-import { 内部转展示, 读回性别 } from '../utils/性别'
+import { 内部转展示, 解析性别, 读回性别 } from '../utils/性别'
 import type {
   AIJiaoSeXinXi,
   DuiHuaLiShiXiang,
@@ -105,6 +105,7 @@ export async function huoQuAIJiaoSeXinXi(
   const jiaTingBeiJing = anQuanZiFuChuan(shuJuHang.家庭背景)
   const qingGanJingLi = anQuanZiFuChuan(shuJuHang.情感经历)
   const yinSeId = anQuanZiFuChuan(shuJuHang.音色ID)
+  const benJuWanJiaXingBie = 解析性别(shuJuHang.玩家性别)
 
   return {
     id: jiao_se_id,
@@ -136,6 +137,7 @@ export async function huoQuAIJiaoSeXinXi(
     xin_qing_qiang_du: Number(shuJuHang.心情强度) || 0,
     xin_qing_geng_xin_shi_jian: Number(shuJuHang.心情更新时刻) || 0,
     voice_id: yinSeId || undefined,
+    wan_jia_xing_bie: benJuWanJiaXingBie,
     shi_jie_xin_xi: typeof shiJieXinXi === 'object' && shiJieXinXi !== null
       ? (shiJieXinXi as Record<string, unknown>)
       : {},

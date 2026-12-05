@@ -84,7 +84,7 @@ export async function kaiShiTiaoZhan(
     sui_ji_xing_ge: false,
   })
 
-await baoCunJiaoSe(yong_hu_id, jiaoSe, 'tiaozhan')
+  await baoCunJiaoSe(yong_hu_id, jiaoSe, 'tiaozhan', undefined, { 玩家性别: wanJia })
 
   try {
     await 数据库.query(

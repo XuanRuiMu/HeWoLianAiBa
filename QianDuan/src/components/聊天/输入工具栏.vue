@@ -36,7 +36,7 @@
     <button
       type="button"
       class="zhan-kai-anniu"
-      :class="{ 'ke-jian': keZhanKai, 'yi-zhan-kai': zhanKai }"
+      :class="{ 'ke-jian': keZhanKai }"
       :aria-label="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
       :aria-hidden="!keZhanKai"
       :tabindex="keZhanKai ? 0 : -1"
@@ -44,9 +44,31 @@
       data-testid="zhan-kai-anniu"
       @click="emit('qie-huan-zhan-kai')"
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg
+        v-if="!zhanKai"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
         <path d="M6 10.2 12 4.6l6 5.6" />
         <path d="M6 13.8l6 5.6 6-5.6" />
+      </svg>
+      <svg
+        v-if="zhanKai"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M6 4.6 12 10.2l6-5.6" />
+        <path d="M6 19.4l6-5.6 6 5.6" />
       </svg>
     </button>
     <button
@@ -215,6 +237,12 @@ function chuLiQuXiao(): void {
   gap: var(--jiange-xiao);
 }
 
+@media (max-width: 360px) {
+  .shuru-rongqi {
+    gap: var(--jiange-4);
+  }
+}
+
 .yuyin-anniu,
 .biaoqing-anniu,
 .gengduo-plus-anniu {
@@ -259,7 +287,8 @@ function chuLiQuXiao(): void {
 
 .zhan-kai-anniu {
   position: relative;
-  width: 0;
+  width: var(--shuru-zhan-kai-kuan-du);
+  min-width: var(--shuru-zhan-kai-kuan-du);
   height: calc(var(--shuru-tiao-zong-gao) - var(--shuru-kuang-biankuang) * 2);
   display: flex;
   align-items: center;
@@ -271,18 +300,24 @@ function chuLiQuXiao(): void {
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
-  overflow: hidden;
   opacity: 0;
   pointer-events: none;
   transition:
-    width 180ms var(--quxian-tan-chu, ease),
     opacity 140ms ease,
     background-color 140ms ease,
     color 140ms ease;
 }
 
+.zhan-kai-anniu::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--jiange-4) * -1);
+  bottom: calc(var(--jiange-4) * -1);
+  left: 0;
+  right: 0;
+}
+
 .zhan-kai-anniu.ke-jian {
-  width: 16px;
   opacity: 1;
   pointer-events: auto;
 }
@@ -293,13 +328,8 @@ function chuLiQuXiao(): void {
 }
 
 .zhan-kai-anniu svg {
-  width: var(--shuru-tubiao-glyph-chicun);
-  height: var(--shuru-tubiao-glyph-chicun);
-  transition: transform 140ms ease;
-}
-
-.zhan-kai-anniu.yi-zhan-kai svg {
-  transform: scaleY(-1);
+  width: var(--shuru-zhan-kai-tubiao);
+  height: var(--shuru-zhan-kai-tubiao);
 }
 
 .yuyin-zhunbei-waike {
@@ -365,7 +395,7 @@ function chuLiQuXiao(): void {
   align-items: center;
   justify-content: center;
   height: var(--shuru-danxing-gao-du);
-  padding: 0 calc(var(--jiange-12) + var(--jiange-2));
+  padding: 0 var(--shuru-fasong-neidian);
   border: none;
   min-width: var(--shuru-anniu-re-ku);
   line-height: 1;

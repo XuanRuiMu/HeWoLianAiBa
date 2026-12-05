@@ -211,6 +211,7 @@
           data-ding-lan-yuan="yongHu"
           aria-hidden="false"
           tabindex="0"
+          :style="{ maxWidth: `${DaoHangPeiZhi.yongHuKuanDu}px` }"
           :aria-expanded="yongHuCaiDanZhanKai"
           :aria-controls="yongHuCaiDanId"
           :aria-haspopup="用户仓库.dangQianYongHu ? 'menu' : undefined"
@@ -555,10 +556,10 @@ import { huoQuJunShiKaiGuan, teZhengKaiGuanCuoWu } from '@/utils/TeZhengKaiGuan'
 import { weiDuFengDing } from '@/utils/未读封顶'
 import { DaoHangPeiZhi, yingYongBanBen } from '@/config/站点配置'
 import {
+  计算顶栏布局,
   顶部菜单优先级表,
   取顶栏元素,
   type 顶栏元素项,
-  type 顶栏所属,
   type 顶栏显示条件,
 } from '@/config/顶部菜单优先级'
 import { 使用反馈仓库 } from '@/stores/反馈'
@@ -1179,8 +1180,10 @@ watch(
 使用浮层关闭(qitaFuCeng, qitaChuFaQi, () => qitaCaiDanZhanKai.value, 关闭QitaCaiDan)
 
 const caiDanNeiRongYuan = ref<HTMLElement | null>(null)
-const 可见集 = ref<ReadonlySet<string>>(new Set(顶部菜单优先级表.map((项) => 项.标识)))
-const 标题KuanDu = ref<number>(DaoHangPeiZhi.biaoTiShouNaKuanDu)
+const 可见集 = ref<ReadonlySet<string>>(
+  new Set(顶部菜单优先级表.filter((项) => 项.常驻).map((项) => 项.标识)),
+)
+const 标题KuanDu = ref<number>(0)
 
 let shouNaGuanCha: ResizeObserver | null = null
 let shouNaZhen: number | null = null
@@ -1209,29 +1212,40 @@ function 收入更多(标识: string): boolean {
   return !!项 && 条件成立(项) && !可见集.value.has(标识)
 }
 
-const ceLiangHuanCun = new Map<string, number>()
+interface 宽度缓存项 {
+  签名: string
+  宽: number
+}
 
-function 取需宽(选择器: string, yuSuan: number): number {
-  const 元素 = caiDanNeiRongYuan.value?.querySelector<HTMLElement>(选择器)
+const 宽度缓存 = new Map<string, 宽度缓存项>()
+
+function 取签名(项: 顶栏元素项): string {
+  const 视口号 = typeof window === 'undefined' ? '' : String(window.innerWidth)
+  if (项.标识 === 'yongHu') return `${xianShiNiCheng.value}|${视口号}`
+  if (项.标识 === 'biaoTi') return `${xianShiHuiHuaMing.value}|${视口号}`
+  return 视口号
+}
+
+function 取需宽(项: 顶栏元素项): number {
+  const 签名 = 取签名(项)
+  const 元素 = caiDanNeiRongYuan.value?.querySelector<HTMLElement>(项.选择器)
   if (元素) {
-    const kuanDu = 元素.getBoundingClientRect().width
-    if (kuanDu > 0) {
-      ceLiangHuanCun.set(选择器, kuanDu)
-      return kuanDu
+    const 测得宽 = 元素.getBoundingClientRect().width
+    if (测得宽 > 0) {
+      宽度缓存.set(项.标识, { 签名, 宽: 测得宽 })
+      return 测得宽
     }
   }
-  return ceLiangHuanCun.get(选择器) ?? yuSuan
+  const 已量 = 宽度缓存.get(项.标识)
+  if (已量 && 已量.签名 === 签名 && 已量.宽 > 0) return 已量.宽
+  return 项.预算宽
 }
 
 const 标题探针类名 = 'jiaose-mingcheng-caidan-biaozhun-kuan'
-let 标题CeLiang: { wenBen: string; kuan: number } | null = null
+let 标题CeLiang: { wenBen: string; 字体键: string; kuan: number } | null = null
 
-function 量标题自然宽(): number {
-  const 元素 = caiDanNeiRongYuan.value?.querySelector<HTMLElement>('.jiaose-mingcheng-caidan')
-  const 文 = 元素?.textContent?.trim() ?? ''
-  if (!元素 || !文 || typeof document === 'undefined') return 0
-  if (标题CeLiang?.wenBen === 文) return 标题CeLiang.kuan
-  const 样式 = getComputedStyle(元素)
+function 量一行自然宽(文: string, 样式: CSSStyleDeclaration): number {
+  if (!文) return 0
   const 探针 = document.createElement('span')
   探针.className = 标题探针类名
   探针.textContent = 文
@@ -1251,7 +1265,22 @@ function 量标题自然宽(): number {
   document.body.appendChild(探针)
   const 宽 = 探针.getBoundingClientRect().width
   探针.remove()
-  标题CeLiang = { wenBen: 文, kuan: 宽 }
+  return 宽
+}
+
+function 量标题自然宽(): number {
+  const 根元素 = caiDanNeiRongYuan.value?.querySelector<HTMLElement>('.liaotian-biaoti-zu') ??
+    caiDanNeiRongYuan.value
+  const 会话名 = xianShiHuiHuaMing.value.trim()
+  const 副标题 = xianShiDuiFangShuRu.value ? duiFangShuRuWenAn.value.trim() : ''
+  if (!根元素 || !会话名 || typeof document === 'undefined') return 0
+  const 样式 = getComputedStyle(根元素)
+  const 字体键 = `${样式.fontFamily}|${样式.fontSize}|${样式.fontWeight}|${样式.letterSpacing}`
+  const 缓存键 = `${会话名}|${副标题}`
+  if (标题CeLiang?.wenBen === 缓存键 && 标题CeLiang.字体键 === 字体键) return 标题CeLiang.kuan
+  const 副样式 = getComputedStyle(根元素.querySelector<HTMLElement>('.duifang-shuru-tishi') ?? 根元素)
+  const 宽 = Math.max(量一行自然宽(会话名, 样式), 副标题 ? 量一行自然宽(副标题, 副样式) : 0)
+  标题CeLiang = { wenBen: 缓存键, 字体键, kuan: 宽 }
   return 宽
 }
 
@@ -1278,36 +1307,6 @@ function 读取间距(选择器: string, 兜底: number): number {
   return Number.isFinite(值) ? 值 : 兜底
 }
 
-interface 装填结果 {
-  标识: string[]
-  宽: number
-}
-
-function 装填侧栏(所属: 顶栏所属, 容宽: number, 间距: number): 装填结果 {
-  const 候选 = 顶部菜单优先级表
-    .filter((项) => 项.所属 === 所属 && 条件成立(项))
-    .sort((甲, 乙) => 甲.编号 - 乙.编号)
-  const 入栈: string[] = []
-  let 宽 = 0
-  for (const 项 of 候选) {
-    const 项宽 = 取需宽(项.选择器, 项.预算宽)
-    const 加后 = 入栈.length === 0 ? 项宽 : 宽 + 间距 + 项宽
-    if (项.常驻 || 加后 <= 容宽) {
-      入栈.push(项.标识)
-      宽 = 加后
-    }
-  }
-  return { 标识: 入栈, 宽 }
-}
-
-function 计算标题宽(余宽: number): number {
-  const 可给 = 余宽 - DaoHangPeiZhi.biaoTiYuLiang
-  if (可给 >= DaoHangPeiZhi.biaoTiZuiXiaoKuanDu) {
-    return Math.min(DaoHangPeiZhi.biaoTiShouNaKuanDu, 可给)
-  }
-  return DaoHangPeiZhi.biaoTiZuiXiaoKuanDu
-}
-
 function 当前焦点标识(): string | null {
   const 活动元素 = document.activeElement as HTMLElement | null
   if (!活动元素 || !caiDanNeiRongYuan.value?.contains(活动元素)) return null
@@ -1317,26 +1316,35 @@ function 当前焦点标识(): string | null {
 function 重算收纳(): void {
   if (shouNaYiXieZai) return
   const 可用宽 = 计算可用宽()
-  if (可用宽 <= 0) return
+  if (可用宽 <= 0) {
+    可见集.value = new Set(顶部菜单优先级表.filter((项) => 条件成立(项)).map((项) => 项.标识))
+    标题KuanDu.value = 标题需求宽()
+    return
+  }
   const 列间距 = 读取间距('.caidan-neirong', DaoHangPeiZhi.lieJianGe)
   const 组间距 = 读取间距('.caidan-zuo', DaoHangPeiZhi.neiJianGe)
-  const 标题目标 = 标题需求宽()
-  const 侧容宽 = Math.max(0, (可用宽 - 列间距 * 2 - 标题目标) / 2)
-  let 左 = 装填侧栏('左', 侧容宽, 组间距)
-  let 右 = 装填侧栏('右', 侧容宽, 组间距)
-  let 余宽 = 可用宽 - 列间距 * 2 - Math.max(左.宽, 右.宽) * 2
-  let 标题可留 = 标题目标 > 0 && 余宽 > 0
-  if (!标题可留 && 标题目标 > 0) {
-    const 空侧容宽 = Math.max(0, (可用宽 - 列间距 * 2) / 2)
-    左 = 装填侧栏('左', 空侧容宽, 组间距)
-    右 = 装填侧栏('右', 空侧容宽, 组间距)
-    余宽 = 可用宽 - 列间距 * 2 - Math.max(左.宽, 右.宽) * 2
-  }
-  const 新可见 = new Set([...左.标识, ...右.标识])
-  if (标题可留) 新可见.add('biaoTi')
+  const 候选 = 顶部菜单优先级表
+    .filter((项) => 条件成立(项))
+    .map((项) => ({
+      标识: 项.标识,
+      所属: 项.所属,
+      编号: 项.编号,
+      常驻: 项.常驻,
+      宽: 项.标识 === 'biaoTi' ? 标题需求宽() : 取需宽(项),
+    }))
+  const 布局 = 计算顶栏布局({
+    可用宽,
+    列间距,
+    组间距,
+    候选,
+    标题宽: 候选.find((项) => 项.标识 === 'biaoTi')?.宽 ?? 0,
+    标题最小宽: DaoHangPeiZhi.biaoTiZuiXiaoKuanDu,
+  })
+  const 新可见 = new Set(布局.可见)
+  if (布局.标题宽 > 0) 新可见.add('biaoTi')
   const 焦点标识 = 当前焦点标识()
   可见集.value = 新可见
-  标题KuanDu.value = 标题可留 ? 计算标题宽(余宽) : 0
+  标题KuanDu.value = 布局.标题宽
   if (焦点标识 && !新可见.has(焦点标识)) void nextTick(() => qitaChuFaQi.value?.focus())
 }
 
@@ -1426,8 +1434,8 @@ onBeforeUnmount(() => {
   max-width: 1200px;
   margin: 0 auto;
   height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  position: relative;
+  display: flex;
   align-items: center;
   gap: var(--jiange-12);
   padding: 0 calc(var(--jiange-zhong) + var(--jiange-4));
@@ -1444,6 +1452,7 @@ onBeforeUnmount(() => {
 .caidan-zuo {
   justify-content: flex-start;
   gap: var(--jiange-xiao);
+  flex: 0 1 auto;
 }
 
 .fanhui-anniu,
@@ -1492,16 +1501,25 @@ onBeforeUnmount(() => {
 }
 
 .caidan-zhong {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--jiange-xiao);
   min-width: 0;
+  max-width: var(--liaotian-biaoti-kuan);
+  pointer-events: none;
 }
 
 .caidan-you {
   justify-content: flex-end;
   gap: var(--jiange-xiao);
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 .yonghu-xuanxiang,
@@ -1600,6 +1618,9 @@ onBeforeUnmount(() => {
   gap: var(--jiange-2);
   min-width: 0;
   max-width: var(--liaotian-biaoti-kuan);
+  max-height: calc(var(--daohanglan-gao-du) - var(--jiange-4));
+  overflow: hidden;
+  pointer-events: auto;
   flex: 0 1 auto;
 }
 
@@ -1684,7 +1705,6 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   font-weight: 500;
   flex-shrink: 0;
-  margin-left: auto;
 }
 
 .junshi-anniu:hover {

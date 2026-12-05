@@ -5,6 +5,7 @@ import { 按配置调用 } from '../utils/通用模型调用'
 import { gouJianJunShiQiuZhuPrompt } from './Prompt构建器'
 import { 构建军师知识层, 检索通用知识 } from './通用知识检索'
 import { xiaoChuShuZhiXieLu } from '../utils/数值泄露过滤'
+import { 抹去证据段编号 } from '../utils/证据段编号过滤'
 import { guoLvFenXiBiaoDa, type 身份词策略 } from '../utils/分析层表达过滤'
 import { 整理军师输入, 渲染军师证据文本 } from './军师输入'
 import {
@@ -44,7 +45,7 @@ function 抹去劝进(wenBen: string): string {
 
 function 清理军师文本(wenBen: string, changJing: string, keJianXing: 分析可见性): string {
   const 策略 = 取身份词策略(keJianXing)
-  const 过滤后 = guoLvFenXiBiaoDa(xiaoChuShuZhiXieLu(wenBen), changJing, { 身份词策略: 策略 })
+  const 过滤后 = guoLvFenXiBiaoDa(抹去证据段编号(wenBen), changJing, { 身份词策略: 策略 })
   if (模式可明说对象设定(keJianXing.模式) || !对象是渣型(keJianXing)) return 过滤后
   return 抹去劝进(过滤后)
 }
@@ -128,14 +129,14 @@ export function jieXiJunShiFenDuan(neiRong: string): JunShiZhiDaoFenDuan | null 
     if (duan.ziDuan === 'xiaYiBuZenMeHui') {
       wenBen = wenBen
         .split('\n')
-        .map((行) => qieDuanWenBen(xiaoChuShuZhiXieLu(行), 40))
+        .map((行) => qieDuanWenBen(xiaoChuShuZhiXieLu(抹去证据段编号(行)), 40))
         .filter((行) => 行)
         .slice(0, 3)
         .join('\n')
       fenDuan[duan.ziDuan] = wenBen
       continue
     }
-    fenDuan[duan.ziDuan] = qieDuanWenBen(xiaoChuShuZhiXieLu(wenBen), duan.zuiDaZiShu)
+    fenDuan[duan.ziDuan] = qieDuanWenBen(xiaoChuShuZhiXieLu(抹去证据段编号(wenBen)), duan.zuiDaZiShu)
   }
   if (!fenDuan.dangQianJuMian && !fenDuan.xiaYiBuZenMeHui && !fenDuan.weiShenMeZheMeLiao && !fenDuan.kanDaoDeJiXiang && !fenDuan.guLi) return null
   return fenDuan

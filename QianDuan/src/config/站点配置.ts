@@ -4,16 +4,13 @@ export const shengChengJiaoSeChaoShiHaoMiao = 120000
 
 export const DaoHangPeiZhi = {
   biaoTiZuiXiaoKuanDu: 88,
-  biaoTiYuLiang: 16,
   biaoTiShouNaKuanDu: 260,
   anNiuChiCun: 36,
   neiJianGe: 8,
   lieJianGe: 12,
   banBenKuanDu: 62,
+  junShiKuanDu: 96,
   yongHuKuanDu: 116,
-  xinXiTiaoKuanDu: 220,
-  shouNaRongCha: 1,
-  shouNaDangWeiShu: 6,
 } as const
 
 export const BujuPeiZhi = {

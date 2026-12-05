@@ -922,12 +922,20 @@ private 当地现在小时(): number {
   }
 
   private async 读取用户性别(): Promise<性别内部形态 | null> {
+    const 本局性别 = this.当前角色?.wan_jia_xing_bie
+    if (本局性别) return 本局性别
     const 已缓存 = this.用户信息缓存?.yong_hu_xing_bie
     if (已缓存 !== undefined) return 已缓存
     if (ceShiTiaoGuo) return null
     try {
       const 认证结果 = await 按ID查用户(this.用户ID).catch(() => null)
-      return 用户形态转内部(认证结果?.mo_ren_xing_bie ?? null)
+      const 账户性别 = 用户形态转内部(认证结果?.mo_ren_xing_bie ?? null)
+      if (!账户性别) {
+        debug日志.debug('AI调度器', '本局与账户都没有玩家性别，身份层本轮留空', {
+          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID },
+        })
+      }
+      return 账户性别
     } catch {
       return null
     }
