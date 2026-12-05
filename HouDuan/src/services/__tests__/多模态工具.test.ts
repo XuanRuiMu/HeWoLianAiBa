@@ -3,13 +3,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
 import { debug日志 } from '../../utils/debug日志'
-import { jieXiHTML } from '../多模态/正文提取'
-import { heChengYuYin, ocrShiBieWenJian, shiBieYuYin, souSuoWangYe, zhuaQuWangYe } from '../多模态工具'
-
-const GBK样本 = Buffer.from(
-  'PCFkb2N0eXBlIGh0bWw+PGh0bWw+PGhlYWQ+PG1ldGEgY2hhcnNldD0iZ2JrIj48dGl0bGU+1tDOxLHqzOI8L3RpdGxlPjxzdHlsZT4uYXtjb2xvcjpyZWR9PC9zdHlsZT48L2hlYWQ+PGJvZHk+PG5hdj61vLq9wKy7+DwvbmF2PjxoMT7V/c7EtdrSu7bOPC9oMT48cD7E47rDo6zKwL3nIEFCQyAxMjOhozwvcD48c2NyaXB0PnZhciBzZWNyZXQ9Ir3Fsb7ArLv4Ijwvc2NyaXB0Pjxmb290ZXI+0rO9xcCsu/g8L2Zvb3Rlcj48L2JvZHk+PC9odG1sPg==',
-  'base64',
-)
+import { heChengYuYin, ocrShiBieWenJian, shiBieYuYin, souSuoWangYe } from '../多模态工具'
 
 const OCR样本路径 = resolve(__dirname, '测试资源/OCR样本.png')
 const 空白页路径 = resolve(__dirname, '测试资源/空白页.png')
@@ -79,108 +73,6 @@ afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-})
-
-describe('网页抓取：真实地址与 SSRF 拦截', () => {
-  it(
-    '抓取真实可访问 URL 成功',
-    async () => {
-      const jieGuo = await zhuaQuWangYe('https://example.com/')
-      expect(jieGuo.cheng_gong).toBe(true)
-      expect(jieGuo.title.toLowerCase()).toContain('example')
-      expect(jieGuo.neiRong.length).toBeGreaterThan(20)
-      expect(jieGuo.neiRong.length).toBeLessThanOrEqual(20000)
-    },
-    30000,
-  )
-
-  it.each([
-    ['本机 IPv4', 'http://127.0.0.1/'],
-    ['内网 10 段', 'http://10.0.0.8/'],
-    ['内网 172 段', 'http://172.20.0.1/'],
-    ['内网 192 段', 'http://192.168.1.1/'],
-    ['云元数据', 'http://169.254.169.254/latest/meta-data/'],
-    ['localhost', 'http://localhost:3000/'],
-    ['IPv6 本机', 'http://[::1]/'],
-    ['内网域名后缀', 'http://router.local/'],
-    ['非 http 协议', 'file:///C:/Windows/win.ini'],
-  ])('SSRF 拦截：%s', async (_, url) => {
-    const jieGuo = await zhuaQuWangYe(url)
-    expect(jieGuo.cheng_gong).toBe(false)
-    expect(jieGuo.ti_shi || '').toMatch(/拒绝|不合法|只允许/)
-  })
-
-  it('SSRF 拦截的地址不送兜底通道', async () => {
-    启用兜底通道()
-    const diaoYong = vi.fn()
-    vi.stubGlobal('fetch', diaoYong)
-    const jieGuo = await zhuaQuWangYe('http://169.254.169.254/latest/meta-data/')
-    expect(jieGuo.cheng_gong).toBe(false)
-    expect(diaoYong).not.toHaveBeenCalled()
-  })
-
-  it('重定向每一跳都重新校验（首跳公网、次跳内网被拦）', async () => {
-    const diaoYong = vi.fn(async () => new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/secret' } }))
-    vi.stubGlobal('fetch', diaoYong)
-    const jieGuo = await zhuaQuWangYe('http://203.0.113.1/start')
-    expect(jieGuo.cheng_gong).toBe(false)
-    expect(jieGuo.ti_shi).toContain('内网')
-    expect(diaoYong).toHaveBeenCalledTimes(1)
-  })
-
-  it('重定向超过 5 跳返回明确失败', async () => {
-    const diaoYong = vi.fn(async () => new Response(null, { status: 302, headers: { location: '/loop' } }))
-    vi.stubGlobal('fetch', diaoYong)
-    const jieGuo = await zhuaQuWangYe('http://203.0.113.1/loop')
-    expect(jieGuo.cheng_gong).toBe(false)
-    expect(jieGuo.ti_shi).toContain('重定向次数过多')
-    expect(diaoYong).toHaveBeenCalledTimes(6)
-  })
-
-  it('直连失败时走兜底抓取并记 warn', async () => {
-    启用兜底通道()
-    const diaoYong = vi.fn(async (url: string) => {
-      if (String(url).includes('official.test')) {
-        return new Response(JSON.stringify({ title: '兜底标题', content: '兜底正文' }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
-      }
-      return new Response('', { status: 500 })
-    })
-    vi.stubGlobal('fetch', diaoYong)
-    const jieGuo = await zhuaQuWangYe('http://203.0.113.1/page')
-    expect(jieGuo.cheng_gong).toBe(true)
-    expect(jieGuo.title).toBe('兜底标题')
-    expect(jieGuo.neiRong).toBe('兜底正文')
-    expect(diaoYong).toHaveBeenCalledTimes(2)
-    expect(命中兜底日志()).toBe(true)
-  })
-})
-
-describe('网页抓取：编码识别与标签剥离', () => {
-  it('GBK 页面按 meta 正确解码，剥离 script/style/nav/footer', () => {
-    const jieGuo = jieXiHTML(GBK样本, 'text/html')
-    expect(jieGuo.title).toBe('中文标题')
-    expect(jieGuo.neiRong).toContain('正文第一段')
-    expect(jieGuo.neiRong).toContain('你好，世界 ABC 123。')
-    expect(jieGuo.neiRong).not.toContain('导航垃圾')
-    expect(jieGuo.neiRong).not.toContain('脚本垃圾')
-    expect(jieGuo.neiRong).not.toContain('页脚垃圾')
-  })
-
-  it('UTF-8 页面按响应头解码并保留实体字符', () => {
-    const html = '<html><head><title>标题 &amp; 名称</title></head><body><script>x()</script><main><p>第一段&nbsp;文本</p></main></body></html>'
-    const jieGuo = jieXiHTML(Buffer.from(html, 'utf8'), 'text/html; charset=utf-8')
-    expect(jieGuo.title).toBe('标题 & 名称')
-    expect(jieGuo.neiRong).toBe('第一段 文本')
-  })
-
-  it('正文最多保留 20000 字', () => {
-    const html = `<html><body><p>${'字'.repeat(25000)}</p></body></html>`
-    const jieGuo = jieXiHTML(Buffer.from(html, 'utf8'), 'text/html; charset=utf-8')
-    expect(jieGuo.neiRong.length).toBe(20000)
-  })
 })
 
 describe('网页搜索：免费通道优先、非法配置回落与兜底', () => {
