@@ -125,6 +125,7 @@ async function main(): Promise<void> {
        VALUES ($1, $2, $3, $4, $5, NOW(), NOW())`,
       [yongHuId, shouJiHao, yongHuMing, miMaHaXi, true],
     )
+    await 数据库.query(`INSERT INTO "用户编号" ("ID") VALUES ($1) ON CONFLICT DO NOTHING`, [yongHuId])
 
     await 数据库.query(
       `INSERT INTO "角色" ("ID", "用户ID", "名字", "性别", "MBTI", "是否渣型", "对局模式", "创建时间")
