@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
   bottom: 0;
   pointer-events: none;
   opacity: 0;
-  transition: opacity var(--zhuye-wen-zi-yan-shi, 200ms) var(--quxian-tan-chu, ease);
+  transition: opacity var(--zhuye-wen-zi-yan-shi) var(--quxian-tan-chu, ease);
 }
 
 .qiehuan-ceng.xianshi {
