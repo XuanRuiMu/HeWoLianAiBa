@@ -5,6 +5,7 @@ import { 归一管理角色, 归一管理能力列表, type 管理角色, type �
 import { dengLu, zhuCe, huoQuYongHuXinXi, zhuXiaoZhangHao } from '@/api/认证'
 import {
   chuangJianQianTaiCuoWu,
+  shiHuiHuaYiShiXiao,
   归一前台错误,
   type QianTaiCuoWu,
 } from '@/utils/前台错误'
@@ -186,7 +187,7 @@ export const 使用用户仓库 = defineStore('用户', () => {
     } catch (cuoWu: unknown) {
       if (!isDaiCiYouXiao(daiCi)) return false
       const zhengChangHua = 归一前台错误(cuoWu)
-      if (zhengChangHua.httpStatus === 401) {
+      if (shiHuiHuaYiShiXiao(zhengChangHua)) {
         清空用户状态(lingPaiZhi)
         return false
       }

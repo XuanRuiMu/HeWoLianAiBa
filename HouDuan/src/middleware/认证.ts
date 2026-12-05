@@ -4,6 +4,7 @@ import { huoQuFanYi } from '../config/translations'
 import { shiBaiXiangYing } from '../utils/xiangying'
 import { redis } from '../redis'
 import { CuoWuDaiMa } from '../config/错误码注册表'
+import { zhangHaoCunZai } from '../utils/账号存在性'
 
 export interface RenZhengQingQiu extends Request {
   yong_hu?: LingPaiZaiHe
@@ -92,6 +93,15 @@ export async function renZhengZhongJianJian(
     } catch {
       const { debug日志 } = await import('../utils/debug日志')
       debug日志.warn('认证中间件', '吊销检查失败降级放行', { xiang_qing: { yong_hu_id: zaiHe.用户ID } })
+    }
+    if (!(await zhangHaoCunZai(zaiHe.用户ID))) {
+      shiBaiXiangYing(
+        xiangYing,
+        401,
+        huoQuFanYi('renZheng', 'lingPaiWuXiao'),
+        CuoWuDaiMa.AUTHENTICATION_REQUIRED,
+      )
+      return
     }
     qingQiu.yong_hu = zaiHe
     xiaYiBu()

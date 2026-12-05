@@ -81,6 +81,11 @@ export function shiQianTaiCuoWu(zhi: unknown): zhi is QianTaiCuoWu {
   return zhi instanceof QianTaiCuoWu
 }
 
+export function shiHuiHuaYiShiXiao(cuoWu: Pick<QianTaiCuoWu, 'code' | 'httpStatus'>): boolean {
+  if (cuoWu.httpStatus === 401) return true
+  return cuoWu.httpStatus === 404 && cuoWu.code === QianTaiDaiMa.RESOURCE_NOT_FOUND
+}
+
 
 function duQuWenBenLeiXing(leiXing: QianTaiWenBenLeiXing): { yingXiang: string; xiaYiBu: string } {
   switch (leiXing) {

@@ -8,6 +8,7 @@ import {
 import { redis } from '../redis'
 import { debug日志 } from '../utils/debug日志'
 import { huoQuFanYi } from '../config/translations'
+import { zhangHaoCunZai } from '../utils/账号存在性'
 
 export interface RenZhengSocket extends Socket {
   yong_hu?: LingPaiZaiHe
@@ -94,6 +95,10 @@ export async function renZhengSocketZhongJianJian(
     const zaiHe = yanZhengLingPai(token)
     if (await lingPaiShiFouYiCheXiao(zaiHe.用户ID, zaiHe.iat, zaiHe.qianFaHaoMiao)) {
       debug日志.warn('Socket认证', '令牌已被吊销，拒绝握手', { xiang_qing: { socket_id: socket.id } })
+      return xiaYiBu(new Error(huoQuFanYi('renZheng', 'lingPaiWuXiao')))
+    }
+    if (!(await zhangHaoCunZai(zaiHe.用户ID))) {
+      debug日志.warn('Socket认证', '账号已不存在，拒绝握手', { xiang_qing: { socket_id: socket.id } })
       return xiaYiBu(new Error(huoQuFanYi('renZheng', 'lingPaiWuXiao')))
     }
     socket.yong_hu = zaiHe

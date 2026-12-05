@@ -14,6 +14,7 @@ import {
   QianTaiCuoWu,
   chuangJianQianTaiCuoWu,
   guiYiBaoFengTraceId,
+  shiHuiHuaYiShiXiao,
   shiQianTaiCuoWu,
   归一前台错误,
 } from '@/utils/前台错误'
@@ -338,6 +339,33 @@ function quChuLiuLu(url: string | undefined): string | undefined {
   return url.split(/[?#]/, 1)[0]
 }
 
+function 清除失效会话(yuanQingQiu: KeZhongShiPeiZhi | undefined): void {
+  const qingQiuDaiB = huoQuQingQiuDaiB(yuanQingQiu?.headers)
+  const dangQianDaiB = duQuLingPai()
+  const youQingQiuKuaiZhao = Object.prototype.hasOwnProperty.call(
+    yuanQingQiu || {},
+    '__huiFuQingQuDaiB',
+  )
+  const yaoQingChuDaiB = qingQiuDaiB ?? (youQingQiuKuaiZhao ? yuanQingQiu?.__huiFuQingQuDaiB : dangQianDaiB)
+  if (yaoQingChuDaiB !== dangQianDaiB) return
+  if (yaoQingChuDaiB === duQuLingPai()) {
+    qingChuLingPai()
+    qingChuShuaXinLingPai()
+  }
+  const tuiChuDaoLu = () => {
+    if (window.location.pathname !== '/login') {
+      router.push({
+        path: '/login',
+        query: { redirect: window.location.pathname + window.location.search },
+      })
+    }
+  }
+  void 使用用户仓库().then((用户仓库) => {
+    if (用户仓库.清空用户状态(yaoQingChuDaiB) === false) return
+    tuiChuDaoLu()
+  })
+}
+
 function shangBaQianTaiCuoWu(cuoWu: QianTaiCuoWu, yuanLeiXing: string, url?: string): void {
   chuFaCuoWuShangBao({
     leiBie: 'weiZhi',
@@ -381,6 +409,7 @@ function shangBaQianTaiCuoWu(cuoWu: QianTaiCuoWu, yuanLeiXing: string, url?: str
     return 响应
   },
   async (错误) => {
+    const zhengChangHua = 归一前台错误(错误)
     if (axios.isAxiosError(错误) && 错误.response?.status === 401) {
       const yuanQingQiu = 错误.config as KeZhongShiPeiZhi | undefined
       const shiJianQuanQingQiu = shiRenZhengQingQiu(yuanQingQiu?.url)
@@ -405,35 +434,15 @@ function shangBaQianTaiCuoWu(cuoWu: QianTaiCuoWu, yuanLeiXing: string, url?: str
         }
         return 实例(yuanQingQiu)
       }
-      const qingQiuDaiB = huoQuQingQiuDaiB(yuanQingQiu?.headers)
-      const dangQianDaiB = duQuLingPai()
-      const youQingQiuKuaiZhao = Object.prototype.hasOwnProperty.call(
-        yuanQingQiu || {},
-        '__huiFuQingQuDaiB',
-      )
-      const yaoQingChuDaiB = qingQiuDaiB ?? (youQingQiuKuaiZhao ? yuanQingQiu?.__huiFuQingQuDaiB : dangQianDaiB)
-      const keQingChu = yaoQingChuDaiB === dangQianDaiB
-      if (shiHuiHuaQingQiu && keQingChu) {
-        if (yaoQingChuDaiB === duQuLingPai()) {
-          qingChuLingPai()
-          qingChuShuaXinLingPai()
-        }
-        const tuiChuDaoLu = () => {
-          if (window.location.pathname !== '/login') {
-            router.push({
-              path: '/login',
-              query: { redirect: window.location.pathname + window.location.search },
-            })
-          }
-        }
-        void 使用用户仓库().then((用户仓库) => {
-          if (用户仓库.清空用户状态(yaoQingChuDaiB) === false) return
-          tuiChuDaoLu()
-        })
-      }
+      if (shiHuiHuaQingQiu) 清除失效会话(yuanQingQiu)
+    } else if (
+      shiHuiHuaYiShiXiao(zhengChangHua) &&
+      axios.isAxiosError(错误) &&
+      quChuLiuLu(错误.config?.url) === '/认证/信息'
+    ) {
+      清除失效会话(错误.config as KeZhongShiPeiZhi | undefined)
     }
 
-    const zhengChangHua = 归一前台错误(错误)
     if (
       zhengChangHua.yuanLeiXing === 'wangLuo' ||
       zhengChangHua.yuanLeiXing === 'chaoShi' ||

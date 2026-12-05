@@ -10,7 +10,8 @@ function jieXiDaiMa(cuoWu: unknown): CuoWuDaiMa {
   const 依赖 = 推断依赖来源(cuoWu)
   if (依赖) return 依赖对应错误码(依赖)
   if (cuoWu && typeof cuoWu === 'object') {
-    const xing = cuoWu as { type?: unknown; status?: unknown; statusCode?: unknown }
+    const xing = cuoWu as { type?: unknown; status?: unknown; statusCode?: unknown; code?: unknown }
+    if (xing.code === '23503') return CuoWuDaiMa.RESOURCE_NOT_FOUND
     if (xing.type === 'entity.too.large') return CuoWuDaiMa.PAYLOAD_TOO_LARGE
     if (xing.type === 'entity.parse.failed') return CuoWuDaiMa.REQUEST_BODY_INVALID
     if (xing.status === 413 || xing.statusCode === 413) return CuoWuDaiMa.PAYLOAD_TOO_LARGE
