@@ -83,6 +83,7 @@ beforeAll(async () => {
     "MBTI" VARCHAR(10),
     "性别" VARCHAR(20),
     "结局文案" TEXT,
+    "头像" TEXT,
     "随机性格" BOOLEAN DEFAULT FALSE
   )`)
   await 执行(`CREATE TABLE "游戏档案" (

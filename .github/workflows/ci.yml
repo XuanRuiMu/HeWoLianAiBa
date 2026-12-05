@@ -212,8 +212,10 @@ jobs:
 
           ./node_modules/.bin/ts-node scripts/run_migration.ts
 
-      - name: Test
+      - name: Test（CI 跳过依赖本机表情包素材与真实库数据的 4 个用例）
         run: npm run test
+        env:
+          HOUDUAN_CI_SKIP_LOCAL_ASSETS: '1'
 
   simulate-clearance:
     name: Simulate Clearance Rounds (A-3)
