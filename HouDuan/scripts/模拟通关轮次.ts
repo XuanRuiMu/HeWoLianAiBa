@@ -117,7 +117,7 @@ async function main(): Promise<void> {
     const chuShiFen = suiJiChuShiFen()
 
     const miMaHaXi = await bcrypt.hash('mock_password', 10)
-    const shouJiHao = `138${String(i).padStart(8, '0')}${String(Date.now()).slice(-4)}${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`
+    const shouJiHao = `+86138${String(i).padStart(8, '0')}${String(Date.now() % 1000).padStart(3, '0')}`
     const yongHuMing = `模拟用户${i}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
 
     await 数据库.query(
