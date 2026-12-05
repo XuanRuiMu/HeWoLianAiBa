@@ -601,6 +601,7 @@ async function zhiXingGuoNeiZhuaQu(url: string): Promise<ZhuaQuZhiJieJieGuo> {
     diaoDuQi = quDaiLiDiaoDuQi(chuKou)
   }
   try {
+    const kaiShiHaoMiao = Date.now()
     const xiangYing = await request(qingQiuURL, {
       method: 'GET',
       dispatcher: diaoDuQi,
@@ -625,8 +626,13 @@ async function zhiXingGuoNeiZhuaQu(url: string): Promise<ZhuaQuZhiJieJieGuo> {
     if (shiFanPaYe(jieGuo.neiRong)) return guoNeiShiBai('国内出口仍返回反爬或验证页')
     if (zhengWenZiShu(jieGuo.neiRong) < GuoNeiZuiDiZiShu) return guoNeiShiBai('国内出口未返回有效正文')
     guoNeiLianXuShiBai = 0
-    debug日志.warn(RiZhiLeiXing, '兜底通道命中：国内出口', {
-      xiang_qing: { lai_yuan: moBan ? 'relay' : 'proxy', ding_wei: '兜底专用，非主路径' },
+    debug日志.warn(RiZhiLeiXing, '走国内出口成功', {
+      xiang_qing: {
+        lai_yuan: moBan ? 'relay' : 'proxy',
+        ding_wei: '兜底专用，非主路径',
+        hao_miao: Date.now() - kaiShiHaoMiao,
+        zi_shu: zhengWenZiShu(jieGuo.neiRong),
+      },
     })
     return {
       cheng_gong: true,

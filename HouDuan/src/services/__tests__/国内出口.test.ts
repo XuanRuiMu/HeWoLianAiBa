@@ -14,6 +14,7 @@ vi.mock('node:dns', async (yuanShi) => {
   return { ...zhen, promises: { ...zhen.promises, lookup: jieXiMoNi } }
 })
 
+import { debug日志 } from '../../utils/debug日志'
 import { qingKongGuoNeiZhuangTai, qingKongJinaZhuangTai, tiQuZhengWen } from '../多模态/正文提取'
 
 const 反爬页 = `<html><head><title>微信公众平台</title></head><body><div id="js_content"><p>环境异常</p><p>当前环境异常，完成验证后即可继续访问。</p><p>${'请完成验证'.repeat(12)}</p></div></body></html>`
@@ -47,6 +48,7 @@ describe('国内出口（中转 API 模板）', () => {
   it('直连判反爬后走出口取到正文', async () => {
     vi.stubEnv('WANG_YE_GUO_NEI_QI_YONG', '1')
     vi.stubEnv('WANG_YE_GUO_NEI_CHU_KOU', 模板出口)
+    const riZhi = vi.spyOn(debug日志, 'warn')
     qingQiuMoNi.mockImplementation(async (url: unknown) => {
       if (是出口请求(url)) {
         return 模拟响应(
@@ -62,6 +64,7 @@ describe('国内出口（中转 API 模板）', () => {
     expect(jieGuo.title).toBe('出口标题')
     expect(jieGuo.neiRong).toContain('出口正文')
     expect(jieGuo.ti_shi || '').toContain('国内出口')
+    expect(riZhi.mock.calls.some((xiang) => String(xiang[1]).includes('走国内出口成功'))).toBe(true)
     expect(qingQiuMoNi.mock.calls[1][0]).toBe(`${'https://doudou.test/fetch?url='}${encodeURIComponent(微信URL)}`)
   })
 
