@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const 认证路由源码 = readFileSync(resolve(__dirname, '../认证.ts'), 'utf8')
+const 认证路由源码 = readFileSync(resolve(__dirname, '../../../../../燃烧之陨公共文件/账号/src/routes/认证.ts'), 'utf8')
 const 人机中间件源码 = readFileSync(resolve(__dirname, '../../middleware/人机验证.ts'), 'utf8')
 
 describe('发送码人机强制门（防绕过回归）', () => {

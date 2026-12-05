@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 
 import { gongKaiLuJingBaiMingDan } from '../认证'
 
-const 路由源码 = readFileSync(resolve(__dirname, '../../routes/认证.ts'), 'utf8')
+const 路由源码 = readFileSync(resolve(__dirname, '../../../../../燃烧之陨公共文件/账号/src/routes/认证.ts'), 'utf8')
 
 describe('公开路径白名单：认证面不得出现「需要登录却没进白名单」的入口', () => {
   it('重置密码（忘记密码）必须在公开白名单里，否则忘了密码的人永远走不到', () => {
@@ -23,7 +23,7 @@ describe('公开路径白名单：认证面不得出现「需要登录却没进�
   })
 
   it('重置密码路由不得取登录态，免登录前提不能被破坏', () => {
-    const 重置段 = /luYou\.post\('\/重置密码',[\s\S]*?\n\}\)/.exec(路由源码)
+    const 重置段 = /luYou\.post\('\/重置密码',[\s\S]*?\n\s*\}\)/.exec(路由源码)
     expect(重置段, '未找到重置密码路由').not.toBeNull()
     expect(重置段?.[0], '重置密码路由里取了登录态，免登录入口失效').not.toContain('qingQiu.yong_hu')
   })

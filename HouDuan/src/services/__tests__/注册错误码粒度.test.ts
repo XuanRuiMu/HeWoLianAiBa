@@ -4,21 +4,40 @@ import { fanYi } from '../../config/translations'
 
 const yanZhengMaJieGuo = { zhi: '通过' as '通过' | '错误' | '已过期' | '尝试超限' }
 
-vi.mock('../短信', async () => {
-  const zhen = await vi.importActual<typeof import('../短信')>('../短信')
-  return {
-    ...zhen,
-    yanZhengMaShiFouZhengQue: vi.fn(async () => yanZhengMaJieGuo.zhi),
-    shanChuYanZhengMa: vi.fn(async () => undefined),
-  }
-})
+vi.mock('../../redis', () => ({
+  redis: {
+    get: vi.fn(async (jian: string) => {
+      if (String(jian).startsWith('yan_zheng_ma_cuowu:')) {
+        return yanZhengMaJieGuo.zhi === '尝试超限' ? '5' : null
+      }
+      if (String(jian).startsWith('yan_zheng_ma:')) {
+        if (yanZhengMaJieGuo.zhi === '错误') return '999999'
+        if (yanZhengMaJieGuo.zhi === '通过') return '123456'
+        return null
+      }
+      return null
+    }),
+    set: vi.fn(async () => 'OK'),
+    setex: vi.fn(async () => 'OK'),
+    del: vi.fn(async () => 1),
+    incr: vi.fn(async () => 1),
+    expire: vi.fn(async () => 1),
+    pexpire: vi.fn(async () => 1),
+    exists: vi.fn(async () => 0),
+    sadd: vi.fn(async () => 1),
+    srem: vi.fn(async () => 1),
+    smembers: vi.fn(async () => []),
+    status: 'ready',
+  },
+  dengDaiRedisJiuXu: vi.fn(async () => undefined),
+}))
 
 const { zhuCe, 验证码失败结果, 注册失败错误码: jieXiZhuCeDaiMa } = await import('../认证')
 
 function 基础参数() {
   return {
     shou_ji_hao: '+8613800000001',
-    yan_zheng_ma: '123456',
+    yan_zheng_ma: '654321',
     yong_hu_ming: 'cuoWuYuYi',
     mi_ma: 'XuanRui2026mu',
     tong_yi_xie_yi: true,

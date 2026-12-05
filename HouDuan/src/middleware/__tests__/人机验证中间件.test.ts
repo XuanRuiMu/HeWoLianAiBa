@@ -99,7 +99,7 @@ describe('人机验证中间件', () => {
 })
 
 describe('发送码路由顺序与公开白名单', () => {
-  const 路由源码 = readFileSync(resolve(__dirname, '../../routes/认证.ts'), 'utf8')
+  const 路由源码 = readFileSync(resolve(__dirname, '../../../../../燃烧之陨公共文件/账号/src/routes/认证.ts'), 'utf8')
   const 白名单元码 = readFileSync(resolve(__dirname, '../认证.ts'), 'utf8')
 
   it('人机校验必须排在短信限流与日配额之前', () => {
