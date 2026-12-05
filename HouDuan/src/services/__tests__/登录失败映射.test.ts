@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CuoWuDaiMa } from '../../config/错误码注册表'
-import { 映射登录失败, type 登录失败原因 } from '../登录失败'
+import '../../账号绑定'
+import { 映射登录失败, type 登录失败原因 } from '@ranshaozhiyun/zhanghao'
 
 describe('登录失败映射', () => {
   it.each<[登录失败原因, number, string]>([

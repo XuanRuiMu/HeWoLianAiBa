@@ -25,7 +25,8 @@ vi.mock('../媒体存储', () => ({
 }))
 vi.mock('../../socket/io', () => ({ huoQuIo: vi.fn(() => null) }))
 
-import { zhuXiaoYongHu } from '../账号注销'
+import '../../账号绑定'
+import { zhuXiaoYongHu } from '@ranshaozhiyun/zhanghao'
 
 const 用户完整行 = {
   ID: 'u-1',
