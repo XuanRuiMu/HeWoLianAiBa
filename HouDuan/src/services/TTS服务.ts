@@ -1,6 +1,6 @@
 import { debug日志 } from '../utils/debug日志'
 import { Readable } from 'stream'
-import { heChengYuYin } from './DeepSeek官方工具'
+import { heChengYuYin } from './多模态工具'
 
 export interface TTS合成请求 {
   text: string

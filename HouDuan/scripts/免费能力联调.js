@@ -2,7 +2,7 @@ process.env.XU_KE_ZHEN_SHI_WAI_HU = 'true'
 process.env.NODE_ENV = 'development'
 process.env.SOU_SUO_DAI_LI = 'http://127.0.0.1:10090'
 
-const { souSuoWangYe, shiBieYuYin, heChengYuYin } = require('../dist/services/DeepSeek官方工具')
+const { souSuoWangYe, shiBieYuYin, heChengYuYin } = require('../dist/services/多模态工具')
 const fs = require('fs')
 
 ;(async () => {

@@ -11,7 +11,7 @@ import {
   type 文档解析类型,
 } from '../config/媒体配置'
 import { huoQuBenDiLuJing } from './媒体存储'
-import { ocrShiBieWenJian } from './DeepSeek官方工具'
+import { ocrShiBieWenJian } from './多模态工具'
 import type { DuiHuaLiShiXiang, DuiHuaWenJianTiQu } from '../types'
 
 

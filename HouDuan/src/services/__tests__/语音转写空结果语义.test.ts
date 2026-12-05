@@ -42,7 +42,7 @@ vi.mock('../../utils/音频转码', () => ({
   huoQuFFmpegLuJing: vi.fn(async () => 'ffmpeg'),
   tiQuYinPinWeiWav: vi.fn(async () => Buffer.from([0x00, 0x01])),
 }))
-vi.mock('../DeepSeek官方工具', () => ({
+vi.mock('../多模态工具', () => ({
   shiBieYuYin: vi.fn(async (canShu: { wavZiJie: Buffer }) => {
     const xiangYing = await (globalThis.fetch as unknown as (u: string, i?: unknown) => Promise<Response>)('http://asr.test', { method: 'POST', body: canShu.wavZiJie })
     const shuJu = (await xiangYing.json()) as { text?: string }

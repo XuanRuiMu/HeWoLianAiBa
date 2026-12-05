@@ -1,5 +1,5 @@
 import { debug日志 } from '../utils/debug日志'
-import { souSuoWangYe, zhuaQuWangYe, type WangYeSouSuoTiaoMu } from './DeepSeek官方工具'
+import { souSuoWangYe, zhuaQuWangYe, type WangYeSouSuoTiaoMu } from './多模态工具'
 
 const RiZhiLeiXing = '联网搜索'
 

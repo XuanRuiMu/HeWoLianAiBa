@@ -1,7 +1,7 @@
 import fs from 'fs'
 import { debug日志 } from '../utils/debug日志'
 import { huoQuFFmpegLuJing, tiQuYinPinWeiWav } from '../utils/音频转码'
-import { shiBieYuYin } from './DeepSeek官方工具'
+import { shiBieYuYin } from './多模态工具'
 import { 数据库 } from '../数据库'
 import { huoQuBenDiLuJing } from './媒体存储'
 
