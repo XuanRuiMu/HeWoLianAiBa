@@ -297,6 +297,13 @@ interface ZhanDianGuiZe {
   xuanZeQi: string[]
 }
 
+const FanPaZhiShiCi = [/环境异常/, /完成验证/, /请输入验证码/, /访问过于频繁/, /安全验证/, /人机验证/, /未知错误/, /请开启\s*JavaScript/i]
+
+function shiFanPaYe(wenBen: string): boolean {
+  if (zhengWenZiShu(wenBen) >= 300) return false
+  return FanPaZhiShiCi.some((zhiShi) => zhiShi.test(wenBen))
+}
+
 const ZhanDianGuiZeBiao: ZhanDianGuiZe[] = [
   { ming: '微信公众号', zhuJi: /(^|\.)mp\.weixin\.qq\.com$/i, xuanZeQi: ['#js_content'] },
   { ming: '知乎', zhuJi: /(^|\.)zhihu\.com$/i, xuanZeQi: ['.RichText', '.Post-RichText', 'article'] },
@@ -567,6 +574,9 @@ async function zhiXingZhuaQu(chuShi: URL): Promise<ZhuaQuZhiJieJieGuo> {
       (leiXing === '' && /<(?:!doctype\s+html|html|body)\b/i.test(html))
     if (shiHTMLWenDang) {
       const jieGuo = tiQuHTMLWenBen(html, dangQian.toString())
+      if (shiFanPaYe(jieGuo.neiRong)) {
+        return { cheng_gong: false, title: jieGuo.title, neiRong: '', ti_shi: '抓取失败：目标站点返回反爬或验证页，需换通道' }
+      }
       if (zhengWenZiShu(jieGuo.neiRong) < 20) {
         if (jieGuo.tuPianShu > 0) {
           return { cheng_gong: false, title: jieGuo.title, neiRong: '', ti_shi: '抓取失败：页面主要为图片，未提取到有效文字，需 OCR 或视觉模型' }

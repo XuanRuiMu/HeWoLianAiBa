@@ -178,6 +178,18 @@ describe('纯图页', () => {
   })
 })
 
+describe('反爬验证页', () => {
+  it('验证页文字不冒充正文，交后续兜底通道处理', async () => {
+    模拟抓取(
+      200,
+      '<html><head><title>未知错误</title></head><body><div>环境异常 当前环境异常，完成验证后即可继续访问。 去验证</div></body></html>',
+    )
+    const jieGuo = await tiQuZhengWen('https://example.com/protected')
+    expect(jieGuo.cheng_gong).toBe(false)
+    expect(jieGuo.ti_shi || '').toContain('反爬')
+  })
+})
+
 describe('SSRF 拦截', () => {
   it.each([
     ['本机 IPv4', 'http://127.0.0.1/'],
