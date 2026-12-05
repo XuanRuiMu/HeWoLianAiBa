@@ -1,7 +1,7 @@
 import express from 'express'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { 创建账号服务反代 } from '../账号服务反代'
+import { 创建账号服务反代, 读取账号服务地址 } from '../账号服务反代'
 
 function 建应用(基址: string) {
   const 应用 = express()
@@ -61,5 +61,26 @@ describe('账号服务反代', () => {
     expect(响应.status).toBe(503)
     expect(响应.body.cheng_gong).toBe(false)
     expect(响应.body.code).toBe('SERVICE_UNAVAILABLE')
+  })
+})
+
+describe('读取账号服务地址', () => {
+  const 原值 = process.env.ZHANG_HAO_FU_WU_DI_ZHI
+
+  afterEach(() => {
+    if (原值 === undefined) delete process.env.ZHANG_HAO_FU_WU_DI_ZHI
+    else process.env.ZHANG_HAO_FU_WU_DI_ZHI = 原值
+  })
+
+  it('缺地址时启动即失败，不再静默回到进程内实现', () => {
+    delete process.env.ZHANG_HAO_FU_WU_DI_ZHI
+    expect(() => 读取账号服务地址()).toThrow(/ZHANG_HAO_FU_WU_DI_ZHI/)
+    process.env.ZHANG_HAO_FU_WU_DI_ZHI = '   '
+    expect(() => 读取账号服务地址()).toThrow(/ZHANG_HAO_FU_WU_DI_ZHI/)
+  })
+
+  it('有地址时去掉首尾空白与尾斜杠', () => {
+    process.env.ZHANG_HAO_FU_WU_DI_ZHI = '  http://127.0.0.1:3200/  '
+    expect(读取账号服务地址()).toBe('http://127.0.0.1:3200')
   })
 })
