@@ -66,7 +66,6 @@
       </svg>
     </button>
     <button
-      v-if="xianShiFaSong"
       type="button"
       class="fasong-anniu"
       :disabled="!keFaSong"
@@ -75,7 +74,6 @@
       {{ faSongWenZi }}
     </button>
     <button
-      v-if="xianShiJiaHao"
       type="button"
       class="gengduo-plus-anniu"
       :class="{ huoyue: gengDuoHuoyue }"
@@ -95,7 +93,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
-import { use输入端 } from '@/composables/use输入端'
 import { huoQuJiaoHuLaiYuan, sheZhiJiaoHuLaiYuan, 录音交互方式, 预测触摸设备 } from '@/utils/录音交互'
 
 const props = withDefaults(
@@ -132,10 +129,6 @@ const 待机按钮文案 = computed(() => {
     : huoQuFanYi('duoMeiTi', 'dianJiShuoHua')
 })
 
-const { shiShouJiDuan } = use输入端()
-
-const xianShiFaSong = computed(() => !shiShouJiDuan.value || props.keFaSong)
-const xianShiJiaHao = computed(() => !shiShouJiDuan.value || !props.keFaSong)
 
 const emit = defineEmits<{
   (e: 'dian-ji-lu-yin'): void
@@ -266,25 +259,37 @@ function chuLiQuXiao(): void {
 
 .zhan-kai-anniu {
   position: relative;
-  width: var(--shuru-tubiao-chicun);
-  height: var(--shuru-tubiao-chicun);
+  width: 0;
+  height: calc(var(--shuru-tiao-zong-gao) - var(--shuru-kuang-biankuang) * 2);
   display: flex;
   align-items: center;
   justify-content: center;
   background: transparent;
   border: none;
+  border-radius: 8px;
   color: var(--shuru-fu-anniu-se);
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
+  overflow: hidden;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 140ms ease, color 140ms ease;
+  transition:
+    width 180ms var(--quxian-tan-chu, ease),
+    opacity 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
 }
 
 .zhan-kai-anniu.ke-jian {
+  width: 16px;
   opacity: 1;
   pointer-events: auto;
+}
+
+.zhan-kai-anniu.ke-jian:hover {
+  background: color-mix(in srgb, var(--shuru-fu-anniu-se) 12%, transparent);
+  color: var(--wenben-zhuse);
 }
 
 .zhan-kai-anniu svg {

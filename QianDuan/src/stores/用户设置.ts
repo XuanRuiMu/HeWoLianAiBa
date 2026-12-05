@@ -65,9 +65,7 @@ export type LiaoTianBeiJing = string
 
 export const BeiJingUrlZuiDaChangDu = 2000
 
-export const ZhuYeBeiJingYuShuiJian = 'zhuYeBeiJingYuShui'
 
-export const ZhuYeBeiJingYuShuiMoRen = true
 
 export const BeiJingLaShenMoShiJian = 'beiJingLaShenMoShi'
 
@@ -226,7 +224,8 @@ export const 使用用户设置仓库 = defineStore('用户设置', () => {
   const gongKaiZhangHao = ref(true)
   const gongKaiShouJiHao = ref(false)
   const gongKaiYouXiang = ref(false)
-  const zhuYeBeiJingYuShui = ref(duQuShuJu<boolean>(ZhuYeBeiJingYuShuiJian, ZhuYeBeiJingYuShuiMoRen) !== false)
+  const zhuYeBeiJingYuShui = ref(false)
+  const zhuYeBeiJingYuShuiQingQiu = ref(0)
   const beiJingLaShenMoShi = ref<WaiGuanLaShenMoShi>(duQuLaShenMoShi(BeiJingLaShenMoShiJian))
   const qiPaoLaShenMoShi = ref<WaiGuanLaShenMoShi>(duQuLaShenMoShi(QiPaoLaShenMoShiJian))
   const qiPaoWeiBaMoShi = ref<QiPaoWeiBaMoShi>(duQuDangWeiZhi(QiPaoWeiBaMoShiJian, shiHeFaWeiBaMoShi, 'moRen'))
@@ -667,7 +666,11 @@ export const 使用用户设置仓库 = defineStore('用户设置', () => {
 
   function qieHuanZhuYeBeiJingYuShui(开: boolean): void {
     zhuYeBeiJingYuShui.value = 开 !== false
-    baoCunShuJu(ZhuYeBeiJingYuShuiJian, zhuYeBeiJingYuShui.value)
+    zhuYeBeiJingYuShuiQingQiu.value += 1
+  }
+
+  function tongBuZhuYeBeiJingYuShui(开: boolean): void {
+    zhuYeBeiJingYuShui.value = 开 !== false
   }
 
   function shiYongLaShenMoShi(leiBie: 'beiJing' | 'qiPao', moShi: WaiGuanLaShenMoShi): void {
@@ -772,7 +775,9 @@ export const 使用用户设置仓库 = defineStore('用户设置', () => {
     baoCunYinSi,
     qingKongPaiWei,
     zhuYeBeiJingYuShui,
+    zhuYeBeiJingYuShuiQingQiu,
     qieHuanZhuYeBeiJingYuShui,
+    tongBuZhuYeBeiJingYuShui,
     shiYongLaShenMoShi,
     shiYongQiPaoXingZhuang,
   }

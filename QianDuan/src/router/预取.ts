@@ -250,17 +250,9 @@ function anPaiChaoShiShangBao(banBen: number): void {
   )
 }
 
-async function dengDaiRuChangZuiDuan(): Promise<void> {
-  for (let 轮 = 0; 轮 < 4; 轮 += 1) {
-    const 差 = 取入场锚点() + GuoDuTuiChangShouWeiHaoMiao - Date.now()
-    await dengDaiHaoMiao(Math.max(0, 差))
-    if (差 <= 0) return
-  }
-}
-
 async function tuiChuDengDai(banBen: number, piCi: number): Promise<void> {
   anPaiChaoShiShangBao(banBen)
-  await Promise.all([dengDaiRuChangZuiDuan(), dengDaiJiuXu(banBen)])
+  await dengDaiJiuXu(banBen)
   qingChaoShiDingShiQi()
   if (piCi !== luYouPiCi) return
   const dangQian = guoDuZhuangTai.value

@@ -628,7 +628,9 @@ onBeforeUnmount(qingLiEmojiZiYuan)
 
 .biaoqing-mianban-enter-active,
 .biaoqing-mianban-leave-active {
-  transition: opacity 0.22s var(--quxian-tan-chu), transform 0.22s var(--quxian-tan-chu);
+  transition:
+    opacity var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
+    transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
   transform-origin: bottom center;
 }
 

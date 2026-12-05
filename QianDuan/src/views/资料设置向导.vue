@@ -541,7 +541,7 @@ async function kaiShiLiaoTian() {
   position: relative;
   flex: 1;
   width: 100%;
-  min-height: 360px;
+  min-height: 0;
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -555,6 +555,8 @@ async function kaiShiLiaoTian() {
   display: flex;
   flex-direction: column;
   align-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .buZuo3-gundong {
@@ -1007,10 +1009,6 @@ async function kaiShiLiaoTian() {
 
   .jindu-yuan-dian {
     padding: 0 0 var(--jiange-xiao);
-  }
-
-  .buzhou-guo-du-rong-qi {
-    min-height: 248px;
   }
 
   .buZuo-biaoti {

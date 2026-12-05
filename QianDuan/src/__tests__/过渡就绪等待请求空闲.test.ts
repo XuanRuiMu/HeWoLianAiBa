@@ -1,46 +1,42 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GuoDuJiuXuPeiZhi } from '@/config/站点配置'
+import { describe, expect, it } from 'vitest'
 
 const 根 = resolve(__dirname, '..')
-const 读 = (xiangDui: string): string => readFileSync(resolve(根, xiangDui), 'utf8')
+const 读 = (xiangDui: string): string =>
+  readFileSync(resolve(根, xiangDui), 'utf8').replace(/\r\n/g, '\n')
 
 const 过渡源 = 读('components/页面过渡载入.vue')
-const 请求源 = 读('api/请求.ts')
+const 预取源 = 读('router/预取.ts')
+const 渲染源 = 读('components/页面过渡/过渡渲染.ts')
 
-describe('过渡退场必须等目标页真正就绪', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-    vi.restoreAllMocks()
-  })
-
-  it('就绪探测在画帧、字体、图片之后还要等首屏请求静下来，才上报就绪', () => {
+describe('过渡退场只等目标页真实可见，不再等资源', () => {
+  it('就绪探测只等真实节点锚点与一次画帧', () => {
     const 探测段 = 过渡源.split('async function ceJiuXu')[1]?.split('watch(')[0] ?? ''
     expect(探测段.length).toBeGreaterThan(0)
-    const 请求空闲位置 = 探测段.indexOf('等待请求空闲(')
+    expect(探测段).toContain('await nextTick()')
+    expect(探测段).toContain('dengDaiXinJieDian(')
+    expect(探测段).toContain('await dengDaiYiZhen()')
     const 上报位置 = 探测段.indexOf('shangBaoJiuXu(')
-    expect(请求空闲位置).toBeGreaterThan(-1)
-    expect(上报位置).toBeGreaterThan(请求空闲位置)
-    expect(探测段.indexOf('jieMaGuanJianTuPian(')).toBeLessThan(请求空闲位置)
-    expect(探测段.indexOf('dengDaiZiTi(')).toBeLessThan(请求空闲位置)
+    expect(上报位置).toBeGreaterThan(探测段.indexOf('dengDaiXinJieDian('))
+    expect(探测段).not.toContain('dengDaiZiTi')
+    expect(探测段).not.toContain('jieMaGuanJianTuPian')
+    expect(探测段).not.toContain('等待请求空闲')
   })
 
-  it('请求空闲等待读取在途计数并在请求结束后收敛', async () => {
-    expect(请求源).toContain('export function 取在途请求数')
-    expect(请求源).toContain('export function 等待请求空闲')
-    expect(请求源).toContain('JinXingZhongQingQiu')
-    const 模块 = await import('@/api/请求')
-    expect(模块.取在途请求数()).toBe(0)
-    const 起点 = Date.now()
-    await 模块.等待请求空闲(1, 500)
-    expect(Date.now() - 起点).toBeLessThan(500)
+  it('资源等待链与配置上限已删除，不再存在第二套就绪判据', () => {
+    expect(过渡源).not.toContain('GuoDuJiuXuPeiZhi')
+    expect(过渡源).not.toContain('dengDaiZiTi')
+    expect(过渡源).not.toContain('jieMaGuanJianTuPian')
+    expect(读('config/站点配置.ts')).not.toContain('GuoDuJiuXuPeiZhi')
+    expect(读('api/请求.ts')).not.toContain('export function 等待请求空闲')
   })
 
-  it('等待参数走配置且上限小于过渡总超时', () => {
-    expect(GuoDuJiuXuPeiZhi.qingQiuJingMoCiShu).toBeGreaterThanOrEqual(1)
-    expect(GuoDuJiuXuPeiZhi.qingQiuShangXianHaoMiao).toBeLessThan(8000)
-    expect(过渡源).toContain('GuoDuJiuXuPeiZhi.qingQiuJingMoCiShu')
-    expect(过渡源).toContain('GuoDuJiuXuPeiZhi.qingQiuShangXianHaoMiao')
+  it('退场以真实批次起点计进度，淡出期间暂停视频', () => {
+    expect(渲染源).toContain('if (退场进度 !== null || 进 >= 1)')
+    expect(渲染源).toContain('if (!视频.paused) 视频.pause()')
+    expect(渲染源).toContain('1 - 夹(退场进度)')
+    expect(预取源).toContain('GuoDuTuiChangHaoMiao')
+    expect(预取源).toContain('shouHuiTuiChangQiDian')
   })
 })

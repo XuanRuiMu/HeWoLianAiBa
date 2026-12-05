@@ -28,7 +28,7 @@ describe('输入框文本起点与尾部控件解耦', () => {
     expect(规则).toContain('top: var(--shuru-kuang-shang-xia-neidian)')
   })
 
-  it('展开按钮改驻工具栏表情左侧，未展开时透明占位且不可交互', () => {
+  it('展开按钮改驻工具栏表情左侧，未展开时零占位且不可交互', () => {
     expect(输入区源).not.toContain('zhan-kai-anniu')
     const 展开位 = 输入栏源.indexOf('class="zhan-kai-anniu"')
     const 表情位 = 输入栏源.indexOf('class="biaoqing-anniu"')
@@ -36,13 +36,14 @@ describe('输入框文本起点与尾部控件解耦', () => {
     expect(表情位).toBeGreaterThan(展开位)
     const 按钮 = 取规则(输入栏源, '.zhan-kai-anniu')
     expect(按钮).toContain('position: relative')
-    expect(按钮).toContain('width: var(--shuru-tubiao-chicun)')
-    expect(按钮).toContain('height: var(--shuru-tubiao-chicun)')
+    expect(按钮).toContain('width: 0')
+    expect(按钮).toContain('overflow: hidden')
     expect(按钮).toContain('flex-shrink: 0')
     expect(按钮).toContain('opacity: 0')
     expect(按钮).toContain('pointer-events: none')
     expect(按钮).not.toContain('position: absolute')
     const 可见 = 取规则(输入栏源, '.zhan-kai-anniu.ke-jian')
+    expect(可见).toContain('width: 16px')
     expect(可见).toContain('opacity: 1')
     expect(可见).toContain('pointer-events: auto')
     expect(取规则(输入栏源, '.zhan-kai-anniu.yi-zhan-kai svg')).toContain('transform: scaleY(-1)')

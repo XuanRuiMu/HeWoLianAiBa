@@ -264,6 +264,13 @@ onBeforeUnmount(() => {
     padding-right: var(--jiange-zhong);
   }
 
+  @media (max-width: 380px) {
+    .yemian-buju.denglu-moshi :deep(.denglu-neirong) {
+      padding-left: var(--jiange-xiao);
+      padding-right: var(--jiange-xiao);
+    }
+  }
+
   .yemian-buju.wangji-mima-moshi :deep(.zhaohui-ju-ke) {
     padding-left: var(--jiange-zhong);
     padding-right: var(--jiange-zhong);

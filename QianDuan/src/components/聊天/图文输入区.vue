@@ -548,6 +548,16 @@ function shiFouDuoHang(): boolean {
   return neiRongGao > danHangGao + 1
 }
 
+let duoHangZhen: number | null = null
+
+function shangBaoDuoHang(): void {
+  if (duoHangZhen !== null) return
+  duoHangZhen = requestAnimationFrame(() => {
+    duoHangZhen = null
+    emit('nei-rong-bian-hua', shiFouDuoHang())
+  })
+}
+
 function chuLiBianJi(): void {
   if (zuHeiZhong.value) return
   if (!bianJiQiRef.value) return
@@ -557,7 +567,7 @@ function chuLiBianJi(): void {
   yiXuanRanQianMing = qianMing(duanWenBen(duan))
   if (!jieGouXiangDeng(duan)) xuanRan()
   else yiXuanRanKuaiIds = props.kuaiLieBiao.map((kuai) => kuai.id)
-  void nextTick(() => emit('nei-rong-bian-hua', shiFouDuoHang()))
+  shangBaoDuoHang()
 }
 
 function chuLiQianZhiShuRu(shiJian: Event): void {
@@ -754,15 +764,32 @@ watch(
   { flush: 'post' },
 )
 
+let neiRongGuanCha: MutationObserver | null = null
+
 onMounted(() => {
   xuanRan()
+  if (bianJiQiRef.value && typeof MutationObserver === 'function') {
+    neiRongGuanCha = new MutationObserver(shangBaoDuoHang)
+    neiRongGuanCha.observe(bianJiQiRef.value, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+  }
   void nextTick(() => {
     if (qianMing() !== yiXuanRanQianMing) xuanRan()
+    shangBaoDuoHang()
   })
 })
 
 onBeforeUnmount(() => {
   tuoZhanKuaiId = ''
+  if (duoHangZhen !== null) {
+    cancelAnimationFrame(duoHangZhen)
+    duoHangZhen = null
+  }
+  neiRongGuanCha?.disconnect()
+  neiRongGuanCha = null
 })
 
 defineExpose({
