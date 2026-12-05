@@ -113,28 +113,33 @@ const 基础载荷 = {
   yanZhengMa: '123456',
 }
 
+async function 重置(载荷: Record<string, unknown>) {
+  return request(建应用()).post('/api/认证/重置密码').send({ ...基础载荷, ...载荷 })
+}
+
 describe('重置密码字段契约', () => {
-  it('前端现行载荷 xinMiMa + queRenXinMiMa 必须被接受（不再报缺参）', async () => {
-    const 响应 = await request(建应用())
-      .post('/api/认证/重置密码')
-      .send({ ...基础载荷, xinMiMa: 'Abcd1234', queRenXinMiMa: 'Abcd1234' })
-    expect(响应.status).toBe(400)
-    expect(响应.body.cuo_wu_ma).not.toBe('REQUEST_MISSING_PARAMETER')
-    expect(响应.body.cuo_wu_ma).toBe('AUTH_PASSWORD_RESET_FAILED')
-  })
-
-  it('旧载荷 miMa + queRenXinMiMa 仍然接受，兼容不破坏', async () => {
-    const 响应 = await request(建应用())
-      .post('/api/认证/重置密码')
-      .send({ ...基础载荷, miMa: 'Abcd1234', queRenXinMiMa: 'Abcd1234' })
+  it('规范名 miMa + queRenXinMiMa 可用：进到业务校验，不报缺参', async () => {
+    const 响应 = await 重置({ miMa: 'Abcd1234', queRenXinMiMa: 'Abcd1234' })
     expect(响应.status).toBe(400)
     expect(响应.body.cuo_wu_ma).toBe('AUTH_PASSWORD_RESET_FAILED')
   })
 
-  it('缺新密码字段时明确回 REQUEST_MISSING_PARAMETER', async () => {
-    const 响应 = await request(建应用())
-      .post('/api/认证/重置密码')
-      .send({ ...基础载荷, queRenXinMiMa: 'Abcd1234' })
+  it('兼容入口 xinMiMa + queRenXinMiMa 可用，且与规范名行为完全一致', async () => {
+    const 规范 = await 重置({ miMa: 'Abcd1234', queRenXinMiMa: 'Abcd1234' })
+    const 兼容 = await 重置({ xinMiMa: 'Abcd1234', queRenXinMiMa: 'Abcd1234' })
+    expect(兼容.status).toBe(规范.status)
+    expect(兼容.body).toEqual(规范.body)
+  })
+
+  it('兼容入口下划线形态 xin_mi_ma + que_ren_xin_mi_ma 与规范名行为完全一致', async () => {
+    const 规范 = await 重置({ mi_ma: 'Abcd1234', que_ren_xin_mi_ma: 'Abcd1234' })
+    const 兼容 = await 重置({ xin_mi_ma: 'Abcd1234', que_ren_xin_mi_ma: 'Abcd1234' })
+    expect(兼容.status).toBe(规范.status)
+    expect(兼容.body).toEqual(规范.body)
+  })
+
+  it('缺新密码字段（规范名与兼容入口都没有）时明确回 REQUEST_MISSING_PARAMETER', async () => {
+    const 响应 = await 重置({ queRenXinMiMa: 'Abcd1234' })
     expect(响应.status).toBe(400)
     expect(响应.body.cuo_wu_ma).toBe('REQUEST_MISSING_PARAMETER')
   })
