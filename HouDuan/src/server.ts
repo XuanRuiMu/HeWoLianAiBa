@@ -178,7 +178,15 @@ yingYong.use('/api/挑战/配置', (async (_qingQiu, xiangYing) => {
 }) as import('express').RequestHandler)
 yingYong.use('/nei-bu/duan-xin', neiBuDuanXinXianLiu, neiBuDuanXinLuYou)
 yingYong.use('/nei-bu/zhang-hao', zhangHaoShiJianLuYou)
-yingYong.use('/api/认证', 创建账号服务反代(读取账号服务地址()))
+let 账号服务地址: string
+try {
+  账号服务地址 = 读取账号服务地址()
+} catch (错误) {
+  console.error('[启动失败] ' + (错误 instanceof Error ? 错误.message : String(错误)))
+  console.error('[启动失败] 本机启动账号服务：powershell -ExecutionPolicy Bypass -File "燃烧之陨公共文件/账号/服务/启动本地.ps1"（监听 3200）')
+  process.exit(1)
+}
+yingYong.use('/api/认证', 创建账号服务反代(账号服务地址))
 yingYong.use(renZhengZhongJianJian)
 yingYong.use(anQuanZhongJianJian)
 

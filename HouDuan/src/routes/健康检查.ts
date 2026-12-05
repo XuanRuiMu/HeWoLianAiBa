@@ -51,10 +51,30 @@ async function anXuTanCe(): Promise<void> {
   await tanCeJinXingZhong
 }
 
+const 账号服务探测超时毫秒 = 800
+let 账号服务探测 = { 时间: 0, 可达: false }
+
+async function tanCeZhangHaoFuWu(): Promise<boolean> {
+  const 地址 = (process.env.ZHANG_HAO_FU_WU_DI_ZHI ?? '').trim().replace(/\/+$/, '')
+  if (!地址) return false
+  const 现在 = Date.now()
+  if (现在 - 账号服务探测.时间 < TanCeJieLiuHaoMiao) return 账号服务探测.可达
+  let 可达 = false
+  try {
+    const 响应 = await fetch(`${地址}/readyz`, { signal: AbortSignal.timeout(账号服务探测超时毫秒) })
+    可达 = 响应.ok
+  } catch {
+    可达 = false
+  }
+  账号服务探测 = { 时间: 现在, 可达 }
+  return 可达
+}
+
 interface JianKangZhuangTai {
   ShuJuKu: 'zhengChang' | 'yiChang'
   huanCun: 'zhengChang' | 'yiChang'
   ciKu: 'zhengChang' | 'yiChang'
+  账号服务: 'zhengChang' | 'yiChang'
   daiMa: CuoWuDaiMa | null
 }
 
@@ -69,10 +89,12 @@ function xuanCuoWuDaiMa(kuaiZhao: { postgres: boolean; redis: boolean }): CuoWuD
 async function jianChaJianKang(): Promise<JianKangZhuangTai> {
   await anXuTanCe()
   const kuaiZhao = huoQuJiuXuKuaiZhao()
+  const 账号服务可达 = await tanCeZhangHaoFuWu()
   return {
     ShuJuKu: kuaiZhao.postgres ? 'zhengChang' : 'yiChang',
     huanCun: kuaiZhao.redis ? 'zhengChang' : 'yiChang',
     ciKu: kuaiZhao.词库 ? 'zhengChang' : 'yiChang',
+    账号服务: 账号服务可达 ? 'zhengChang' : 'yiChang',
     daiMa: xuanCuoWuDaiMa(kuaiZhao),
   }
 }
@@ -87,15 +109,18 @@ async function faSongJianKang(xiangYing: Response): Promise<void> {
       ShuJuKu: 'yiChang',
       huanCun: 'yiChang',
       ciKu: 'yiChang',
+      账号服务: 'yiChang',
       daiMa: CuoWuDaiMa.DEPENDENCIES_UNAVAILABLE,
     }
   }
 
+  const 账号服务降级 = !zhuangTai.daiMa && zhuangTai.账号服务 === 'yiChang'
   const shuJu = {
-    zhuangTai: zhuangTai.daiMa ? 'yiChang' : 'jianKang',
+    zhuangTai: zhuangTai.daiMa ? 'yiChang' : 账号服务降级 ? 'jiangJi' : 'jianKang',
     shu_ju_ku: zhuangTai.ShuJuKu,
     huan_cun: zhuangTai.huanCun,
     shen_he_ci_ku: zhuangTai.ciKu,
+    zhang_hao_fu_wu: zhuangTai.账号服务,
     shi_jian_chuo: new Date().toISOString(),
   }
   if (!zhuangTai.daiMa) {
