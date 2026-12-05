@@ -40,6 +40,8 @@ import jianKangJianChaLuYou, { qingQiuJiShu, qingQiuHaoShi } from './routes/健�
 import riZhiJieShouLuYou from './routes/日志接收'
 import gongNengKaiGuanLuYou from './routes/功能开关'
 import neiBuDuanXinLuYou from './routes/内部短信'
+import zhangHaoShiJianLuYou from './routes/账号事件'
+import { 创建账号服务反代 } from './middleware/账号服务反代'
 import { renZhengSocketZhongJianJian } from './socket/认证'
 import { 初始化聊天Socket } from './socket/聊天'
 import { startRetryConsumer } from './services/重试消费者'
@@ -176,6 +178,11 @@ yingYong.use('/api/挑战/配置', (async (_qingQiu, xiangYing) => {
   }
 }) as import('express').RequestHandler)
 yingYong.use('/nei-bu/duan-xin', neiBuDuanXinXianLiu, neiBuDuanXinLuYou)
+yingYong.use('/nei-bu/zhang-hao', zhangHaoShiJianLuYou)
+const zhangHaoFuWuDiZhi = process.env.ZHANG_HAO_FU_WU_DI_ZHI
+if (zhangHaoFuWuDiZhi) {
+  yingYong.use('/api/认证', 创建账号服务反代(zhangHaoFuWuDiZhi))
+}
 yingYong.use(renZhengZhongJianJian)
 yingYong.use(anQuanZhongJianJian)
 
