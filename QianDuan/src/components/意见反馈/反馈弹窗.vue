@@ -69,7 +69,9 @@
               </button>
             </div>
 
-            <div v-if="dangQianBiaoQianYe === 'tiJiao'" class="fankui-neirong" role="tabpanel">
+            <QieHuanMianBan :dang-qian="dangQianBiaoQianYe === 'tiJiao' ? 'yi' : 'er'">
+              <template #yi>
+                <div class="fankui-neirong" role="tabpanel">
               <div v-if="chengGongBianHao" class="fankui-chenggong" data-testid="fankui-chenggong">
                 <span class="chenggong-tubiao" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -133,6 +135,7 @@
                         role="radio"
                         class="manyidu-an"
                         :class="{ 'manyidu-an--xuan': yiXuanManYiDu === fen }"
+                        :style="{ '--manyidu-se': manYiDuSe(fen) }"
                         :aria-checked="yiXuanManYiDu === fen"
                         :aria-label="huoQuFanYi('yiJianFanKui', 'manYiDuXuanXiang').replace('{fen}', String(fen))"
                         :data-testid="`fankui-manyidu-${fen}`"
@@ -149,8 +152,8 @@
                       </button>
                     </div>
                     <div class="manyidu-liangduan">
-                      <span>{{ huoQuFanYi('yiJianFanKui', 'manYiDuHenCha') }}</span>
-                      <span>{{ huoQuFanYi('yiJianFanKui', 'manYiDuHenHao') }}</span>
+                      <span :style="{ color: manYiDuSe(1) }">{{ huoQuFanYi('yiJianFanKui', 'manYiDuHenCha') }}</span>
+                      <span :style="{ color: manYiDuSe(5) }">{{ huoQuFanYi('yiJianFanKui', 'manYiDuHenHao') }}</span>
                     </div>
                   </div>
 
@@ -294,14 +297,16 @@
                   </div>
 
                   <div class="zhengwen-qu">
-                    <textarea
-                      v-model="zhengWen"
-                      class="zhengwen-shuru"
-                      rows="5"
-                      maxlength="1000"
-                      :placeholder="huoQuFanYi('yiJianFanKui', 'zhengWenZhanWei')"
-                      :aria-label="huoQuFanYi('yiJianFanKui', 'queRenZhengWenBiaoQian')"
+                    <ChangFangShuRuKuang
+                      :模型值="zhengWen"
+                      :多行="true"
+                      :行数="5"
+                      :最大长度="FanKuiZhengWenZuiDuoZiShu"
+                      :标签="huoQuFanYi('yiJianFanKui', 'queRenZhengWenBiaoQian')"
+                      :占位文字="huoQuFanYi('yiJianFanKui', 'zhengWenZhanWei')"
+                      :aria-invalid="zhengWenTiShiCuoWu ? 'true' : undefined"
                       data-testid="fankui-zhengwen"
+                      @geng-xin="zhengWen = $event"
                     />
                     <div class="zhengwen-fuzhu">
                       <span v-if="zhengWenTiShiCuoWu" class="zhengwen-cuowu" data-testid="fankui-zhengwen-cuowu">
@@ -373,7 +378,9 @@
               </template>
             </div>
 
-            <div v-else class="fankui-neirong fankui-neirong--wode" role="tabpanel" data-testid="fankui-wode-liebiao">
+              </template>
+              <template #er>
+                <div class="fankui-neirong fankui-neirong--wode" role="tabpanel" data-testid="fankui-wode-liebiao">
               <div v-if="反馈仓库.woDeJiaZaiShiBai" class="wode-cuowu" role="alert">
                 <span>{{ huoQuFanYi('yiJianFanKui', 'woDeJiaZaiShiBai') }}</span>
                 <button type="button" class="fankui-cigongneng-an" @click="jiaZaiWoDeLieBiao(true)">
@@ -514,7 +521,9 @@
               <span v-else-if="反馈仓库.woDeLieBiao.length > 0" class="wode-meiyou-gengduo">
                 {{ huoQuFanYi('yiJianFanKui', 'woDeMeiYouGengDuo') }}
               </span>
-            </div>
+                </div>
+              </template>
+            </QieHuanMianBan>
           </template>
         </div>
       </div>
@@ -534,6 +543,8 @@ import type { FanKuiLeiBie, FanKuiXiaoXiLeiXing, WoDeFanKuiXiang } from '@/types
 import FanKuiZhuangTaiHuiZhang from './反馈状态徽章.vue'
 import XiaoXiXuanZeMianBan from './消息选择面板.vue'
 import BiaoQingXuanZeWangGe from './表情选择网格.vue'
+import QieHuanMianBan from '@/components/聊天/切换面板.vue'
+import ChangFangShuRuKuang from '@/components/表单/长方框输入框.vue'
 
 const 反馈仓库 = 使用反馈仓库()
 const 用户仓库 = 使用用户仓库()
@@ -564,6 +575,11 @@ let xianQianJiaoDian: HTMLElement | null = null
 let xianQianYiChu: string | null = null
 
 const manYiDuXuanXiang = [1, 2, 3, 4, 5]
+const manYiDuSeLie = ['#e5484d', '#ef8a3c', '#d8b83a', '#7cc069', '#2f9e56']
+
+function manYiDuSe(fen: number): string {
+  return manYiDuSeLie[fen - 1] ?? manYiDuSeLie[2]
+}
 
 const LiaoTianFenLeiZhi: FanKuiLeiBie[] = ['aiLiaoTian', 'biaoQingBao', 'yuYin', 'qiTa']
 const TongYongFenLeiZhi: FanKuiLeiBie[] = ['gongNengYiChang', 'jieMianXianShi', 'tiYanJianYi', 'qiTa']
@@ -732,6 +748,7 @@ function qieHuanBiaoQian(jian: string): void {
 
 function qieHuanBiaoQianYe(ye: BiaoQianYe): void {
   dangQianBiaoQianYe.value = ye
+  if (kuang.value) kuang.value.scrollTop = 0
   cheHuiQueRenId.value = null
   caoZuoCuoWu.value = null
   if (ye === 'woDe' && !反馈仓库.woDeJiaZaiZhong) {
@@ -1158,23 +1175,31 @@ onBeforeUnmount(() => {
 }
 
 .manyidu-an {
+  --manyidu-se: var(--zhuse);
   flex: 1;
   border: 1.5px solid var(--biankuang-yanse);
   border-radius: var(--yuanjiao-xiao);
   background: var(--tanchuang-fanhui-beijing);
   padding: var(--jiange-4);
   cursor: pointer;
-  color: var(--wenben-ciuse);
+  color: color-mix(in srgb, var(--manyidu-se) 72%, var(--wenben-ciuse));
+  transition:
+    border-color var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
+    background-color var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
+    color var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
+    transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
 }
 
 .manyidu-an:hover {
-  background: var(--tanchuang-fanhui-beijing);
+  background: color-mix(in srgb, var(--manyidu-se) 9%, var(--tanchuang-fanhui-beijing));
+  color: var(--manyidu-se);
 }
 
 .manyidu-an--xuan {
-  border-color: var(--zhuse);
-  background: color-mix(in srgb, var(--zhuse) 10%, transparent);
-  color: var(--zhuse);
+  border-color: var(--manyidu-se);
+  background: color-mix(in srgb, var(--manyidu-se) 14%, transparent);
+  color: var(--manyidu-se);
+  transform: translateY(-1px);
 }
 
 .manyidu-an:focus-visible {
@@ -1355,23 +1380,9 @@ onBeforeUnmount(() => {
   gap: var(--jiange-xiao);
 }
 
-.zhengwen-shuru {
-  width: 100%;
-  resize: vertical;
-  min-height: 96px;
-  padding: var(--jiange-10);
-  border: 1px solid var(--biankuang-yanse);
-  border-radius: var(--yuanjiao-xiao);
-  background: var(--tanchuang-beijing);
-  color: var(--wenben-zhuse);
-  font-size: var(--ziti-zhong);
-  font-family: inherit;
-  line-height: 1.6;
-}
-
-.zhengwen-shuru:focus-visible {
-  outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
-  outline-offset: var(--jujiao-huan-pian-yi);
+.zhengwen-qu {
+  --bianKuang: var(--tanchuang-biankuang);
+  --kaPian: var(--tanchuang-fanhui-beijing);
 }
 
 .zhengwen-fuzhu {

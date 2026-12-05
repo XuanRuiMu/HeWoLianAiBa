@@ -400,20 +400,25 @@
       <div v-if="biaoQingCaoZuoTiShi" class="shuru-fu-zhu" role="status">
         <span class="biaoqing-tishi">{{ biaoQingCaoZuoTiShi }}</span>
       </div>
-      <BiaoQingMianBan
-        :zhan-kai="!fuPanMoShi && emojiMianBanZhanKai"
-        :rong-qi="biaoQingMianBanRongQi"
-        :que-ren-shou-quan="queRenTuPianShouQuan"
-        @guan-bi="emojiMianBanZhanKai = false"
-        @fa-song-biao-qing-bao="faSongBiaoQing"
-        @she-zhi-cuo-wu="聊天仓库.sheZhiCuoWu"
-      />
-
-      <GengDuoMianBan
-        :zhan-kai="!fuPanMoShi && gengDuoMianBanZhanKai"
-        @dian-ji-xiang-ce="daKaiXiangCe"
-        @dian-ji-wen-jian="daKaiWenJianXuanZe"
-      />
+      <QieHuanMianBan :dang-qian="mianBanDangQian" :dan-du-dong-hua="true" @gao-bian="chuLiMianBanGaoBian">
+        <template #yi>
+          <BiaoQingMianBan
+            :zhan-kai="!fuPanMoShi && emojiMianBanZhanKai"
+            :rong-qi="biaoQingMianBanRongQi"
+            :que-ren-shou-quan="queRenTuPianShouQuan"
+            @guan-bi="emojiMianBanZhanKai = false"
+            @fa-song-biao-qing-bao="faSongBiaoQing"
+            @she-zhi-cuo-wu="聊天仓库.sheZhiCuoWu"
+          />
+        </template>
+        <template #er>
+          <GengDuoMianBan
+            :zhan-kai="!fuPanMoShi && gengDuoMianBanZhanKai"
+            @dian-ji-xiang-ce="daKaiXiangCe"
+            @dian-ji-wen-jian="daKaiWenJianXuanZe"
+          />
+        </template>
+      </QieHuanMianBan>
 
       <input
         ref="xiangCeInputRef"
@@ -580,6 +585,7 @@ import XiaoXiGuJia from '@/components/聊天/消息骨架.vue'
 import ShuRuGongJuLan from '@/components/聊天/输入工具栏.vue'
 import GengDuoMianBan from '@/components/聊天/更多面板.vue'
 import BiaoQingMianBan from '@/components/聊天/表情面板.vue'
+import QieHuanMianBan from '@/components/聊天/切换面板.vue'
 import TiShiDai from '@/components/提示带.vue'
 import RequestError from '@/components/请求错误.vue'
 import { chongQianMeiTiURL, fanYiWenBen as fanYiWenBenApi, shangChuanMeiTi, zhuanXieYuYin } from '@/api/聊天'
@@ -826,6 +832,16 @@ function qieHuanEmojiMianBan(): void {
 }
 
 const gengDuoMianBanZhanKai = ref(false)
+const mianBanDangQian = computed<'wu' | 'yi' | 'er'>(() => {
+  if (fuPanMoShi.value) return 'wu'
+  if (emojiMianBanZhanKai.value) return 'yi'
+  if (gengDuoMianBanZhanKai.value) return 'er'
+  return 'wu'
+})
+
+function chuLiMianBanGaoBian(): void {
+  if (yiDingZaiDiBu.value) gunDongDaoDiBu()
+}
 const xiangCeInputRef = ref<HTMLInputElement | null>(null)
 const wenJianInputRef = ref<HTMLInputElement | null>(null)
 const yuLanTuPianLieBiao = ref<string[]>([])
@@ -1285,10 +1301,6 @@ const keYiFaSong = computed(() => {
   return neiRong.length > 0 || daiFaYouTuPian.value
 })
 
-watch(keYiFaSong, (keFa) => {
-  if (keFa) guanBiGengDuoMianBan()
-})
-
 const {
   xuNiQiSuoYin,
   xuNiXinHao,
@@ -1347,7 +1359,6 @@ function chuLiYeMianKeJianXing() {
 }
 
 function chuLiShuRuKuangJuJiao() {
-  emojiMianBanZhanKai.value = false
   if (yiDingZaiDiBu.value) huaDongShuRuLanKeJian()
 }
 

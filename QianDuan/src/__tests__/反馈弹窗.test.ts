@@ -118,7 +118,7 @@ describe('反馈弹窗', () => {
     wrapper.unmount()
   })
 
-  it('正文不足10字禁止进入确认并提示', async () => {
+  it('正文不足3字禁止进入确认并提示', async () => {
     const { wrapper } = await guaZaiTanChuang('zhuJieMian')
     使用用户仓库().dangQianYongHu = jiaYongHu()
     await nextTick()
@@ -126,10 +126,10 @@ describe('反馈弹窗', () => {
     await wrapper.find('[data-testid="fankui-buzou-xiayibu"]').trigger('click')
     const zhengWen = wrapper.find('[data-testid="fankui-zhengwen"]')
     expect(zhengWen.exists()).toBe(true)
-    await zhengWen.setValue('太短了')
+    await zhengWen.setValue('太短')
     expect(wrapper.find('[data-testid="fankui-buzou-queren"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-testid="fankui-zhengwen-cuowu"]').exists()).toBe(true)
-    await zhengWen.setValue('这一段正文已经超过十个字了，可以提交')
+    await zhengWen.setValue('三个字了，可以提交')
     expect(wrapper.find('[data-testid="fankui-buzou-queren"]').attributes('disabled')).toBeUndefined()
     wrapper.unmount()
   })

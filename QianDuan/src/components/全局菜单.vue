@@ -122,10 +122,7 @@
           @click="qieHuanZhuYeYuShui"
         >
           <span class="yushui-tubiao" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M7 15a4 4 0 0 1 .6-7.96A5.5 5.5 0 0 1 18.3 9.5 3.5 3.5 0 0 1 18 16H7Z" />
-              <path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2" />
-            </svg>
+            <TianQiTuBiao :yu-shui="设置仓库.zhuYeBeiJingYuShui" />
           </span>
         </button>
         <button
@@ -449,10 +446,7 @@
               @click="qieHuanZhuYeYuShui"
             >
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M7 15a4 4 0 0 1 .6-7.96A5.5 5.5 0 0 1 18.3 9.5 3.5 3.5 0 0 1 18 16H7Z" />
-                  <path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2" />
-                </svg>
+                <TianQiTuBiao :yu-shui="设置仓库.zhuYeBeiJingYuShui" />
               </span>
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'qieHuanYuShuiZhuangTai') }}</span>
             </button>
@@ -569,6 +563,7 @@ import {
 } from '@/config/顶部菜单优先级'
 import { 使用反馈仓库 } from '@/stores/反馈'
 import TouXiang from '@/components/头像.vue'
+import TianQiTuBiao from '@/components/天气图标.vue'
 import 协议模态框 from '@/components/协议模态框.vue'
 
 const 用户仓库 = 使用用户仓库()

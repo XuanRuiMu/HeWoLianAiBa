@@ -156,8 +156,8 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(输入栏源).toContain('<path d="M6 13.8l6 5.6 6-5.6" />')
     const 按钮 = 取规则(输入栏源, '.zhan-kai-anniu')
     expect(按钮).toContain('position: relative')
-    expect(按钮).toContain('width: var(--shuru-tubiao-chicun)')
-    expect(按钮).toContain('height: var(--shuru-tubiao-chicun)')
+    expect(按钮).toContain('width: 0')
+    expect(按钮).toContain('overflow: hidden')
     expect(按钮).toContain('flex-shrink: 0')
     expect(按钮).toContain('opacity: 0')
     expect(按钮).toContain('pointer-events: none')
@@ -263,8 +263,7 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(输入栏源).not.toContain('opacity: 0.85')
     expect(聊天页源).toContain(':ke-fa-song="keYiFaSong"')
     expect(好友页源).toContain(':ke-fa-song="youKeFaSong"')
-    const 联动 = 取函数(聊天页源, 'watch(keYiFaSong')
-    expect(联动).toContain('guanBiGengDuoMianBan()')
+    expect(聊天页源).not.toContain('watch(keYiFaSong')
   })
 
   it('发送按钮禁用压暗走专用亮度令牌，深浅两档成对且恰为共享加深的两倍', () => {

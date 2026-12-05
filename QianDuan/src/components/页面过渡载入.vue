@@ -28,12 +28,8 @@ import {
 } from '@/router/预取'
 import { 使用主题仓库, 浅色值 } from '@/stores/主题'
 import { 建渲染器, 取配色, 本批落位, 预热过渡素材, type 渲染器 } from '@/components/页面过渡/过渡渲染'
-import { 等待请求空闲 } from '@/api/请求'
-import { GuoDuJiuXuPeiZhi } from '@/config/站点配置'
 
 const XinJieDianShangXianHaoMiao = 1600
-const TuPianJieMaHaoMiao = 1200
-const GuanJianTuPianZuiXiaoChiCun = 8
 
 const huabu = ref<HTMLCanvasElement | null>(null)
 const zhuangTai = guoDuZhuangTai
@@ -151,35 +147,11 @@ async function dengDaiXinJieDian(jiuJieDian: Set<Element>): Promise<boolean> {
   return false
 }
 
-async function dengDaiZiTi(): Promise<void> {
-  const ziTi = document.fonts as FontFaceSet | undefined
-  if (!ziTi || typeof ziTi.ready === 'undefined') return
-  await ziTi.ready.catch(() => undefined)
-}
-
-async function jieMaGuanJianTuPian(): Promise<void> {
-  const daiJieMa: Promise<unknown>[] = []
-  for (const tuPian of Array.from(document.querySelectorAll('img'))) {
-    if (typeof tuPian.decode !== 'function') continue
-    if (tuPian.naturalWidth > 0) continue
-    if (!tuPian.currentSrc && !tuPian.src) continue
-    if (tuPian.getBoundingClientRect().width < GuanJianTuPianZuiXiaoChiCun) continue
-    daiJieMa.push(tuPian.decode().catch(() => undefined))
-  }
-  if (!daiJieMa.length) return
-  await Promise.race([Promise.all(daiJieMa), dengDaiHaoMiao(TuPianJieMaHaoMiao)])
-}
-
 async function ceJiuXu(banBen: number, tongLuJing: boolean): Promise<void> {
   const jiuJieDian = new Set<Element>(Array.from(quRongQi().children))
   try {
     await nextTick()
     if (!tongLuJing) await dengDaiXinJieDian(jiuJieDian)
-    await dengDaiYiZhen()
-    await dengDaiYiZhen()
-    await dengDaiZiTi()
-    await jieMaGuanJianTuPian()
-    await 等待请求空闲(GuoDuJiuXuPeiZhi.qingQiuJingMoCiShu, GuoDuJiuXuPeiZhi.qingQiuShangXianHaoMiao)
     await dengDaiYiZhen()
   } catch (cuoWu: unknown) {
     if (import.meta.env.DEV) console.warn('[过渡就绪] 首帧探测失败', cuoWu)

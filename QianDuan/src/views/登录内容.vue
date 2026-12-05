@@ -1935,7 +1935,7 @@ async function zhiXingZhuCe() {
 <style scoped>
 .denglu-neirong {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
 
   height: 100%;
   padding: 0 calc(var(--jiange-da) + var(--jiange-xiao));

@@ -221,20 +221,40 @@ function tongBuBeiJingYuShui(): void {
   }
 }
 
+function chaXunBeiJingYuShui(): void {
+  const chuangKou = grassIframe.value && grassIframe.value.contentWindow
+  if (!chuangKou) return
+  try {
+    chuangKou.postMessage({ type: 'grass-rain-query' }, window.location.origin)
+  } catch {
+    return
+  }
+}
+
 function beiJingYiJiaZai() {
   beiJingShiBai.value = false
   kaiShiBeiJingDengDai()
   tongBuBeiJingZanTing()
-  tongBuBeiJingYuShui()
+  chaXunBeiJingYuShui()
 }
 
 function chuLiBeiJingXiaoXi(shiJian: MessageEvent) {
-  const shuJu = shiJian.data as { source?: unknown; zhuangTai?: unknown; yuanYin?: unknown } | null
+  const shuJu = shiJian.data as {
+    source?: unknown
+    zhuangTai?: unknown
+    yuanYin?: unknown
+    tianQi?: unknown
+    yuShui?: unknown
+  } | null
   if (!shuJu || shuJu.source !== 'cao-di-bei-jing') return
   if (!grassIframe.value) return
   try {
     if (shiJian.source !== grassIframe.value.contentWindow) return
   } catch {
+    return
+  }
+  if (shuJu.zhuangTai === 'tian-qi') {
+    if (typeof shuJu.yuShui === 'boolean') 设置仓库.tongBuZhuYeBeiJingYuShui(shuJu.yuShui)
     return
   }
   if (shuJu.zhuangTai === 'jiu-xu') {
@@ -328,7 +348,7 @@ watch(beiJingGuaQi, (暂停) => {
 })
 watch(beiJingJiuXu, () => tongBuBeiJingZanTing())
 watch(
-  () => 设置仓库.zhuYeBeiJingYuShui,
+  () => 设置仓库.zhuYeBeiJingYuShuiQingQiu,
   () => tongBuBeiJingYuShui(),
 )
 

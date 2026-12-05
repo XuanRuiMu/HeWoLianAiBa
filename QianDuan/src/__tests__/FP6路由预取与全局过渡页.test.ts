@@ -147,27 +147,19 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     zhongZhiYuQu()
   })
 
-  it('就绪早于入场兜底 → 退场等到入场兜底 120ms 才起，退场时长恒为固定节奏', async () => {
+  it('就绪即退场，不再等入场兜底，冻结进度取落位那一刻的真实值', async () => {
     const { renWu, yunXing } = 启动慢预取()
     await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
     renWu.duiXian('wan')
     await yunXing
 
     const banBen = guoDuZhuangTai.value.banBen
-    const 入场起点 = 取入场锚点()
     记入场进度(0.42)
     shangBaoJiuXu(banBen)
     expect(guoDuZhuangTai.value.jiuXu).toBe(true)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
-    const 距兜底 = 入场起点 + GuoDuTuiChangShouWeiHaoMiao - Date.now()
-    await vi.advanceTimersByTimeAsync(Math.max(0, 距兜底 - 2))
-    expect(guoDuZhuangTai.value.jieDuan, '就绪再早也不许早于入场兜底退场').toBe('ruChang')
-
-    await 推进到退场()
-    const 实退场 = guoDuZhuangTai.value.tuiChangQiDian - 入场起点
-    expect(实退场).toBeGreaterThanOrEqual(GuoDuTuiChangShouWeiHaoMiao)
-    expect(实退场, '延迟不得超过兜底 20ms').toBeLessThan(GuoDuTuiChangShouWeiHaoMiao + 20)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(guoDuZhuangTai.value.jieDuan, '目标页一就绪立即退场，不设最短停留').toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
     expect(guoDuZhuangTai.value.dongJieJinDu, '冻结进度必须取落位那一刻的真实进度，不许再按墙钟折算').toBe(0.42)
   })
@@ -260,12 +252,8 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
-    const 距兜底 = 取入场锚点() + GuoDuTuiChangShouWeiHaoMiao - Date.now()
-    await vi.advanceTimersByTimeAsync(Math.max(0, 距兜底 - 3))
-    expect(guoDuZhuangTai.value.jieDuan, '就绪再早也不许早于入场兜底退场').toBe('ruChang')
-    await vi.advanceTimersByTimeAsync(5)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(guoDuZhuangTai.value.jieDuan, '就绪即退场，不设最短停留').toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
   })
 
@@ -362,9 +350,6 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jiuXu).toBe(false)
     await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jiuXu).toBe(true)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
-
-    await vi.advanceTimersByTimeAsync(3)
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
     expect(guoDuZhuangTai.value.dongJieJinDu).toBe(0.3)

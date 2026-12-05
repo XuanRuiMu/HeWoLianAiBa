@@ -200,19 +200,25 @@
           @yi-dong="yiDongDaiFaKuai"
         />
       </ShuRuGongJuLan>
-      <BiaoQingMianBan
-        :zhan-kai="biaoQingMianBanZhanKai"
-        :rong-qi="biaoQingMianBanRongQi"
-        :que-ren-shou-quan="queRenTuPianShouQuan"
-        @guan-bi="biaoQingMianBanZhanKai = false"
-        @fa-song-biao-qing-bao="faSongBiaoQingBao"
-        @she-zhi-cuo-wu="jiuDiTiShi"
-      />
-      <GengDuoMianBan
-        :zhan-kai="gengDuoMianBanZhanKai"
-        @dian-ji-xiang-ce="daKaiXiangCe"
-        @dian-ji-wen-jian="daKaiWenJianXuanZe"
-      />
+      <QieHuanMianBan :dang-qian="mianBanDangQian" :dan-du-dong-hua="true" @gao-bian="chuLiMianBanGaoBian">
+        <template #yi>
+          <BiaoQingMianBan
+            :zhan-kai="biaoQingMianBanZhanKai"
+            :rong-qi="biaoQingMianBanRongQi"
+            :que-ren-shou-quan="queRenTuPianShouQuan"
+            @guan-bi="biaoQingMianBanZhanKai = false"
+            @fa-song-biao-qing-bao="faSongBiaoQingBao"
+            @she-zhi-cuo-wu="jiuDiTiShi"
+          />
+        </template>
+        <template #er>
+          <GengDuoMianBan
+            :zhan-kai="gengDuoMianBanZhanKai"
+            @dian-ji-xiang-ce="daKaiXiangCe"
+            @dian-ji-wen-jian="daKaiWenJianXuanZe"
+          />
+        </template>
+      </QieHuanMianBan>
       <p v-if="faSongTiShi" class="fasong-tishi" role="status">{{ faSongTiShi }}</p>
       <p v-if="caoGaoYiHuiFu" class="fasong-tishi" role="status">{{ huoQuFanYi('tongYong', 'caoGaoYiHuiFu') }}</p>
       
@@ -352,6 +358,7 @@ import XiaoXiGuJia from '@/components/聊天/消息骨架.vue'
 import ShuRuGongJuLan from '@/components/聊天/输入工具栏.vue'
 import GengDuoMianBan from '@/components/聊天/更多面板.vue'
 import BiaoQingMianBan from '@/components/聊天/表情面板.vue'
+import QieHuanMianBan from '@/components/聊天/切换面板.vue'
 import TuPianYuLan from '@/components/聊天/图片预览.vue'
 import TouXiang from '@/components/头像.vue'
 
@@ -860,6 +867,15 @@ function guanBiTuPianYuLan(): void {
 
 const biaoQingMianBanZhanKai = ref(false)
 const gengDuoMianBanZhanKai = ref(false)
+const mianBanDangQian = computed<'wu' | 'yi' | 'er'>(() => {
+  if (biaoQingMianBanZhanKai.value) return 'yi'
+  if (gengDuoMianBanZhanKai.value) return 'er'
+  return 'wu'
+})
+
+function chuLiMianBanGaoBian(): void {
+  if (dingZaiDiBu.value) gunDongDaoDiBu()
+}
 const dingZaiDiBu = ref(true)
 const biaoQingMianBanRongQi = {
   chaRuWenZi: chaRuShuRuQuWenBen,

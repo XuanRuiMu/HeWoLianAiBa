@@ -146,32 +146,6 @@ function qingLiJinXingZhong(配置: InternalAxiosRequestConfig): void {
   if (tongYiFang.size === 0) JinXingZhongQingQiu.delete(key)
 }
 
-export function 取在途请求数(): number {
-  let 合计数 = 0
-  for (const 组 of JinXingZhongQingQiu.values()) 合计数 += 组.size
-  return 合计数
-}
-
-export function 等待请求空闲(静默次数 = 2, 上限毫秒 = 6000): Promise<void> {
-  return new Promise<void>((jieShu) => {
-    const 起点 = Date.now()
-    let 空计数 = 0
-    const 检查 = (): void => {
-      if (取在途请求数() > 0) {
-        空计数 = 0
-      } else {
-        空计数 += 1
-      }
-      if (空计数 >= 静默次数 || Date.now() - 起点 >= 上限毫秒) {
-        jieShu()
-        return
-      }
-      setTimeout(检查, 60)
-    }
-    检查()
-  })
-}
-
 function shengChengTraceId(): string {
   const suoYou = globalThis.crypto?.randomUUID?.()
   return suoYou ? `request-${suoYou}` : `request-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`

@@ -22,7 +22,7 @@ import type {
 export const FuJianXiaoXiShangXian = 10
 export const BiaoQingXuanZeShangXian = 5
 export const WoDeFanKuiMeiYeTiaoShu = 20
-export const FanKuiZhengWenZuiShaoZiShu = 10
+export const FanKuiZhengWenZuiShaoZiShu = 3
 export const FanKuiZhengWenZuiDuoZiShu = 1000
 export const FanKuiBiaoQianShangXian = 5
 export const FanKuiZhaiYaoZuiDaZiFu = 200

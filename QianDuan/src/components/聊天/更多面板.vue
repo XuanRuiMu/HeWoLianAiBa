@@ -42,6 +42,27 @@ const emit = defineEmits<{
 </script>
 
 <style scoped>
+.gengduo-zhankai-enter-active,
+.gengduo-zhankai-leave-active {
+  transition:
+    opacity var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
+    transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
+  transform-origin: bottom center;
+}
+
+.gengduo-zhankai-enter-from,
+.gengduo-zhankai-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gengduo-zhankai-enter-active,
+  .gengduo-zhankai-leave-active {
+    transition: none;
+  }
+}
+
 .gengduo-mianban {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
