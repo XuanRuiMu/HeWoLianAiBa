@@ -396,6 +396,18 @@ describe('Jina 兜底：开关、熔断与限额', () => {
 })
 
 describe('DeepSeek 官方兜底衔接', () => {
+  it('DEEPSEEK_DOU_DI_QI_YONG=0 时直连失败也不发兜底请求', async () => {
+    启用兜底通道()
+    vi.stubEnv('DEEPSEEK_DOU_DI_QI_YONG', '0')
+    qingQiuMoNi.mockImplementation(async () => 模拟响应(500, '', { 'content-type': 'text/html' }))
+    const diaoYong = vi.fn()
+    vi.stubGlobal('fetch', diaoYong)
+    const jieGuo = await zhuaQuWangYe('https://example.com/page')
+    expect(jieGuo.cheng_gong).toBe(false)
+    expect(jieGuo.ti_shi || '').toContain('兜底已关闭')
+    expect(diaoYong).not.toHaveBeenCalled()
+  })
+
   it('自建与 Jina 都失败时走官方兜底并记 warn', async () => {
     启用兜底通道()
     qingQiuMoNi.mockImplementation(async () => 模拟响应(500, '', { 'content-type': 'text/html' }))

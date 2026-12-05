@@ -101,7 +101,7 @@ export async function shengChengShiPin(canShu: { tiShiCi: string; 用户ID: stri
   if (shengShiPinMock) return shengShiPinMock(canShu)
   const yanZheng = yanZhengShiPinTiShiCi(canShu.tiShiCi)
   if (!yanZheng.heFa) return { cheng_gong: false, ti_shi: yanZheng.ti_shi || huoQuFanYi('liaoTian', 'xiaoXiNeiRongWeiKong') }
-  return { cheng_gong: false, ti_shi: huoQuFanYi('liaoTian', 'shiPinZanBuZhiChi') }
+  const kaiShiHaoMiao = Date.now()
   const peiZhi = huoQuDuoMoTaiPeiZhi()
   const miYao = huoQuShiPinShengChengMiYao()
   if (!peiZhi.shiPinShengChengQiYong || miYao.trim() === '' || peiZhi.shiPinShengChengMoXing.trim() === '') {
@@ -191,6 +191,9 @@ export async function shengChengShiPin(canShu: { tiShiCi: string; 用户ID: stri
           await huiTuiShiPinPeiE(canShu.用户ID)
           return { cheng_gong: false, ti_shi: huoQuFanYi('liaoTian', 'shiPinShengChengShiBai') }
         }
+        debug日志.info('视频生成', '视频生成成功', {
+          xiang_qing: { mo_xing: peiZhi.shiPinShengChengMoXing, hao_miao: Date.now() - kaiShiHaoMiao, zi_jie: shiPinZiJie.length },
+        })
         return { cheng_gong: true, shiPinZiJie, mime: 'video/mp4' }
       } finally {
         await require('fs').promises.unlink(linShiLuJing).catch(() => undefined)

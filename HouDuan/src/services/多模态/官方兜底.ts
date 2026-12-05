@@ -1,15 +1,29 @@
 import { debug日志 } from '../../utils/debug日志'
 
 const RiZhiLeiXing = '多模态工具'
+const KaiGuanMing = 'DEEPSEEK_DOU_DI_QI_YONG'
+const GuanBiTiShi = '兜底已关闭'
 const JiChu = (): string =>
   (process.env.DEEPSEEK_OFFICIAL_BASE_URL || 'https://api.deepseek.com').trim().replace(/\/$/, '').replace(/\/v1$/, '')
 const MiYao = (): string => (process.env.DEEPSEEK_OFFICIAL_API_KEY || '').trim()
+
+export function douDiQiYong(): boolean {
+  const zhi = (process.env[KaiGuanMing] || '').trim().toLowerCase()
+  return !['0', 'false', 'no', 'off'].includes(zhi)
+}
+
+function jiLuGuanBi(ming: string): void {
+  debug日志.info(RiZhiLeiXing, `兜底已关闭，未发起请求：${ming}`, {
+    xiang_qing: { lai_yuan: 'deepseek-official', neng_li: ming, kai_guan: KaiGuanMing },
+  })
+}
 
 export function guanFangKeYong(): boolean {
   return JiChu() !== '' && MiYao() !== ''
 }
 
 export function jiLuDouDiMingZhong(nengLi: string): void {
+  if (!douDiQiYong()) return
   debug日志.warn(RiZhiLeiXing, `兜底通道命中：DeepSeek 官方${nengLi}`, {
     xiang_qing: { lai_yuan: 'deepseek-official', neng_li: nengLi, ding_wei: '兜底专用，非主路径' },
   })
@@ -27,6 +41,10 @@ export async function guanFangSouSuo(canShu: {
   xuYaoZhengWen: boolean
   yuanShiWenTi?: string
 }): Promise<GuanFangSouSuoJieGuo> {
+  if (!douDiQiYong()) {
+    jiLuGuanBi('搜索')
+    return { cheng_gong: false, tiaoMu: [], ti_shi: GuanBiTiShi }
+  }
   if (!guanFangKeYong()) return { cheng_gong: false, tiaoMu: [], ti_shi: '兜底通道未配置' }
   const kongZhi = new AbortController()
   const dingShi = setTimeout(() => kongZhi.abort(), 30000)
@@ -57,6 +75,10 @@ export async function guanFangSouSuo(canShu: {
 }
 
 export async function guanFangZhuaQu(url: string): Promise<{ cheng_gong: boolean; title: string; neiRong: string; ti_shi?: string }> {
+  if (!douDiQiYong()) {
+    jiLuGuanBi('抓取')
+    return { cheng_gong: false, title: '', neiRong: '', ti_shi: GuanBiTiShi }
+  }
   if (!guanFangKeYong()) return { cheng_gong: false, title: '', neiRong: '', ti_shi: '兜底通道未配置' }
   const kongZhi = new AbortController()
   const dingShi = setTimeout(() => kongZhi.abort(), 60000)
@@ -89,6 +111,10 @@ export async function guanFangOcr(canShu: { ziJie: Buffer; wenJianMing: string; 
   wenBen: string
   ti_shi?: string
 }> {
+  if (!douDiQiYong()) {
+    jiLuGuanBi('OCR')
+    return { cheng_gong: false, yeShu: 0, wenBen: '', ti_shi: GuanBiTiShi }
+  }
   if (!guanFangKeYong()) return { cheng_gong: false, yeShu: 0, wenBen: '', ti_shi: '兜底通道未配置' }
   const biaoDan = new FormData()
   biaoDan.append('purpose', 'text_recognition')
@@ -123,6 +149,10 @@ export async function guanFangOcr(canShu: { ziJie: Buffer; wenJianMing: string; 
 }
 
 export async function guanFangAsr(ziJie: Buffer): Promise<{ cheng_gong: boolean; wenBen: string; shiChangHaoMiao: number | null; ti_shi?: string }> {
+  if (!douDiQiYong()) {
+    jiLuGuanBi('ASR')
+    return { cheng_gong: false, wenBen: '', shiChangHaoMiao: null, ti_shi: GuanBiTiShi }
+  }
   if (!guanFangKeYong()) return { cheng_gong: false, wenBen: '', shiChangHaoMiao: null, ti_shi: '兜底通道未配置' }
   const biaoDan = new FormData()
   biaoDan.append('file', new Blob([new Uint8Array(ziJie)], { type: 'audio/wav' }), 'yuyin.wav')
@@ -160,6 +190,10 @@ export async function guanFangTts(text: string, yinSeId?: string): Promise<{
   shiChangHaoMiao: number | null
   ti_shi?: string
 }> {
+  if (!douDiQiYong()) {
+    jiLuGuanBi('TTS')
+    return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: GuanBiTiShi }
+  }
   if (!guanFangKeYong()) return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: '兜底通道未配置' }
   const voiceId = yinSeId === 'male-qn-chenqing' || yinSeId === 'tide' ? 'tide' : 'stella'
   const kongZhi = new AbortController()

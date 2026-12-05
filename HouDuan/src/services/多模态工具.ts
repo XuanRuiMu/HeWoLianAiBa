@@ -235,12 +235,29 @@ async function shiBieYuYinGuiJiLiuDong(canShu: { wavZiJie: Buffer }): Promise<AS
 }
 
 export async function shiBieYuYin(canShu: { wavZiJie: Buffer }): Promise<ASRJieGuo> {
+  const kaiShiHaoMiao = Date.now()
   const zhiJie = await shiBieYuYinGuiJiLiuDong(canShu)
-  if (zhiJie.cheng_gong || zhiJie.juJue) return zhiJie
+  if (zhiJie.cheng_gong) {
+    debug日志.info(RiZhiLeiXing, '语音识别成功', {
+      xiang_qing: {
+        lai_yuan: '硅基流动',
+        mo_xing: huoQuDuoMoTaiPeiZhi().guiJiLiuDongYuYinMoXing,
+        hao_miao: Date.now() - kaiShiHaoMiao,
+        zi_shu: zhiJie.wenBen.length,
+      },
+    })
+    return zhiJie
+  }
+  if (zhiJie.juJue) return zhiJie
   if (!guanFangKeYong()) return { ...zhiJie, ti_shi: `${zhiJie.ti_shi ?? '语音识别失败'}；兜底通道未配置` }
   jiLuDouDiMingZhong('ASR')
   const guanFang = await guanFangAsr(canShu.wavZiJie)
-  if (guanFang.cheng_gong) return guanFang
+  if (guanFang.cheng_gong) {
+    debug日志.info(RiZhiLeiXing, '语音识别成功', {
+      xiang_qing: { lai_yuan: 'deepseek-official', mo_xing: 'tools/asr', hao_miao: Date.now() - kaiShiHaoMiao, zi_shu: guanFang.wenBen.length },
+    })
+    return guanFang
+  }
   return {
     cheng_gong: false,
     wenBen: '',
@@ -301,12 +318,34 @@ async function heChengYuYinGuiJiLiuDong(canShu: { text: string; yinSeId?: string
 }
 
 export async function heChengYuYin(canShu: { text: string; yinSeId?: string; durationMs?: number }): Promise<TTSJieGuo> {
+  const kaiShiHaoMiao = Date.now()
   const zhiJie = await heChengYuYinGuiJiLiuDong(canShu)
-  if (zhiJie.cheng_gong || zhiJie.juJue) return zhiJie
+  if (zhiJie.cheng_gong) {
+    debug日志.info(RiZhiLeiXing, '语音合成成功', {
+      xiang_qing: {
+        lai_yuan: '硅基流动',
+        mo_xing: 'FunAudioLLM/CosyVoice2-0.5B',
+        hao_miao: Date.now() - kaiShiHaoMiao,
+        zi_shu: canShu.text.length,
+        zi_jie: zhiJie.yinPin?.length ?? 0,
+      },
+    })
+    return zhiJie
+  }
+  if (zhiJie.juJue) return zhiJie
   if (!guanFangKeYong()) return { ...zhiJie, ti_shi: `${zhiJie.ti_shi ?? '语音合成失败'}；兜底通道未配置` }
   jiLuDouDiMingZhong('TTS')
   const guanFang = await guanFangTts(canShu.text, canShu.yinSeId)
   if (guanFang.cheng_gong) {
+    debug日志.info(RiZhiLeiXing, '语音合成成功', {
+      xiang_qing: {
+        lai_yuan: 'deepseek-official',
+        mo_xing: 'tools/tts',
+        hao_miao: Date.now() - kaiShiHaoMiao,
+        zi_shu: canShu.text.length,
+        zi_jie: guanFang.yinPin?.length ?? 0,
+      },
+    })
     return {
       ...guanFang,
       shiChangHaoMiao:

@@ -28,6 +28,7 @@ export async function mianFeiZhuanXieYuYin(canShu: { meiTiId: string }): Promise
       return null
     }
   }
+  const kaiShiHaoMiao = Date.now()
   const meiTiId = (canShu.meiTiId || '').trim()
   if (!meiTiId) return null
   let sha256 = ''
@@ -62,7 +63,11 @@ export async function mianFeiZhuanXieYuYin(canShu: { meiTiId: string }): Promise
     debug日志.warn('语音转写', '官方ASR转写失败，已降级', { xiang_qing: { ti_shi: jieGuo.ti_shi || '' } })
     return null
   }
-  return (jieGuo.wenBen || '').trim().slice(0, 500)
+  const zhuanXieWenBen = (jieGuo.wenBen || '').trim().slice(0, 500)
+  debug日志.info('语音转写', '语音消息转写成功', {
+    xiang_qing: { zi_shu: zhuanXieWenBen.length, hao_miao: Date.now() - kaiShiHaoMiao },
+  })
+  return zhuanXieWenBen
 }
 export async function buQiYuYinZhuanXie<
   T extends { lei_xing: string; nei_rong: string; mei_ti_id?: string | null },

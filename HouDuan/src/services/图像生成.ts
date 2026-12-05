@@ -25,6 +25,7 @@ export interface ShengTuJieKouCanShu {
 }
 
 export async function diaoYongShengTuJieKou(canShu: ShengTuJieKouCanShu): Promise<ShengTuJieGuo> {
+  const kaiShiHaoMiao = Date.now()
   const peiZhi = huoQuDuoMoTaiPeiZhi()
   const miYao = huoQuTuXiangShengChengMiYao()
   if (!peiZhi.tuXiangShengChengQiYong || miYao.trim() === '' || peiZhi.tuXiangShengChengMoXing.trim() === '') {
@@ -59,7 +60,13 @@ export async function diaoYongShengTuJieKou(canShu: ShengTuJieKouCanShu): Promis
       (shuJu['b64_json'] as string) ||
       (((shuJu['data'] as Array<Record<string, unknown>>)?.[0]?.['b64_json']) as string) ||
       ''
-    if (b64) return { cheng_gong: true, tuPianZiJie: Buffer.from(b64, 'base64'), mime: 'image/png' }
+    if (b64) {
+      const tuPianZiJie = Buffer.from(b64, 'base64')
+      debug日志.info('图像生成', '图像生成成功', {
+        xiang_qing: { mo_xing: peiZhi.tuXiangShengChengMoXing, hao_miao: Date.now() - kaiShiHaoMiao, zi_jie: tuPianZiJie.length, lai_yuan: 'b64' },
+      })
+      return { cheng_gong: true, tuPianZiJie, mime: 'image/png' }
+    }
     const tuURL =
       (((shuJu['images'] as Array<Record<string, unknown>>)?.[0]?.['url']) as string) ||
       (((shuJu['data'] as Array<Record<string, unknown>>)?.[0]?.['url']) as string) ||
@@ -83,6 +90,9 @@ export async function diaoYongShengTuJieKou(canShu: ShengTuJieKouCanShu): Promis
       if (!tuPianZiJie.length) {
         return { cheng_gong: false, ti_shi: huoQuFanYi('liaoTian', 'shengTuShiBai') }
       }
+      debug日志.info('图像生成', '图像生成成功', {
+        xiang_qing: { mo_xing: peiZhi.tuXiangShengChengMoXing, hao_miao: Date.now() - kaiShiHaoMiao, zi_jie: tuPianZiJie.length, lai_yuan: 'url' },
+      })
       return { cheng_gong: true, tuPianZiJie, mime: xiaZai.mime.startsWith('image/') ? xiaZai.mime : 'image/png' }
     } finally {
       await require('fs').promises.unlink(linShiLuJing).catch(() => undefined)

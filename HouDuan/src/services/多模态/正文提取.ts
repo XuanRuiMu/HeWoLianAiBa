@@ -4,7 +4,7 @@ import chardet from 'chardet'
 import { load, type CheerioAPI } from 'cheerio'
 import { Readability } from '@mozilla/readability'
 import { parseHTML } from 'linkedom'
-import { Agent, request } from 'undici'
+import { Agent, ProxyAgent, request, type Dispatcher } from 'undici'
 import { debug日志 } from '../../utils/debug日志'
 import type { ZhuaQuJieGuo } from './类型'
 
@@ -498,6 +498,148 @@ async function jinaTiQu(url: string): Promise<ZhuaQuJieGuo> {
   }
 }
 
+const GuoNeiLianXuShiBaiShangXian = 3
+const GuoNeiJinYongHaoMiao = 5 * 60 * 1000
+const GuoNeiZuiDiZiShu = 100
+
+let guoNeiLianXuShiBai = 0
+let guoNeiJinYongZhi = 0
+let guoNeiDaiLiHuanCun: { diZhi: string; diaoDuQi: ProxyAgent } | null = null
+
+export function qingKongGuoNeiZhuangTai(): void {
+  guoNeiLianXuShiBai = 0
+  guoNeiJinYongZhi = 0
+  guoNeiDaiLiHuanCun = null
+}
+
+function guoNeiChuKouDiZhi(): string {
+  return (process.env.WANG_YE_GUO_NEI_CHU_KOU || '').trim()
+}
+
+function guoNeiChuKouQiYong(): boolean {
+  return (process.env.WANG_YE_GUO_NEI_QI_YONG || '').trim() === '1' && guoNeiChuKouDiZhi() !== ''
+}
+
+function shiWeiXinZhuJi(zhuJi: string): boolean {
+  return zhuJi.trim().toLowerCase() === 'mp.weixin.qq.com'
+}
+
+function shiMoBanChuKou(diZhi: string): boolean {
+  return diZhi.includes('{url}')
+}
+
+function quDaiLiDiaoDuQi(diZhi: string): ProxyAgent {
+  if (!guoNeiDaiLiHuanCun || guoNeiDaiLiHuanCun.diZhi !== diZhi) {
+    guoNeiDaiLiHuanCun = { diZhi, diaoDuQi: new ProxyAgent(diZhi) }
+  }
+  return guoNeiDaiLiHuanCun.diaoDuQi
+}
+
+function guoNeiShiBai(tiShi: string): ZhuaQuZhiJieJieGuo {
+  guoNeiLianXuShiBai += 1
+  if (guoNeiLianXuShiBai >= GuoNeiLianXuShiBaiShangXian) {
+    guoNeiJinYongZhi = Date.now() + GuoNeiJinYongHaoMiao
+    guoNeiLianXuShiBai = 0
+    debug日志.warn(RiZhiLeiXing, '国内出口连续失败，熔断 5 分钟', { xiang_qing: { ti_shi: tiShi } })
+  }
+  return { cheng_gong: false, title: '', neiRong: '', ti_shi: tiShi }
+}
+
+function jieXiJSONDuiXiang(wenBen: string): Record<string, unknown> | null {
+  try {
+    const jieGuo = JSON.parse(wenBen) as unknown
+    return jieGuo !== null && typeof jieGuo === 'object' ? (jieGuo as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+function jieXiChuKouWenBen(wenBen: string): { title: string; neiRong: string } {
+  const jian = wenBen.replace(/^\uFEFF/, '').trim()
+  if (jian.startsWith('{') || jian.startsWith('[')) {
+    const shuJu = jieXiJSONDuiXiang(jian)
+    if (shuJu) {
+      const neiRongCeng = (shuJu.data && typeof shuJu.data === 'object' ? shuJu.data : shuJu) as Record<string, unknown>
+      const zhengWen = String(neiRongCeng.content ?? neiRongCeng.markdown ?? shuJu.content ?? shuJu.markdown ?? '')
+      if (zhengWen.trim() !== '') {
+        return { title: String(neiRongCeng.title ?? shuJu.title ?? ''), neiRong: guiFanHuaWenBen(zhengWen) }
+      }
+    }
+  }
+  const biaoTi = /^#\s+(.+)$/m.exec(jian)?.[1]?.trim() || ''
+  return { title: biaoTi, neiRong: guiFanHuaWenBen(jian) }
+}
+
+async function zhiXingGuoNeiZhuaQu(url: string): Promise<ZhuaQuZhiJieJieGuo> {
+  const chuKou = guoNeiChuKouDiZhi()
+  if (Date.now() < guoNeiJinYongZhi) return { cheng_gong: false, title: '', neiRong: '', ti_shi: '国内出口熔断中' }
+  const moBan = shiMoBanChuKou(chuKou)
+  let qingQiuURL = ''
+  let diaoDuQi: Dispatcher = AnQuanDiaoDuQi
+  if (moBan) {
+    qingQiuURL = chuKou.split('{url}').join(encodeURIComponent(url))
+  } else {
+    let daiLi: URL
+    try {
+      daiLi = new URL(chuKou)
+    } catch {
+      return guoNeiShiBai('国内出口地址不合法')
+    }
+    if (daiLi.protocol !== 'http:' && daiLi.protocol !== 'https:') return guoNeiShiBai('国内出口地址不合法')
+    const muBiao = new URL(url)
+    const yanZheng = jiaoYanZhuaQuURL(muBiao)
+    if (yanZheng) return { cheng_gong: false, title: '', neiRong: '', ti_shi: `抓取被拒绝：${yanZheng}`, juJue: true }
+    try {
+      const diZhiLie = await dnsPromise.lookup(muBiao.hostname, { all: true, verbatim: true })
+      if (diZhiLie.length === 0 || diZhiLie.some((xiang) => shiJinYongDiZhi(xiang.address))) {
+        return guoNeiShiBai('国内出口目标解析到内网或保留地址')
+      }
+    } catch {
+      return guoNeiShiBai('国内出口目标解析失败')
+    }
+    qingQiuURL = muBiao.toString()
+    diaoDuQi = quDaiLiDiaoDuQi(chuKou)
+  }
+  try {
+    const xiangYing = await request(qingQiuURL, {
+      method: 'GET',
+      dispatcher: diaoDuQi,
+      headers: {
+        'user-agent': ZhengChangUA,
+        accept: 'text/html,application/xhtml+xml,application/json,text/markdown,text/plain;q=0.9,*/*;q=0.8',
+        'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
+      },
+      headersTimeout: 20000,
+      bodyTimeout: 20000,
+      signal: AbortSignal.timeout(25000),
+    })
+    const ziJie = await duQuLiu(xiangYing.body as unknown as AsyncIterable<Uint8Array>, ZhuaQuZuiDaZiJie)
+    if (xiangYing.statusCode < 200 || xiangYing.statusCode >= 300) {
+      debug日志.warn(RiZhiLeiXing, '国内出口返回异常状态', { xiang_qing: { zhuang_tai: xiangYing.statusCode } })
+      return guoNeiShiBai(`国内出口返回 ${xiangYing.statusCode}`)
+    }
+    const contentType = quBiaoTou(xiangYing.headers as Record<string, string | string[] | undefined>, 'content-type')
+    const jieGuo = moBan
+      ? jieXiChuKouWenBen(new TextDecoder('utf-8').decode(ziJie))
+      : tiQuHTMLWenBen(jieMaZiJie(ziJie, contentType), url)
+    if (shiFanPaYe(jieGuo.neiRong)) return guoNeiShiBai('国内出口仍返回反爬或验证页')
+    if (zhengWenZiShu(jieGuo.neiRong) < GuoNeiZuiDiZiShu) return guoNeiShiBai('国内出口未返回有效正文')
+    guoNeiLianXuShiBai = 0
+    debug日志.warn(RiZhiLeiXing, '兜底通道命中：国内出口', {
+      xiang_qing: { lai_yuan: moBan ? 'relay' : 'proxy', ding_wei: '兜底专用，非主路径' },
+    })
+    return {
+      cheng_gong: true,
+      title: jieGuo.title,
+      neiRong: jieGuo.neiRong.slice(0, ZhengWenShangXian),
+      ti_shi: '来源：国内出口',
+    }
+  } catch {
+    debug日志.warn(RiZhiLeiXing, '国内出口请求异常')
+    return guoNeiShiBai('国内出口请求异常')
+  }
+}
+
 function shiTiaoZhuanZhuangTai(zhuangTai: number): boolean {
   return [301, 302, 303, 307, 308].includes(zhuangTai)
 }
@@ -607,8 +749,22 @@ export async function tiQuZhengWen(url: string): Promise<ZhuaQuZhiJieJieGuo> {
   }
   const zhiJie = await zhiXingZhuaQu(dangQian)
   if (zhiJie.cheng_gong || zhiJie.juJue) return zhiJie
-  if (!jinaDouDiQiYong()) return zhiJie
+  const guoNei =
+    guoNeiChuKouQiYong() && shiWeiXinZhuJi(dangQian.hostname) ? await zhiXingGuoNeiZhuaQu(dangQian.toString()) : null
+  if (guoNei?.cheng_gong) {
+    return { ...guoNei, ti_shi: `自建直连失败（${zhiJie.ti_shi || '未知原因'}），已用国内出口获取` }
+  }
+  const guoNeiTiShi = guoNei ? `；国内出口失败：${guoNei.ti_shi || '未知原因'}` : ''
+  if (!jinaDouDiQiYong()) {
+    if (guoNei === null) return zhiJie
+    return { cheng_gong: false, title: zhiJie.title, neiRong: '', ti_shi: `${zhiJie.ti_shi || '抓取失败'}${guoNeiTiShi}` }
+  }
   const jina = await jinaTiQu(dangQian.toString())
   if (jina.cheng_gong) return { ...jina, ti_shi: `自建提取失败（${zhiJie.ti_shi || '未知原因'}），已用 Jina Reader 兜底` }
-  return { cheng_gong: false, title: jina.title || zhiJie.title, neiRong: '', ti_shi: `${zhiJie.ti_shi || '抓取失败'}；Jina 兜底失败：${jina.ti_shi || '未知原因'}` }
+  return {
+    cheng_gong: false,
+    title: jina.title || zhiJie.title,
+    neiRong: '',
+    ti_shi: `${zhiJie.ti_shi || '抓取失败'}${guoNeiTiShi}；Jina 兜底失败：${jina.ti_shi || '未知原因'}`,
+  }
 }
