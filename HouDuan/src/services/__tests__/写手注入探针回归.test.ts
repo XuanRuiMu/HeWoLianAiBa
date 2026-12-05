@@ -12,7 +12,7 @@ vi.mock('../../redis', () => ({
     lrange: vi.fn(async () => []),
   },
 }))
-const chaXunMock = vi.hoisted(() => vi.fn(async () => ({ rows: [] })))
+const chaXunMock = vi.hoisted(() => vi.fn<(...canShu: unknown[]) => Promise<{ rows: unknown[] }>>(async () => ({ rows: [] })))
 vi.mock('../../数据库', () => ({ 数据库: { query: (...canShu: unknown[]) => chaXunMock(...canShu) } }))
 
 import { 构建Writer提示块, gouJianWriterPrompt } from '../Prompt构建器'

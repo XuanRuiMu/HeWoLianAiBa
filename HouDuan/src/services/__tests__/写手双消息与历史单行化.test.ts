@@ -13,7 +13,7 @@ vi.mock('../../redis', () => ({
   },
 }))
 
-const chaXunMock = vi.hoisted(() => vi.fn(async () => ({ rows: [] })))
+const chaXunMock = vi.hoisted(() => vi.fn<(...canShu: unknown[]) => Promise<{ rows: unknown[] }>>(async () => ({ rows: [] })))
 vi.mock('../../数据库', () => ({
   数据库: { query: (...canShu: unknown[]) => chaXunMock(...canShu) },
 }))

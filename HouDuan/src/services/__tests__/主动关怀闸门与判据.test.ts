@@ -472,7 +472,7 @@ describe('静默时长按玩家最后一条算', () => {
       return jieGuo
     })
     const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 30 * 3600 * 1000)
-    console.log('DEBUG_JINGMO', chengGong, jiLu.length, chaXunMock.mock.calls.map(([y]: [unknown]) => String(y).slice(0, 60)))
+    console.log('DEBUG_JINGMO', chengGong, jiLu.length, chaXunMock.mock.calls.map(([y]: unknown[]) => String(y).slice(0, 60)))
     expect(chengGong).toBe(true)
     expect(String(jiLu[0].xiaoXi[1].neiRong)).toContain('已经 30 个小时没说话了')
   })
