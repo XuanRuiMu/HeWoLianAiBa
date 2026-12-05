@@ -21,6 +21,7 @@ export const gongKaiLuJingBaiMingDan: GongKaiLuJing[] = [
   { fang_fa: 'POST', lu_jing: '/api/认证/发送码' },
   { fang_fa: 'POST', lu_jing: '/api/认证/注册' },
   { fang_fa: 'POST', lu_jing: '/api/认证/登录' },
+  { fang_fa: 'POST', lu_jing: '/api/认证/刷新' },
   { fang_fa: 'POST', lu_jing: '/api/认证/重置密码' },
   { fang_fa: 'GET', lu_jing: '/api/健康' },
   { fang_fa: 'GET', lu_jing: '/api/媒体/' },
