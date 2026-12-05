@@ -16,14 +16,6 @@ const 不转发的头 = new Set([
   'x-forwarded-for',
 ])
 
-export function 读取账号服务地址(): string {
-  const 地址 = (process.env.ZHANG_HAO_FU_WU_DI_ZHI ?? '').trim().replace(/\/+$/, '')
-  if (!地址) {
-    throw new Error('缺少 ZHANG_HAO_FU_WU_DI_ZHI：认证已迁到独立账号服务，必须配置其地址（例如 http://127.0.0.1:3200）')
-  }
-  return 地址
-}
-
 export function 创建账号服务反代(基址: string): RequestHandler {
   const 目标 = 基址.replace(/\/+$/, '')
   return async (请求: Request, 响应: Response) => {

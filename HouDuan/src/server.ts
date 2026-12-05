@@ -13,6 +13,7 @@ import { anQuanZhongJianJian } from './middleware/安全'
 import { huoQuZhenShiIP } from './utils/真实IP'
 import { IP封禁中间件 } from './middleware/IP封禁'
 import { 日志追踪中间件 } from './middleware/日志追踪'
+import renZhengLuYou from './routes/认证'
 import jiaoSeLuYou from './routes/角色'
 import jiaoSeXiangQingLuYou from './routes/角色详情'
 import xiaoXiLuYou from './routes/消息'
@@ -40,7 +41,7 @@ import riZhiJieShouLuYou from './routes/日志接收'
 import gongNengKaiGuanLuYou from './routes/功能开关'
 import neiBuDuanXinLuYou from './routes/内部短信'
 import zhangHaoShiJianLuYou from './routes/账号事件'
-import { 创建账号服务反代, 读取账号服务地址 } from './middleware/账号服务反代'
+import { 创建账号服务反代 } from './middleware/账号服务反代'
 import { renZhengSocketZhongJianJian } from './socket/认证'
 import { 初始化聊天Socket } from './socket/聊天'
 import { startRetryConsumer } from './services/重试消费者'
@@ -178,7 +179,10 @@ yingYong.use('/api/挑战/配置', (async (_qingQiu, xiangYing) => {
 }) as import('express').RequestHandler)
 yingYong.use('/nei-bu/duan-xin', neiBuDuanXinXianLiu, neiBuDuanXinLuYou)
 yingYong.use('/nei-bu/zhang-hao', zhangHaoShiJianLuYou)
-yingYong.use('/api/认证', 创建账号服务反代(读取账号服务地址()))
+const zhangHaoFuWuDiZhi = process.env.ZHANG_HAO_FU_WU_DI_ZHI
+if (zhangHaoFuWuDiZhi) {
+  yingYong.use('/api/认证', 创建账号服务反代(zhangHaoFuWuDiZhi))
+}
 yingYong.use(renZhengZhongJianJian)
 yingYong.use(anQuanZhongJianJian)
 
@@ -188,6 +192,7 @@ yingYong.get('/api/健康', (_qingQiu, xiangYing) => {
 
 yingYong.use(依赖闸门中间件)
 
+yingYong.use('/api/认证', renZhengLuYou)
 yingYong.use('/api/生成角色', jiaoSeLuYou)
 yingYong.use('/api/角色', jiaoSeXiangQingLuYou)
 yingYong.use('/api/聊天', xiaoXiLuYou)

@@ -46,10 +46,7 @@ vi.mock('../../services/短信', () => ({
   YanZhengMaYongTu: { zhuCe: 'zhuCe', chongZhiMiMa: 'chongZhiMiMa' },
 }))
 
-import { 创建认证路由 } from '@ranshaozhiyun/zhanghao'
-import { 创建账号依赖 } from '../../账号依赖'
-
-const luYou = 创建认证路由(创建账号依赖())
+import luYou from '../认证'
 
 function 请求路径(ziLuYou: string): string {
   return encodeURI(`/api/认证/${ziLuYou}`)
