@@ -28,7 +28,7 @@ describe('模型路由：仅 magpie 模型池', () => {
     const infoSpy = vi.spyOn(debug.debug日志, 'info')
     const { chuShiHuaMoXingLuYou } = await import('../模型路由')
     chuShiHuaMoXingLuYou()
-    expect(infoSpy).toHaveBeenCalledWith('模型路由', '已启用对冲模型池', expect.objectContaining({
+    expect(infoSpy).toHaveBeenCalledWith('模型路由', '模型池来源=环境变量覆盖', expect.objectContaining({
       xiang_qing: expect.objectContaining({ cheng_yuan_shu: 2 }),
     }))
   })

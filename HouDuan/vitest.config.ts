@@ -6,6 +6,7 @@ export default defineConfig({
     pool: 'threads',
     testTimeout: 15000,
     setupFiles: ['./src/test-setup.ts'],
+    env: { GONG_GONG_MO_XING_MU_LU: 'off' },
     exclude: ['**/node_modules/**', '**/dist/**'],
     coverage: {
       provider: 'v8',

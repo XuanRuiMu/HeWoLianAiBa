@@ -1,4 +1,5 @@
 import './env'
+import { 读取生产竞速池成员 } from '../services/模型母本'
 
 // Writer 默认走非思考模式。
 // 依据一：ACL 2025《Reasoning Does Not Necessarily Improve Role-Playing Ability》
@@ -36,7 +37,11 @@ export function huoQuMoRenMoXingMing(): string {
   const ming = (process.env.MAGPIE_MO_XING_CHI || '').split(',')
     .map((xiang) => (xiang.split('|')[0] || '').trim())
     .find((xiang) => xiang !== '')
-  return ming || (process.env.MAGPIE_MO_XING_MING || '').trim() || 'kilo-auto/free'
+  const zhiDing = (process.env.MAGPIE_MO_XING_MING || '').trim()
+  if (ming) return ming
+  if (zhiDing) return zhiDing
+  const muBen = 读取生产竞速池成员()
+  return muBen.是否可用 ? muBen.成员[0] : 'kilo-auto/free'
 }
 
 export function huoQuZuiJianMoXingMing(): string {
