@@ -175,6 +175,26 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: 准备账号库 FDW（迁移 074 依赖外部服务器）
+        env:
+          FDW_PASSWORD: ${{ secrets.CI_TEST_POSTGRES_PASSWORD || 'lianaiba_dev' }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE account_test'
+          psql "${DATABASE_URL%/*}/account_test" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE "账号权限" (
+            "用户ID" UUID NOT NULL,
+            "产品" VARCHAR(16) NOT NULL,
+            "角色" VARCHAR(16) NOT NULL,
+            "授予人ID" UUID,
+            "授予时间" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          SQL
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v fdw_pw="$FDW_PASSWORD" <<'SQL'
+          CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+          CREATE SERVER "账号库服务器" FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', port '5432', dbname 'account_test');
+          CREATE USER MAPPING FOR PUBLIC SERVER "账号库服务器" OPTIONS (user 'lianaiba', password :'fdw_pw');
+          SQL
+
       - name: Prepare isolated ShuJuKu
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../ShuJuKu/000_baseline.sql
@@ -266,6 +286,26 @@ jobs:
 
       - name: Enable Redis authentication
         run: docker exec "${{ job.services.redis.id }}" redis-cli CONFIG SET requirepass "$REDIS_PASSWORD"
+
+      - name: 准备账号库 FDW（迁移 074 依赖外部服务器）
+        env:
+          FDW_PASSWORD: ${{ secrets.CI_TEST_POSTGRES_PASSWORD || 'lianaiba_dev' }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE account_test'
+          psql "${DATABASE_URL%/*}/account_test" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE "账号权限" (
+            "用户ID" UUID NOT NULL,
+            "产品" VARCHAR(16) NOT NULL,
+            "角色" VARCHAR(16) NOT NULL,
+            "授予人ID" UUID,
+            "授予时间" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          SQL
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v fdw_pw="$FDW_PASSWORD" <<'SQL'
+          CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+          CREATE SERVER "账号库服务器" FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host 'localhost', port '5432', dbname 'account_test');
+          CREATE USER MAPPING FOR PUBLIC SERVER "账号库服务器" OPTIONS (user 'lianaiba', password :'fdw_pw');
+          SQL
 
       - name: Initialize ShuJuKu schema
         run: |
