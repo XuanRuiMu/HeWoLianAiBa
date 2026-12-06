@@ -328,6 +328,8 @@ if (require.main === module) {
     void (async () => {
       const { 恢复复盘任务 } = await import('./services/复盘调度')
       await 恢复复盘任务()
+      const { 清理失效头像 } = await import('./services/媒体巡检')
+      await 清理失效头像()
     })().catch((cuoWu) => {
       debug日志.error('服务器生命周期', '复盘任务恢复失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
     })
