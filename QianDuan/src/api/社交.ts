@@ -283,6 +283,3 @@ export async function baoCunYinSiSheZhi(canShu: { gongKaiZhangHao?: boolean; gon
   await http.put('/用户设置/隐私', canShu)
 }
 
-export async function qingKongPaiWeiShuJu(): Promise<void> {
-  await http.post('/用户设置/排位/清空')
-}

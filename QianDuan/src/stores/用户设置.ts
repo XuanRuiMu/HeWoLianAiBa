@@ -5,7 +5,6 @@ import {
   baoCunLiaoTianBeiJing,
   baoCunQiPao,
   baoCunYinSiSheZhi,
-  qingKongPaiWeiShuJu,
   shangChuanWaiGuanTuPian,
   baoCunWaiGuan,
   shangChuanDuiXiangTouXiang as shangChuanDuiXiangTouXiangApi,
@@ -656,14 +655,6 @@ export const 使用用户设置仓库 = defineStore('用户设置', () => {
     }
   }
 
-  async function qingKongPaiWei(): Promise<void> {
-    try {
-      await qingKongPaiWeiShuJu()
-    } catch (cuoWu: unknown) {
-      jiLuCuoWu(cuoWu, qingKongPaiWei)
-    }
-  }
-
   function qieHuanZhuYeBeiJingYuShui(开: boolean): void {
     zhuYeBeiJingYuShui.value = 开 !== false
     zhuYeBeiJingYuShuiQingQiu.value += 1
@@ -773,7 +764,6 @@ export const 使用用户设置仓库 = defineStore('用户设置', () => {
     shanChuWaiGuan,
     shangChuanDuiXiangTouXiang,
     baoCunYinSi,
-    qingKongPaiWei,
     zhuYeBeiJingYuShui,
     zhuYeBeiJingYuShuiQingQiu,
     qieHuanZhuYeBeiJingYuShui,

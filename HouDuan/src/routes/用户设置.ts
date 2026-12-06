@@ -417,19 +417,4 @@ luYou.put('/隐私', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing
   }
 })
 
-luYou.post('/排位/清空', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
-  const yongHu = qingQiu.yong_hu
-  if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
-  try {
-    await 数据库.query(`DELETE FROM "挑战积分" WHERE "用户ID" = $1`, [yongHu.用户ID])
-    await 数据库.query(`DELETE FROM "挑战对局" WHERE "用户ID" = $1`, [yongHu.用户ID])
-    await queBaoSheZhiHang(yongHu.用户ID)
-    await 数据库.query(`UPDATE "用户设置" SET "清空排位时间" = NOW(), "更新时间" = NOW() WHERE "用户ID" = $1`, [yongHu.用户ID])
-    return chengGongXiangYing(xiangYing, { cheng_gong: true })
-  } catch (cuoWu) {
-    debug日志.error('用户设置接口', '清空排位赛数据失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
-    return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
-  }
-})
-
 export default luYou

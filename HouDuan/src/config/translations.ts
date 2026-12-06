@@ -502,7 +502,6 @@ export const fanYi = {
     baoCunChengGong: '设置已保存',
     youXiangGeShiCuoWu: '邮箱格式不正确',
     bangDingXuFuFei: '暂未开放',
-    paiWeiYiQingKong: '排位赛数据已清空',
     waiGuanMingChengBuHeFa: '名称不符合要求，请检查字数和内容后重新提交',
     waiGuanTuPianBuHeFa: '图片地址不符合要求，请重新上传图片',
     waiGuanYanSeBuHeFa: '文字颜色格式不符合要求，请重新选择',

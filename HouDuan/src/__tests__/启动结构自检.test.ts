@@ -125,3 +125,32 @@ describe('069 清单里的列名与该迁移的建表/建视图一致', () => {
     }
   })
 })
+
+describe('076 重建的 用户设置完整 与拆分脚本列清单一致', () => {
+  const 拆分脚本路径 = resolve(__dirname, '../../../BuShu/拆分账号库/02_拆分项目库.sql')
+
+  function 读用户设置完整列(sql: string): string[] {
+    const 匹配 = sql.match(/CREATE (?:OR REPLACE )?VIEW "用户设置完整" AS([\s\S]*?)FROM\s/)
+    if (!匹配) throw new Error('找不到 用户设置完整 的视图定义')
+    return [...匹配[1].matchAll(/"([^"]+)"/g)].map((lie) => lie[1])
+  }
+
+  it('两条建库路径的列清单逐列相同，防止单边漂移', () => {
+    const 迁移列 = 读用户设置完整列(读迁移('076'))
+    const 拆分列 = 读用户设置完整列(readFileSync(拆分脚本路径, 'utf8'))
+    expect(迁移列.length).toBeGreaterThan(0)
+    expect(迁移列).toEqual(拆分列)
+  })
+
+  it('视图列清单与用户设置建表都不再含 清空排位时间，且迁移删除了该列', () => {
+    for (const 列清单 of [
+      读用户设置完整列(读迁移('076')),
+      读用户设置完整列(readFileSync(拆分脚本路径, 'utf8')),
+    ]) {
+      expect(列清单).not.toContain('清空排位时间')
+    }
+    const 建表 = readFileSync(resolve(__dirname, '../../../ShuJuKu/001_haoyou_yu_shezhi.sql'), 'utf8')
+    expect(读建表定义(建表, '用户设置')).not.toContain('清空排位时间')
+    expect(读迁移('076')).toContain('ALTER TABLE "用户设置" DROP COLUMN IF EXISTS "清空排位时间"')
+  })
+})
