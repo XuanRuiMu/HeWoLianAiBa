@@ -71,7 +71,7 @@ export interface HaoGanDuZengLiangJiLu {
 export const 使用聊天仓库 = defineStore('聊天', () => {
   const dangQianHuiHuaId = ref<string | null>(null)
   const xiaoXiLieBiao = ref<消息[]>([])
-  const aiZhuangTai = ref<'kong_xian' | 'deng_dai_zhong' | 'zheng_zai_shu_ru'>('kong_xian')
+  const aiZhuangTai = ref<'kong_xian' | 'zheng_zai_shu_ru'>('kong_xian')
   let zuiHouXuHao = 0
   const ZhengZaiShuRuXiaoShiYanChiHaoMiao = 1000
 
@@ -720,7 +720,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       'AI状态',
       (shuJu: {
         jiao_se_id: string
-        zhuang_tai: 'kong_xian' | 'deng_dai_zhong' | 'zheng_zai_shu_ru'
+        zhuang_tai: 'kong_xian' | 'zheng_zai_shu_ru'
         xu_hao: number
         shi_jian: number
       }) => {

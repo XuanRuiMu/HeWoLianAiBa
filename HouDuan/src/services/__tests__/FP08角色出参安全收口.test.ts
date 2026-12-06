@@ -53,7 +53,6 @@ const DuoShouJiaoSe: ShengChengJiaoSeJieGuo = {
   ie_lei_xing: 'I',
   sui_ji_xing_ge: false,
   re_shen_lei_xing: '慢热',
-  hui_fu_yan_chi_hao_miao: 3000,
   wei_xin_ming: '夏目小樱',
   zhen_shi_ming: '林知夏',
   shi_jie_xin_xi: { cheng_shi: '杭州', zhi_ye: '汉语言文学' },

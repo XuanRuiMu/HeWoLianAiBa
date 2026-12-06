@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Server } from 'socket.io'
 import type { AIYinQingShuChu, ChongTuZhuangTaiMing } from '../../types'
 import type { 消息信息 } from '../消息'
@@ -55,7 +55,12 @@ vi.mock('../好感度', () => ({
 }))
 vi.mock('../消息', async (importOriginal) => {
   const shiJi = await importOriginal<typeof import('../消息')>()
-  return { ...shiJi, 撤回角色消息: vi.fn(), 保存角色媒体消息: vi.fn() }
+  return {
+    ...shiJi,
+    撤回角色消息: vi.fn(),
+    保存角色媒体消息: vi.fn(),
+    消息被撤回且未被看到: vi.fn(async () => false),
+  }
 })
 vi.mock('../认证', () => ({ 按ID查用户: vi.fn(async () => null) }))
 vi.mock('../夺舍', () => ({ jiaoSeShiFouBeiDuoShe: vi.fn(async () => false) }))
@@ -114,12 +119,19 @@ import { gengXinHaoGanDu } from '../好感度'
 import { xieRuDangQianXinQing } from '../当前心情'
 import { debug日志 } from '../../utils/debug日志'
 
+const 待结束回合: Promise<void>[] = []
+
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io, 0)
+  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
   const 内部 = 调度器 as unknown as Record<string, unknown>
-  内部.回复延迟毫秒 = 0
+  const yuanChuLi = (内部.触发AI处理 as (gouDongXiaoXiId: string | null) => Promise<void>).bind(调度器)
+  内部.触发AI处理 = (gouDongXiaoXiId: string | null) => {
+    const benLun = yuanChuLi(gouDongXiaoXiId)
+    待结束回合.push(benLun)
+    return benLun
+  }
   内部.计算间隔 = () => 0
   内部.获取最新消息文本 = async () => '对不起，那天是我不对'
   const 用户房事件 = () =>
@@ -178,6 +190,11 @@ function 普通回复(ceLue?: Record<string, unknown>): AIYinQingShuChu {
   }
 }
 
+afterEach(async () => {
+  await Promise.allSettled(待结束回合)
+  待结束回合.length = 0
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   chongTuHuMock.huoQuChongTuZhuangTai.mockResolvedValue('wu')
@@ -231,8 +248,10 @@ describe('已读不回闸', () => {
     pingPanMock.pingPanXiuFu.mockResolvedValue('chengLi')
     vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(普通回复())
     let jiShiQiChuFaChuLi: Promise<void> | null = null
-    内部.启动AI计时器 = () => {
-      jiShiQiChuFaChuLi = (内部.触发AI处理 as () => Promise<void>)()
+    const yuanChuLi = (内部.触发AI处理 as (gouDongXiaoXiId: string | null) => Promise<void>).bind(调度器)
+    内部.触发AI处理 = (gouDongXiaoXiId: string | null) => {
+      jiShiQiChuFaChuLi = yuanChuLi(gouDongXiaoXiId)
+      return jiShiQiChuFaChuLi
     }
 
     await 调度器.处理用户消息('m-3')

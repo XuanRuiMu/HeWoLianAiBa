@@ -107,9 +107,8 @@ import { XiaoXiPeiZhi } from '../../config/消息配置'
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io, 0)
+  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
   const 内部 = 调度器 as unknown as Record<string, unknown>
-  内部.回复延迟毫秒 = 0
   内部.计算间隔 = () => 0
   内部.获取最新消息文本 = async () => '对不起我错了'
   return { 调度器, 内部 }

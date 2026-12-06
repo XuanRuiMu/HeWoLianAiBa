@@ -1,7 +1,7 @@
 import type { Server } from 'socket.io'
 import type { RenZhengSocket } from './认证'
 import { AI回复调度器 } from '../services/AI回复调度器'
-import { huoQuJiaoSeIELeiXing, huoQuJiaoSeHuiFuYanChiHaoMiao } from '../services/AI输入准备'
+import { huoQuJiaoSeIELeiXing } from '../services/AI输入准备'
 import { jiaoSeShiFouBeiDuoShe, huoQuJiaoSeYongHuId } from '../services/夺舍'
 import { zhuanFaYongHuXiaoXiGeiGuanLiYuan } from './夺舍'
 import type { 消息信息 } from '../services/消息'
@@ -123,9 +123,8 @@ async function queBaoJiaoSeTiaoDuQi(
     return null
   }
 
-  const [ie类型, huiFuYanChiHaoMiao, duiWaiJiaoSeId] = await Promise.all([
+  const [ie类型, duiWaiJiaoSeId] = await Promise.all([
     huoQuJiaoSeIELeiXing(jiao_se_id),
-    huoQuJiaoSeHuiFuYanChiHaoMiao(jiao_se_id),
     huoQuJiaoSeBianHao(jiao_se_id),
   ])
   if (!ie类型) {
@@ -135,7 +134,7 @@ async function queBaoJiaoSeTiaoDuQi(
 
   const jiLu: TiaoDuQiJiLu = {
     角色ID: jiao_se_id,
-    调度器: new AI回复调度器(jiao_se_id, yong_hu_id, ie类型, io, huiFuYanChiHaoMiao, duiWaiJiaoSeId),
+    调度器: new AI回复调度器(jiao_se_id, yong_hu_id, ie类型, io, duiWaiJiaoSeId),
     归属Socket: new Set<string>(),
   }
   jiaoSeTiaoDuQiMap.set(jian, jiLu)
@@ -159,11 +158,14 @@ export function huoQuJiaoSeTiaoDuQi(
   return jiaoSeTiaoDuQiMap.get(生成角色TiaoDuQiJian(yong_hu_id, jiao_se_id))?.调度器 || null
 }
 
-export function chongZhiJiaoSeTiaoDuQi(yong_hu_id: string, jiao_se_id: string): void {
+export function cheHuiHuoZuoFeiJiaoSeTiaoDuQi(
+  yong_hu_id: string,
+  jiao_se_id: string,
+  xiao_xi_id: string,
+): void {
   const jiLu = jiaoSeTiaoDuQiMap.get(生成角色TiaoDuQiJian(yong_hu_id, jiao_se_id))
-  if (jiLu) {
-    jiLu.调度器.处理用户消息()
-  }
+  if (!jiLu) return
+  void jiLu.调度器.作废回合(xiao_xi_id)
 }
 
 export function zhongDuanJiaoSeTiaoDuQi(yong_hu_id: string, jiao_se_id: string): void {

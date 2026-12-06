@@ -146,7 +146,7 @@ export function sheZhiCeShiTiaoGuo(qiYong: boolean): void {
 }
 
 interface DengDaiBiaoBaiHuiFuZhuangTai {
-  deng_dai_zhong: boolean
+  deng_dai_biao_bai: boolean
   chuang_jian_shi_jian: number
 }
 
@@ -166,16 +166,16 @@ function qingChuGuoQiDengDaiZhuangTai(): void {
 }
 
 export class AI回复调度器 {
-  private 计时器: NodeJS.Timeout | null = null
   private 沉默计时器: NodeJS.Timeout | null = null
   private 当前处理ID = 0
   private 接管序号 = 0
   private 取消控制器: AbortController | null = null
   private 处理中 = false
-  private 当前AI状态: 'kong_xian' | 'deng_dai_zhong' | 'zheng_zai_shu_ru' = 'kong_xian'
+  private 当前AI状态: 'kong_xian' | 'zheng_zai_shu_ru' = 'kong_xian'
   private 当前角色?: AIJiaoSeXinXi = undefined
   private xu_hao = 0
   private 当前检测ID = 0
+  private 当前驱动消息ID: string | null = null
   private 自上一条角色消息以来的用户消息计数 = 0
   private 连发剩余条数 = 0
   private 本轮已发送预警 = false
@@ -204,19 +204,12 @@ export class AI回复调度器 {
     private readonly 用户ID: string,
     private readonly IE类型: 'I' | 'E',
     private readonly io: Server,
-    回复延迟毫秒: number = 10000,
     对外角色ID?: string,
   ) {
-    this.回复延迟毫秒 = 回复延迟毫秒
     this.对外角色ID = typeof 对外角色ID === 'string' && 对外角色ID.length > 0 ? 对外角色ID : 角色ID
   }
 
-  private 回复延迟毫秒: number
   private 对外角色ID: string
-
-  设置回复延迟毫秒(haoMiao: number): void {
-    this.回复延迟毫秒 = haoMiao
-  }
 
   处理用户消息(驱动消息ID?: string | null): Promise<void> {
     void redis.del(shengChengDanFaZhaMenJian(this.用户ID, this.角色ID)).catch(() => null)
@@ -456,15 +449,12 @@ export class AI回复调度器 {
   }
 
   重置(): void {
-    if (this.计时器) {
-      clearTimeout(this.计时器)
-      this.计时器 = null
-    }
     if (this.沉默计时器) {
       clearTimeout(this.沉默计时器)
       this.沉默计时器 = null
     }
     this.当前处理ID += 1
+    this.当前驱动消息ID = null
     this.本轮表情包账.clear()
     if (this.取消控制器) {
       this.取消控制器.abort()
@@ -472,6 +462,21 @@ export class AI回复调度器 {
     }
     this.处理中 = false
     this.发布AI状态('kong_xian')
+  }
+
+  async 作废回合(消息ID: string): Promise<boolean> {
+    if (!消息ID || !this.处理中) return false
+    if (this.当前驱动消息ID === 消息ID) {
+      this.重置()
+      return true
+    }
+    const 历史消息 = await huoQuZuiJinDuiHuaLiShi(this.用户ID, this.角色ID).catch(() => null)
+    if (!历史消息 || !this.处理中) return false
+    const 焦点列表 = quBenLunLianFaJiaoDian(历史消息, this.当前驱动消息ID)?.xiaoXiLieBiao
+    const 焦点末条 = 焦点列表?.[焦点列表.length - 1]
+    if (!焦点末条 || 焦点末条.id !== 消息ID) return false
+    this.重置()
+    return true
   }
 
   private 取本轮已发表情包数(处理ID: number): number {
@@ -545,7 +550,7 @@ export class AI回复调度器 {
 
   private 用户信息缓存?: { tu_pian_shou_quan: boolean; yong_hu_xing_bie?: 性别内部形态 | null }
 
-  private 发布AI状态(zhuang_tai: 'kong_xian' | 'deng_dai_zhong' | 'zheng_zai_shu_ru'): void {
+  private 发布AI状态(zhuang_tai: 'kong_xian' | 'zheng_zai_shu_ru'): void {
     this.当前AI状态 = zhuang_tai
     this.xu_hao += 1
     this.io.to(this.用户ID).emit('AI状态', {
@@ -634,7 +639,7 @@ export class AI回复调度器 {
 
       if (jieShuJieGuo) {
         this.清除等待表白回复状态()
-        if (jieShuJieGuo.ke_ji_xu_liao_tian) this.启动AI计时器(驱动消息ID)
+        if (jieShuJieGuo.ke_ji_xu_liao_tian) void this.触发AI处理(驱动消息ID)
         return
       }
 
@@ -642,25 +647,13 @@ export class AI回复调度器 {
         this.清除等待表白回复状态()
       }
 
-      this.启动AI计时器(驱动消息ID)
+      void this.触发AI处理(驱动消息ID)
     } catch (cuoWu) {
       debug日志.error('AI调度器', '用户消息检测失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
       this.发送系统错误提示(huoQuFanYi('AI', 'aiDiaoYongShiBai'))
-      this.启动AI计时器(驱动消息ID)
+      void this.触发AI处理(驱动消息ID)
     }
   }
-
-private 启动AI计时器(驱动消息ID: string | null): void {
-  if (this.计时器) clearTimeout(this.计时器)
-  const 计时检测ID = this.当前检测ID
-  this.计时器 = setTimeout(() => {
-    this.计时器 = null
-    if (计时检测ID !== this.当前检测ID) return
-    this.本轮睡着中 = zuoXiKaiQi() && this.睡着()
-    void this.触发AI处理(驱动消息ID)
-  }, Math.max(0, this.回复延迟毫秒))
-  this.发布AI状态('deng_dai_zhong')
-}
 
 private 睡着(): boolean {
   const renShe = this.当前角色
@@ -694,7 +687,7 @@ private 当地现在小时(): number {
       dengDaiBiaoBaiHuiFuMap.delete(jian)
       return false
     }
-    return zhuangTai.deng_dai_zhong
+    return zhuangTai.deng_dai_biao_bai
   }
 
   private 是否等待表白回复(): boolean {
@@ -710,7 +703,7 @@ private 当地现在小时(): number {
       const 时间 = Number(值)
       if (!Number.isFinite(时间) || Date.now() - 时间 > DengDaiBiaoBaiGuoQiShiJian) return false
       dengDaiBiaoBaiHuiFuMap.set(jian, {
-        deng_dai_zhong: true,
+        deng_dai_biao_bai: true,
         chuang_jian_shi_jian: 时间,
       })
       return true
@@ -732,7 +725,7 @@ private 当地现在小时(): number {
     const jian = shengChengDengDaiBiaoBaiJian(this.用户ID, this.角色ID)
     const 时间 = Date.now()
     dengDaiBiaoBaiHuiFuMap.set(jian, {
-      deng_dai_zhong: true,
+      deng_dai_biao_bai: true,
       chuang_jian_shi_jian: 时间,
     })
     void redis
@@ -751,7 +744,9 @@ private 当地现在小时(): number {
   }
 
   private async 触发AI处理(驱动消息ID: string | null): Promise<void> {
+    this.取消控制器?.abort()
     const 处理ID = ++this.当前处理ID
+    this.当前驱动消息ID = 驱动消息ID
     const 轮次: LunCiShangXiaWen = {
       处理ID,
       驱动消息ID,

@@ -71,7 +71,7 @@ import { AI回复调度器 } from '../AI回复调度器'
 import { yunXingAIYinQing } from '../AI引擎'
 import { 保存角色XiaoXi } from '../AI输入准备'
 
-type AI状态名 = 'kong_xian' | 'deng_dai_zhong' | 'zheng_zai_shu_ru'
+type AI状态名 = 'kong_xian' | 'zheng_zai_shu_ru'
 
 interface AI状态事件 {
   jiao_se_id: string
@@ -91,9 +91,8 @@ function 造调度器() {
     发射列表.push({ shiJian, fuZai })
   })
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io, 0)
+  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
   const 内部 = 调度器 as unknown as Record<string, unknown>
-  内部.回复延迟毫秒 = 0
   内部.沉默计时器 = null
   const AI状态序列 = () =>
     发射列表

@@ -48,7 +48,7 @@ import {
 import {
   保存角色XiaoXi,
 } from '../services/AI输入准备'
-import { chongZhiJiaoSeTiaoDuQi, luoKuChuFaJiaoSeTiaoDuQi } from '../socket/聊天'
+import { cheHuiHuoZuoFeiJiaoSeTiaoDuQi, luoKuChuFaJiaoSeTiaoDuQi } from '../socket/聊天'
 import { huoQuIo } from '../socket/io'
 import { 管理监控房间名 } from '../socket/管理通道'
 import { jiLuSiKao } from '../services/思考记录'
@@ -604,8 +604,8 @@ luYou.put(
         return shiBaiXiangYing(xiangYing, jieGuo.zhuang_tai_ma || 400, jieGuo.ti_shi || huoQuFanYi('liaoTian', 'cheHuiShiBai'))
       }
       执行落库后副作用(
-        '撤回后重置AI调度器',
-        () => chongZhiJiaoSeTiaoDuQi(yongHu.用户ID, jiaoSeId),
+        '撤回后定向作废该回合',
+        () => cheHuiHuoZuoFeiJiaoSeTiaoDuQi(yongHu.用户ID, jiaoSeId, xiaoXiId),
         { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId },
       )
       执行落库后副作用('撤回后推送管理监控隐藏信息', () => {
@@ -613,7 +613,7 @@ luYou.put(
         if (!io) return
         io.to(管理监控房间名(yongHu.用户ID)).emit('管理员_隐藏信息', {
           类型: '用户撤回',
-          内容: `用户撤回了消息（ID: ${xiaoXiId}），AI上下文已重置`,
+          内容: `用户撤回了消息（ID: ${xiaoXiId}）；该消息已撤回，未被读到前不再进入 AI 上下文`,
           时间: Date.now(),
         })
       }, { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId })
@@ -622,7 +622,7 @@ luYou.put(
         jiao_se_id: jiaoSeId,
         shi_jian: 'guan-li-yuan-yin-cang-xin-xi',
         lei_xing: '用户撤回',
-        nei_rong: `用户撤回了消息（ID: ${xiaoXiId}），AI上下文已重置`,
+        nei_rong: `用户撤回了消息（ID: ${xiaoXiId}）；该消息已撤回，未被读到前不再进入 AI 上下文`,
       }), { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId })
       return chengGongXiangYing(
         xiangYing,

@@ -675,18 +675,6 @@ export interface JiaoSePeiZhi {
   shiFouZhaXing: boolean
 }
 
-export const huiFuYanChiJiZhunHaoMiao = 2000
-export const huiFuYanChiEPianYiHaoMiao = -500
-export const huiFuYanChiIPianYiHaoMiao = 300
-export const huiFuYanChiKuaiRePianYiHaoMiao = -300
-export const huiFuYanChiManRePianYiHaoMiao = 500
-export const huiFuYanChiZhaXingPianYiHaoMiao = -200
-export const huiFuYanChiReQingCiPianYiHaoMiao = -200
-export const huiFuYanChiGaoLengCiPianYiHaoMiao = 300
-export const huiFuYanChiZuiXiaoHaoMiao = 1000
-export const huiFuYanChiZuiDaHaoMiao = 3000
-export const huiFuYanChiDouDongFuDuHaoMiao = 200
-
 export const burstDuanJianGeJiZhunHaoMiao = { E: 300, I: 800 } as const
 export const burstDuanJianGeDouDongHaoMiao = { E: 800, I: 1800 } as const
 export const burstChangJianGeJiZhunHaoMiao = { E: 800, I: 1500 } as const
@@ -710,47 +698,6 @@ export function shengChengBurstJianGeHaoMiao(ieLeiXing: 'I' | 'E', chuYuLianFa: 
   const shangXian = duQuBurstHuanJingHaoMiao('BURST_CHANG_JIAN_GE_SHANG_XIAN_HAO_MIAO') ?? burstChangJianGeShangXianHaoMiao[ieLeiXing]
   const weiWeiZhui = -Math.log(1 - Math.random()) * sigma
   return Math.min(shangXian, Math.floor(jiZhun + weiWeiZhui))
-}
-
-export const reQingCiBiao = ['热情', '活泼', '自来熟', '话痨', '元气', '开朗', '健谈', '爱笑', '阳光', '外向']
-export const gaoLengCiBiao = ['高冷', '冷淡', '寡言', '疏离', '淡漠', '清冷', '内向', '安静', '矜持', '沉默']
-
-export interface HuiFuYanChiShuRu {
-  ieLeiXing: 'I' | 'E'
-  reShenLeiXing: '快热' | '慢热'
-  shiFouZhaXing: boolean
-  xingGeWenBen: string
-  yanYuFengGeWenBen: string
-}
-
-function qianZhiHaoMiao(haoMiao: number): number {
-  return Math.min(huiFuYanChiZuiDaHaoMiao, Math.max(huiFuYanChiZuiXiaoHaoMiao, haoMiao))
-}
-
-function wenBenMingZhongCiBiao(wenBen: string, ciBiao: string[]): boolean {
-  return ciBiao.some((ci) => wenBen.includes(ci))
-}
-
-export function jiSuanHuiFuYanChiHaoMiao(
-  shuRu: HuiFuYanChiShuRu,
-  douDongHaoMiao?: number,
-): number {
-  const heBingWenBen = `${shuRu.xingGeWenBen}${shuRu.yanYuFengGeWenBen}`
-  let jieGuo = huiFuYanChiJiZhunHaoMiao
-  jieGuo += shuRu.ieLeiXing === 'E' ? huiFuYanChiEPianYiHaoMiao : huiFuYanChiIPianYiHaoMiao
-  jieGuo += shuRu.reShenLeiXing === '快热' ? huiFuYanChiKuaiRePianYiHaoMiao : huiFuYanChiManRePianYiHaoMiao
-  if (shuRu.shiFouZhaXing) {
-    jieGuo += huiFuYanChiZhaXingPianYiHaoMiao
-  }
-  if (wenBenMingZhongCiBiao(heBingWenBen, reQingCiBiao)) {
-    jieGuo += huiFuYanChiReQingCiPianYiHaoMiao
-  }
-  if (wenBenMingZhongCiBiao(heBingWenBen, gaoLengCiBiao)) {
-    jieGuo += huiFuYanChiGaoLengCiPianYiHaoMiao
-  }
-  jieGuo = qianZhiHaoMiao(jieGuo)
-  const douDong = douDongHaoMiao ?? Math.floor(Math.random() * (2 * huiFuYanChiDouDongFuDuHaoMiao + 1)) - huiFuYanChiDouDongFuDuHaoMiao
-  return qianZhiHaoMiao(jieGuo + douDong)
 }
 
 export const 默认音色映射: Record<string, Record<性别内部形态, string>> = {

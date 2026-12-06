@@ -31,10 +31,10 @@ import { AI回复调度器 } from '../AI回复调度器'
 
 function 造调度器() {
   const io = { to: () => ({ emit: () => {} }) } as never
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io, 0)
+  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
   const 内部 = 调度器 as unknown as Record<string, unknown>
   内部.获取最新消息文本 = async () => '我喜欢你'
-  内部.启动AI计时器 = vi.fn()
+  内部.触发AI处理 = vi.fn()
   内部.清除等待表白回复状态 = vi.fn()
   内部.是否等待表白回复 = () => false
   return { 调度器, 内部 }
@@ -53,7 +53,7 @@ describe('表白结算后是否补一条角色回复', () => {
     const { 内部 } = 造调度器()
     结算返回.zhi = { jie_guo_lei_xing: 'sheng_li_ai_qing', ke_ji_xu_liao_tian: true }
     await 跑一轮(内部)
-    expect(内部.启动AI计时器).toHaveBeenCalledTimes(1)
+    expect(内部.触发AI处理).toHaveBeenCalledTimes(1)
     expect(内部.清除等待表白回复状态).toHaveBeenCalledTimes(1)
   })
 
@@ -61,13 +61,13 @@ describe('表白结算后是否补一条角色回复', () => {
     const { 内部 } = 造调度器()
     结算返回.zhi = { jie_guo_lei_xing: 'shi_bai_guo_zao_biao_bai', ke_ji_xu_liao_tian: false }
     await 跑一轮(内部)
-    expect(内部.启动AI计时器).not.toHaveBeenCalled()
+    expect(内部.触发AI处理).not.toHaveBeenCalled()
     expect(内部.清除等待表白回复状态).toHaveBeenCalledTimes(1)
   })
 
   it('没有结局：照常进入正常回复流程', async () => {
     const { 内部 } = 造调度器()
     await 跑一轮(内部)
-    expect(内部.启动AI计时器).toHaveBeenCalledTimes(1)
+    expect(内部.触发AI处理).toHaveBeenCalledTimes(1)
   })
 })

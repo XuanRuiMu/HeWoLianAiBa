@@ -301,9 +301,12 @@ describe('撤回且没读到时本轮不该生成回复', () => {
     await expect(消息被撤回且未被看到('m-1')).resolves.toBe(false)
   })
 
-  it('没有驱动消息或查不到行时按没撤回处理', async () => {
+  it('没有驱动消息时不必判定', async () => {
     await expect(消息被撤回且未被看到(null)).resolves.toBe(false)
+  })
+
+  it('驱动消息行已被硬删、查不到行时按已撤回处理，避免守卫放行去生成回复', async () => {
     查询.mockResolvedValue({ rows: [] })
-    await expect(消息被撤回且未被看到('m-1')).resolves.toBe(false)
+    await expect(消息被撤回且未被看到('m-1')).resolves.toBe(true)
   })
 })

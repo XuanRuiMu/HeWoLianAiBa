@@ -45,7 +45,6 @@ function 造角色(): Record<string, unknown> {
     biao_qian: [],
     yu_she_lei_xing: 'INFP',
     hao_gan_du_zong_fen: 300,
-    hui_fu_yan_chi_hao_miao: 10000,
     shi_jie_xin_xi: {},
     wei_xin_ming: '知夏',
     zhen_shi_ming: '',

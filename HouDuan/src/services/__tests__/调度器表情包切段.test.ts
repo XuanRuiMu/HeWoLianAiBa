@@ -95,7 +95,7 @@ function 造调度器() {
     发射列表.push({ shiJian, fuZai })
   })
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const dieDaiQi = new AI回复调度器('j-1', 'u-1', 'E', io, 0)
+  const dieDaiQi = new AI回复调度器('j-1', 'u-1', 'E', io)
   const 内部 = dieDaiQi as unknown as 调度器内部
   内部.获取最新用户消息 = async () => ''
   内部.等待间隔 = async () => undefined

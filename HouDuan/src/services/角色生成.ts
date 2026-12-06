@@ -45,10 +45,6 @@ import {
   xingWeiTeDian,
   xiTongTiShi,
   zhaXingBianTi,
-  jiSuanHuiFuYanChiHaoMiao,
-  huiFuYanChiJiZhunHaoMiao,
-  huiFuYanChiZuiXiaoHaoMiao,
-  huiFuYanChiZuiDaHaoMiao,
   获取默认音色,
 } from '../config/角色配置'
 import { XueKeTongYiCi, ZhiYeTongYiCi } from '../config/职业同义词'
@@ -91,7 +87,6 @@ const RenSheBaiMingDanZiDuan: ReadonlySet<string> = new Set([
   'jia_ting_bei_jing', 'qing_gan_jing_li',
   'shi_fou_zha_xing', 'shi_jie_xin_xi', 'sui_ji_xing_ge',
   'ba_da_mo_kuai', 'xi_tong_ti_shi', 'voice_id',
-  'hui_fu_yan_chi_hao_miao',
 ])
 
 export const KeHuDuanJinZiDuan: readonly string[] = [
@@ -196,7 +191,6 @@ const WanJiaKeJianXingGuiLei: Record<keyof ShengChengJiaoSeJieGuo, boolean> = {
   ie_lei_xing: true,
   sui_ji_xing_ge: true,
   re_shen_lei_xing: true,
-  hui_fu_yan_chi_hao_miao: true,
   wei_xin_ming: true,
   zhen_shi_ming: false,
   shi_jie_xin_xi: false,
@@ -436,7 +430,6 @@ export interface ShengChengJiaoSeJieGuo {
   ie_lei_xing: 'I' | 'E'
   sui_ji_xing_ge: boolean
   re_shen_lei_xing: '慢热' | '快热'
-  hui_fu_yan_chi_hao_miao: number
   wei_xin_ming: string
   zhen_shi_ming: string
   shi_jie_xin_xi: Record<string, unknown>
@@ -715,13 +708,6 @@ export function shengChengJiaoSe(canShu: ShengChengJiaoSeCanShu): ShengChengJiao
   const xingWei = xingWeiTeDian[mbti]
   const ieLeiXing = huoQuIeLeiXing(mbti)
   const reShenLeiXing = huoQuReShenLeiXing(mbti)
-  const huiFuYanChiHaoMiao = jiSuanHuiFuYanChiHaoMiao({
-    ieLeiXing,
-    reShenLeiXing,
-    shiFouZhaXing,
-    xingGeWenBen: xingGe,
-    yanYuFengGeWenBen: yanYu,
-  })
   const xiTong = xiTongTiShi[mbti]
   const weiXinMing = heBing.wei_xin_ming ? qingXiRenSheWenBen(heBing.wei_xin_ming) : huoQuWeiXinMing(xingBie)
   const touXiang = ''
@@ -772,7 +758,6 @@ export function shengChengJiaoSe(canShu: ShengChengJiaoSeCanShu): ShengChengJiao
     ie_lei_xing: ieLeiXing,
     sui_ji_xing_ge: canShu.sui_ji_xing_ge ?? false,
     re_shen_lei_xing: reShenLeiXing,
-    hui_fu_yan_chi_hao_miao: huiFuYanChiHaoMiao,
     wei_xin_ming: weiXinMing,
     zhen_shi_ming: mingZi,
     shi_jie_xin_xi: shiJieXinXi,
@@ -850,12 +835,6 @@ export async function baoCunJiaoSe(
   }
   const zhiXing = shiWuKeHuDuan ?? 数据库
   let jiaoSeId = ''
-  const huiFuYanChiHaoMiao = (() => {
-    const tiJiaoYanChi = Number(jiaoSe.hui_fu_yan_chi_hao_miao)
-    return Number.isFinite(tiJiaoYanChi)
-      ? Math.min(huiFuYanChiZuiDaHaoMiao, Math.max(huiFuYanChiZuiXiaoHaoMiao, Math.round(tiJiaoYanChi)))
-      : huiFuYanChiJiZhunHaoMiao
-  })()
   try {
     if (shiWuKeHuDuan) {
       await zhiXing.query('BEGIN')
@@ -872,9 +851,9 @@ export async function baoCunJiaoSe(
       "用户ID", "名字", "性别", "年龄", "外貌", "性格", "背景故事", "爱好",
       "言语风格", "头像", "标签", "喜欢的类型", "家庭背景", "情感经历",
       "是否渣型", "渣法描述", "话术", "暴露方式", "识破线索", "预设类型",
-      "IE类型", "热身类型", "回复延迟毫秒", "开场白", "MBTI", "微信昵称", "真实姓名", "世界信息", "对局模式", "音色ID",
+      "IE类型", "热身类型", "开场白", "MBTI", "微信昵称", "真实姓名", "世界信息", "对局模式", "音色ID",
       "封存", "可继续聊天", "结局状态", "随机性格", "玩家性别"
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35)
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34)
     RETURNING "ID", "公开编号"`,
     [
       yongHuId,
@@ -899,7 +878,6 @@ export async function baoCunJiaoSe(
       jiaoSe.yu_she_lei_xing,
       jiaoSe.ie_lei_xing,
       jiaoSe.re_shen_lei_xing,
-      huiFuYanChiHaoMiao,
       JSON.stringify([]),
       jiaoSe.yu_she_lei_xing,
       jiaoSe.wei_xin_ming,
@@ -1087,7 +1065,6 @@ export async function anIdChaJiaoSeXiangQing(
     ie_lei_xing: String(shuJuHang.IE类型 || 'I') as 'I' | 'E',
     sui_ji_xing_ge: Boolean(shuJuHang.随机性格),
     re_shen_lei_xing: String(shuJuHang.热身类型 || '慢热') as '慢热' | '快热',
-    hui_fu_yan_chi_hao_miao: Number(shuJuHang.回复延迟毫秒) || huiFuYanChiJiZhunHaoMiao,
     wei_xin_ming: String(shuJuHang.微信昵称 || shuJuHang.名字 || ''),
     zhen_shi_ming: String(shuJuHang.真实姓名 || shuJuHang.名字 || ''),
     shi_jie_xin_xi: shiJieXinXi as Record<string, unknown>,

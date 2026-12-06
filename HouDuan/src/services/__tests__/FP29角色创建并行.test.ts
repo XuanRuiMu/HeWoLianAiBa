@@ -48,7 +48,6 @@ function 造角色(): Record<string, unknown> {
     biao_qian: [],
     yu_she_lei_xing: 'INFP',
     hao_gan_du_zong_fen: 300,
-    hui_fu_yan_chi_hao_miao: 10000,
     shi_jie_xin_xi: {},
     wei_xin_ming: '知夏',
     zhen_shi_ming: '',
@@ -103,6 +102,24 @@ describe('FP29 角色创建落库后并发', () => {
     expect(回调).toHaveBeenCalledTimes(1)
     expect(保存消息Mock).toHaveBeenCalledTimes(1)
     expect((结果 as unknown as Record<string, unknown>).yao_kai_kou).toBe(true)
+  })
+
+  it('回复延迟列已删：建角色 INSERT 不写该列、占位符与参数对齐，出参也不带 hui_fu_yan_chi_hao_miao', async () => {
+    kaiChangBaiMock.mockResolvedValue({
+      zhu_dong_dang_wei: '被动型',
+      zhu_dong_kai_kou_gai_lv: 0,
+      xiao_xi_lie_biao: [],
+    })
+    const 结果 = await baoCunJiaoSe('u-test', 造角色() as never, 'putong')
+
+    const 插入 = queryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO "角色"'))
+    expect(插入).toBeDefined()
+    const 语句 = String(插入?.[0])
+    const 参数 = (插入?.[1] as unknown[]) ?? []
+    expect(语句).not.toContain('回复延迟毫秒')
+    const 值段 = 语句.split(') VALUES (')[1] ?? ''
+    expect((值段.match(/\$\d+/g) ?? []).length).toBe(参数.length)
+    expect('hui_fu_yan_chi_hao_miao' in (结果 as unknown as Record<string, unknown>)).toBe(false)
   })
 
   it('未传落库后回调时与旧行为一致：只生成开场白不报错', async () => {

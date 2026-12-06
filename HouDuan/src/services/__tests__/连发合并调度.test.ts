@@ -94,7 +94,12 @@ vi.mock('../好感度', () => ({
 }))
 vi.mock('../消息', async (importOriginal) => {
   const shiJi = await importOriginal<typeof import('../消息')>()
-  return { ...shiJi, 撤回角色消息: vi.fn(async () => ({ cheng_gong: true })), 保存角色媒体消息: vi.fn() }
+  return {
+    ...shiJi,
+    撤回角色消息: vi.fn(async () => ({ cheng_gong: true })),
+    保存角色媒体消息: vi.fn(),
+    消息被撤回且未被看到: vi.fn(async () => false),
+  }
 })
 vi.mock('../表情包选取', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../表情包选取')>()),
@@ -232,9 +237,8 @@ function 造调度器() {
     发射列表.push({ shiJian, fuZai })
   })
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io, 0)
+  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
   const 内部 = 调度器 as unknown as Record<string, unknown>
-  内部.回复延迟毫秒 = 0
   内部.等待间隔 = async () => undefined
   内部.等待表情包后短间隔 = async () => undefined
   内部.更新好感度 = async () => null

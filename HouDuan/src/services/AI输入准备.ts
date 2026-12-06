@@ -1,5 +1,5 @@
 import { 数据库 } from '../数据库'
-import { huiFuYanChiJiZhunHaoMiao, xingWeiTeDian } from '../config/角色配置'
+import { xingWeiTeDian } from '../config/角色配置'
 import type { MBTI类型 } from '../config/角色配置'
 import { AI配置 } from '../config/AI配置'
 import { debug日志, jiLuXiaoXiCaoZuo } from '../utils/debug日志'
@@ -68,17 +68,6 @@ export async function huoQuJiaoSeIELeiXing(
   if (jieGuo.rows.length === 0) return null
   const ie = String(jieGuo.rows[0].IE类型 || 'I')
   return ie === 'E' ? 'E' : 'I'
-}
-
-export async function huoQuJiaoSeHuiFuYanChiHaoMiao(
-  jiao_se_id: string,
-): Promise<number> {
-  const jieGuo = await 数据库.query(
-    `SELECT "回复延迟毫秒" FROM "角色" WHERE "ID" = $1 LIMIT 1`,
-    [jiao_se_id],
-  )
-  if (jieGuo.rows.length === 0) return huiFuYanChiJiZhunHaoMiao
-  return Number(jieGuo.rows[0].回复延迟毫秒) || huiFuYanChiJiZhunHaoMiao
 }
 
 export async function huoQuAIJiaoSeXinXi(
@@ -207,7 +196,7 @@ export async function huoQuZuiJinDuiHuaLiShi(
             mf."时长毫秒" AS "媒体时长毫秒", mf."原始文件名" AS "媒体原始文件名"
      FROM "消息" m LEFT JOIN "媒体文件" mf ON m."媒体ID" = mf."ID"
      WHERE m."用户ID" = $1 AND m."角色ID" = $2
-     ORDER BY m."创建时间" DESC
+     ORDER BY m."客户端序号" DESC NULLS LAST, m."创建时间" DESC, m."ID" DESC
      LIMIT $3`,
     [yong_hu_id, jiao_se_id, 最近历史条数上限],
   )

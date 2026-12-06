@@ -988,7 +988,12 @@ export async function 消息被撤回且未被看到(
       [xiao_xi_id],
     )
     const hang = jie_guo.rows[0]
-    if (!hang) return false
+    if (!hang) {
+      debug日志.warn('消息服务', '撤回状态查询不到该消息行，按已撤回处理', {
+        xiang_qing: { xiao_xi_id },
+      })
+      return true
+    }
     return Boolean(hang.已撤回) && String(hang.发送者) === 'yonghu' && !hang.已读
   } catch (cuoWu) {
     debug日志.warn('消息服务', '查询消息撤回状态失败，按未撤回处理', {

@@ -22,6 +22,7 @@ import {
   gouJianBenLunJianGeTiShi,
   gouJianCheHuiFanYingQingXiang,
   gouJianLiShiYuBenLunFenQu,
+  quBenLunCheHuiXiang,
   zhanShiXiaoXiZhengWen,
   渲染单行历史,
   安全单行文本,
@@ -408,10 +409,9 @@ function gouJianDiWuCeng(shuRu: AIYinQingShuRu): string {
   })
   const zhaiYaoHang = shuRu.ji_yi_zhai_yao ? `${shuRu.ji_yi_zhai_yao}\n` : ''
   const cheHuiShiShi = gouJianBenLunCheHuiShiShi(shuRu.dui_hua_li_shi, shuRu.benLunJiaoDianId)
-  const youCheHui = shuRu.dui_hua_li_shi.some(
-    (xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'yonghu' && xiaoXi.yi_che_hui === true,
-  )
-  const cheHuiFanYing = youCheHui ? gouJianCheHuiFanYingQingXiang(shuRu.jiao_se) : ''
+  const jiaoDianYouCheHui = quBenLunCheHuiXiang(shuRu.dui_hua_li_shi, shuRu.benLunJiaoDianId).length > 0
+  const beiJingYouCheHui = 背景.some((xiaoXi) => xiaoXi.yi_che_hui === true)
+  const cheHuiFanYing = jiaoDianYouCheHui ? gouJianCheHuiFanYingQingXiang(shuRu.jiao_se) : ''
 
   return [
     '【刚才聊了什么】',
@@ -422,7 +422,7 @@ function gouJianDiWuCeng(shuRu: AIYinQingShuRu): string {
     '标着几小时前、几天的消息，是过去发生的事，不是刚刚说的；当时聊到哪儿就停在哪儿，中间空掉的那段时间你们没在聊天。',
     '对方问的东西、提到的人，上文里有的，先接上文的答；你自己刚说过的事，也别改口。',
     `${zhaiYaoHang}${liShiWenBen || '还没聊过天'}`,
-    ...(youCheHui ? [CheHuiXinXiZhuRuJiLv] : []),
+    ...(jiaoDianYouCheHui || beiJingYouCheHui ? [CheHuiXinXiZhuRuJiLv] : []),
     ...(cheHuiShiShi ? ['', cheHuiShiShi] : []),
     ...(cheHuiFanYing ? ['', cheHuiFanYing] : []),
   ].join('\n')

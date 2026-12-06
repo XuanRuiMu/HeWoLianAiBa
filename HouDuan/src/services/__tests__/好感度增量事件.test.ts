@@ -210,7 +210,7 @@ describe('AI调度器好感度增量投递', () => {
     const emit = vi.fn()
     const fangJian = vi.fn(() => ({ emit }))
     const io = { to: fangJian } as unknown as Server
-    const tiaoDuQi = new AI回复调度器('j-1', 'u-1', 'I', io, 0)
+    const tiaoDuQi = new AI回复调度器('j-1', 'u-1', 'I', io)
     return { tiaoDuQi, fangJian, emit }
   }
 

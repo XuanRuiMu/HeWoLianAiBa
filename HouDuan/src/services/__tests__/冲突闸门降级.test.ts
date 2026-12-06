@@ -99,7 +99,7 @@ import { 保存角色XiaoXi } from '../AI输入准备'
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  return new AI回复调度器('j-1', 'u-1', 'E', io, 0)
+  return new AI回复调度器('j-1', 'u-1', 'E', io)
 }
 
 describe('冲突闸门链异常时的降级', () => {
