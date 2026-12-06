@@ -13,7 +13,7 @@
         </div>
       </div>
 
-      <div class="junshi-neirong">
+      <div ref="junShiNeiRongRef" class="junshi-neirong">
         <div v-if="xuanZhongJiLu" class="zhidao-jilu-xiangqing">
           <button class="jilu-fanhui-anniu" @click="fanHuiZhiDaoLieBiao">
             ← {{ huoQuFanYi('junShi', 'zhiDaoJiLu') }}
@@ -138,7 +138,7 @@
               {{ huoQuFanYi('junShi', 'guanBi') }}
             </button>
           </div>
-          <div class="zhidao-jilu-neirong">
+          <div ref="zhiDaoJiLuNeiRongRef" class="zhidao-jilu-neirong">
             <div v-if="jiLuLieBiao.length === 0" class="kong-zhuangtai">
               {{ huoQuFanYi('junShi', 'zanWuZhiDaoJiLu') }}
             </div>
@@ -168,7 +168,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick, type Ref } from 'vue'
 import {
   qingQiuJunShiZhiDao,
   huoQuJunShiJiLu,
@@ -386,6 +386,16 @@ function qieHuanZhanKai(junShiId: string) {
   zhanKaiJunShiId.value = zhanKaiJunShiId.value === junShiId ? null : junShiId
 }
 
+const junShiNeiRongRef = ref<HTMLElement | null>(null)
+const zhiDaoJiLuNeiRongRef = ref<HTMLElement | null>(null)
+
+async function guiLingGunDong(...rongQi: Array<Ref<HTMLElement | null>>) {
+  await nextTick()
+  for (const qi of rongQi) {
+    if (qi.value) qi.value.scrollTop = 0
+  }
+}
+
 function daKaiZhiDaoJiLu() {
   xianShiZhiDaoJiLu.value = true
 }
@@ -410,11 +420,13 @@ function huoQuJianYiYuLan(jiLu: JunShiJiLu): string {
 function daKaiZhiDaoJiLuXiangQing(jiLu: JunShiJiLu) {
   xianShiZhiDaoJiLu.value = false
   xuanZhongJiLu.value = jiLu
+  void guiLingGunDong(junShiNeiRongRef)
 }
 
 function fanHuiZhiDaoLieBiao() {
   xuanZhongJiLu.value = null
   xianShiZhiDaoJiLu.value = true
+  void guiLingGunDong(zhiDaoJiLuNeiRongRef, junShiNeiRongRef)
 }
 
 onMounted(() => {
@@ -658,8 +670,8 @@ onUnmounted(() => {
   justify-content: center;
   font-size: 22px;
   font-weight: 700;
-  color: #ffffff;
-  background: linear-gradient(135deg, #8b6914, #d4a843);
+  color: var(--junshi-touxiang-wenben);
+  background: var(--junshi-touxiang-jianbian);
 }
 
 .junshi-xiangqing {

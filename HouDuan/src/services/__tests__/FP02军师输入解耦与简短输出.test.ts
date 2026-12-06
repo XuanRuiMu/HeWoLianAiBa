@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jiSuanAIChanShu } from '../../config/AI参数策略'
 import { JunShiPeiZhi, JunShiZhiDaoDuanDingYi } from '../../config/军师配置'
 import { gouJianJunShiQiuZhuPrompt } from '../Prompt构建器'
-import { jieXiJunShiFenDuan, shengChengJunShiZhiDao } from '../军师求助'
+import { jieXiJunShiFenDuan, JunShiZongZiShuShangXian, shengChengJunShiZhiDao } from '../军师求助'
 import { 整理军师输入, 渲染军师证据文本 } from '../军师输入'
 import type { 消息信息 } from '../消息'
 import type { JunShiQiuZhuCanShu } from '../../types'
@@ -224,25 +224,25 @@ describe('无有效证据不进真实模型', () => {
 })
 
 describe('简短结构化输出', () => {
-  it('五字段有硬上限，下一步的候选行逐行截断后全部保留，空段不补套话', () => {
+  it('三段有硬上限，下一步的候选行逐行截断后全部保留，空段不补套话', () => {
     const 输出 = JSON.stringify({
       当前局面: '对方只说了在忙，没接你的话题。'.repeat(4),
       下一步怎么回: Array.from({ length: 5 }, (_, 序号) => `候选${序号 + 1}：${'好'.repeat(45)}`).join('\n'),
       为什么这么聊: '因为'.repeat(40),
-      我看到的迹象: '迹象'.repeat(40),
+      关键提醒: '迹象'.repeat(40),
       鼓励: '',
       evidencePairs: { 当前局面: ['E1 对方: 在忙'] },
     })
     const 段 = jieXiJunShiFenDuan(输出)
     expect(段).not.toBeNull()
     if (!段) return
-    expect(Array.from(段.dangQianJuMian)).toHaveLength(40)
+    expect(Array.from(段.dangQianJuMian)).toHaveLength(60)
     expect(段.xiaYiBuZenMeHui.split('\n')).toHaveLength(5)
     for (const 行 of 段.xiaYiBuZenMeHui.split('\n')) {
       expect(Array.from(行).length).toBeLessThanOrEqual(40)
     }
-    expect(Array.from(段.weiShenMeZheMeLiao).length).toBeLessThanOrEqual(60)
-    expect(Array.from(段.kanDaoDeJiXiang).length).toBeLessThanOrEqual(50)
+    expect(段.weiShenMeZheMeLiao).toBe('')
+    expect(Array.from(段.kanDaoDeJiXiang)).toHaveLength(80)
     expect(段.guLi).toBe('')
     expect(Object.keys(段)).toEqual([
       'dangQianJuMian',
@@ -279,8 +279,24 @@ describe('简短结构化输出', () => {
 describe('配置与段定义', () => {
   it('三个分段字段名与限字符合简报要求', () => {
     const 定义 = JunShiZhiDaoDuanDingYi.map((段) => [段.ziDuan, 段.zuiDaZiShu])
-    expect(定义).toContainEqual(['dangQianJuMian', 40])
+    expect(定义).toContainEqual(['dangQianJuMian', 60])
     expect(定义).toContainEqual(['xiaYiBuZenMeHui', 40])
-    expect(定义).toContainEqual(['kanDaoDeJiXiang', 40])
+    expect(定义).toContainEqual(['kanDaoDeJiXiang', 80])
+  })
+
+  it('整段拼接上限高于三段上限之和的余量，不再二次截断两三句', () => {
+    const 段上限之和 = JunShiZhiDaoDuanDingYi.reduce((和, 段) => 和 + 段.zuiDaZiShu, 0)
+    expect(JunShiZongZiShuShangXian).toBe(240)
+    expect(JunShiZongZiShuShangXian).toBeGreaterThanOrEqual(段上限之和)
+  })
+
+  it('当前局面与关键提醒写满新上限也不被截断', () => {
+    const 当前局面 = '局'.repeat(60)
+    const 关键提醒 = '醒'.repeat(80)
+    const 段 = jieXiJunShiFenDuan(
+      JSON.stringify({ 当前局面, 下一步怎么回: '', 关键提醒 }),
+    )
+    expect(段?.dangQianJuMian).toBe(当前局面)
+    expect(段?.kanDaoDeJiXiang).toBe(关键提醒)
   })
 })

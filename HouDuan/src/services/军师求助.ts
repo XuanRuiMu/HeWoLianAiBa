@@ -166,7 +166,7 @@ function guoLvJunShiBiaoDa(
   }
 }
 
-export const JunShiZongZiShuShangXian = 200
+export const JunShiZongZiShuShangXian = 240
 
 export function pinJieJunShiFenDuan(fenDuan: JunShiZhiDaoFenDuan): string {
   const wenBen = JunShiZhiDaoDuanDingYi.map((duan) => fenDuan[duan.ziDuan]).filter((zhi) => zhi.length > 0).join('\n')

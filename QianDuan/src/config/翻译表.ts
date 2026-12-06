@@ -720,7 +720,6 @@ export const fanYi = {
     junShiFuBiaoTi: '看过很多恋爱的损友',
     junShiBiaoQian: '损友军师',
     junShiMiaoShu: '毒舌但真心，先损你再帮你',
-    weiZhaoDaoJiLu: '未找到指导记录',
     diNLun: '第{轮}轮',
     niShuo: '你说：',
     taHui: 'TA回：',

@@ -9,7 +9,7 @@
         <div class="jilu-junshi-wei">
           <TouXiang
             :tou-xiang="touXiangShiBai ? null : shengChengTouXiangURL(jiLu.jun_shi_tou_xiang)"
-            :mo-ren-zi="(jiLu.jun_shi_ming_chen || huoQuFanYi('junShi', 'junShiMingCheng')).slice(0, 1)"
+            :mo-ren-zi="junShiMoRenTouXiang(jiLu.jun_shi_ming_chen || huoQuFanYi('junShi', 'junShiMingCheng'))"
             @error="touXiangShiBai = true"
           />
         </div>
@@ -53,7 +53,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
-import { shengChengTouXiangURL } from '@/utils/头像'
+import { junShiMoRenTouXiang, shengChengTouXiangURL } from '@/utils/头像'
 import TouXiang from '@/components/头像.vue'
 import 军师指导分段 from '@/components/军师指导分段.vue'
 import 提示带 from '@/components/提示带.vue'
@@ -88,13 +88,13 @@ const touXiangShiBai = ref(false)
 }
 
 .jilu-shijian {
-  font-size: 12px;
+  font-size: var(--ziti-xiao);
   color: var(--wenben-ciuse);
   flex-shrink: 0;
 }
 
 .jilu-jiaose-ming {
-  font-size: 14px;
+  font-size: var(--ziti-zhong);
   font-weight: 600;
   color: var(--wenben-zhuse);
 }
@@ -114,20 +114,20 @@ const touXiangShiBai = ref(false)
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: var(--ziti-da);
   font-weight: 700;
-  color: #ffffff;
-  background: linear-gradient(135deg, #8b6914, #d4a843);
+  color: var(--junshi-touxiang-wenben);
+  background: var(--junshi-touxiang-jianbian);
 }
 
 .jilu-junshi-ming {
-  font-size: 14px;
+  font-size: var(--ziti-zhong);
   font-weight: 600;
   color: var(--wenben-zhuse);
 }
 
 .quyu-biaoti {
-  font-size: 14px;
+  font-size: var(--ziti-zhong);
   font-weight: 700;
   color: var(--junshi-zhuse);
   margin: 0 0 var(--jiange-xiao);
@@ -160,7 +160,7 @@ const touXiangShiBai = ref(false)
   display: flex;
   align-items: baseline;
   gap: var(--jiange-xiao);
-  font-size: 13px;
+  font-size: var(--ziti-xiao);
   line-height: 1.6;
 }
 
@@ -188,7 +188,7 @@ const touXiangShiBai = ref(false)
 }
 
 .chehui-shijian {
-  font-size: 11px;
+  font-size: var(--ziti-xiao);
   color: var(--wenben-ciuse);
 }
 </style>

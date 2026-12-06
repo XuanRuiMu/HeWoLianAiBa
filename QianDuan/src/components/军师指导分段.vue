@@ -45,6 +45,8 @@ type JunShiCiYaoJian = FanYiZiJian<'junShi'>
 const CiYaoDuan: Array<{ ziDuan: keyof JunShiZhiDaoFenDuan; fanYiJian: JunShiCiYaoJian }> = [
   { ziDuan: 'dangQianJuMian', fanYiJian: 'dangQianJuMian' },
   { ziDuan: 'kanDaoDeJiXiang', fanYiJian: 'kanDaoDeJiXiang' },
+  { ziDuan: 'weiShenMeZheMeLiao', fanYiJian: 'weiShenMeZheMeLiao' },
+  { ziDuan: 'guLi', fanYiJian: 'guLi' },
 ]
 
 const zhiDianHua = computed(
