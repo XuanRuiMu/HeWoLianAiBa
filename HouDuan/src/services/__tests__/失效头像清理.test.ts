@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const 数据库桩 = vi.hoisted(() => ({
-  query: vi.fn(async () => ({ rows: [{ ID: 'u-1' }], rowCount: 1 })),
+  query: vi.fn(async (..._canShu: unknown[]) => ({ rows: [{ ID: 'u-1' }], rowCount: 1 })),
 }))
 vi.mock('../../数据库', () => ({ 数据库: 数据库桩 }))
 
