@@ -10,9 +10,11 @@
 .zhuangtai-ju-zhong-ke {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  place-content: center;
   place-content: safe center;
   box-sizing: border-box;
   width: 100%;
+  height: 100%;
   min-height: 100%;
   padding: var(--jiange-zhong);
   overflow: auto;
@@ -20,12 +22,8 @@
 
 .zhuangtai-ju-zhong-nei {
   width: 100%;
-  max-width: 480px;
+  max-width: var(--zhuangtai-ke-nei-kuan);
   min-width: 0;
   margin-inline: auto;
-}
-
-.zhuangtai-ju-zhong-ke :deep(.qian-tai-cuo-wu) {
-  margin-top: 0;
 }
 </style>

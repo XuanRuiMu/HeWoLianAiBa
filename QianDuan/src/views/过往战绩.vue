@@ -165,10 +165,10 @@
             :delay-on-touch-only="true"
             :filter="'.gouxuan-anniu, .caozuo-anniu, .yi-dong-fenlei, .paiXu-cao-zuo'"
             :prevent-on-filter="false"
-            ghost-class="sortable-ghost"
-            chosen-class="sortable-chosen"
-            drag-class="sortable-drag"
-            fallback-class="sortable-drag"
+            :ghost-class="拖拽幽灵类名"
+            :chosen-class="拖拽选中类名"
+            :drag-class="拖拽类名"
+            :fallback-class="拖拽类名"
             :force-fallback="true"
             :fallback-on-body="true"
             class="zhanji-liebiao-neirong"
@@ -1113,17 +1113,24 @@ let tuoZhuaiXuanZhongBuDi: number | null = null
 let fuZhengDingShi: ReturnType<typeof setTimeout> | null = null
 let tuoZhuaiKaPianId: string | null = null
 
-function fuWeiTuoZhuaiZhuangTai(): void {
+const 拖拽类名 = 'sortable-drag'
+const 拖拽幽灵类名 = 'sortable-ghost'
+const 拖拽选中类名 = 'sortable-chosen'
+
+function 收尾拖拽(luoWeiId: string | null): void {
   tuoZhuaiZhong.value = false
   yuLanShunXu.value = []
+  window.getSelection()?.removeAllRanges()
+  boFangFuZheng(luoWeiId)
+  tuoZhuaiKaPianId = null
 }
 
 const { 记录拖拽开始, 记录拖拽结束 } = use拖拽兜底({
   容器选择器: '.zhanji-liebiao-neirong',
-  拖拽类名: 'sortable-drag',
-  幽灵类名: 'sortable-ghost',
-  选中类名: 'sortable-chosen',
-  复位: fuWeiTuoZhuaiZhuangTai,
+  拖拽类名,
+  幽灵类名: 拖拽幽灵类名,
+  选中类名: 拖拽选中类名,
+  复位: () => 收尾拖拽(null),
 })
 
 function buTiFuZhiTuoZhuaiXuanZhong(): void {
@@ -1244,14 +1251,9 @@ function onTuoZhuaiJieShu(shiJian?: TuoZhuaiJieShuShiJian): void {
       luoWeiId = yuanIds[jiuSuoYin] ?? luoWeiId
     }
   }
-  tuoZhuaiZhong.value = false
-  window.getSelection()?.removeAllRanges()
-  boFangFuZheng(luoWeiId)
-  tuoZhuaiKaPianId = null
+  收尾拖拽(luoWeiId)
   const quanBuIds = zhuanHuanDangQianYe(yeIds)
-  void tiJiaoWanZhengPaiXu(quanBuIds, false).finally(() => {
-    yuLanShunXu.value = []
-  })
+  void tiJiaoWanZhengPaiXu(quanBuIds, false)
 }
 
 async function yidongJiLu(recordId: string, fangXiang: -1 | 1): Promise<void> {
@@ -1389,6 +1391,10 @@ defineExpose({
   font-size: 13px;
   font-weight: 800;
   text-align: center;
+}
+
+.zhanji-tishi > .cuowu-tishi {
+  margin-top: var(--jiange-xiao);
 }
 
 .piliang-gongju-lan {

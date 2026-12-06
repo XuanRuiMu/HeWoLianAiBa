@@ -21,7 +21,7 @@
         </button>
       </header>
 
-      <ZhuangTaiJuZhongKe v-if="qianTaiCuoWu">
+      <ZhuangTaiJuZhongKe v-if="qianTaiCuoWu" class="tongzhi-cuowu-ke">
         <RequestError
           :cuo-wu="qianTaiCuoWu"
           :zhong-zai="qianTaiZhuangTai === 'loading'"
@@ -157,9 +157,13 @@ onMounted(() => {
   --tongzhi-kong-wenben: rgba(255, 255, 255, 0.7);
   --tongzhi-kong-fuwen: rgba(255, 255, 255, 0.4);
   --tongzhi-fen-wenben: #ff8fac;
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  height: calc(var(--shi-jiao-kou-gao-du) - var(--daohanglan-gao-du));
   min-height: calc(var(--shi-jiao-kou-gao-du) - var(--daohanglan-gao-du));
   padding: var(--jiange-da);
+  overflow-y: auto;
   background: transparent;
 }
 
@@ -181,9 +185,26 @@ onMounted(() => {
 }
 
 .tongzhi-rongqi {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   width: 100%;
   max-width: 680px;
   margin: 0 auto;
+}
+
+.tongzhi-rongqi > * {
+  flex: 0 0 auto;
+}
+
+.tongzhi-rongqi > .tongzhi-cuowu-ke {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tongzhi-cuowu-ke :deep(.zhuangtai-ju-zhong-nei) {
+  max-width: 100%;
 }
 
 .tongzhi-dingbu {

@@ -67,7 +67,10 @@
                 </div>
               </template>
             </div>
-            <div v-else-if="bangDanZhuangTai === 'cuoWu'" class="bangdan-zai">
+            <div
+              v-else-if="bangDanZhuangTai === 'cuoWu'"
+              class="bangdan-zai bangdan-zai--ju-zhong"
+            >
               <ZhuangTaiJuZhongKe>
                 <RequestError :cuo-wu="qianTaiCuoWu" @chong-shi="jiaZaiPaiHang" />
               </ZhuangTaiJuZhongKe>
@@ -488,6 +491,19 @@ onBeforeUnmount(() => {
 
 .bangdan-zai {
   padding-top: var(--tz-tou-gao);
+}
+
+.bangdan-zai--ju-zhong {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-top: 0;
+}
+
+.bangdan-zai--ju-zhong > .zhuangtai-ju-zhong-ke {
+  flex: 1;
+  min-height: 0;
 }
 
 .bangdan-liebiao {

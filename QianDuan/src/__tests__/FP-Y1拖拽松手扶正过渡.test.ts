@@ -178,9 +178,15 @@ describe('Y1 松手路径接线（扶正 ≠ 位移落位动画）', () => {
     战绩脚本.indexOf('async function yidongJiLu'),
   )
 
+  const 收尾函数 = 战绩脚本.slice(
+    战绩脚本.indexOf('function 收尾拖拽'),
+    战绩脚本.indexOf('const { 记录拖拽开始'),
+  )
+
   it('松手确实调用扶正播放且落位卡片 id 可从事件载荷解析', () => {
     expect(结束函数.length).toBeGreaterThan(0)
-    expect(结束函数).toContain('boFangFuZheng(luoWeiId)')
+    expect(结束函数).toContain('收尾拖拽(luoWeiId)')
+    expect(收尾函数).toContain('boFangFuZheng(luoWeiId)')
     expect(战绩脚本).toContain('function quTuoZhuaiKaPianId')
     expect(战绩脚本).toContain("shiJian?.item?.getAttribute('data-id')")
   })
@@ -189,8 +195,9 @@ describe('Y1 松手路径接线（扶正 ≠ 位移落位动画）', () => {
     expect(结束函数, '位移落位动画仍须在拖拽路径关闭（上一轮结论）').toContain(
       'tiJiaoWanZhengPaiXu(quanBuIds, false)',
     )
-    expect(结束函数, '扶正不能依赖位移落位动画').toContain('boFangFuZheng')
-    expect(结束函数.indexOf('boFangFuZheng')).toBeLessThan(
+    expect(结束函数, '扶正由收尾统一播放，不能依赖位移落位动画').toContain('收尾拖拽')
+    expect(收尾函数, '收尾里必须先播扶正再交给提交').toContain('boFangFuZheng(luoWeiId)')
+    expect(结束函数.indexOf('收尾拖拽(luoWeiId)')).toBeLessThan(
       结束函数.indexOf('tiJiaoWanZhengPaiXu'),
     )
   })

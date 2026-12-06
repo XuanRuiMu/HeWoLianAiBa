@@ -86,6 +86,8 @@
           fallback-class="sortable-drag"
           :force-fallback="true"
           :fallback-on-body="true"
+          @start="记录拖拽开始"
+          @end="记录拖拽结束"
           @update:model-value="tuoZhuaiGengXinBeiJing"
         >
           <div
@@ -248,6 +250,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, ref } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { huoQuFanYi } from '@/config/翻译表'
 import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
+import { use拖拽兜底 } from '@/composables/use拖拽兜底'
 import {
   WaiGuanBeiJingMingChengZuiDaZiFu,
   WaiGuanMeiLeiZuiDaTiaoShu,
@@ -272,6 +275,12 @@ import QueRenDuiHuaKuang from '@/components/确认对话框.vue'
 const TuPianCaiJian = defineAsyncComponent(() => import('@/components/图片裁剪.vue'))
 
 const TuoZhuaiHaoMiao = jianShaoDongXiaoGuo() ? 0 : 200
+
+const { 记录拖拽开始, 记录拖拽结束 } = use拖拽兜底({
+  容器选择器: '.bei-jing-tuo-qu',
+  拖拽类名: 'sortable-drag',
+})
+
 function tuoZhuaiFangXiang(_shiJian: unknown, muBiao: unknown, tuoDongXiang: unknown): 'vertical' | 'horizontal' {
   const a = tuoDongXiang instanceof Element ? tuoDongXiang.getBoundingClientRect() : null
   const b = muBiao instanceof Element ? muBiao.getBoundingClientRect() : null

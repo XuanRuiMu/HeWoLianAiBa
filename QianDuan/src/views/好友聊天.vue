@@ -1420,6 +1420,17 @@ onBeforeUnmount(() => {
   background: var(--beijing-zhuse);
 }
 
+.liaotian-yemian > .kong-tai {
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+}
+
+.liaotian-yemian > .kong-tai > .zhuangtai-ju-zhong-ke {
+  height: auto;
+  min-height: 0;
+}
+
 .xiaoxi-quyu {
   flex: 1;
   overflow-y: auto;

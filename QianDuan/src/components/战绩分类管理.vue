@@ -8,10 +8,10 @@
         direction="horizontal"
         :filter="'.fenlei-tu-biao-anniu'"
         :prevent-on-filter="false"
-        ghost-class="fenlei-sortable-ghost"
-        chosen-class="fenlei-sortable-chosen"
-        drag-class="fenlei-sortable-drag"
-        fallback-class="fenlei-sortable-drag"
+        :ghost-class="拖拽幽灵类名"
+        :chosen-class="拖拽选中类名"
+        :drag-class="拖拽类名"
+        :fallback-class="拖拽类名"
         :force-fallback="true"
         :fallback-on-body="true"
         class="fenlei-tuoyuan-zu"
@@ -150,11 +150,15 @@ const dangQianFenLei = computed(() =>
 )
 const fenLeiBiaoFuBen = computed(() => [...props.fenLeiLieBiao])
 
+const 拖拽类名 = 'fenlei-sortable-drag'
+const 拖拽幽灵类名 = 'fenlei-sortable-ghost'
+const 拖拽选中类名 = 'fenlei-sortable-chosen'
+
 const { 记录拖拽开始, 记录拖拽结束 } = use拖拽兜底({
   容器选择器: '.fenlei-tuoyuan-zu',
-  拖拽类名: 'fenlei-sortable-drag',
-  幽灵类名: 'fenlei-sortable-ghost',
-  选中类名: 'fenlei-sortable-chosen',
+  拖拽类名,
+  幽灵类名: 拖拽幽灵类名,
+  选中类名: 拖拽选中类名,
 })
 
 function qieHuan(fenLeiId: string): void {

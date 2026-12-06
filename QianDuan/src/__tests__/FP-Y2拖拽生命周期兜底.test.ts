@@ -162,17 +162,23 @@ describe('拖拽兜底接入点：过往战绩与战绩分类管理', () => {
   const 战绩源 = readFileSync(resolve(__dirname, '../views/过往战绩.vue'), 'utf8')
   const 分类源 = readFileSync(resolve(__dirname, '../components/战绩分类管理.vue'), 'utf8')
   const 战绩脚本 = /<script[^>]*>([\s\S]*?)<\/script>/.exec(战绩源)?.[1] ?? ''
+  const 战绩模板 = /<template>([\s\S]*)<\/template>/.exec(战绩源)?.[1] ?? ''
+  const 气泡源 = readFileSync(resolve(__dirname, '../components/气泡主题选择器.vue'), 'utf8')
+  const 背景源 = readFileSync(resolve(__dirname, '../components/聊天背景设置.vue'), 'utf8')
   const 战绩样式 = [...战绩源.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((匹) => 匹[1]).join('\n')
 
-  it('战绩页在 @start 挂兜底、在 @end 摘兜底，复位同时清拖拽中与预览顺序', () => {
+  it('战绩页在 @start 挂兜底、在 @end 摘兜底，收尾一处写全五项且 @end 与兜底共用', () => {
     expect(战绩源).toContain("import { use拖拽兜底 } from '@/composables/use拖拽兜底'")
-    expect(战绩脚本).toContain('复位: fuWeiTuoZhuaiZhuangTai')
-    const 复位函数 = 战绩脚本.slice(
-      战绩脚本.indexOf('function fuWeiTuoZhuaiZhuangTai'),
+    expect(战绩脚本).toContain('复位: () => 收尾拖拽(null)')
+    const 收尾函数 = 战绩脚本.slice(
+      战绩脚本.indexOf('function 收尾拖拽'),
       战绩脚本.indexOf('const { 记录拖拽开始'),
     )
-    expect(复位函数).toContain('tuoZhuaiZhong.value = false')
-    expect(复位函数).toContain('yuLanShunXu.value = []')
+    expect(收尾函数).toContain('tuoZhuaiZhong.value = false')
+    expect(收尾函数).toContain('yuLanShunXu.value = []')
+    expect(收尾函数).toContain('window.getSelection()?.removeAllRanges()')
+    expect(收尾函数).toContain('boFangFuZheng(luoWeiId)')
+    expect(收尾函数).toContain('tuoZhuaiKaPianId = null')
     const 开始函数 = 战绩脚本.slice(
       战绩脚本.indexOf('function onTuoZhuaiKaiShi'),
       战绩脚本.indexOf('function qingChuFuZheng'),
@@ -183,6 +189,8 @@ describe('拖拽兜底接入点：过往战绩与战绩分类管理', () => {
       战绩脚本.indexOf('async function yidongJiLu'),
     )
     expect(结束函数).toContain('记录拖拽结束()')
+    expect(结束函数).toContain('收尾拖拽(luoWeiId)')
+    expect(收尾函数.length).toBeGreaterThan(0)
   })
 
   it('战绩页兜底范围钉在本页卡片容器，避免误伤其它页面的 Sortable', () => {
@@ -191,9 +199,22 @@ describe('拖拽兜底接入点：过往战绩与战绩分类管理', () => {
       战绩脚本.indexOf('function buTiFuZhiTuoZhuaiXuanZhong'),
     )
     expect(选项).toContain("容器选择器: '.zhanji-liebiao-neirong'")
-    expect(选项).toContain("拖拽类名: 'sortable-drag'")
-    expect(选项).toContain("幽灵类名: 'sortable-ghost'")
-    expect(选项).toContain("选中类名: 'sortable-chosen'")
+    expect(选项).toContain('拖拽类名,')
+    expect(选项).toContain('幽灵类名: 拖拽幽灵类名')
+    expect(选项).toContain('选中类名: 拖拽选中类名')
+  })
+
+  it('类名字面量只写一次：常量同时喂模板与 composable', () => {
+    expect(战绩源).toContain("const 拖拽类名 = 'sortable-drag'")
+    expect(战绩源).toContain("const 拖拽幽灵类名 = 'sortable-ghost'")
+    expect(战绩源).toContain("const 拖拽选中类名 = 'sortable-chosen'")
+    expect(战绩源.match(/'sortable-drag'/g) ?? []).toHaveLength(1)
+    expect(战绩源.match(/'sortable-ghost'/g) ?? []).toHaveLength(1)
+    expect(战绩源.match(/'sortable-chosen'/g) ?? []).toHaveLength(1)
+    expect(战绩模板).toContain(':drag-class="拖拽类名"')
+    expect(战绩模板).toContain(':fallback-class="拖拽类名"')
+    expect(战绩模板).toContain(':ghost-class="拖拽幽灵类名"')
+    expect(战绩模板).toContain(':chosen-class="拖拽选中类名"')
   })
 
   it('战绩分类标签的拖拽同样接兜底，用的是它自己的 fenlei-sortable-* 类名', () => {
@@ -201,9 +222,26 @@ describe('拖拽兜底接入点：过往战绩与战绩分类管理', () => {
     expect(分类源).toContain('@start="记录拖拽开始"')
     expect(分类源).toContain('@end="记录拖拽结束"')
     expect(分类源).toContain("容器选择器: '.fenlei-tuoyuan-zu'")
-    expect(分类源).toContain("拖拽类名: 'fenlei-sortable-drag'")
-    expect(分类源).toContain("幽灵类名: 'fenlei-sortable-ghost'")
-    expect(分类源).toContain("选中类名: 'fenlei-sortable-chosen'")
+    expect(分类源).toContain("const 拖拽类名 = 'fenlei-sortable-drag'")
+    expect(分类源).toContain("const 拖拽幽灵类名 = 'fenlei-sortable-ghost'")
+    expect(分类源).toContain("const 拖拽选中类名 = 'fenlei-sortable-chosen'")
+    expect(分类源).toContain('拖拽类名,')
+    expect(分类源).toContain('幽灵类名: 拖拽幽灵类名')
+    expect(分类源).toContain('选中类名: 拖拽选中类名')
+    expect(分类源.match(/'fenlei-sortable-drag'/g) ?? []).toHaveLength(1)
+    expect(分类源).toContain(':drag-class="拖拽类名"')
+  })
+
+  it('外观两处 force-fallback 拖拽也接兜底，无复位回调', () => {
+    for (const 源 of [气泡源, 背景源]) {
+      expect(源).toContain("import { use拖拽兜底 } from '@/composables/use拖拽兜底'")
+      expect(源).toContain('@start="记录拖拽开始"')
+      expect(源).toContain('@end="记录拖拽结束"')
+      expect(源).toMatch(/拖拽类名: 'sortable-drag'/)
+      expect(源).not.toContain('复位:')
+    }
+    expect(气泡源).toContain("容器选择器: '.qi-pao-tuo-qu'")
+    expect(背景源).toContain("容器选择器: '.bei-jing-tuo-qu'")
   })
 
   it('卡片缩进变量下沉到 .zhanji-kapian，克隆随卡片继承，窄屏按钮组不再左移', () => {

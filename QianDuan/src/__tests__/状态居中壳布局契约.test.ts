@@ -24,22 +24,32 @@ describe('状态居中壳：只做布局，不做语义', () => {
     expect(壳源).not.toContain('<button')
   })
 
-  it('容器铺满并居中：min-height 而不是 flex:1，宿主祖先没定高也能落位', () => {
+  it('容器铺满并居中：高度撑满宿主、旧版 iOS 有 place-content 回退行', () => {
     expect(外框).toContain('min-height: 100%')
-    expect(外框).not.toContain('flex: 1')
-    expect(外框).toMatch(/place-content:\s*safe center/)
+    expect(外框).toContain('height: 100%')
+    expect(外框).toMatch(/place-content:\s*center;\s*place-content:\s*safe center/)
     expect(外框).toContain('overflow: auto')
     expect(外框).toContain('width: 100%')
   })
 
-  it('内容内层限宽居中，通栏报错条不再顶到左边缘', () => {
-    expect(内层).toContain('max-width: 480px')
+  it('内容内层限宽居中，宽度走令牌、调用点可覆盖，通栏报错条不再顶到左边缘', () => {
+    expect(内层).toContain('max-width: var(--zhuangtai-ke-nei-kuan')
+    expect(内层).not.toMatch(/max-width:\s*\d+px/)
     expect(内层).toContain('margin-inline: auto')
     expect(内层).toContain('width: 100%')
   })
 
-  it('重置全局 .cuowu-tishi 的上外边距，居中后不会整体下坠', () => {
-    expect(壳样式).toMatch(/:deep\(\.qian-tai-cuo-wu\)\s*\{[^}]*margin-top:\s*0/)
+  it('壳只做布局，不再反向依赖 qian-tai-cuo-wu 这类具体组件类', () => {
+    expect(壳样式).not.toContain(':deep(')
+    expect(壳样式).not.toContain('qian-tai-cuo-wu')
+  })
+
+  it('全局 .cuowu-tishi 基类不再自带 margin-top，边距下沉到战绩页两处提示容器', () => {
+    const 全局 = readFileSync(resolve(__dirname, '../styles/全局.css'), 'utf8')
+    const 基类 = /\.cuowu-tishi\s*\{([^}]*)\}/.exec(全局)?.[1] ?? ''
+    expect(基类).not.toContain('margin-top')
+    const 战绩 = readFileSync(resolve(__dirname, '../views/过往战绩.vue'), 'utf8')
+    expect(战绩).toMatch(/\.zhanji-tishi > \.cuowu-tishi\s*\{[^}]*margin-top:\s*var\(--jiange-xiao\)/)
   })
 
   it('挂载后内容落在内层，外层只有一层包裹', () => {
