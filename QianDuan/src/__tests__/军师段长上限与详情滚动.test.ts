@@ -179,3 +179,29 @@ describe('旧记录兼容渲染', () => {
     expect(包.find('[data-duan="guLi"]').exists()).toBe(false)
   })
 })
+
+describe('关键提醒口径与旧记录顺序', () => {
+  const 五段 = {
+    dangQianJuMian: 'TA开始主动找话题',
+    xiaYiBuZenMeHui: '那你周末想去哪',
+    weiShenMeZheMeLiao: 'TA连着两次先起话头，说明有兴趣',
+    kanDaoDeJiXiang: 'TA回得比之前快',
+    guLi: '节奏不错，别急着表白',
+  }
+
+  it('第三段标题按后端语义显示关键提醒', () => {
+    expect(huoQuFanYi('junShi', 'kanDaoDeJiXiang')).toBe('关键提醒')
+    const 包 = mount(军师指导分段, { props: { fenDuan: 五段, zhengDuan: '' } })
+    expect(包.find('[data-duan="kanDaoDeJiXiang"] .duan-biaoti').text()).toBe('关键提醒')
+  })
+
+  it('旧五段记录按 当前局面 → 为什么这么聊 → 我看到的迹象 → 鼓励 排列', () => {
+    const 包 = mount(军师指导分段, { props: { fenDuan: 五段, zhengDuan: '' } })
+    expect(包.findAll('.junshi-duan-canyao').map((项) => 项.attributes('data-duan'))).toEqual([
+      'dangQianJuMian',
+      'weiShenMeZheMeLiao',
+      'kanDaoDeJiXiang',
+      'guLi',
+    ])
+  })
+})

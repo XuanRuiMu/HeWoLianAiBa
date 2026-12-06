@@ -696,7 +696,7 @@ export const fanYi = {
     dangQianJuMian: '当前局面',
     xiaYiBuZenMeHui: '下一步怎么回',
     weiShenMeZheMeLiao: '为什么这么聊',
-    kanDaoDeJiXiang: '我看到的迹象',
+    kanDaoDeJiXiang: '关键提醒',
     guLi: '鼓励',
     fuZhiZheJuHua: '复制这句回复',
     yiFuZhi: '已复制',

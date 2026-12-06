@@ -7,7 +7,12 @@ import net from 'node:net'
 import { 同步图片资源, 定位真源根 } from './scripts/同步图片资源.js'
 import { 解析真源文件 } from './scripts/图片真源解析.mjs'
 import { 按内容取指纹, 按修改时间取指纹, 生成军师头像优化产物 } from './scripts/图片产物.mjs'
-import { 军师头像路径, 应用图标渐变 } from './src/config/图片资源映射.ts'
+import {
+  军师头像路径,
+  应用图标渐变,
+  PWA清单图标,
+  PWA预缓存图标,
+} from './src/config/图片资源映射.ts'
 
 function jieXiHouDuanDiZhi(): { zhuJi: string; duanKou: number } {
   try {
@@ -288,7 +293,7 @@ export default defineConfig(async ({ command }) => {
       VitePWA({
         injectRegister: false,
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.svg', 'icons.svg'],
+        includeAssets: [...PWA预缓存图标],
         manifest: {
           name: '和我恋爱吧',
           short_name: '恋爱吧',
@@ -297,24 +302,7 @@ export default defineConfig(async ({ command }) => {
           background_color: '#FFFFFF',
           display: 'standalone',
           start_url: '/',
-          icons: [
-            {
-              src: 'pwa-192x192.png',
-              sizes: '192x192',
-              type: 'image/png',
-            },
-            {
-              src: 'pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-            },
-            {
-              src: 'pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
-            },
-          ],
+          icons: [...PWA清单图标],
         },
         workbox: {
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

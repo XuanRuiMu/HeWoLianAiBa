@@ -26,7 +26,13 @@ import {
   根级图标,
   图片服务前缀,
 } from '@/config/图片资源'
-import { 必需真源条目 } from '@/config/图片资源映射'
+import {
+  必需真源条目,
+  图片根目录名,
+  生成图标规格,
+  PWA清单图标,
+  PWA预缓存图标,
+} from '@/config/图片资源映射'
 import { shengChengTouXiangURL } from '@/utils/头像'
 import { 同步图片资源 } from '../../scripts/同步图片资源.js'
 import { 解析真源文件 } from '../../scripts/图片真源解析.mjs'
@@ -204,12 +210,46 @@ describe('前缀映射与同步产物一一对应', () => {
     expect(按修改时间取指纹(文件)).not.toBe(旧)
   })
 
+  it('设计令牌里的背景图片 URL 能被解析回真源文件', () => {
+    const 样式源 = readFileSync(join(源目录, 'styles', '设计令牌.css'), 'utf8')
+    const 地址列表 = Array.from(样式源.matchAll(/url\(['"]?(\/[^'")]+)['"]?\)/g)).map(
+      (命中) => 命中[1],
+    )
+    expect(地址列表.length).toBeGreaterThan(0)
+    for (const 地址 of 地址列表) {
+      expect(解析真源文件(真源根, 地址), 地址).toBe(join(真源根, 图片根目录名, ...地址.slice(1).split('/')))
+    }
+  })
+
+  it('PWA 清单图标与预缓存条目派生自图标规格映射', () => {
+    const 非遮罩 = PWA清单图标.filter((图标) => !图标.purpose)
+    expect(非遮罩.map((图标) => 图标.src)).toEqual(生成图标规格.map(({ 文件名 }) => 文件名))
+    expect(非遮罩.map((图标) => 图标.sizes)).toEqual(
+      生成图标规格.map(({ 边长 }) => `${边长}x${边长}`),
+    )
+    const 遮罩 = PWA清单图标.filter((图标) => 图标.purpose === 'maskable')
+    expect(遮罩).toHaveLength(1)
+    const 最大规格 = 生成图标规格.reduce((最大, 项) => (项.边长 > 最大.边长 ? 项 : 最大))
+    expect(遮罩[0].src).toBe(最大规格.文件名)
+    expect(遮罩[0].sizes).toBe(`${最大规格.边长}x${最大规格.边长}`)
+    expect(PWA预缓存图标).toEqual(['favicon.svg', 'icons.svg'])
+    for (const 图标 of PWA清单图标) {
+      expect(existsSync(join(真源根, ...根级图标[`/${图标.src}`].split('/'))), 图标.src).toBe(true)
+    }
+  })
+
   it('后端军师头像路径与前端真源常量同源，改名不会静默回落首字头像', () => {
     expect(JunShiPeiZhi.xuanRuiMu.touXiang).toBe(军师头像路径)
     expect(归一图片路径(JunShiPeiZhi.xuanRuiMu.touXiang)).toBe(军师头像路径)
     const 后端文件 = join(真源根, ...JunShiPeiZhi.xuanRuiMu.touXiang.split('/'))
     expect(existsSync(后端文件), `后端头像路径 ${JunShiPeiZhi.xuanRuiMu.touXiang} 无真源`).toBe(true)
     expect(sha256(后端文件)).toBe(sha256(join(真源根, ...军师头像路径.split('/'))))
+  })
+})
+
+describe('构建产物就绪', () => {
+  it('dist 必须存在 index.html，否则产物断言会真空通过', () => {
+    expect(existsSync(join(产物根, 'index.html')), '未找到构建产物，产物断言未执行').toBe(true)
   })
 })
 
@@ -235,6 +275,19 @@ describe.runIf(existsSync(join(产物根, 'index.html')))('构建产物与真源
       expect(existsSync(join(产物根, ...相对.split('/'))), `dist 缺少 ${相对}`).toBe(true)
     }
     expect(existsSync(join(产物根, ...应用图标目录.split('/')))).toBe(false)
+  })
+
+  it('构建后的 JS 引用优化产物 webp，不再引用原 png', () => {
+    const 头像目录 = join(产物根, ...军师头像路径.split('/').slice(0, -1))
+    const 优化文件 = readdirSync(头像目录).find((文件) => /^军师玄锐暮头像-[0-9a-f]{8}\.webp$/.test(文件))
+    expect(优化文件, 'dist 缺少优化后的军师头像').toBeTruthy()
+    const 资源目录 = join(产物根, 'assets')
+    const 脚本 = readdirSync(资源目录)
+      .filter((文件) => 文件.endsWith('.js'))
+      .map((文件) => readFileSync(join(资源目录, 文件), 'utf8'))
+      .join('\n')
+    expect(脚本, '构建期 URL 未重写到优化产物').toContain(String(优化文件))
+    expect(脚本).not.toContain(`/${军师头像路径}`)
   })
 
   it('dist 不夹带表情包大库', () => {

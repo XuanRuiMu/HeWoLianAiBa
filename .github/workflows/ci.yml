@@ -70,7 +70,7 @@ jobs:
         run: npm run lint
 
       - name: Test
-        run: npm run test
+        run: npx vitest run --exclude 'src/__tests__/图片资源单源门禁.test.ts'
         env:
           DATABASE_URL: postgresql://lianaiba:${{ secrets.CI_TEST_POSTGRES_PASSWORD || 'lianaiba_dev' }}@localhost:5432/lianaiba_test
           REDIS_URL: redis://:ci-redis@localhost:6379
@@ -80,7 +80,9 @@ jobs:
         run: npm run build
 
       - name: 构建产物断言（必须在 Build 之后复跑，dist 依赖）
-        run: npx vitest run src/__tests__/图片资源单源门禁.test.ts
+        run: |
+          test -f dist/index.html
+          npx vitest run src/__tests__/图片资源单源门禁.test.ts
 
   HouDuan:
     name: HouDuan CI

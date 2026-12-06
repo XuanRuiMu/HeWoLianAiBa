@@ -33,6 +33,33 @@ export const 生成图标规格: readonly { 文件名: string; 边长: number }[
   { 文件名: 'pwa-512x512.png', 边长: 512 },
 ]
 
+export interface PWA清单图标项 {
+  src: string
+  sizes: string
+  type: string
+  purpose?: string
+}
+
+const 最大应用图标规格 = 生成图标规格.reduce((最大, 项) => (项.边长 > 最大.边长 ? 项 : 最大))
+
+export const PWA清单图标: readonly PWA清单图标项[] = [
+  ...生成图标规格.map(({ 文件名, 边长 }) => ({
+    src: 文件名,
+    sizes: `${边长}x${边长}`,
+    type: 'image/png',
+  })),
+  {
+    src: 最大应用图标规格.文件名,
+    sizes: `${最大应用图标规格.边长}x${最大应用图标规格.边长}`,
+    type: 'image/png',
+    purpose: 'maskable',
+  },
+]
+
+export const PWA预缓存图标: readonly string[] = Object.keys(根级图标)
+  .filter((路径) => !生成图标规格.some(({ 文件名 }) => 路径 === `/${文件名}`))
+  .map((路径) => 路径.slice(1))
+
 export const 应用图标渐变: readonly [string, string] = ['#FF6B9D', '#FF8E53']
 
 export const 图片服务前缀: readonly (readonly [string, string])[] = 目录映射

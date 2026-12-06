@@ -44,8 +44,8 @@ type JunShiCiYaoJian = FanYiZiJian<'junShi'>
 
 const CiYaoDuan: Array<{ ziDuan: keyof JunShiZhiDaoFenDuan; fanYiJian: JunShiCiYaoJian }> = [
   { ziDuan: 'dangQianJuMian', fanYiJian: 'dangQianJuMian' },
-  { ziDuan: 'kanDaoDeJiXiang', fanYiJian: 'kanDaoDeJiXiang' },
   { ziDuan: 'weiShenMeZheMeLiao', fanYiJian: 'weiShenMeZheMeLiao' },
+  { ziDuan: 'kanDaoDeJiXiang', fanYiJian: 'kanDaoDeJiXiang' },
   { ziDuan: 'guLi', fanYiJian: 'guLi' },
 ]
 
@@ -142,14 +142,14 @@ onUnmounted(() => {
 }
 
 .duan-biaoti {
-  font-size: 12px;
+  font-size: var(--ziti-xiao);
   font-weight: 700;
   color: var(--junshi-zhuse);
   margin: 0;
 }
 
 .duan-neirong {
-  font-size: 13px;
+  font-size: var(--ziti-xiao-jia);
   color: var(--wenben-ciuse);
   line-height: 1.6;
   margin: 0;
@@ -158,7 +158,7 @@ onUnmounted(() => {
 }
 
 .zhidian-neirong {
-  font-size: 16px;
+  font-size: var(--ziti-da-biao-shu);
   font-weight: 600;
   color: var(--wenben-zhuse);
   line-height: 1.6;
@@ -177,7 +177,7 @@ onUnmounted(() => {
   color: #ffffff;
   border: 1px solid transparent;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--ziti-xiao);
   font-weight: 600;
   transition: all 0.2s ease;
 }
@@ -187,12 +187,12 @@ onUnmounted(() => {
 }
 
 .fuzhi-tishi {
-  font-size: 12px;
+  font-size: var(--ziti-xiao);
   color: var(--junshi-jinggao-wenben);
 }
 
 .jieguo-neirong {
-  font-size: 14px;
+  font-size: var(--ziti-zhong);
   color: var(--wenben-zhuse);
   line-height: 1.6;
   margin: 0;

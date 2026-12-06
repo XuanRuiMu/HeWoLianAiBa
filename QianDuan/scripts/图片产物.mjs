@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import sharp from 'sharp'
 import { 军师头像路径, 军师头像优化规格 } from '../src/config/图片资源映射.ts'
 
 export function 按内容取指纹(文件) {
@@ -13,7 +12,7 @@ export function 按修改时间取指纹(文件) {
   return createHash('sha256').update(`${状态.mtimeMs}:${状态.size}`).digest('hex').slice(0, 8)
 }
 
-async function 压成(源文件, 质量) {
+async function 压成(sharp, 源文件, 质量) {
   return sharp(源文件)
     .resize({
       width: 军师头像优化规格.边长,
@@ -28,11 +27,12 @@ async function 压成(源文件, 质量) {
 export async function 生成军师头像优化产物(真源根, 缓存根) {
   const 真源文件 = path.join(真源根, ...军师头像路径.split('/'))
   if (!fs.existsSync(真源文件)) return null
+  const { default: sharp } = await import('sharp')
   let 质量 = 军师头像优化规格.初始质量
-  let 数据 = await 压成(真源文件, 质量)
+  let 数据 = await 压成(sharp, 真源文件, 质量)
   while (数据.length > 军师头像优化规格.目标字节 && 质量 > 军师头像优化规格.最低质量) {
     质量 -= 军师头像优化规格.质量步长
-    数据 = await 压成(真源文件, 质量)
+    数据 = await 压成(sharp, 真源文件, 质量)
   }
   const 摘要 = createHash('sha256').update(数据).digest('hex').slice(0, 8)
   const 产物路径 = `${军师头像路径.replace(/\.[^.]+$/, '')}-${摘要}.webp`

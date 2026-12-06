@@ -299,4 +299,14 @@ describe('配置与段定义', () => {
     expect(段?.dangQianJuMian).toBe(当前局面)
     expect(段?.kanDaoDeJiXiang).toBe(关键提醒)
   })
+
+  it('关键提醒超限时截到 80 字并带省略号', () => {
+    const 超限 = '醒'.repeat(100)
+    const 段 = jieXiJunShiFenDuan(
+      JSON.stringify({ 当前局面: '局面', 下一步怎么回: '', 关键提醒: 超限 }),
+    )
+    expect(段).not.toBeNull()
+    expect(Array.from(段?.kanDaoDeJiXiang ?? '')).toHaveLength(80)
+    expect(段?.kanDaoDeJiXiang).toBe(`${'醒'.repeat(79)}…`)
+  })
 })
