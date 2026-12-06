@@ -81,7 +81,7 @@
           <TuPianQiPao
             v-if="shiTuPianXiaoXi(xiaoXi)"
             :url="xiaoXi.mei_ti_url || ''"
-            :shi-biao-qing-bao="xiaoXi.lei_xing === 'biaoQingBao'"
+            :lei-bie="xiaoXi.mei_ti_lei_bie"
             @dian-ji="daKaiTuPianYuLan($event)"
             @cuo-wu="chuLiMeiTiShiXiao(xiaoXi)"
           />

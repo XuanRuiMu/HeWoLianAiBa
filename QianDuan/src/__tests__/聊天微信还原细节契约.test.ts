@@ -72,17 +72,24 @@ describe('聊天页大图预览收编为共享组件', () => {
     expect(聊天页源).toContain('@dian-ji="daKaiTuPianYuLan(xiaoXi, $event)"')
     expect(取规则(图片气泡源, '.tupian-qipao')).toContain('cursor: zoom-in')
     expect(图片气泡源).toContain('<TuPianKuai')
-    expect(图片气泡源).not.toContain('shiBiaoQingBao')
-    expect(取规则(图片块源, '.tupian-kuai')).toContain('cursor: zoom-in')
+    expect(图片气泡源).not.toContain(':shi-biao-qing-bao')
+    expect(图片气泡源).toContain(':lei-bie="leiBie"')
+    expect(取规则(图片块源, '.tupian-kuai-tu')).toContain('cursor: zoom-in')
   })
 
-  it('图片块可见边即盒子边：按宽高比自适应且不裁切', () => {
-    const 原子 = 取规则(图片块源, '.tupian-kuai')
-    expect(原子).toContain('max-height: var(--tuwen-tu-zuida-gao)')
-    expect(原子).toContain('max-width: var(--tuwen-tu-zuidakuan)')
+  it('图片块可见边即盒子边：按宽高比自适应，表情包按墨迹 bbox 裁透明留白', () => {
+    const 原子 = 取规则(图片块源, '.tupian-kuai-tu')
+    expect(原子).toContain('max-height: var(--tuwen-tu-zuidabian)')
+    expect(原子).toContain('max-width: var(--tuwen-tu-zuidabian)')
     expect(原子).toContain('border-radius: var(--yuanjiao-xiao)')
     expect(原子).not.toContain('object-fit')
     expect(原子).not.toMatch(/^\s*(width|height):/m)
+    const 裁切壳 = 取规则(图片块源, '.tupian-kuai--cai')
+    expect(裁切壳).toContain('overflow: hidden')
+    expect(图片块源).toContain('读取墨迹边界')
+    expect(图片块源).not.toContain('getImageData')
+    expect(图片块源).toContain('最小裁边留白 = 6')
+    expect(图片块源).toContain('最大裁边占比 = 0.3')
     for (const 源 of [图片气泡源, 图文块源]) {
       expect(源).toContain('<TuPianKuai')
       expect(源).not.toContain('object-fit')
@@ -568,8 +575,7 @@ describe('FP11 聊天排版守卫', () => {
     expect(平面尺寸).toMatch(/^\d+px$/)
     expect(取令牌('--daifa-kuai-tu-kuan')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
     expect(取令牌('--daifa-kuai-tu-gao')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
-    expect(取令牌('--tuwen-tu-zuidakuan')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
-    expect(取令牌('--tuwen-tu-zuida-gao')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
+    expect(取令牌('--tuwen-tu-zuidabian')).toBe('var(--xiaoxi-tu-pingmian-chicun)')
   })
 
   it('待发与已发字体行高同源，短文本正常断行而非任意折行', () => {

@@ -9,6 +9,7 @@
       v-if="kuai.lei_xing === XiaoXiKuaiLeiXingZhi.tuPian"
       :di-zhi="kuai.mei_ti_url || tuDiZhi"
       :shuo-ming="huoQuFanYi('duoMeiTi', 'tuPianYuLan')"
+      :lei-bie="kuai.mei_ti_lei_bie"
       @click.stop="emit('dian-ji', kuai.mei_ti_url || tuDiZhi)"
       @cuo-wu="emit('cuo-wu', $event)"
     />

@@ -1,7 +1,12 @@
 <template>
   <span ref="neiLianYuanSu" class="wenben-neilian">
+    <span ref="jiXianTanZhen" class="wenben-neilian-jixian" aria-hidden="true" />
     <template v-for="(pian, xiaBiao) in pianDuanLieBiao" :key="xiaBiao">
-      <span v-if="pian.leiXing === 'weiXinBiaoQing'" class="wenben-neilian-biaoqing-kuai">
+      <span
+        v-if="pian.leiXing === 'weiXinBiaoQing'"
+        class="wenben-neilian-biaoqing-kuai"
+        :style="表情框样式"
+      >
         <img
           class="wenben-neilian-biaoqing"
           :src="weiXinXiaoBiaoQingURL(pian.neiRong) || ''"
@@ -23,6 +28,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { weiXinXiaoBiaoQingURL } from '@/config/微信原生表情'
 import { qieFenWenBenWeiXinBiaoQing } from '@/utils/微信小表情渲染'
 import { 计算图片可见几何, 计算文字可见几何, 片段元素序号表 } from '@/utils/聊天可见内容'
+import { 读取墨迹边界 } from '@/utils/图片墨迹'
 
 const props = defineProps<{
   neiRong: string
@@ -34,7 +40,10 @@ const 表情片段序号 = computed(() => 片段元素序号表(pianDuanLieBiao.
 const neiLianYuanSu = ref<HTMLElement | null>(null)
 const wenZiYangShi = reactive<Record<number, Record<string, string>>>({})
 const tuPianYangShi = reactive<Record<number, Record<string, string>>>({})
-const 图片边界缓存 = new Map<string, { 上: number; 下: number; 左: number; 右: number }>()
+const jiXianTanZhen = ref<HTMLElement | null>(null)
+const 表情框样式 = ref<Record<string, string> | undefined>(undefined)
+let 字体框高 = 0
+let 字体上升 = 0
 let 尺寸观察: ResizeObserver | null = null
 let 动画帧 = 0
 
@@ -54,13 +63,19 @@ function 建立量测环境(): { 根: HTMLElement; 画布: HTMLCanvasElement; �
   return 上下文 ? { 根, 画布, 上下文 } : null
 }
 
-function 设置文字样式(元素: HTMLElement, 序号: number, 上下文: CanvasRenderingContext2D): number {
+function 设置文字样式(
+  元素: HTMLElement,
+  序号: number,
+  上下文: CanvasRenderingContext2D,
+): { 可见高: number; 垂直偏移: number } {
   const 文本 = 元素.textContent ?? ''
-  if (!文本) return 0
+  if (!文本) return { 可见高: 0, 垂直偏移: 0 }
   const 样式 = getComputedStyle(元素)
   上下文.font = `${样式.fontStyle} ${样式.fontWeight} ${样式.fontSize} ${样式.fontFamily}`
   const 度量 = 上下文.measureText(文本)
-  if (typeof 度量.actualBoundingBoxAscent !== 'number' || typeof 度量.actualBoundingBoxDescent !== 'number') return 0
+  if (typeof 度量.actualBoundingBoxAscent !== 'number' || typeof 度量.actualBoundingBoxDescent !== 'number') {
+    return { 可见高: 0, 垂直偏移: 0 }
+  }
   const 几何 = 计算文字可见几何({
     行高: parseFloat(样式.lineHeight),
     字体上: 度量.fontBoundingBoxAscent,
@@ -69,7 +84,19 @@ function 设置文字样式(元素: HTMLElement, 序号: number, 上下文: Canv
     笔画下: 度量.actualBoundingBoxDescent,
   })
   wenZiYangShi[序号] = Math.abs(几何.垂直偏移) > 0.05 ? { position: 'relative', top: `${几何.垂直偏移}px` } : {}
-  return 几何.可见高度
+  return { 可见高: 几何.可见高度, 垂直偏移: 几何.垂直偏移 }
+}
+
+function 量测字体框(元素: HTMLElement, 垂直偏移: number): void {
+  if (字体框高 > 0) return
+  const 范围 = document.createRange()
+  范围.selectNodeContents(元素)
+  const 矩形们 = [...范围.getClientRects()]
+  const 首行 = 矩形们[0]
+  if (!首行 || 首行.height <= 0) return
+  字体框高 = 首行.height
+  const 探针 = jiXianTanZhen.value?.getBoundingClientRect()
+  if (探针) 字体上升 = 探针.top - 首行.top + 垂直偏移
 }
 
 function 量测文字(): number {
@@ -85,39 +112,11 @@ function 量测文字(): number {
       wenZiYangShi[序号] = {}
       return
     }
-    const 可见高 = 设置文字样式(元素, 序号, 上下文)
-    共同可见高 = Math.max(共同可见高, 可见高)
+    const 度量 = 设置文字样式(元素, 序号, 上下文)
+    量测字体框(元素, 度量.垂直偏移)
+    共同可见高 = Math.max(共同可见高, 度量.可见高)
   })
   return 共同可见高
-}
-
-function 读取图片边界(图: HTMLImageElement, 上下文: CanvasRenderingContext2D): { 上: number; 下: number; 左: number; 右: number } | null {
-  const 地址 = 图.currentSrc || 图.src
-  const 缓存 = 图片边界缓存.get(地址)
-  if (缓存) return 缓存
-  if (!图.complete || 图.naturalWidth <= 0 || 图.naturalHeight <= 0) return null
-  const 画布 = 上下文.canvas
-  画布.width = 图.naturalWidth
-  画布.height = 图.naturalHeight
-  上下文.drawImage(图, 0, 0)
-  const 像素 = 上下文.getImageData(0, 0, 画布.width, 画布.height).data
-  let 上 = 画布.height
-  let 下 = 0
-  let 左 = 画布.width
-  let 右 = 0
-  for (let y = 0; y < 画布.height; y++) {
-    for (let x = 0; x < 画布.width; x++) {
-      if (像素[(y * 画布.width + x) * 4 + 3] < 16) continue
-      上 = Math.min(上, y)
-      下 = Math.max(下, y + 1)
-      左 = Math.min(左, x)
-      右 = Math.max(右, x + 1)
-    }
-  }
-  if (下 <= 上 || 右 <= 左) return null
-  const 边界 = { 上, 下, 左, 右 }
-  图片边界缓存.set(地址, 边界)
-  return 边界
 }
 
 function 量测表情(文字可见高: number): void {
@@ -129,12 +128,21 @@ function 量测表情(文字可见高: number): void {
   图片元素.forEach((图, 序) => {
     const 序号 = 序号表[序]
     if (序号 === undefined) return
-    const 边界 = 读取图片边界(图, 上下文)
+    const 边界 = 读取墨迹边界(图, 上下文)
     if (!边界) return
-    const 框高 = 图.parentElement ? parseFloat(getComputedStyle(图.parentElement).height) : 0
+    const 框高 = 字体框高 > 0 ? 字体框高 : (图.parentElement ? parseFloat(getComputedStyle(图.parentElement).height) : 0)
+    if (字体上升 > 0 && 框高 > 0) {
+      const 新值 = {
+        width: `${框高}px`,
+        height: `${框高}px`,
+        verticalAlign: `${(字体上升 - 框高).toFixed(3)}px`,
+      }
+      const 旧值 = 表情框样式.value
+      if (!旧值 || 旧值.width !== 新值.width || 旧值.verticalAlign !== 新值.verticalAlign) 表情框样式.value = 新值
+    }
     const 几何 = 计算图片可见几何({
       行高: 框高,
-      目标可见高: 文字可见高 || 框高,
+      目标可见高: 字体框高 > 0 ? 字体框高 : 文字可见高 || 框高,
       原图宽: 图.naturalWidth,
       原图高: 图.naturalHeight,
       透明边界: 边界,
@@ -155,6 +163,9 @@ function gengXinKeJianHeJi(): void {
 }
 
 watch(pianDuanLieBiao, () => {
+  字体框高 = 0
+  字体上升 = 0
+  表情框样式.value = undefined
   for (const 键 of Object.keys(wenZiYangShi)) delete wenZiYangShi[Number(键)]
   for (const 键 of Object.keys(tuPianYangShi)) delete tuPianYangShi[Number(键)]
   void nextTick(安排量测)
@@ -184,7 +195,6 @@ onBeforeUnmount(() => {
   尺寸观察 = null
   if (动画帧) cancelAnimationFrame(动画帧)
   动画帧 = 0
-  图片边界缓存.clear()
 })
 </script>
 
@@ -194,6 +204,13 @@ onBeforeUnmount(() => {
   white-space: pre-wrap;
   overflow-wrap: break-word;
   word-break: normal;
+}
+
+.wenben-neilian-jixian {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
 }
 
 .wenben-neilian-wenzi {
