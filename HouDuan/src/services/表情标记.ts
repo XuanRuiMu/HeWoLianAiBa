@@ -8,6 +8,21 @@ const 来源前缀 = ['微信', 'wechat', 'WeChat', 'emoji', 'Emoji', 'EMOJI', '
 
 const 来源分隔符 = /^[\s_\-:：·.]+/
 
+const 符号表情正则 =
+  '\\p{Extended_Pictographic}\\uFE0F?[\\u{1F3FB}-\\u{1F3FF}]?(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?[\\u{1F3FB}-\\u{1F3FF}]?)*'
+
+const 表情记号正则 = new RegExp(`\\[[^\\[\\]]{1,12}\\]|${符号表情正则}`, 'gu')
+
+const 微信表情记号正则 = /^\[([^\[\]]{1,12})\]$/
+
+const 空白尾巴 = /[ \t\u3000]+$/
+
+const 空白开头 = /^[ \t\u3000]+/
+
+const 英数字尾巴 = /[A-Za-z0-9]$/
+
+const 英数字开头 = /^[A-Za-z0-9]/
+
 export interface 表情解析结果 {
   laiYuan: '微信' | 'emoji' | null
   mingCheng: string
@@ -45,9 +60,32 @@ export function 解析表情(neiRong: string): 表情解析结果 | null {
   return null
 }
 
+export function 收紧表情空格(wenBen: string): string {
+  if (typeof wenBen !== 'string' || wenBen === '') return wenBen
+  const 段: string[] = []
+  let 光标 = 0
+  for (const 匹 of wenBen.matchAll(表情记号正则)) {
+    const 记号 = 匹[0]
+    const 起点 = 匹.index ?? 0
+    const 微信记号 = 微信表情记号正则.exec(记号)
+    if (微信记号 && !微信表情名单.has(微信记号[1].trim())) continue
+    let 前文 = wenBen.slice(光标, 起点)
+    const 前去白 = 前文.replace(空白尾巴, '')
+    if (前去白 !== 前文 && 英数字尾巴.test(前去白)) 前文 = 前去白
+    let 后光标 = 起点 + 记号.length
+    const 后文 = wenBen.slice(后光标)
+    const 后去白 = 后文.replace(空白开头, '')
+    if (后去白 !== 后文 && 英数字开头.test(后去白)) 后光标 += 后文.length - 后去白.length
+    段.push(前文, 记号)
+    光标 = 后光标
+  }
+  段.push(wenBen.slice(光标))
+  return 段.join('')
+}
+
 export function 转义表情标记(wenBen: string): string {
   if (typeof wenBen !== 'string' || wenBen === '') return wenBen
-  return wenBen.replace(表情片段正则, (quan: string, neiRong: string) => {
+  const 转义后 = wenBen.replace(表情片段正则, (quan: string, neiRong: string) => {
     const jieGuo = 解析表情(neiRong)
     if (!jieGuo) {
       debug日志.warn('表情标记', '无法识别的表情标记，按原样保留', {
@@ -57,6 +95,7 @@ export function 转义表情标记(wenBen: string): string {
     }
     return jieGuo.tiHuan
   })
+  return 收紧表情空格(转义后)
 }
 
 export function 含表情标记(wenBen: string): boolean {
