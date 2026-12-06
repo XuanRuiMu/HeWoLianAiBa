@@ -88,8 +88,9 @@ describe('聊天页大图预览收编为共享组件', () => {
     expect(裁切壳).toContain('overflow: hidden')
     expect(图片块源).toContain('读取墨迹边界')
     expect(图片块源).not.toContain('getImageData')
-    expect(图片块源).toContain('最小裁边留白 = 6')
-    expect(图片块源).toContain('最大裁边占比 = 0.3')
+    expect(图片块源).toContain('图片裁边规格.最小留白')
+    expect(图片块源).toContain('图片裁边规格.最大留白比')
+    expect(读('utils/图片墨迹.ts')).toContain('最大留白比: 0.3')
     for (const 源 of [图片气泡源, 图文块源]) {
       expect(源).toContain('<TuPianKuai')
       expect(源).not.toContain('object-fit')

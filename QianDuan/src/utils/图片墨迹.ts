@@ -1,3 +1,5 @@
+import { baoCunShuJu, duQuShuJu } from '@/utils/本地存储'
+
 export interface 墨迹边界 {
   上: number
   下: number
@@ -23,25 +25,170 @@ export interface 墨迹裁边结果 {
   块高: number
 }
 
+export interface 媒体比例 {
+  宽: number
+  高: number
+  墨迹宽比: number
+  墨迹高比: number
+}
+
+export const 图片裁边规格 = {
+  最大边长: 120,
+  最小留白: 6,
+  最大留白比: 0.3,
+} as const
+
+export const 缺省占位比 = {
+  表情包: 1,
+  图片: 4 / 3,
+} as const
+
 const 透明阈值 = 16
-const 缓存上限 = 128
+const 墨迹缓存上限 = 128
+const 比例台账上限 = 240
+const 比例存储键 = 'tuPianBiLi'
+const 动图前缀 = 'GIF8'
+const 动图探测字节 = 8
+const 媒体哈希格式 = /\/媒体\/([0-9a-f]{64})/i
+const 地址后缀格式 = /[?#]/
 
 const 墨迹边界缓存 = new Map<string, 墨迹边界>()
+const 动图判定缓存 = new Map<string, boolean>()
+const 比例台账 = 装载比例台账()
+
+function 装载比例台账(): Map<string, 媒体比例> {
+  const 台账 = new Map<string, 媒体比例>()
+  const 原始 = duQuShuJu<Record<string, 比例快照项>>(比例存储键, null)
+  if (!原始) return 台账
+  for (const [键, 项] of Object.entries(原始)) {
+    if (!项 || typeof 项 !== 'object') continue
+    const 比例 = 归一比例(项.宽, 项.高, 项.墨迹宽比, 项.墨迹高比)
+    if (比例) 台账.set(键, 比例)
+  }
+  return 台账
+}
+
+interface 比例快照项 {
+  宽?: number
+  高?: number
+  墨迹宽比?: number
+  墨迹高比?: number
+}
+
+function 归一比例(宽: unknown, 高: unknown, 墨迹宽比: unknown, 墨迹高比: unknown): 媒体比例 | null {
+  if (!有效正数(宽) || !有效正数(高)) return null
+  const 宽比 = 有效正数(墨迹宽比) && 墨迹宽比 <= 1 ? 墨迹宽比 : 1
+  const 高比 = 有效正数(墨迹高比) && 墨迹高比 <= 1 ? 墨迹高比 : 1
+  return { 宽, 高, 墨迹宽比: 宽比, 墨迹高比: 高比 }
+}
 
 function 有效数值(值: number): boolean {
   return Number.isFinite(值) && 值 >= 0
 }
 
-export function 清空墨迹边界缓存(): void {
-  墨迹边界缓存.clear()
+function 有效正数(值: unknown): 值 is number {
+  return typeof 值 === 'number' && Number.isFinite(值) && 值 > 0
+}
+
+function 写比例台账(): void {
+  const 快照: Record<string, 比例快照项> = {}
+  for (const [键, 比例] of 比例台账) {
+    快照[键] = {
+      宽: 比例.宽,
+      高: 比例.高,
+      墨迹宽比: 比例.墨迹宽比,
+      墨迹高比: 比例.墨迹高比,
+    }
+  }
+  baoCunShuJu(比例存储键, 快照)
+}
+
+export function 取媒体键(地址: string): string {
+  if (typeof 地址 !== 'string' || 地址 === '') return ''
+  const 哈希 = 媒体哈希格式.exec(地址)
+  if (哈希) return 哈希[1].toLowerCase()
+  if (地址.startsWith('blob:') || 地址.startsWith('data:')) return ''
+  return 地址.split(地址后缀格式)[0]
+}
+
+export function 读取媒体比例(地址: string): 媒体比例 | null {
+  const 键 = 取媒体键(地址)
+  if (键 === '') return null
+  return 比例台账.get(键) ?? null
+}
+
+export function 记录媒体比例(
+  地址: string,
+  宽: number,
+  高: number,
+  墨迹宽比 = 1,
+  墨迹高比 = 1,
+): void {
+  const 键 = 取媒体键(地址)
+  const 比例 = 归一比例(宽, 高, 墨迹宽比, 墨迹高比)
+  if (键 === '' || !比例) return
+  const 旧 = 比例台账.get(键)
+  if (
+    旧 &&
+    旧.宽 === 比例.宽 &&
+    旧.高 === 比例.高 &&
+    旧.墨迹宽比 === 比例.墨迹宽比 &&
+    旧.墨迹高比 === 比例.墨迹高比
+  ) {
+    return
+  }
+  比例台账.delete(键)
+  比例台账.set(键, 比例)
+  while (比例台账.size > 比例台账上限) {
+    const 最旧 = 比例台账.keys().next().value
+    if (最旧 === undefined) break
+    比例台账.delete(最旧)
+  }
+  写比例台账()
+}
+
+export async function 判定动图(地址: string): Promise<boolean> {
+  const 缓存键 = 取媒体键(地址) || 地址
+  if (缓存键 === '') return false
+  const 已判 = 动图判定缓存.get(缓存键)
+  if (已判 !== undefined) return 已判
+  const 结果 = 地址.split(地址后缀格式)[0].toLowerCase().endsWith('.gif')
+    ? true
+    : await 探测动图(地址)
+  动图判定缓存.set(缓存键, 结果)
+  return 结果
+}
+
+async function 探测动图(地址: string): Promise<boolean> {
+  if (typeof fetch !== 'function') return false
+  let 读: ReadableStreamDefaultReader<Uint8Array> | null = null
+  try {
+    const 响应 = await fetch(地址)
+    if (!响应.ok || !响应.body) return false
+    读 = 响应.body.getReader()
+    const 首块 = await 读.read()
+    if (!首块.value) return false
+    const 头部 = new TextDecoder().decode(首块.value.subarray(0, 动图探测字节))
+    return 头部.startsWith(动图前缀)
+  } catch {
+    return false
+  } finally {
+    if (读) {
+      try {
+        await 读.cancel()
+      } catch {
+        void 0
+      }
+    }
+  }
 }
 
 export function 读取墨迹边界(
   图: HTMLImageElement,
   上下文: CanvasRenderingContext2D,
 ): 墨迹边界 | null {
-  const 地址 = 图.currentSrc || 图.src
-  const 缓存 = 墨迹边界缓存.get(地址)
+  const 键 = 取媒体键(图.currentSrc || 图.src)
+  const 缓存 = 键 === '' ? undefined : 墨迹边界缓存.get(键)
   if (缓存) return 缓存
   if (!图.complete || 图.naturalWidth <= 0 || 图.naturalHeight <= 0) return null
   const 画布 = 上下文.canvas
@@ -69,11 +216,13 @@ export function 读取墨迹边界(
   }
   if (下 <= 上 || 右 <= 左) return null
   const 边界 = { 上, 下, 左, 右 }
-  if (墨迹边界缓存.size >= 缓存上限) {
-    const 最旧 = 墨迹边界缓存.keys().next().value
-    if (最旧 !== undefined) 墨迹边界缓存.delete(最旧)
+  if (键 !== '') {
+    if (墨迹边界缓存.size >= 墨迹缓存上限) {
+      const 最旧 = 墨迹边界缓存.keys().next().value
+      if (最旧 !== undefined) 墨迹边界缓存.delete(最旧)
+    }
+    墨迹边界缓存.set(键, 边界)
   }
-  墨迹边界缓存.set(地址, 边界)
   return 边界
 }
 

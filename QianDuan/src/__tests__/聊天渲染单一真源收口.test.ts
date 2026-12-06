@@ -50,7 +50,7 @@ describe('聊天渲染单一真源收口：图片/骨架/撤回/输入区/面板
   it('图片块原子全仓只有 图片块.vue 一份，图片气泡与图文块都只接线', () => {
     expect(持有皮肤(/^\.tupian-kuai\s*\{/m)).toEqual(['components/聊天/图片块.vue'])
     expect(持有皮肤(/^\.tupian-kuai-tu\s*\{/m)).toEqual(['components/聊天/图片块.vue'])
-    expect(持有皮肤(/^\.tupian-gujia\s*\{/m)).toEqual(['components/聊天/图片气泡.vue'])
+    expect(持有皮肤(/^\.tupian-kuai-gujia\s*\{/m)).toEqual(['components/聊天/图片块.vue'])
     expect(持有皮肤(/^\.biaoqingbao-tu\s*\{/m)).toEqual([])
     expect(持有皮肤(/^\.tupian-xianshi\s*\{/m)).toEqual([])
     expect(持有皮肤(/^\.tuwen-kuai-tu[\s-]/m)).toEqual([])

@@ -3,7 +3,9 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import 图片气泡 from '@/components/聊天/图片气泡.vue'
-import { 计算墨迹裁边 } from '@/utils/图片墨迹'
+import 图片块 from '@/components/聊天/图片块.vue'
+import { 计算墨迹裁边, 图片裁边规格, 取媒体键, 记录媒体比例 } from '@/utils/图片墨迹'
+import { 计算图片可见几何 } from '@/utils/聊天可见内容'
 
 const 源码根 = resolve(__dirname, '..')
 const 读 = (相对: string): string => readFileSync(resolve(源码根, 相对), 'utf8')
@@ -11,6 +13,8 @@ const 读 = (相对: string): string => readFileSync(resolve(源码根, 相对),
 const 好友页源 = 读('views/好友聊天.vue')
 const 聊天页源 = 读('views/聊天页面.vue')
 const 图片气泡源 = 读('components/聊天/图片气泡.vue')
+const 图片块源 = 读('components/聊天/图片块.vue')
+const 图文块源 = 读('components/聊天/图文块.vue')
 
 function 遍历(目录: string, 累加: string[] = []): string[] {
   for (const 项 of readdirSync(目录, { withFileTypes: true })) {
@@ -38,27 +42,105 @@ describe('表情包与气泡边对齐：图片气泡契约', () => {
     }
   })
 
-  it('图片气泡按媒体类别判定表情包，改由数据驱动', () => {
-    expect(好友页源).toContain(':lei-bie="xiaoXi.mei_ti_lei_bie"')
-    expect(图片气泡源).toContain('shiBiaoQingBaoMeiTiLeiBie(props.leiBie)')
+  it('两页都把媒体类别下发给图片气泡，表情包判定跟数据走', () => {
+    for (const 页 of [好友页源, 聊天页源]) expect(页).toContain(':lei-bie="xiaoXi.mei_ti_lei_bie"')
+    expect(图片气泡源).toContain(':lei-bie="leiBie"')
+    expect(图片块源).toContain('shiBiaoQingBaoMeiTiLeiBie(props.leiBie)')
   })
 })
 
-describe('表情包骨架不再用 120 方盒占位', () => {
-  it('表情包不渲染方骨架，照片骨架按 4:3 占位', () => {
-    expect(图片气泡源).toContain("v-if=\"!yiJiaZai && !shiBiaoQingBao\"")
-    const 骨架 = /\.tupian-gujia\s*\{[^}]*\}/.exec(图片气泡源)
-    expect(骨架?.[0]).toContain('aspect-ratio: 4 / 3')
-    expect(骨架?.[0]).not.toMatch(/^\s*height:/m)
+describe('首帧占位落在真实路径的图片块上', () => {
+  const 读媒体块源 = 读('components/聊天/图片块.vue')
+
+  it('图片块自己渲染骨架，两个外壳都不再各留一份', () => {
+    expect(读媒体块源).toContain('tupian-kuai-gujia')
+    expect(读媒体块源).toContain('v-if="!yiJiaZai"')
+    expect(图片气泡源).not.toContain('tupian-gujia')
+    expect(图文块源).not.toContain('tupian-gujia')
   })
 
-  it('挂载表情包消息时不出现方骨架，照片消息出现 4:3 骨架', () => {
-    const 表情包 = mount(图片气泡, { props: { url: '/验收素材/方形.png', leiBie: 'biaoqingshu' } })
-    expect(表情包.find('.tupian-gujia').exists()).toBe(false)
+  it('占位先查媒体台账，查不到才按类别缺省比兜底', () => {
+    expect(读媒体块源).toContain('读取媒体比例(地址)')
+    expect(读媒体块源).toContain('缺省占位比.表情包')
+    expect(读媒体块源).toContain('缺省占位比.图片')
+    expect(读媒体块源).toContain('图片裁边规格.最大边长')
+    expect(读媒体块源).not.toContain('getComputedStyle')
+    const 缺省 = /export const 缺省占位比 = \{([\s\S]*?)\} as const/.exec(
+      读('utils/图片墨迹.ts'),
+    )
+    expect(缺省?.[1]).toContain('表情包: 1')
+    expect(缺省?.[1]).toContain('图片: 4 / 3')
+  })
+
+  it('未载入时表情包与照片都先占住盒子，不再 0 高', () => {
+    const 表情包 = mount(图片块, { props: { 'di-zhi': '/验收素材/方形.png', 'lei-bie': 'biaoqingshu' } })
+    expect(表情包.find('.tupian-kuai-gujia').exists()).toBe(true)
+    expect(表情包.find('.tupian-kuai').attributes('style')).toContain('aspect-ratio: 1')
     表情包.unmount()
-    const 照片 = mount(图片气泡, { props: { url: '/验收素材/照片.png', leiBie: 'tupian' } })
-    expect(照片.find('.tupian-gujia').exists()).toBe(true)
+    const 照片 = mount(图片块, { props: { 'di-zhi': '/验收素材/照片.png', 'lei-bie': 'tupian' } })
+    expect(照片.find('.tupian-kuai-gujia').exists()).toBe(true)
+    expect(照片.find('.tupian-kuai').attributes('style')).toContain('aspect-ratio: 1.333')
     照片.unmount()
+  })
+
+  it('台账命中时按墨迹比例占位，与裁边后的尺寸同源', () => {
+    const 地址 = '/api/媒体/' + 'a'.repeat(64) + '?e=1&u=2&t=3&s=4'
+    记录媒体比例(地址, 400, 400, 0.725, 0.85)
+    const 块 = mount(图片块, { props: { 'di-zhi': 地址, 'lei-bie': 'biaoqingshu' } })
+    const 样式 = 块.find('.tupian-kuai').attributes('style') ?? ''
+    expect(样式).toContain('width: min(var(--tuwen-tu-zuidabian), 87px)')
+    expect(样式).toContain('aspect-ratio: 87 / 102')
+    块.unmount()
+  })
+})
+
+describe('换源与动图：裁边状态随地址复位', () => {
+  const 读媒体块源 = 读('components/聊天/图片块.vue')
+
+  it('监听地址变化复位已裁与内联几何', () => {
+    expect(读媒体块源).toContain('() => props.diZhi')
+    expect(读媒体块源).toContain('已裁.value = false')
+    expect(读媒体块源).toContain('图样式.value = {}')
+    expect(读媒体块源).toContain("回填占位(props.diZhi ?? '')")
+    expect(读媒体块源).toContain('载入代数')
+  })
+
+  it('动图跳过裁边，静态表情包才走墨迹裁切', () => {
+    expect(读媒体块源).toContain('await 判定动图(地址)')
+    expect(读媒体块源).toContain('是否表情包.value && !动图 ? 裁透明留白(图) : null')
+  })
+
+  it('墨迹缓存键取媒体哈希，不再用带签名的完整地址', () => {
+    const 墨迹源 = 读('utils/图片墨迹.ts')
+    expect(墨迹源).toContain('取媒体键(图.currentSrc || 图.src)')
+    expect(墨迹源).not.toContain('const 地址 = 图.currentSrc || 图.src')
+    expect(取媒体键('/api/媒体/' + 'B'.repeat(64) + '?e=9&u=1&t=2&s=3')).toBe('b'.repeat(64))
+    expect(取媒体键('/验收素材/方形.png')).toBe('/验收素材/方形.png')
+    expect(取媒体键('blob:http://127.0.0.1/abc')).toBe('')
+  })
+})
+
+describe('裁边规格单源：脚本与组件同取一份', () => {
+  it('图片墨迹导出 120/6/0.3，组件不再各留一份', () => {
+    expect(图片裁边规格).toEqual({ 最大边长: 120, 最小留白: 6, 最大留白比: 0.3 })
+    const 读媒体块源 = 读('components/聊天/图片块.vue')
+    expect(读媒体块源).toContain('图片裁边规格.最大边长')
+    expect(读媒体块源).not.toContain('最小裁边留白 = 6')
+    expect(读媒体块源).not.toContain('最大裁边占比 = 0.3')
+  })
+
+  it('设计令牌的图片最大边长与规格一致', () => {
+    const 令牌 = 读('styles/设计令牌.css')
+    expect(令牌).toContain('--xiaoxi-tu-pingmian-chicun: 120px')
+    expect(令牌).toContain('--tuwen-tu-zuidabian: var(--xiaoxi-tu-pingmian-chicun)')
+  })
+
+  it('验收脚本从生产模块取规格，不抄常量', () => {
+    const 脚本 = readFileSync(resolve(源码根, '..', 'scripts', '验收聊天图片布局.mjs'), 'utf8')
+    expect(脚本).toContain('图片裁边规格')
+    expect(脚本).not.toContain('const 最大边长 = 120')
+    expect(脚本).not.toContain('const 最小留白 = 6')
+    expect(脚本).not.toContain('const 最大留白比 = 0.3')
   })
 })
 
@@ -66,9 +148,9 @@ describe('墨迹裁边几何：6px 保护与 30% 上限', () => {
   const 度量基准 = {
     原图宽: 400,
     原图高: 400,
-    最大边长: 120,
-    最小留白: 6,
-    最大留白比: 0.3,
+    最大边长: 图片裁边规格.最大边长,
+    最小留白: 图片裁边规格.最小留白,
+    最大留白比: 图片裁边规格.最大留白比,
   }
 
   it('单边留白 110px（显示 33px）被裁掉，块宽从 120 收到 87', () => {
@@ -143,5 +225,22 @@ describe('内联表情垂直对齐由量测结果接管', () => {
     expect(文本内联源).toContain('verticalAlign: `${(字体上升 - 框高).toFixed(3)}px`')
     expect(文本内联源).toContain('vertical-align: var(--wenben-biaoqing-chuizhi-duiqi)')
     expect(读('styles/设计令牌.css')).toContain('--wenben-biaoqing-chuizhi-duiqi:')
+  })
+
+  it('表情边长按行框高量测，不再停在 1.15em 兜底值', () => {
+    expect(文本内联源).toContain('width: `${框高}px`')
+    expect(文本内联源).toContain('height: `${框高}px`')
+    expect(读('styles/设计令牌.css')).toContain('--wenben-biaoqing-chicun: 1.15em')
+    const 几何 = 计算图片可见几何({
+      行高: 22,
+      目标可见高: 22,
+      原图宽: 300,
+      原图高: 300,
+      透明边界: { 上: 20, 下: 280, 左: 20, 右: 280 },
+    })
+    expect(几何.外框高).toBeCloseTo(22, 5)
+    expect((几何.图片高 * 260) / 300).toBeCloseTo(22, 5)
+    expect(几何.图片宽).toBeCloseTo(几何.图片高, 5)
+    expect(几何.外框宽).toBeCloseTo(22, 5)
   })
 })
