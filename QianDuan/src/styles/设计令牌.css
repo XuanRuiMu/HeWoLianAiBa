@@ -107,9 +107,6 @@
   --tuwen-tu-zuidakuan: var(--xiaoxi-tu-pingmian-chicun);
   --tuwen-tu-zuida-gao: var(--xiaoxi-tu-pingmian-chicun);
   
-  
-  --duomeiti-biaoqingbao-chicun: 120px;
-  
   --biaoqingbao-suolue-kuan: 72px;
   
   --biaoqingbao-suolue-gao: 56px;
@@ -119,6 +116,7 @@
   --biaoqing-guanli-gao: 24px;
   
   --wenben-biaoqing-chicun: 1.15em;
+  --wenben-biaoqing-chuizhi-duiqi: -0.21em;
   
   --biaoqing-mianban-gao-du: clamp(160px, calc(var(--shi-jiao-kou-gao-du) * 0.42), 320px);
   --biaoqing-danyuan-ji-zhun: 56px;
@@ -296,6 +294,14 @@
   --zhao-hui-tiao-zhuan-miao: 8;
   --daohanglan-gao-du: calc(52px + var(--anquan-quyu-shang));
   --daohanglan-gao-du-zhai: calc(48px + var(--anquan-quyu-shang));
+  --kaiguan-kuan: 52px;
+  --kaiguan-gao: 28px;
+  --kaiguan-jianxi: 2px;
+  --kaiguan-qiu: 22px;
+  --kaiguan-tuodong: calc(var(--kaiguan-kuan) - var(--kaiguan-qiu) - var(--kaiguan-jianxi) * 2);
+  --kaiguan-gui-dao: var(--biankuang-yanse);
+  --kaiguan-gui-dao-kai: var(--zhuse);
+  --kaiguan-qiu-se: #ffffff;
 }
 
 :root[data-theme="light"] {

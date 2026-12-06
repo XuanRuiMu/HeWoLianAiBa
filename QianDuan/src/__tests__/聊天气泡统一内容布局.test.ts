@@ -1,14 +1,26 @@
 import { mount } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import 气泡容器 from '@/components/聊天/气泡容器.vue'
 import 文本内联 from '@/components/聊天/文本内联.vue'
+import { 片段元素序号表 } from '@/utils/聊天可见内容'
 import { h } from 'vue'
+
+const 根 = resolve(__dirname, '..')
+const 读 = (xiangDui: string): string => readFileSync(resolve(根, xiangDui), 'utf8')
+const 文本内联源 = 读('components/聊天/文本内联.vue')
 
 function 挂载文字气泡(neiRong: string, shiBenRen = false, wenZiNeiJu = true) {
   return mount(气泡容器, {
     props: { shiBenRen, wenZiNeiJu },
     slots: { default: () => h(文本内联, { neiRong }) },
   })
+}
+
+function 取规则(选择器: string): string {
+  const 命中 = new RegExp(`${选择器.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`).exec(文本内联源)
+  return 命中 ? 命中[0] : ''
 }
 
 describe('聊天气泡统一内容布局', () => {
@@ -23,13 +35,51 @@ describe('聊天气泡统一内容布局', () => {
     包.unmount()
   })
 
-  it('文字与表情都不再使用图片底部对齐文字基线的偏移', () => {
+  it('文字与表情在同一行内格式化上下文里顺排，不再靠图片底部对齐基线', () => {
     const 包 = 挂载文字气泡('你好[微笑]')
     expect(包.get('.wenben-neilian').classes()).toHaveLength(1)
     expect(包.get('.wenben-neilian-wenzi').text()).toBe('你好')
     expect(包.get('.wenben-neilian-biaoqing').attributes('src')).toBe('/wechat-emojis/face/微笑.png')
     expect(包.text()).toContain('你好')
-    包.unmount()
+    const 行内容器 = 取规则('.wenben-neilian')
+    expect(行内容器).toContain('display: inline')
+    expect(行内容器).toContain('white-space: pre-wrap')
+    expect(行内容器).toContain('overflow-wrap: break-word')
+    expect(行内容器).not.toContain('flex')
+    expect(行内容器).not.toContain('column-gap')
+    const 表情块 = 取规则('.wenben-neilian-biaoqing-kuai')
+    expect(表情块).toContain('display: inline-block')
+    expect(表情块).toContain('width: var(--wenben-biaoqing-chicun)')
+    expect(表情块).toContain('height: var(--wenben-biaoqing-chicun)')
+    expect(表情块).toContain('vertical-align: var(--wenben-biaoqing-chuizhi-duiqi)')
+    expect(表情块).not.toContain('px')
+    expect(文本内联源).not.toContain("transform: `translateY(")
+  })
+
+  it('文字光学偏移改用相对定位，行内元素上的位移不会被浏览器丢弃', () => {
+    expect(文本内联源).toContain("position: 'relative'")
+    expect(文本内联源).toContain("top: `${几何.垂直偏移}px`")
+  })
+
+  it('尺寸观察挂在块级祖先上，行内元素不会因为量到 0×0 而停止回调', () => {
+    expect(文本内联源).toContain('取块级祖先(neiLianYuanSu.value)')
+    expect(文本内联源).toContain("display.startsWith('inline')")
+    expect(文本内联源).not.toContain('尺寸观察.observe(neiLianYuanSu.value)')
+  })
+
+  it('段序号到元素序号的映射由纯函数给出，文字在前的消息也能拿到表情几何', () => {
+    const 片段 = [
+      { leiXing: 'wenZi' },
+      { leiXing: 'weiXinBiaoQing' },
+      { leiXing: 'wenZi' },
+      { leiXing: 'weiXinBiaoQing' },
+    ]
+    expect(片段元素序号表(片段, 'wenZi')).toEqual([0, 2])
+    expect(片段元素序号表(片段, 'weiXinBiaoQing')).toEqual([1, 3])
+    expect(片段元素序号表([{ leiXing: 'weiXinBiaoQing' }], 'wenZi')).toEqual([])
+    expect(片段元素序号表([], 'weiXinBiaoQing')).toEqual([])
+    expect(文本内联源).toContain('片段元素序号表')
+    expect(文本内联源.match(/序号表\[序\]/g) ?? []).toHaveLength(2)
   })
 
   it('语音气泡保留自己的内容结构，不套文字内容层', () => {

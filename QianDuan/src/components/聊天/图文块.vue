@@ -5,16 +5,12 @@
     class="tuwen-kuai"
     :class="kuai.lei_xing === XiaoXiKuaiLeiXingZhi.tuPian ? 'tuwen-kuai--tu' : 'tuwen-kuai--wen'"
   >
-    <img
+    <TuPianKuai
       v-if="kuai.lei_xing === XiaoXiKuaiLeiXingZhi.tuPian"
-      class="tuwen-kuai-tu"
-      :class="{ 'tuwen-kuai-tu--biaoqingbao': shiBiaoQingBaoKuai(kuai) }"
-      :src="kuai.mei_ti_url || tuDiZhi || ''"
-      :alt="huoQuFanYi('duoMeiTi', 'tuPianYuLan')"
-      loading="lazy"
-      decoding="async"
+      :di-zhi="kuai.mei_ti_url || tuDiZhi"
+      :shuo-ming="huoQuFanYi('duoMeiTi', 'tuPianYuLan')"
       @click.stop="emit('dian-ji', kuai.mei_ti_url || tuDiZhi)"
-      @error="emit('cuo-wu', $event)"
+      @cuo-wu="emit('cuo-wu', $event)"
     />
     <WenBenNeiLian v-else :nei-rong="kuai.nei_rong ?? ''" />
   </span>
@@ -22,8 +18,9 @@
 
 <script setup lang="ts">
 import { huoQuFanYi } from '@/config/翻译表'
-import { XiaoXiKuaiLeiXingZhi, shiBiaoQingBaoKuai } from '@/utils/消息内容块'
+import { XiaoXiKuaiLeiXingZhi } from '@/utils/消息内容块'
 import WenBenNeiLian from '@/components/聊天/文本内联.vue'
+import TuPianKuai from '@/components/聊天/图片块.vue'
 import type { XiaoXiKuaiChuCan } from '@/types/类型定义'
 
 withDefaults(
@@ -45,22 +42,5 @@ const emit = defineEmits<{
 <style scoped>
 .tuwen-kuai--tu {
   display: block;
-}
-
-.tuwen-kuai-tu {
-  display: block;
-  max-width: var(--tuwen-tu-zuidakuan);
-  max-height: var(--tuwen-tu-zuida-gao);
-  border-radius: 6px;
-  object-fit: cover;
-  cursor: zoom-in;
-}
-
-.tuwen-kuai-tu--biaoqingbao {
-  width: var(--duomeiti-biaoqingbao-chicun);
-  height: var(--duomeiti-biaoqingbao-chicun);
-  max-width: var(--duomeiti-biaoqingbao-chicun);
-  max-height: var(--duomeiti-biaoqingbao-chicun);
-  object-fit: contain;
 }
 </style>

@@ -21,6 +21,7 @@ const 引用条源 = 读('components/聊天/引用条.vue')
 const 输入区源 = 读('components/聊天/图文输入区.vue')
 const 图片气泡源 = 读('components/聊天/图片气泡.vue')
 const 图文块源 = 读('components/聊天/图文块.vue')
+const 图片块源 = 读('components/聊天/图片块.vue')
 const 输入栏源 = 读('components/聊天/输入工具栏.vue')
 const 更多面板源 = 读('components/聊天/更多面板.vue')
 
@@ -63,22 +64,30 @@ describe('聊天页大图预览收编为共享组件', () => {
     expect(取函数(聊天页源, 'function guanBiTuPianYuLan')).toContain('yuLanXiaBiao.value = null')
   })
 
-  it('表情包走同一图片气泡组件，外壳档经消息行下发，光标可放大', () => {
+  it('表情包与普通图片共用同一图片块原子，外壳档仍经消息行下发', () => {
     expect(聊天页源).toContain(':wai-ke-lei-ming="qiPaoWaiKeLeiMing(xiaoXi)"')
     expect(聊天页源).toContain("return 'biaoqingbao-waike'")
     expect(聊天页源).toContain('<TuPianQiPao')
-    expect(聊天页源).toContain(`:shi-biao-qing-bao="xiaoXi.lei_xing === 'biaoQingBao'"`)
+    expect(聊天页源).not.toContain('shi-biao-qing-bao')
     expect(聊天页源).toContain('@dian-ji="daKaiTuPianYuLan(xiaoXi, $event)"')
     expect(取规则(图片气泡源, '.tupian-qipao')).toContain('cursor: zoom-in')
-    expect(图片气泡源).toContain('.biaoqingbao-tu')
+    expect(图片气泡源).toContain('<TuPianKuai')
+    expect(图片气泡源).not.toContain('shiBiaoQingBao')
+    expect(取规则(图片块源, '.tupian-kuai')).toContain('cursor: zoom-in')
   })
 
-  it('图片外壳只有组件一份皮肤，两页不再自造，等比不裁且可点放大', () => {
-    expect(取规则(图片气泡源, '.tupian-xianshi')).toContain('max-height: var(--tuwen-tu-zuida-gao)')
-    expect(取规则(图片气泡源, '.tupian-xianshi')).toContain('max-width: var(--tuwen-tu-zuidakuan)')
-    expect(取规则(图片气泡源, '.tupian-xianshi')).not.toContain('object-fit: cover')
-    expect(取规则(图片气泡源, '.tupian-qipao')).toContain('cursor: zoom-in')
-    expect(取规则(图文块源, '.tuwen-kuai-tu')).toContain('cursor: zoom-in')
+  it('图片块可见边即盒子边：按宽高比自适应且不裁切', () => {
+    const 原子 = 取规则(图片块源, '.tupian-kuai')
+    expect(原子).toContain('max-height: var(--tuwen-tu-zuida-gao)')
+    expect(原子).toContain('max-width: var(--tuwen-tu-zuidakuan)')
+    expect(原子).toContain('border-radius: var(--yuanjiao-xiao)')
+    expect(原子).not.toContain('object-fit')
+    expect(原子).not.toMatch(/^\s*(width|height):/m)
+    for (const 源 of [图片气泡源, 图文块源]) {
+      expect(源).toContain('<TuPianKuai')
+      expect(源).not.toContain('object-fit')
+      expect(源).not.toContain('border-radius: 6px')
+    }
     for (const 页 of [聊天页源, 好友页源]) {
       expect(页).toContain('<TuPianQiPao')
       expect(页).toContain('<TuWenKuai')

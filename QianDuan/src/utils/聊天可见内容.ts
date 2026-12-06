@@ -18,6 +18,21 @@ function 有效数值(值: number): boolean {
   return Number.isFinite(值) && 值 >= 0
 }
 
+export interface 内联片段类型 {
+  leiXing: string
+}
+
+export function 片段元素序号表(
+  片段列表: readonly 内联片段类型[],
+  目标类型: 内联片段类型['leiXing'],
+): number[] {
+  const 序号表: number[] = []
+  片段列表.forEach((pian, 序号) => {
+    if (pian.leiXing === 目标类型) 序号表.push(序号)
+  })
+  return 序号表
+}
+
 export function 计算文字可见几何(度量: 文字可见度量): { 垂直偏移: number; 可见高度: number } {
   const { 行高, 字体上, 字体下, 笔画上, 笔画下 } = 度量
   const 可见高度 = 笔画上 + 笔画下

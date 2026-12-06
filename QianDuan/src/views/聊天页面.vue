@@ -99,7 +99,6 @@
               >
                 <TuPianQiPao
                   :url="huoQuXiaoXiMeiTiURL(xiaoXi) || ''"
-                  :shi-biao-qing-bao="xiaoXi.lei_xing === 'biaoQingBao'"
                   @dian-ji="daKaiTuPianYuLan(xiaoXi, $event)"
                   @cuo-wu="shuaXinMeiTiURL(xiaoXi, $event)"
                 />

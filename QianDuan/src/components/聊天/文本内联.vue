@@ -22,13 +22,15 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { weiXinXiaoBiaoQingURL } from '@/config/微信原生表情'
 import { qieFenWenBenWeiXinBiaoQing } from '@/utils/微信小表情渲染'
-import { 计算图片可见几何, 计算文字可见几何 } from '@/utils/聊天可见内容'
+import { 计算图片可见几何, 计算文字可见几何, 片段元素序号表 } from '@/utils/聊天可见内容'
 
 const props = defineProps<{
   neiRong: string
 }>()
 
 const pianDuanLieBiao = computed(() => qieFenWenBenWeiXinBiaoQing(props.neiRong))
+const 文字片段序号 = computed(() => 片段元素序号表(pianDuanLieBiao.value, 'wenZi'))
+const 表情片段序号 = computed(() => 片段元素序号表(pianDuanLieBiao.value, 'weiXinBiaoQing'))
 const neiLianYuanSu = ref<HTMLElement | null>(null)
 const wenZiYangShi = reactive<Record<number, Record<string, string>>>({})
 const tuPianYangShi = reactive<Record<number, Record<string, string>>>({})
@@ -66,7 +68,7 @@ function 设置文字样式(元素: HTMLElement, 序号: number, 上下文: Canv
     笔画上: 度量.actualBoundingBoxAscent,
     笔画下: 度量.actualBoundingBoxDescent,
   })
-  wenZiYangShi[序号] = Math.abs(几何.垂直偏移) > 0.05 ? { transform: `translateY(${几何.垂直偏移}px)` } : {}
+  wenZiYangShi[序号] = Math.abs(几何.垂直偏移) > 0.05 ? { position: 'relative', top: `${几何.垂直偏移}px` } : {}
   return 几何.可见高度
 }
 
@@ -75,14 +77,14 @@ function 量测文字(): number {
   if (!环境) return 0
   const { 根, 上下文 } = 环境
   let 共同可见高 = 0
-  const 文字元素 = 根.querySelectorAll<HTMLElement>('.wenben-neilian-wenzi')
-  文字元素.forEach((元素, 序号) => {
-    const 文本 = 元素.textContent ?? ''
-    if (!文本) {
+  const 序号表 = 文字片段序号.value
+  根.querySelectorAll<HTMLElement>('.wenben-neilian-wenzi').forEach((元素, 序) => {
+    const 序号 = 序号表[序]
+    if (序号 === undefined) return
+    if ((元素.textContent ?? '') === '') {
       wenZiYangShi[序号] = {}
       return
     }
-    void 文本
     const 可见高 = 设置文字样式(元素, 序号, 上下文)
     共同可见高 = Math.max(共同可见高, 可见高)
   })
@@ -123,14 +125,16 @@ function 量测表情(文字可见高: number): void {
   if (!环境) return
   const { 根, 上下文 } = 环境
   const 图片元素 = 根.querySelectorAll<HTMLImageElement>('.wenben-neilian-biaoqing')
-  图片元素.forEach((图, 序号) => {
+  const 序号表 = 表情片段序号.value
+  图片元素.forEach((图, 序) => {
+    const 序号 = 序号表[序]
+    if (序号 === undefined) return
     const 边界 = 读取图片边界(图, 上下文)
     if (!边界) return
-    const 样式 = getComputedStyle(图)
-    const 行高 = parseFloat(样式.lineHeight) || parseFloat(样式.height)
+    const 框高 = 图.parentElement ? parseFloat(getComputedStyle(图.parentElement).height) : 0
     const 几何 = 计算图片可见几何({
-      行高,
-      目标可见高: 文字可见高 || 行高,
+      行高: 框高,
+      目标可见高: 文字可见高 || 框高,
       原图宽: 图.naturalWidth,
       原图高: 图.naturalHeight,
       透明边界: 边界,
@@ -156,10 +160,20 @@ watch(pianDuanLieBiao, () => {
   void nextTick(安排量测)
 }, { flush: 'post' })
 
+function 取块级祖先(元素: HTMLElement | null): HTMLElement | null {
+  let 当前 = 元素?.parentElement ?? null
+  while (当前) {
+    if (!getComputedStyle(当前).display.startsWith('inline')) return 当前
+    当前 = 当前.parentElement
+  }
+  return null
+}
+
 onMounted(() => {
-  if (typeof ResizeObserver === 'function' && neiLianYuanSu.value) {
+  const 观察目标 = 取块级祖先(neiLianYuanSu.value)
+  if (typeof ResizeObserver === 'function' && 观察目标) {
     尺寸观察 = new ResizeObserver(安排量测)
-    尺寸观察.observe(neiLianYuanSu.value)
+    尺寸观察.observe(观察目标)
   }
   if (document.fonts?.ready) void document.fonts.ready.then(安排量测)
   安排量测()
@@ -176,38 +190,32 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .wenben-neilian {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--jiange-1);
-  min-width: 0;
-  max-width: 100%;
+  display: inline;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .wenben-neilian-wenzi {
-  min-width: 0;
-  max-width: 100%;
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 
+.wenben-neilian-biaoqing-kuai {
+  position: relative;
+  display: inline-block;
+  width: var(--wenben-biaoqing-chicun);
+  height: var(--wenben-biaoqing-chicun);
+  vertical-align: var(--wenben-biaoqing-chuizhi-duiqi);
+}
+
 .wenben-neilian-biaoqing {
   position: absolute;
-  display: inline-block;
+  display: block;
   left: 0;
   top: 0;
   width: var(--wenben-biaoqing-chicun);
   height: var(--wenben-biaoqing-chicun);
-  max-width: var(--wenben-biaoqing-chicun);
-  max-height: var(--wenben-biaoqing-chicun);
   object-fit: contain;
-}
-
-.wenben-neilian-biaoqing-kuai {
-  position: relative;
-  display: block;
-  flex: 0 0 var(--wenben-biaoqing-chicun);
-  width: var(--wenben-biaoqing-chicun);
-  height: var(--wenben-biaoqing-chicun);
 }
 </style>
