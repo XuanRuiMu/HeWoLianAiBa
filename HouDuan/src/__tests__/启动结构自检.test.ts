@@ -8,7 +8,7 @@ vi.mock('../数据库', () => ({
   数据库: { query: 查询 },
 }))
 
-import { 查找缺失结构, 修复账号镜像 } from '../启动结构自检'
+import { 查找缺失结构, 查找部署安全违规, 修复账号镜像 } from '../启动结构自检'
 import { BiXuJieGou } from '../config/必需结构'
 
 beforeEach(() => {
@@ -123,6 +123,55 @@ describe('069 清单里的列名与该迁移的建表/建视图一致', () => {
         : 读视图定义(迁移069路径, xiang.biao)
       expect(定义, `069 里 ${xiang.biao} 缺少列 "${xiang.lie}"`).toContain(`"${xiang.lie}"`)
     }
+  })
+})
+
+describe('部署安全不变式（078 删列 / 079 建表）', () => {
+  it('缺列且撤回意图表在位 → 不违规', async () => {
+    查询.mockResolvedValueOnce({ rows: [] })
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+
+    expect(await 查找部署安全违规()).toEqual([])
+  })
+
+  it('多列：角色 仍带 回复延迟毫秒 → 报残留列并指向 078/079', async () => {
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+
+    const weiGui = await 查找部署安全违规()
+    expect(weiGui.map((xiang) => xiang.leiBie)).toEqual(['can_liu_lie'])
+    expect(weiGui[0]?.shuoMing).toContain('角色')
+    expect(weiGui[0]?.shuoMing).toContain('回复延迟毫秒')
+    expect(weiGui[0]?.shuoMing).toContain('42703')
+    expect(weiGui[0]?.shuoMing).toContain('请先执行 QianYi 迁移 078/079')
+  })
+
+  it('缺表：撤回意图 不存在 → 报缺表并指向 078/079', async () => {
+    查询.mockResolvedValueOnce({ rows: [] })
+    查询.mockResolvedValueOnce({ rows: [] })
+
+    const weiGui = await 查找部署安全违规()
+    expect(weiGui.map((xiang) => xiang.leiBie)).toEqual(['que_biao'])
+    expect(weiGui[0]?.shuoMing).toContain('撤回意图')
+    expect(weiGui[0]?.shuoMing).toContain('请先执行 QianYi 迁移 078/079')
+  })
+
+  it('列与表都不满足时两条违规同时报出，不互相掩盖', async () => {
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+    查询.mockResolvedValueOnce({ rows: [] })
+
+    const weiGui = await 查找部署安全违规()
+    expect(weiGui.map((xiang) => xiang.leiBie)).toEqual(['can_liu_lie', 'que_biao'])
+  })
+
+  it('分别查列与表，且只认 public 下的真实表', async () => {
+    查询.mockResolvedValue({ rows: [] })
+    await 查找部署安全违规()
+    const [lieYuJu, biaoYuJu] = 查询.mock.calls.map((jiao) => String(jiao[0]))
+    expect(lieYuJu).toContain('information_schema.columns')
+    expect(lieYuJu).toContain(`'回复延迟毫秒'`)
+    expect(biaoYuJu).toContain('information_schema.tables')
+    expect(biaoYuJu).toContain(`'撤回意图'`)
   })
 })
 

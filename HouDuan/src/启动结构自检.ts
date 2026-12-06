@@ -34,6 +34,43 @@ export async function 查找缺失拆分结构(): Promise<QueShiJieGou[]> {
   return 查缺失(拆分后必需结构)
 }
 
+export interface BuShuAnQuanWeiGui {
+  leiBie: 'can_liu_lie' | 'que_biao'
+  shuoMing: string
+}
+
+export async function 查找部署安全违规(): Promise<BuShuAnQuanWeiGui[]> {
+  const canLiuLie = await 数据库.query(
+    `SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = '角色'
+        AND column_name = '回复延迟毫秒'
+      LIMIT 1`,
+  )
+  const cheHuiBiao = await 数据库.query(
+    `SELECT 1 FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_name = '撤回意图'
+        AND table_type = 'BASE TABLE'
+      LIMIT 1`,
+  )
+  const weiGui: BuShuAnQuanWeiGui[] = []
+  if (canLiuLie.rows.length > 0) {
+    weiGui.push({
+      leiBie: 'can_liu_lie',
+      shuoMing:
+        '库内 角色 表仍保留 078 已删除的 回复延迟毫秒 列，旧副本写入会报 42703；请先执行 QianYi 迁移 078/079',
+    })
+  }
+  if (cheHuiBiao.rows.length === 0) {
+    weiGui.push({
+      leiBie: 'que_biao',
+      shuoMing: '库内缺少 079 建立的 撤回意图 表，撤回墓碑无法登记，已硬删消息可被同幂等键重放；请先执行 QianYi 迁移 078/079',
+    })
+  }
+  return weiGui
+}
+
 async function 补镜像行(语句: string): Promise<number> {
   try {
     const jieGuo = await 数据库.query(语句)

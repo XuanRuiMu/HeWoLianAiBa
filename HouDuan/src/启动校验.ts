@@ -103,7 +103,7 @@ export async function 启动前强校验(): Promise<void> {
   }
 
   if (shuJuKuJiuXu) {
-    const { 查找缺失结构, 查找缺失拆分结构, 修复账号镜像 } = await import('./启动结构自检')
+    const { 查找缺失结构, 查找缺失拆分结构, 查找部署安全违规, 修复账号镜像 } = await import('./启动结构自检')
     const queShi = [...(await 查找缺失结构()), ...(await 查找缺失拆分结构())]
     if (queShi.length > 0) {
       debug日志.error('启动校验', '数据库缺少代码依赖的结构，拒绝启动，请先执行对应迁移', {
@@ -116,6 +116,19 @@ export async function 启动前强校验(): Promise<void> {
       return
     }
     debug日志.info('启动校验', '必需数据结构校验通过')
+
+    const anQuanWeiGui = await 查找部署安全违规()
+    if (anQuanWeiGui.length > 0) {
+      debug日志.error('启动校验', `数据库未满足部署安全不变式，拒绝启动：${anQuanWeiGui.map((xiang) => xiang.shuoMing).join('；')}`, {
+        xiang_qing: {
+          wei_gui: anQuanWeiGui.map((xiang) => xiang.leiBie),
+          qian_yi: '请先执行 QianYi 迁移 078/079',
+        },
+      })
+      process.exit(1)
+      return
+    }
+    debug日志.info('启动校验', '部署安全不变式校验通过')
 
     try {
       const 补行数 = await 修复账号镜像()

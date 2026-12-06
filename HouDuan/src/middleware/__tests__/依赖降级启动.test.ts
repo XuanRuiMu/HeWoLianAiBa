@@ -11,11 +11,13 @@ const huanJing = vi.hoisted(() => ({
   queShiJieGou: [] as Array<{ biao: string; lie: string; laiYuanQianYi: string }>,
   镜像修复次数: 0,
   镜像修复失败: false,
+  部署安全违规: [] as Array<{ leiBie: 'can_liu_lie' | 'que_biao'; shuoMing: string }>,
 }))
 
 vi.mock('../../启动结构自检', () => ({
   查找缺失结构: vi.fn(async () => huanJing.queShiJieGou),
   查找缺失拆分结构: vi.fn(async () => []),
+  查找部署安全违规: vi.fn(async () => huanJing.部署安全违规),
   修复账号镜像: vi.fn(async () => {
     if (huanJing.镜像修复失败) throw new Error('镜像表不可写')
     huanJing.镜像修复次数 += 1
@@ -201,6 +203,7 @@ describe('FP-DEG 配置非法拒绝启动 / 依赖不可用降级启动', () => 
     huanJing.cuoWuRiZhi.length = 0
     huanJing.镜像修复次数 = 0
     huanJing.镜像修复失败 = false
+    huanJing.部署安全违规 = []
   })
 
   it('启动时补写用户编号镜像，账号已建但镜像缺失的行自动自愈', async () => {
@@ -288,6 +291,31 @@ describe('FP-DEG 配置非法拒绝启动 / 依赖不可用降级启动', () => 
       expect(tuiChu).not.toHaveBeenCalled()
       expect(huoQuJiuXuKuaiZhao().词库).toBe(false)
     } finally {
+      tuiChu.mockRestore()
+    }
+  })
+
+  it('数据库未满足部署安全不变式时拒绝启动，并指向 078/079', async () => {
+    huanJing.postgres = true
+    huanJing.redis = true
+    huanJing.ciKu = true
+    huanJing.部署安全违规 = [
+      {
+        leiBie: 'can_liu_lie',
+        shuoMing: '库内 角色 表仍保留 078 已删除的 回复延迟毫秒 列，旧副本写入会报 42703；请先执行 QianYi 迁移 078/079',
+      },
+    ]
+    const tuiChu = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    try {
+      await 启动前强校验()
+      expect(tuiChu).toHaveBeenCalledWith(1)
+      expect(huanJing.镜像修复次数).toBe(0)
+      const riZhi = huanJing.cuoWuRiZhi.filter((hang) => hang.includes('部署安全不变式'))
+      expect(riZhi.length).toBeGreaterThan(0)
+      expect(riZhi.join('|')).toContain('回复延迟毫秒')
+      expect(riZhi.join('|')).toContain('请先执行 QianYi 迁移 078/079')
+    } finally {
+      huanJing.部署安全违规 = []
       tuiChu.mockRestore()
     }
   })
