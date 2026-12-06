@@ -101,7 +101,7 @@ async function paoYiCi(dangAnId: string, renWu: 调度任务): Promise<void> {
     debug日志.info('复盘调度', '复盘没有可用素材，按终态处理', {
       xiang_qing: { dang_an_id: dangAnId },
     })
-  } catch (cuoWu) {
+  } catch {
     renWu.shuCi += 1
     const dengDai = Math.min(最大退避毫秒, 初始退避毫秒 * 2 ** Math.min(renWu.shuCi - 1, 12))
     debug日志.warn('复盘调度', '复盘生成失败，按退避重试', {

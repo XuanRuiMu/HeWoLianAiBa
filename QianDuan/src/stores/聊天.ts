@@ -1652,7 +1652,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     const yuDingJian = typeof miDengJian === 'string' ? miDengJian.trim() : ''
     if (yuDingJian) jiLuWeiSongDaZuoFei(huiHuaId, yuDingJian)
     if (!renWu) return
-    let luoKu: 消息 | null = null
+    let luoKu: 消息 | null
     try {
       luoKu = await renWu
     } catch (cuoWu) {
