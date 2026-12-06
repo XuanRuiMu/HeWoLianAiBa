@@ -50,19 +50,47 @@ export function duQuWeiSongDaZuoFei(huiHuaId?: string | null): 待补打作废[]
   return lieBiao.filter((xiang) => xiang.hui_hua_id === huiHuaId)
 }
 
+export interface ZuoFeiBuDaJieGuo {
+  mingZhong: boolean
+  yuanYin?: 'chao_chuang_kou' | 'wei_ming_zhong' | null
+}
+
+export interface ChongDaWeiSongDaZuoFeiJieGuo {
+  chengGong: number
+  guoQi: number
+  weiMingZhong: number
+  shiBai: number
+}
+
 export async function chongDaWeiSongDaZuoFei(
-  buDa: (xiang: 待补打作废) => Promise<unknown>,
+  buDa: (xiang: 待补打作废) => Promise<ZuoFeiBuDaJieGuo>,
   huiHuaId?: string | null,
-): Promise<void> {
+): Promise<ChongDaWeiSongDaZuoFeiJieGuo> {
+  const jieGuo: ChongDaWeiSongDaZuoFeiJieGuo = { chengGong: 0, guoQi: 0, weiMingZhong: 0, shiBai: 0 }
   for (const xiang of duQuWeiSongDaZuoFei(huiHuaId)) {
     try {
-      await buDa(xiang)
-      yiChuWeiSongDaZuoFei(xiang.hui_hua_id, xiang.mi_deng_jian)
+      const chaXun = await buDa(xiang)
+      if (chaXun.mingZhong) {
+        yiChuWeiSongDaZuoFei(xiang.hui_hua_id, xiang.mi_deng_jian)
+        jieGuo.chengGong += 1
+        continue
+      }
+      if (chaXun.yuanYin === 'chao_chuang_kou') {
+        yiChuWeiSongDaZuoFei(xiang.hui_hua_id, xiang.mi_deng_jian)
+        jieGuo.guoQi += 1
+        continue
+      }
+      jieGuo.weiMingZhong += 1
+      console.warn('未送达作废补打未命中消息，保留在队列里等下次重试', {
+        huiHuaId: xiang.hui_hua_id,
+      })
     } catch (cuoWu) {
+      jieGuo.shiBai += 1
       console.warn('未送达作废补打失败，保留在队列里等下次重试', {
         huiHuaId: xiang.hui_hua_id,
         cuoWu: cuoWu instanceof Error ? cuoWu.message : String(cuoWu),
       })
     }
   }
+  return jieGuo
 }

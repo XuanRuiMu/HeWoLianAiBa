@@ -220,6 +220,7 @@ describe('作废未送达：服务端零痕迹', () => {
       hui_hua_id: 'dui-wai-1',
       xiao_xi_id: 'm-1',
       fa_song_zhe_lei_xing: 'yonghu',
+      mi_deng_jian: 幂等键,
       shan_chu: true,
     })
   })

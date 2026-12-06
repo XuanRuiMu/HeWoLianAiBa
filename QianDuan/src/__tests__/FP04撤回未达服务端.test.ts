@@ -11,7 +11,7 @@ import {
   huoQuXiaoXi,
 } from '@/api/聊天'
 import { huoQuFanYi } from '@/config/翻译表'
-import { duQuWeiSongDaZuoFei } from '@/utils/未送达作废队列'
+import { duQuWeiSongDaZuoFei, jiLuWeiSongDaZuoFei } from '@/utils/未送达作废队列'
 import type { 消息 } from '@/types/类型定义'
 
 vi.mock('@/api/聊天', async (yuanShi) => {
@@ -135,7 +135,7 @@ describe('FP-04 未达服务端的消息可以直接撤回', () => {
   })
 
   it('撤回后服务端作废失败时入队，补打成功后队列清空', async () => {
-    vi.mocked(cheHuiWeiSongDaXiaoXi).mockRejectedValueOnce(new Error('网络断了'))
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockRejectedValue(new Error('网络断了'))
     const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
     vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
     const 仓库 = 使用聊天仓库()
@@ -155,10 +155,17 @@ describe('FP-04 未达服务端的消息可以直接撤回', () => {
 
     expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 密等键 }])
 
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValue({
+      mingZhong: true,
+      yuanYin: null,
+      xingShu: 1,
+      shanChu: true,
+      cheHui: false,
+    })
     仓库.补打未送达作废('hui-1')
     await 等待微任务(12)
 
-    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledTimes(2)
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenLastCalledWith('hui-1', 密等键)
     expect(duQuWeiSongDaZuoFei()).toEqual([])
   })
 
@@ -280,7 +287,7 @@ describe('撤回意向不因发送落定失败而丢', () => {
     expect(duQuWeiSongDaZuoFei()).toEqual([])
   })
 
-  it('服务端判定已过撤回时限时不清队列，并给出过期提示', async () => {
+  it('服务端判定已过撤回时限时出队并给出过期提示', async () => {
     vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValueOnce({
       mingZhong: false,
       yuanYin: 'chao_chuang_kou',
@@ -306,11 +313,11 @@ describe('撤回意向不因发送落定失败而丢', () => {
     await 等待微任务()
 
     expect(仓库.cuoWuXinXi).toBe(huoQuFanYi('liaoTian', 'cheHuiGuoQiWuFaCheHui'))
-    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 密等键 }])
+    expect(duQuWeiSongDaZuoFei()).toEqual([])
   })
 
   it('服务端没命中消息时不清队列，也不弹过期提示', async () => {
-    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValueOnce({
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValue({
       mingZhong: false,
       yuanYin: 'wei_ming_zhong',
       xingShu: 0,
@@ -336,5 +343,188 @@ describe('撤回意向不因发送落定失败而丢', () => {
 
     expect(仓库.cuoWuXinXi).toBeNull()
     expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 密等键 }])
+  })
+})
+
+describe('补打未送达作废按服务端回执分三种结局', () => {
+  it('补打命中时出队且不打扰玩家', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    jiLuWeiSongDaZuoFei('hui-1', 'jian-bu-da')
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValueOnce({
+      mingZhong: true,
+      yuanYin: null,
+      xingShu: 1,
+      shanChu: true,
+      cheHui: false,
+    })
+
+    仓库.补打未送达作废('hui-1')
+    await 等待微任务(12)
+
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledWith('hui-1', 'jian-bu-da')
+    expect(duQuWeiSongDaZuoFei()).toEqual([])
+    expect(仓库.cuoWuXinXi).toBeNull()
+  })
+
+  it('补打遇到已超窗时出队并提示该消息已过期', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    jiLuWeiSongDaZuoFei('hui-1', 'jian-bu-da')
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValueOnce({
+      mingZhong: false,
+      yuanYin: 'chao_chuang_kou',
+      xingShu: 0,
+      shanChu: false,
+      cheHui: false,
+    })
+
+    仓库.补打未送达作废('hui-1')
+    await 等待微任务(12)
+
+    expect(duQuWeiSongDaZuoFei()).toEqual([])
+    expect(仓库.cuoWuXinXi).toBe(huoQuFanYi('liaoTian', 'weiSongDaCheHuiGuoQi'))
+  })
+
+  it('补打没命中时留在队列里且不提示', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    jiLuWeiSongDaZuoFei('hui-1', 'jian-bu-da')
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValueOnce({
+      mingZhong: false,
+      yuanYin: 'wei_ming_zhong',
+      xingShu: 0,
+      shanChu: false,
+      cheHui: false,
+    })
+
+    仓库.补打未送达作废('hui-1')
+    await 等待微任务(12)
+
+    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 'jian-bu-da' }])
+    expect(仓库.cuoWuXinXi).toBeNull()
+  })
+})
+
+describe('作废去重只记终结态，同会话还能再试', () => {
+  it('网络失败后同一幂等键再发起作废仍会请求服务端', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockRejectedValueOnce(new Error('网络断了'))
+
+    仓库.buFaFuWuQiCheHui('hui-1', 'jian-zhong-shi')
+    await 等待微任务(12)
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledTimes(1)
+    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 'jian-zhong-shi' }])
+
+    仓库.buFaFuWuQiCheHui('hui-1', 'jian-zhong-shi')
+    await 等待微任务(12)
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledTimes(2)
+    expect(duQuWeiSongDaZuoFei()).toEqual([])
+  })
+
+  it('未命中后同一幂等键再发起作废仍会请求服务端', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValue({
+      mingZhong: false,
+      yuanYin: 'wei_ming_zhong',
+      xingShu: 0,
+      shanChu: false,
+      cheHui: false,
+    })
+
+    仓库.buFaFuWuQiCheHui('hui-1', 'jian-wei-zhong')
+    await 等待微任务(12)
+    仓库.buFaFuWuQiCheHui('hui-1', 'jian-wei-zhong')
+    await 等待微任务(12)
+
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledTimes(2)
+    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 'jian-wei-zhong' }])
+  })
+
+  it('成功后同一幂等键不再重复请求', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+
+    仓库.buFaFuWuQiCheHui('hui-1', 'jian-yi-cheng')
+    await 等待微任务(12)
+    仓库.buFaFuWuQiCheHui('hui-1', 'jian-yi-cheng')
+    await 等待微任务(12)
+
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledTimes(1)
+    expect(duQuWeiSongDaZuoFei()).toEqual([])
+  })
+})
+
+describe('硬删广播按幂等键认领本端临时行', () => {
+  function 临时行(fuGai: Partial<消息> = {}): 消息 {
+    return 服务端消息({
+      id: 'linshi-1',
+      ke_hu_duan_id: 'linshi-1',
+      fa_song_zhong: true,
+      nei_rong: '刚发出的那句',
+      mi_deng_jian: 'jian-lin-shi',
+      ...fuGai,
+    })
+  }
+
+  it('命中临时行时保持已撤回占位并保留重新编辑', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    仓库.xiaoXiLieBiao = [临时行()]
+
+    仓库.jieShouXiaoXiCheHuiTuiSong({
+      hui_hua_id: 'hui-1',
+      xiao_xi_id: 'fu-wu-qi-9',
+      mi_deng_jian: 'jian-lin-shi',
+      shan_chu: true,
+    })
+
+    const 行 = 仓库.xiaoXiLieBiao
+    expect(行).toHaveLength(1)
+    expect(行[0].id).toBe('linshi-1')
+    expect(行[0].yi_che_hui).toBe(true)
+    expect(行[0].fa_song_zhong).toBe(false)
+    expect(行[0].nei_rong).toBe(huoQuFanYi('liaoTian', 'ninCheHuiLeYiTiaoXiaoXi'))
+    expect([...仓库.chongBianKeYongJiHe]).toContain('linshi-1')
+  })
+
+  it('命中的服务端行按硬删移除', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    仓库.xiaoXiLieBiao = [
+      服务端消息({
+        id: 'fu-wu-qi-9',
+        ke_hu_duan_id: 'linshi-9',
+        mi_deng_jian: 'jian-fu-wu-qi',
+        yi_che_hui: false,
+      }),
+    ]
+
+    仓库.jieShouXiaoXiCheHuiTuiSong({
+      hui_hua_id: 'hui-1',
+      xiao_xi_id: 'fu-wu-qi-9',
+      mi_deng_jian: 'jian-fu-wu-qi',
+      shan_chu: true,
+    })
+
+    expect(仓库.xiaoXiLieBiao).toEqual([])
+  })
+
+  it('其它会话的硬删广播不动本地行', async () => {
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    仓库.xiaoXiLieBiao = [临时行()]
+
+    仓库.jieShouXiaoXiCheHuiTuiSong({
+      hui_hua_id: 'hui-2',
+      xiao_xi_id: 'linshi-1',
+      mi_deng_jian: 'jian-lin-shi',
+      shan_chu: true,
+    })
+
+    expect(仓库.xiaoXiLieBiao).toHaveLength(1)
+    expect(仓库.xiaoXiLieBiao[0].yi_che_hui).toBeUndefined()
   })
 })

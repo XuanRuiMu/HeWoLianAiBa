@@ -1,5 +1,6 @@
 import http from './请求'
 import { 请求性别或拒绝 } from '@/utils/性别'
+import { QianTaiCuoWu, 归一前台错误 } from '@/utils/前台错误'
 import { shengChengJiaoSeChaoShiHaoMiao } from '@/config/站点配置'
 import type {
   Xiaoxi,
@@ -160,6 +161,14 @@ export interface FaSongXiaoXiCanShu {
   yinYong?: { beiYongXiaoXiId?: string | null }
 }
 
+function tiaoZhengChongTuWenAn(cuoWu: unknown): QianTaiCuoWu {
+  const guiYi = 归一前台错误(cuoWu)
+  if (guiYi.httpStatus !== 409) return guiYi
+  const tiShi = guiYi.houTaiBaoFeng?.message?.trim() ?? ''
+  if (!tiShi || !/^[\u4e00-\u9fa5]/.test(tiShi)) return guiYi
+  return new QianTaiCuoWu({ ...guiYi, lianAiWenAn: tiShi, yingXiang: tiShi }, guiYi)
+}
+
 export async function faSongXiaoXi(
   canShu: FaSongXiaoXiCanShu,
 ): Promise<{
@@ -171,27 +180,31 @@ export async function faSongXiaoXi(
   chaoShiTiXingMiao?: number
 }> {
   const { huiHuaId, neiRong, miDengJian, leiXing, meiTiId, neiRongKuai, yinYong } = canShu
-  const 响应 = await http.post<{
-    cheng_gong: boolean
-    shu_ju: Xiaoxi & {
-      shi_mi_ji?: boolean
-      wei_ji_gan_yu?: boolean
-      yuan_zhu_re_xian?: string
-      gan_yu_ti_shi?: string
-      chao_shi_ti_xing_miao?: number
-    }
-  }>(
-    `/聊天/会话/${huiHuaId}/消息`,
-    {
-      neiRong,
-      幂等键: miDengJian ?? null,
-      leiXing: leiXing || 'wenben',
-      meiTiId: meiTiId ?? null,
-      ...(neiRongKuai ? { neiRongKuai } : {}),
-      ...(yinYong?.beiYongXiaoXiId ? { beiYongXiaoXiId: yinYong.beiYongXiaoXiId } : {}),
-    },
-    miDengJian ? ({ miDengJian } as unknown as Record<string, unknown>) : undefined,
-  )
+  const 响应 = await http
+    .post<{
+      cheng_gong: boolean
+      shu_ju: Xiaoxi & {
+        shi_mi_ji?: boolean
+        wei_ji_gan_yu?: boolean
+        yuan_zhu_re_xian?: string
+        gan_yu_ti_shi?: string
+        chao_shi_ti_xing_miao?: number
+      }
+    }>(
+      `/聊天/会话/${huiHuaId}/消息`,
+      {
+        neiRong,
+        幂等键: miDengJian ?? null,
+        leiXing: leiXing || 'wenben',
+        meiTiId: meiTiId ?? null,
+        ...(neiRongKuai ? { neiRongKuai } : {}),
+        ...(yinYong?.beiYongXiaoXiId ? { beiYongXiaoXiId: yinYong.beiYongXiaoXiId } : {}),
+      },
+      miDengJian ? ({ miDengJian } as unknown as Record<string, unknown>) : undefined,
+    )
+    .catch((cuoWu: unknown) => {
+      throw tiaoZhengChongTuWenAn(cuoWu)
+    })
   const shuJu = 响应.data.shu_ju
   return {
     xiaoXi: shuJu,

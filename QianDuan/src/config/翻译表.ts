@@ -435,6 +435,7 @@ export const fanYi = {
     chongBianQuYuanWenShiBai: '原先那句话没取回来，再点一次重新编辑',
     duiFangCheHuiLeYiTiaoXiaoXi: '对方撤回了一条消息',
     cheHuiGuoQiWuFaCheHui: '这条消息已经过了撤回时限，撤不回来了',
+    weiSongDaCheHuiGuoQi: '该消息已过期，无法撤回',
     duiFangYiDuBuHui: '对方已读不回',
     xiaoXiNeiRongGuoChang: '话太长，老玄一次只收500个字符，收短一点再发',
     xiaoXiNeiRongWeiKong: '消息内容不能为空',

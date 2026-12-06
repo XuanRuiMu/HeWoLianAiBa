@@ -1217,7 +1217,7 @@ export async function 作废未送达用户消息(
       String(jieGuo.xiao_xi_id),
       'yonghu',
       await huoQuJiaoSeBianHao(canShu.jiao_se_id),
-      null,
+      miDengJian,
       true,
     )
     debug日志.info('消息服务', '未送达消息已硬删除', {
