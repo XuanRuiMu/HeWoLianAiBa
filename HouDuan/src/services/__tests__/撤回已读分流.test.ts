@@ -253,22 +253,23 @@ describe('撤回按已读分流：没读到等于没发生，读到才留证据'
     expect(历史文本).not.toContain('其实我今天很难受')
   })
 
-  it('提示词明确撤回条不当正常消息回应，并给出原文与撤回时间', () => {
+  it('提示词说明撤回已看过、照样可处理，并给出原文与撤回时间', () => {
     const 历史 = [角色消息, 造撤回(true)]
     const writer = gouJianWriterPrompt(造输入(历史))
     const director = gouJianDirectorPrompt(造输入(历史))
 
     for (const 提示 of [writer, director]) {
-      expect(提示).toContain('不是一条等你回应的正常消息')
-      expect(提示).toContain('绝不能把它当成正常消息来回答')
-      expect(提示).toContain('绝口不提撤回')
+      expect(提示).toContain('撤回在你眼里不是没发生')
+      expect(提示).toContain('照样是这一轮你可以处理的一条消息')
+      expect(提示).not.toContain('绝不能把它当成正常消息来回答')
+      expect(提示).toContain('不主动提、不逐字复述')
       expect(提示).toContain('撤回时间是 12:01')
       expect(提示).toContain('其实我今天很难受')
     }
     expect(gouJianBenLunCheHuiShiShi(历史, 'w-1')).toContain('由你自己判断')
   })
 
-  it('人设差异：黏人没安全感的才问一句，默认装没看见', () => {
+  it('人设差异：黏人的多半想问一句，默认多半当没看见，都不写死', () => {
     const 黏人 = 造角色({ xing_ge: '黏人，容易没安全感' })
     const 独立 = 造角色({ xing_ge: '独立冷静，不爱管闲事' })
     const 历史 = [角色消息, 造撤回(true)]
@@ -276,11 +277,13 @@ describe('撤回按已读分流：没读到等于没发生，读到才留证据'
     const 黏人提示 = gouJianWriterPrompt(造输入(历史, 黏人))
     const 独立提示 = gouJianWriterPrompt(造输入(历史, 独立))
 
-    expect(gouJianCheHuiFanYingQingXiang(黏人)).toContain('可以轻轻问一句')
-    expect(gouJianCheHuiFanYingQingXiang(独立)).toContain('装没看见')
-    expect(黏人提示).toContain('可以轻轻问一句')
-    expect(独立提示).not.toContain('可以轻轻问一句')
-    expect(独立提示).toContain('装没看见')
+    expect(gouJianCheHuiFanYingQingXiang(黏人)).toContain('想问问刚才撤回了什么')
+    expect(gouJianCheHuiFanYingQingXiang(黏人)).toContain('不想提也就算了')
+    expect(gouJianCheHuiFanYingQingXiang(独立)).toContain('多半就当没看见')
+    expect(gouJianCheHuiFanYingQingXiang(独立)).toContain('真觉得有话要接也可以接')
+    expect(黏人提示).toContain('想问问刚才撤回了什么')
+    expect(独立提示).not.toContain('想问问刚才撤回了什么')
+    expect(独立提示).toContain('多半就当没看见')
   })
 })
 describe('撤回且没读到时本轮不该生成回复', () => {

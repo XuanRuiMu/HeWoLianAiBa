@@ -69,15 +69,19 @@ describe('Y5 撤回事实层：可见性给足，不替 AI 下结论', () => {
 })
 
 describe('Y5 撤回纪律文案：只管出站，不否认可见性', () => {
-  it('明说原文已看到，只禁止逐字复述与直接引用', () => {
+  it('明说原文已看到，只把不提与不逐字复述写成倾向', () => {
     expect(CheHuiXinXiZhuRuJiLv).toContain('原文你确实看到了')
-    expect(CheHuiXinXiZhuRuJiLv).toContain('不许在回复里逐字复述')
+    expect(CheHuiXinXiZhuRuJiLv).toContain('不主动提、不逐字复述')
+    expect(CheHuiXinXiZhuRuJiLv).toContain('不把撤回本身当话题去追问')
   })
 
-  it('不写“你没看到原文”“别猜”，也不替 AI 决定回不回', () => {
+  it('不写“你没看到原文”“别猜”，也不把撤回当成不能回应的消息', () => {
     expect(CheHuiXinXiZhuRuJiLv).not.toContain('原文你没有看到')
     expect(CheHuiXinXiZhuRuJiLv).not.toContain('别猜')
     expect(CheHuiXinXiZhuRuJiLv).not.toContain('不要回复')
+    expect(CheHuiXinXiZhuRuJiLv).not.toContain('绝不能把它当成正常消息来回答')
+    expect(CheHuiXinXiZhuRuJiLv).not.toContain('不是一条等你回应的正常消息')
+    expect(CheHuiXinXiZhuRuJiLv).toContain('照样是这一轮你可以处理的一条消息')
     expect(CheHuiXinXiZhuRuJiLv).toContain('按你自己这会儿的状态和人设来定')
   })
 

@@ -126,6 +126,7 @@ describe('Y5 主聊天提示词：撤回原文可见 + 出站纪律统一', () =
   it('Director 同样看到原文与同一条纪律', () => {
     const tiShi = gouJianDirectorPrompt(造输入())
     expect(tiShi).toContain('其实我今天很难受')
-    expect(tiShi).toContain('不许在回复里逐字复述')
+    expect(tiShi).toContain('不主动提、不逐字复述')
+    expect(tiShi).not.toContain('绝不能把它当成正常消息来回答')
   })
 })

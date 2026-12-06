@@ -198,7 +198,7 @@ describe('主动关怀生成', () => {
     expect(tiShi).toContain('· 在忙吗？好久没聊了')
     expect(tiShi).toContain('（已撤回）不该说的那句原文')
     expect(tiShi).toContain('撤回前的原文你确实看到了')
-    expect(tiShi).toContain('不许在回复里逐字复述')
+    expect(tiShi).toContain('不主动提、不逐字复述')
     expect(tiShi).toContain('按你自己这会儿的状态和人设来定')
   })
 

@@ -10,7 +10,7 @@ import { 构建Writer用户消息 } from '../Prompt构建器'
 import type { AIYinQingShuRu, DuiHuaLiShiXiang } from '../../types'
 
 const 撤回倾向标记 = '【TA 撤回这条，你是什么反应】'
-const 撤回纪律片段 = '带（已撤回）标记的那条不是一条等你回应的正常消息'
+const 撤回纪律片段 = '带（已撤回）标记的那条，撤回前的原文你确实看到了'
 
 function 造行(id: string, 发送者: string, 内容: string, 创建时间: string, 客户端序号: number | null): Record<string, unknown> {
   return {
