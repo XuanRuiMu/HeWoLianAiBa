@@ -2,24 +2,15 @@
   <div v-if="youFenDuan && fenDuan" class="junshi-fenduan">
     <section class="junshi-duan junshi-duan-zhidian" data-duan="xiaYiBuZenMeHui">
       <h4 class="duan-biaoti">{{ huoQuFanYi('junShi', 'xiaYiBuZenMeHui') }}</h4>
-      <div class="houxuan-liebiao">
-        <div
-          v-for="(hang, hangSuoYin) in houXuanHang"
-          :key="'houxuan-' + hangSuoYin"
-          class="houxuan-hang"
-        >
-          <span class="houxuan-biaoqian">{{ huoQuFanYi('junShi', hang.fanYiJian) }}</span>
-          <p class="duan-neirong zhidian-neirong">{{ hang.neiRong }}</p>
-          <button
-            class="fuzhi-anniu"
-            type="button"
-            @click="fuZhiZheJuHua(hang.neiRong)"
-          >
-            {{ huoQuFanYi('junShi', 'fuZhiZheJuHua') }}
-          </button>
-        </div>
-      </div>
+      <p class="duan-neirong zhidian-neirong">{{ zhiDianHua }}</p>
       <div class="duan-caozuo">
+        <button
+          class="fuzhi-anniu"
+          type="button"
+          @click="fuZhiZheJuHua(zhiDianHua)"
+        >
+          {{ huoQuFanYi('junShi', 'fuZhiZheJuHua') }}
+        </button>
         <span v-if="fuZhiTiShi" class="fuzhi-tishi" role="status">{{ fuZhiTiShi }}</span>
       </div>
     </section>
@@ -53,23 +44,16 @@ type JunShiCiYaoJian = FanYiZiJian<'junShi'>
 
 const CiYaoDuan: Array<{ ziDuan: keyof JunShiZhiDaoFenDuan; fanYiJian: JunShiCiYaoJian }> = [
   { ziDuan: 'dangQianJuMian', fanYiJian: 'dangQianJuMian' },
-  { ziDuan: 'weiShenMeZheMeLiao', fanYiJian: 'weiShenMeZheMeLiao' },
   { ziDuan: 'kanDaoDeJiXiang', fanYiJian: 'kanDaoDeJiXiang' },
-  { ziDuan: 'guLi', fanYiJian: 'guLi' },
 ]
 
-const HouXuanBiaoQian: JunShiCiYaoJian[] = ['houXuanWenTuo', 'houXuanTuiJin', 'houXuanShouZhuo']
-
-const houXuanHang = computed(() => {
-  const zhi = (props.fenDuan?.xiaYiBuZenMeHui || '').trim()
-  if (!zhi) return []
-  return zhi
-    .split('\n')
-    .map((hang) => hang.trim())
-    .filter((hang) => hang.length > 0)
-    .slice(0, HouXuanBiaoQian.length)
-    .map((neiRong, suoYin) => ({ neiRong, fanYiJian: HouXuanBiaoQian[suoYin] }))
-})
+const zhiDianHua = computed(
+  () =>
+    (props.fenDuan?.xiaYiBuZenMeHui || '')
+      .split('\n')
+      .map((hang) => hang.trim())
+      .find((hang) => hang.length > 0) ?? '',
+)
 
 const ciYaoDuan = computed(() =>
   CiYaoDuan.map((duan) => ({
@@ -80,9 +64,7 @@ const ciYaoDuan = computed(() =>
 )
 
 const youFenDuan = computed(
-  () =>
-    !!props.fenDuan &&
-    ((props.fenDuan.xiaYiBuZenMeHui || '').trim().length > 0 || ciYaoDuan.value.length > 0),
+  () => !!props.fenDuan && (zhiDianHua.value.length > 0 || ciYaoDuan.value.length > 0),
 )
 
 const fuZhiTiShi = ref('')
@@ -215,33 +197,4 @@ onUnmounted(() => {
   white-space: pre-wrap;
   word-break: break-word;
 }
-.houxuan-liebiao {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jiange-10);
-}
-
-.houxuan-hang {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--jiange-xiao);
-}
-
-.houxuan-biaoqian {
-  flex: 0 0 auto;
-  padding: var(--jiange-2) var(--jiange-6);
-  border-radius: 6px;
-  background: var(--junshi-zhuse-touming);
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--wenben-tishi);
-  white-space: nowrap;
-}
-
-.houxuan-hang .zhidian-neirong {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-}
-
 </style>

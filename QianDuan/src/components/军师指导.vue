@@ -14,111 +14,119 @@
       </div>
 
       <div class="junshi-neirong">
-        <RequestError
-          v-if="军师仓库.zhuangTaiCuoWu"
-          :cuo-wu="军师仓库.zhuangTaiCuoWu"
-          :zhong-zai="jiaZaiZhong"
-          @chong-shi="chongShiZhuangTai"
-        />
-        <div v-if="jiaZaiZhong" class="jiazai-zhuangtai">
-          {{ huoQuFanYi('junShi', 'jiaZaiZhong') }}
-        </div>
-        <div v-else-if="junShiLieBiaoCuoWu" class="junshi-liebiao-cuowu">
-          <p class="junshi-liebiao-cuowu-biaoti">
-            {{ huoQuFanYi('junShi', 'junShiLieBiaoJiaZaiShiBai') }}
-          </p>
-          <RequestError
-            :cuo-wu="junShiLieBiaoCuoWu"
-            :zhong-zai="jiaZaiZhong"
-            :ke-guan-bi="false"
-            @chong-shi="chongShiJunShiLieBiao"
-          />
-        </div>
-        <div v-else-if="junShiLieBiaoXuanXiang.length === 0" class="kong-zhuangtai">
-          {{ huoQuFanYi('junShi', 'zanWuJunShi') }}
+        <div v-if="xuanZhongJiLu" class="zhidao-jilu-xiangqing">
+          <button class="jilu-fanhui-anniu" @click="fanHuiZhiDaoLieBiao">
+            ← {{ huoQuFanYi('junShi', 'zhiDaoJiLu') }}
+          </button>
+          <component :is="军师记录详情卡片" :ji-lu="xuanZhongJiLu" />
         </div>
         <template v-else>
-          <div v-if="!youLiaoTianJiLu" class="wu-liao-tian-tishi">
-            {{ huoQuFanYi('junShi', 'wuLiaoTianJiLu') }}
+          <RequestError
+            v-if="军师仓库.zhuangTaiCuoWu"
+            :cuo-wu="军师仓库.zhuangTaiCuoWu"
+            :zhong-zai="jiaZaiZhong"
+            @chong-shi="chongShiZhuangTai"
+          />
+          <div v-if="jiaZaiZhong" class="jiazai-zhuangtai">
+            {{ huoQuFanYi('junShi', 'jiaZaiZhong') }}
           </div>
-          <div v-if="yiZhiDaoXiangTongNeiRong" class="yi-zhidao-tishi">
-            {{ huoQuFanYi('junShi', 'yiZhiDaoXiangTongNeiRong') }}
+          <div v-else-if="junShiLieBiaoCuoWu" class="junshi-liebiao-cuowu">
+            <p class="junshi-liebiao-cuowu-biaoti">
+              {{ huoQuFanYi('junShi', 'junShiLieBiaoJiaZaiShiBai') }}
+            </p>
+            <RequestError
+              :cuo-wu="junShiLieBiaoCuoWu"
+              :zhong-zai="jiaZaiZhong"
+              :ke-guan-bi="false"
+              @chong-shi="chongShiJunShiLieBiao"
+            />
           </div>
-          <div class="junshi-liebiao">
-            <div
-              v-for="junShi in junShiLieBiaoXuanXiang"
-              :key="junShi.id"
-              class="junshi-kapian"
-              :class="{
-                'zhi-dao-zhong': huoQuJunShiZhuangTai(junShi.id) === 'zhi_dao_zhong',
-                'yi-wan-cheng': huoQuJunShiZhuangTai(junShi.id) === 'yi_wan_cheng',
-              }"
-            >
-              <div class="junshi-wei">
-                <TouXiang
-                  :tou-xiang="touXiangShiBai[junShi.id] ? null : shengChengTouXiangURL(junShi.touXiang)"
-                  :mo-ren-zi="junShiMoRenWenZi(junShi)"
-                  @error="biaoJiTouXiangShiBai(junShi.id)"
-                />
-              </div>
-              <div class="junshi-xiangqing">
-                <span class="junshi-mingcheng">{{ huoQuJunShiMingCheng(junShi) }}</span>
-              </div>
-
-              <button
-                v-if="huoQuJunShiZhuangTai(junShi.id) === 'wei_zhi_dao'"
-                class="qingqiu-anniu"
-                :disabled="
-                  !jiaoSeId ||
-                  qingQiuZhongJunShiId !== null ||
-                  dangQianZhuangTai?.zhuang_tai === 'zhi_dao_zhong' ||
-                  yiZhiDaoXiangTongNeiRong
-                "
-                @click="zhiXingQingQiu(junShi)"
-              >
-                {{
-                  qingQiuZhongJunShiId === junShi.id
-                    ? huoQuFanYi('junShi', 'qingQiuZhong')
-                    : huoQuFanYi('junShi', 'junShiQingQiuZhiDao')
-                }}
-              </button>
-              <button
-                v-else-if="huoQuJunShiZhuangTai(junShi.id) === 'zhi_dao_zhong'"
-                class="qingqiu-anniu zhidao-zhong"
-                disabled
-              >
-                {{ huoQuFanYi('junShi', 'junShiZhiDaoZhong') }}
-              </button>
-              <button v-else class="qingqiu-anniu yi-zhidao" @click="qieHuanZhanKai(junShi.id)">
-                {{ huoQuFanYi('junShi', 'junShiYiZhiDao') }} -
-                {{ huoQuFanYi('junShi', 'junShiChaKanJieGuo') }}
-              </button>
-
-              <RequestError
-                v-if="cuoWuTiShiMap[junShi.id]"
-                class="cuowu-tishi"
-                :cuo-wu="cuoWuTiShiMap[junShi.id] || undefined"
-                :zhong-zai="qingQiuZhongJunShiId === junShi.id"
-                @chong-shi="chongShiQingQiu(junShi)"
-              />
-
+          <div v-else-if="junShiLieBiaoXuanXiang.length === 0" class="kong-zhuangtai">
+            {{ huoQuFanYi('junShi', 'zanWuJunShi') }}
+          </div>
+          <template v-else>
+            <div v-if="!youLiaoTianJiLu" class="wu-liao-tian-tishi">
+              {{ huoQuFanYi('junShi', 'wuLiaoTianJiLu') }}
+            </div>
+            <div v-if="yiZhiDaoXiangTongNeiRong" class="yi-zhidao-tishi">
+              {{ huoQuFanYi('junShi', 'yiZhiDaoXiangTongNeiRong') }}
+            </div>
+            <div class="junshi-liebiao">
               <div
-                v-if="
-                  zhanKaiJunShiId === junShi.id &&
-                  (huoQuZhiDaoJieGuo(junShi.id) || huoQuZhiDaoFenDuan(junShi.id))
-                "
-                class="zhidao-jieguo"
+                v-for="junShi in junShiLieBiaoXuanXiang"
+                :key="junShi.id"
+                class="junshi-kapian"
+                :class="{
+                  'zhi-dao-zhong': huoQuJunShiZhuangTai(junShi.id) === 'zhi_dao_zhong',
+                  'yi-wan-cheng': huoQuJunShiZhuangTai(junShi.id) === 'yi_wan_cheng',
+                }"
               >
-                <h3 class="jieguo-biaoti">{{ huoQuFanYi('junShi', 'zhiDaoJianYi') }}</h3>
-                <component
-                  :is="军师指导分段"
-                  :fen-duan="huoQuZhiDaoFenDuan(junShi.id)"
-                  :zheng-duan="huoQuZhiDaoJieGuo(junShi.id) || ''"
+                <div class="junshi-wei">
+                  <TouXiang
+                    :tou-xiang="touXiangShiBai[junShi.id] ? null : shengChengTouXiangURL(junShi.touXiang)"
+                    :mo-ren-zi="junShiMoRenWenZi(junShi)"
+                    @error="biaoJiTouXiangShiBai(junShi.id)"
+                  />
+                </div>
+                <div class="junshi-xiangqing">
+                  <span class="junshi-mingcheng">{{ huoQuJunShiMingCheng(junShi) }}</span>
+                </div>
+
+                <button
+                  v-if="huoQuJunShiZhuangTai(junShi.id) === 'wei_zhi_dao'"
+                  class="qingqiu-anniu"
+                  :disabled="
+                    !jiaoSeId ||
+                    qingQiuZhongJunShiId !== null ||
+                    dangQianZhuangTai?.zhuang_tai === 'zhi_dao_zhong' ||
+                    yiZhiDaoXiangTongNeiRong
+                  "
+                  @click="zhiXingQingQiu(junShi)"
+                >
+                  {{
+                    qingQiuZhongJunShiId === junShi.id
+                      ? huoQuFanYi('junShi', 'qingQiuZhong')
+                      : huoQuFanYi('junShi', 'junShiQingQiuZhiDao')
+                  }}
+                </button>
+                <button
+                  v-else-if="huoQuJunShiZhuangTai(junShi.id) === 'zhi_dao_zhong'"
+                  class="qingqiu-anniu zhidao-zhong"
+                  disabled
+                >
+                  {{ huoQuFanYi('junShi', 'junShiZhiDaoZhong') }}
+                </button>
+                <button v-else class="qingqiu-anniu yi-zhidao" @click="qieHuanZhanKai(junShi.id)">
+                  {{ huoQuFanYi('junShi', 'junShiYiZhiDao') }} -
+                  {{ huoQuFanYi('junShi', 'junShiChaKanJieGuo') }}
+                </button>
+
+                <RequestError
+                  v-if="cuoWuTiShiMap[junShi.id]"
+                  class="cuowu-tishi"
+                  :cuo-wu="cuoWuTiShiMap[junShi.id] || undefined"
+                  :zhong-zai="qingQiuZhongJunShiId === junShi.id"
+                  @chong-shi="chongShiQingQiu(junShi)"
                 />
-                <component :is="提示带" />
+
+                <div
+                  v-if="
+                    zhanKaiJunShiId === junShi.id &&
+                    (huoQuZhiDaoJieGuo(junShi.id) || huoQuZhiDaoFenDuan(junShi.id))
+                  "
+                  class="zhidao-jieguo"
+                >
+                  <h3 class="jieguo-biaoti">{{ huoQuFanYi('junShi', 'zhiDaoJianYi') }}</h3>
+                  <component
+                    :is="军师指导分段"
+                    :fen-duan="huoQuZhiDaoFenDuan(junShi.id)"
+                    :zheng-duan="huoQuZhiDaoJieGuo(junShi.id) || ''"
+                  />
+                  <component :is="提示带" />
+                </div>
               </div>
             </div>
-          </div>
+          </template>
         </template>
       </div>
 
@@ -139,7 +147,7 @@
                 v-for="jiLu in jiLuLieBiao"
                 :key="jiLu.shi_jian"
                 class="zhidao-jilu-xiangmu"
-                @click="tiaoZhuanZhiDaoJiLuXiangQing(jiLu)"
+                @click="daKaiZhiDaoJiLuXiangQing(jiLu)"
               >
                 <div class="jilu-xiangmu-tou">
                   <span class="jilu-junshi-mingcheng">
@@ -161,7 +169,6 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
 import {
   qingQiuJunShiZhiDao,
   huoQuJunShiJiLu,
@@ -177,6 +184,7 @@ import TouXiang from '@/components/头像.vue'
 import { 使用军师仓库, shiYouXiaoJiaoSeId } from '@/stores/军师'
 import { track } from '@/utils/埋点'
 import 军师指导分段 from './军师指导分段.vue'
+import 军师记录详情卡片 from './军师记录详情卡片.vue'
 import 提示带 from './提示带.vue'
 import type {
   JunShiXinXi,
@@ -190,11 +198,9 @@ const props = defineProps<{
   jiaoSeId: string
 }>()
 
-const emit = defineEmits<{
+defineEmits<{
   guanBi: []
 }>()
-
-const router = useRouter()
 
 const 军师仓库 = 使用军师仓库()
 
@@ -208,6 +214,7 @@ const cuoWuTiShiMap = ref<Record<string, QianTaiCuoWu | null>>({})
 const junShiLieBiaoCuoWu = ref<QianTaiCuoWu | null>(null)
 const jiaZaiZhong = ref(true)
 const xianShiZhiDaoJiLu = ref(false)
+const xuanZhongJiLu = ref<JunShiJiLu | null>(null)
 const touXiangShiBai = ref<Record<string, boolean>>({})
 
 function biaoJiTouXiangShiBai(junShiId: string) {
@@ -224,7 +231,7 @@ const yiZhiDaoXiangTongNeiRong = computed(
 
 let lunXunShiJianQi: ReturnType<typeof setInterval> | null = null
 const LunXunJianGeHaoMiao = 3000
-const JianYiYuLanChangDu = 50
+const JianYiYuLanChangDu = 80
 
 function tingZhiLunXun() {
   if (lunXunShiJianQi) {
@@ -388,24 +395,26 @@ function guanBiZhiDaoJiLu() {
 }
 
 function huoQuJianYiYuLan(jiLu: JunShiJiLu): string {
-  const jianYi = jiLu.jian_yi_fen_duan?.xiaYiBuZenMeHui?.trim() || jiLu.jian_yi || ''
+  const jianYi =
+    (jiLu.jian_yi_fen_duan?.xiaYiBuZenMeHui || jiLu.jian_yi || '')
+      .split('\n')
+      .map((hang) => hang.trim())
+      .find((hang) => hang.length > 0) ?? ''
   if (!jianYi) return ''
-  return jianYi.length > JianYiYuLanChangDu
-    ? jianYi.slice(0, JianYiYuLanChangDu) + '...'
+  const zi = Array.from(jianYi)
+  return zi.length > JianYiYuLanChangDu
+    ? zi.slice(0, JianYiYuLanChangDu).join('') + '...'
     : jianYi
 }
 
-function tiaoZhuanZhiDaoJiLuXiangQing(jiLu: JunShiJiLu) {
-  if (!props.jiaoSeId) return
+function daKaiZhiDaoJiLuXiangQing(jiLu: JunShiJiLu) {
   xianShiZhiDaoJiLu.value = false
-  emit('guanBi')
-  router.push({
-    name: 'junShiJiLuXiangQing',
-    params: {
-      jiaoSeId: props.jiaoSeId,
-      jiLuId: jiLu.shi_jian,
-    },
-  })
+  xuanZhongJiLu.value = jiLu
+}
+
+function fanHuiZhiDaoLieBiao() {
+  xuanZhongJiLu.value = null
+  xianShiZhiDaoJiLu.value = true
 }
 
 onMounted(() => {
@@ -426,6 +435,7 @@ async function chuShiHua(): Promise<void> {
   qingQiuZhongJunShiId.value = null
   zhanKaiJunShiId.value = null
   cuoWuTiShiMap.value = {}
+  xuanZhongJiLu.value = null
   if (!props.jiaoSeId || !shiYouXiaoJiaoSeId(props.jiaoSeId)) {
     jiaZaiZhong.value = false
     return
@@ -577,7 +587,29 @@ onUnmounted(() => {
 }
 
 .junshi-neirong::-webkit-scrollbar-thumb:hover {
-  background: var(--gundong-tiao-beijing);
+  background: var(--gundong-tiao-hover);
+}
+
+.zhidao-jilu-xiangqing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-zhong);
+}
+
+.jilu-fanhui-anniu {
+  align-self: flex-start;
+  font-size: var(--ziti-xiao);
+  color: var(--wenben-ciuse);
+  padding: var(--jiange-4) var(--jiange-xiao);
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.jilu-fanhui-anniu:hover {
+  background: var(--caidan-hover);
 }
 
 .jiazai-zhuangtai,

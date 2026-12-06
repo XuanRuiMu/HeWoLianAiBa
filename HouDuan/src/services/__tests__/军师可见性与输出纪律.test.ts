@@ -168,6 +168,19 @@ describe('军师输出层与纪律一致', () => {
     expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toContain('你可以放心投入')
   })
 
+  it('只留一条成品话术：多行候选里只保留第一条存活行', async () => {
+    造回复({
+      当前局面: 'TA问你去哪玩了',
+      下一步怎么回: '那个地方我也去过\n周末要不要一起去看看',
+      关键提醒: '',
+    })
+    const 结果 = await shengChengJunShiZhiDao(
+      造参数(构建军师可见性({ 是否渣型: false, 随机性格: false, 对局模式: 'putong' }, 好感度)),
+    )
+    expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toBe('那个地方我也去过')
+    expect(结果.zhi_dao_zheng_duan).not.toContain('周末要不要一起去看看')
+  })
+
   it('阶段名与裸分数在输出层被拦下，正常时间数字保留', async () => {
     造回复({
       当前局面: '你们已经到暧昧期了',

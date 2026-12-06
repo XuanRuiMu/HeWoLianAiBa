@@ -167,7 +167,7 @@ describe('人设不影响清洗与过滤链路', () => {
   it('后台分数、阶段名与劝进话术照样被清掉，人设化的正常话留下', async () => {
     造回复({
       当前局面: '你们已经到暧昧期了，好感度430分',
-      下一步怎么回: '先别急着表白\n你可以放心投入\n我见过太多这种开局',
+      下一步怎么回: '我见过太多这种开局\n先别急着表白\n你可以放心投入',
       关键提醒: 'TA这几次都隔很久才回',
     })
     const 结果 = await shengChengJunShiZhiDao(
@@ -177,8 +177,7 @@ describe('人设不影响清洗与过滤链路', () => {
     expect(正文).not.toContain('430')
     expect(正文).toContain('暧昧')
     expect(正文).not.toContain('放心投入')
-    expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toContain('先别急着表白')
-    expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toContain('我见过太多这种开局')
+    expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toBe('我见过太多这种开局')
     expect(结果.zhi_dao_fen_duan?.kanDaoDeJiXiang).toContain('隔很久才回')
   })
 

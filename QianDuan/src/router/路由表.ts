@@ -7,14 +7,9 @@ import { anJingHua, cunYuQuJiaoJie, kaiShiLuYouYuQu, tuiJinLuYouPiCi } from './�
 const jiaZaiGuoWangZhanJi = () => import('@/views/过往战绩.vue')
 const jiaZaiTongZhiYe = () => import('@/views/通知页面.vue')
 const jiaZaiZhangHaoAnQuan = () => import('@/views/账号与安全.vue')
-const jiaZaiJunShiJiLu = () => import('@/views/军师记录详情.vue')
 const jiaZaiTiaoZhanZhuYe = () => import('@/views/挑战主页.vue')
 const jiaZaiTiaoZhanPaiHangBang = () => import('@/views/挑战积分榜.vue')
 const jiaZaiHaoYouLieBiao = () => import('@/views/好友列表.vue')
-
-function duZiFuCanShu(zhi: unknown): string {
-  return typeof zhi === 'string' ? zhi : ''
-}
 
 const luYou: RouteRecordRaw[] = [
   jiaZaiShiBaiLuYou,
@@ -123,26 +118,6 @@ const luYou: RouteRecordRaw[] = [
               },
             ],
             zuJian: jiaZaiZhangHaoAnQuan,
-          },
-        },
-      },
-      {
-        path: 'junshi-jilu/:jiaoSeId/:jiLuId',
-        name: 'junShiJiLuXiangQing',
-        component: jiaZaiJunShiJiLu,
-        meta: {
-          xuYaoDengLu: true,
-          yuJiaZai: {
-            wenAn: 'junShiJiLuXiangQing',
-            renWu: [
-              async (to) => {
-                const { huoQuJunShiJiLu } = await import('@/api/聊天')
-                const chengNuo = anJingHua(huoQuJunShiJiLu(duZiFuCanShu(to.params.jiaoSeId)))
-                cunYuQuJiaoJie(to.name, chengNuo)
-                return chengNuo
-              },
-            ],
-            zuJian: jiaZaiJunShiJiLu,
           },
         },
       },

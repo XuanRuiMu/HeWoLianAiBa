@@ -22,10 +22,15 @@ describe('军师分段协议', () => {
     expect(fenDuan?.kanDaoDeJiXiang).toContain('TA先起的话')
   })
 
-  it('下一步怎么回保留三条换行结构', () => {
-    const fenDuan = jieXiJunShiFenDuan(完整输出)
+  it('下一步怎么回逐行过滤泄露后再取存活行，不先按三条截断', () => {
+    const 输出 = JSON.stringify({
+      当前局面: '',
+      下一步怎么回: '你们这关系都430分了\n先约个饭\n再说吧',
+      关键提醒: '',
+    })
+    const fenDuan = jieXiJunShiFenDuan(输出)
     const hang = (fenDuan?.xiaYiBuZenMeHui || '').split('\n').filter((x) => x.trim())
-    expect(hang).toHaveLength(3)
+    expect(hang).toEqual(['先约个饭', '再说吧'])
   })
 
   it('分段定义与类型键位同源，多一个少一个都会发现', () => {

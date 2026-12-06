@@ -97,8 +97,8 @@ describe('FP-22 前端消费面清单（谁可以依赖运营字段、谁不可�
     expect(军师记录段).not.toMatch(/^\s*yuan_shi_nei_rong\??:/m)
   })
 
-  it('FP-26 反转：军师记录详情面已删除撤回原文展示（旧断言钉的是「该依赖存在」）', () => {
-    const 军师详情源 = 读源('views/军师记录详情.vue')
+  it('FP-26 反转：军师记录详情卡片已删除撤回原文展示（旧断言钉的是「该依赖存在」）', () => {
+    const 军师详情源 = 读源('components/军师记录详情卡片.vue')
 
     expect(军师详情源).not.toContain('yuan_shi_nei_rong')
     expect(军师详情源).not.toContain('chehui-yuanshi')
@@ -109,7 +109,7 @@ describe('FP-22 前端消费面清单（谁可以依赖运营字段、谁不可�
   it('全库对撤回原文的读取点归零（新消费点必须先过裁决）', () => {
     const 命中文件 = [
       'views/聊天页面.vue',
-      'views/军师记录详情.vue',
+      'components/军师记录详情卡片.vue',
       'views/好友聊天.vue',
       'views/过往战绩.vue',
       'stores/聊天.ts',

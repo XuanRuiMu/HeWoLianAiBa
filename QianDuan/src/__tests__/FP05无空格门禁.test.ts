@@ -96,7 +96,10 @@ describe('FP-05 无空格门禁', () => {
     const tiaoZhanZhuYe = readFileSync(resolve(dangQianMuLu, '../views/挑战主页.vue'), 'utf8')
     expect(tiaoZhanZhuYe).toContain('{{ hang.ji_fen }}<span class="jifen-danwei">')
     expect(tiaoZhanZhuYe).toContain('{{ xiang.ji_fen }}<span class="jifen-danwei">')
-    const junShiXiangQing = readFileSync(resolve(dangQianMuLu, '../views/军师记录详情.vue'), 'utf8')
+    const junShiXiangQing = readFileSync(
+      resolve(dangQianMuLu, '../components/军师记录详情卡片.vue'),
+      'utf8',
+    )
     expect(junShiXiangQing).toContain("{{ huoQuFanYi('junShi', 'cheHuiYu') }}{{ xiaoXi.che_hui_shi_jian }}")
     const shiShiRiZhi = readFileSync(resolve(dangQianMuLu, '../components/实时日志.vue'), 'utf8')
     expect(shiShiRiZhi).toContain("{{ huoQuFanYi('shiShiRiZhi', 'tiaoShu') }}{{")

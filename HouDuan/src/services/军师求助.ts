@@ -80,10 +80,14 @@ export async function shengChengJunShiZhiDao(
       return { zhi_dao_fen_duan: null, zhi_dao_zheng_duan: huoQuJiangJiWenBen() }
     }
     const guoLvHou = guoLvJunShiBiaoDa(fenDuan, 可见性)
-    if (!guoLvHou.dangQianJuMian && !guoLvHou.xiaYiBuZenMeHui && !guoLvHou.weiShenMeZheMeLiao && !guoLvHou.kanDaoDeJiXiang && !guoLvHou.guLi) {
+    const danTiao: JunShiZhiDaoFenDuan = {
+      ...guoLvHou,
+      xiaYiBuZenMeHui: quShouTiaoCunHuoHang(guoLvHou.xiaYiBuZenMeHui),
+    }
+    if (!danTiao.dangQianJuMian && !danTiao.xiaYiBuZenMeHui && !danTiao.weiShenMeZheMeLiao && !danTiao.kanDaoDeJiXiang && !danTiao.guLi) {
       return { zhi_dao_fen_duan: null, zhi_dao_zheng_duan: huoQuJiangJiWenBen() }
     }
-    return { zhi_dao_fen_duan: guoLvHou, zhi_dao_zheng_duan: pinJieJunShiFenDuan(guoLvHou) }
+    return { zhi_dao_fen_duan: danTiao, zhi_dao_zheng_duan: pinJieJunShiFenDuan(danTiao) }
   } catch (cuoWu) {
     debug日志.error('军师指导', '军师指导生成失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
     return { zhi_dao_fen_duan: null, zhi_dao_zheng_duan: huoQuJiangJiWenBen() }
@@ -104,6 +108,15 @@ function qingLiJSONKuai(neiRong: string): Record<string, unknown> | null {
     }
   }
   return null
+}
+
+function quShouTiaoCunHuoHang(wenBen: string): string {
+  return (
+    wenBen
+      .split('\n')
+      .map((行) => 行.trim())
+      .find((行) => 行.length > 0) ?? ''
+  )
 }
 
 function qieDuanWenBen(wenBen: string, zuiDaZiShu: number): string {
@@ -127,13 +140,11 @@ export function jieXiJunShiFenDuan(neiRong: string): JunShiZhiDaoFenDuan | null 
     const yuanShi = duiXiang[duan.模型键]
     let wenBen = typeof yuanShi === 'string' ? yuanShi : ''
     if (duan.ziDuan === 'xiaYiBuZenMeHui') {
-      wenBen = wenBen
-        .split('\n')
-        .map((行) => qieDuanWenBen(xiaoChuShuZhiXieLu(抹去证据段编号(行)), 40))
-        .filter((行) => 行)
-        .slice(0, 3)
-        .join('\n')
       fenDuan[duan.ziDuan] = wenBen
+        .split('\n')
+        .map((行) => qieDuanWenBen(xiaoChuShuZhiXieLu(抹去证据段编号(行)), duan.zuiDaZiShu))
+        .filter((行) => 行)
+        .join('\n')
       continue
     }
     fenDuan[duan.ziDuan] = qieDuanWenBen(xiaoChuShuZhiXieLu(抹去证据段编号(wenBen)), duan.zuiDaZiShu)

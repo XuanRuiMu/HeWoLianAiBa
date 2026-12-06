@@ -298,7 +298,6 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
         ['guoDuZaiRu', 'guoWangZhanJi'],
         ['guoDuZaiRu', 'tongZhi'],
         ['guoDuZaiRu', 'zhangHaoAnQuan'],
-        ['guoDuZaiRu', 'junShiJiLuXiangQing'],
         ['guoDuZaiRu', 'tiaoZhanZhuYe'],
         ['guoDuZaiRu', 'tiaoZhanPaiHangBang'],
         ['guoDuZaiRu', 'haoYouLieBiao'],

@@ -24,7 +24,7 @@ const 时间条源 = 读('components/聊天/时间条.vue')
 const 语音源 = 读('components/聊天/语音气泡.vue')
 const 聊天页源 = 读('views/聊天页面.vue')
 const 好友页源 = 读('views/好友聊天.vue')
-const 军师记录源 = 读('views/军师记录详情.vue')
+const 军师记录源 = 读('components/军师记录详情卡片.vue')
 
 const 背景预设 = [
   'moRen',

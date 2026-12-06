@@ -27,7 +27,7 @@ function 取样式规则(源: string, 选择器: string): string {
 function 创建路由() {
   return createRouter({
     history: createWebHistory(),
-    routes: [{ path: '/', name: 'junShiJiLuXiangQing', component: { template: '<div />' } }],
+    routes: [{ path: '/', name: 'liaoTianYe', component: { template: '<div />' } }],
   })
 }
 
@@ -192,5 +192,72 @@ describe('FP-04 玄锐暮军师链路', () => {
     expect(列表).toHaveBeenCalledTimes(1)
     expect(包.find('.junshi-mingcheng').text()).toBe('玄锐暮')
     expect(包.text()).not.toContain(huoQuFanYi('junShi', 'zanWuJunShi'))
+  })
+})
+
+describe('指导记录留在聊天面板内', () => {
+  const 军师 = {
+    id: 'xuanRuiMu',
+    mingCheng: '玄锐暮',
+    fuBiaoTi: '会看人的天津军师',
+    biaoQian: '天津损友',
+    miaoShu: '笑着损你，损完给你一句能用的',
+    touXiang: '图片/军师头像/军师玄锐暮头像.webp',
+  }
+  const 记录 = {
+    jian_yi: '那个地方我也去过\n周末要不要一起去看看\n你最近好像挺忙的',
+    jian_yi_fen_duan: {
+      dangQianJuMian: '聊到周末去哪玩了',
+      xiaYiBuZenMeHui: '那个地方我也去过\n周末要不要一起去看看\n你最近好像挺忙的',
+      weiShenMeZheMeLiao: '',
+      kanDaoDeJiXiang: '',
+      guLi: '',
+    },
+    shi_jian: '2026-12-05 10:00',
+    jiao_se_id: '123e4567-e89b-12d3-a456-426614174000',
+    jiao_se_ming_zi: '林知夏',
+    jun_shi_id: 'xuanRuiMu',
+    jun_shi_ming_chen: '玄锐暮',
+    jun_shi_tou_xiang: '',
+    liao_tian_ji_lu: [
+      { jiao_se: '用户', nei_rong: '周末去哪玩', shi_jian: '12:00', yi_che_hui: false },
+    ],
+  }
+
+  it('点记录在面板内展开详情，旧三行记录只渲染第一条，返回回到列表且不跳路由', async () => {
+    vi.spyOn(api, 'huoQuJunShiLieBiao').mockResolvedValue([军师])
+    vi.spyOn(api, 'huoQuJunShiJiLu').mockResolvedValue([记录])
+    vi.spyOn(api, 'huoQuJunShiZhiDaoZhuangTai').mockResolvedValue({
+      zhuangTai: null,
+      keZaiCiZhiDao: true,
+      youLiaoTianJiLu: true,
+    })
+    const 路由 = 创建路由()
+    const 跳转 = vi.spyOn(路由, 'push')
+    const 包 = mount(JunShiZhiDao, {
+      props: { jiaoSeId: '123e4567-e89b-12d3-a456-426614174000' },
+      global: { plugins: [createPinia(), 路由] },
+    })
+    await flushPromises()
+
+    await 包.find('.zhidao-jilu-anniu').trigger('click')
+    await flushPromises()
+    const 记录项 = 包.findAll('.zhidao-jilu-xiangmu')
+    expect(记录项).toHaveLength(1)
+
+    await 记录项[0].trigger('click')
+    await flushPromises()
+    expect(包.find('.zhidao-jilu-xiangqing').exists()).toBe(true)
+    expect(包.text()).toContain('那个地方我也去过')
+    expect(包.text()).not.toContain('周末要不要一起去看看')
+    expect(包.find('.houxuan-biaoqian').exists()).toBe(false)
+    expect(包.findAll('.jilu-hang')).toHaveLength(1)
+    expect(跳转).not.toHaveBeenCalled()
+
+    await 包.find('.jilu-fanhui-anniu').trigger('click')
+    await flushPromises()
+    expect(包.find('.zhidao-jilu-xiangqing').exists()).toBe(false)
+    expect(包.findAll('.zhidao-jilu-xiangmu')).toHaveLength(1)
+    expect(跳转).not.toHaveBeenCalled()
   })
 })

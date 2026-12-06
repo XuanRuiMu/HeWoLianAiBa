@@ -20,7 +20,7 @@ const 轮次: Array<{ 名: string; 预取耗时: number; 就绪滞后: number }>
   { 名: 'guoWangZhanJi', 预取耗时: 120, 就绪滞后: 180 },
   { 名: 'tongZhi', 预取耗时: 260, 就绪滞后: 60 },
   { 名: 'zhangHaoAnQuan', 预取耗时: 90, 就绪滞后: 420 },
-  { 名: 'junShiJiLuXiangQing', 预取耗时: 480, 就绪滞后: 120 },
+  { 名: 'haoYouLieBiao', 预取耗时: 480, 就绪滞后: 120 },
   { 名: 'tiaoZhanZhuYe', 预取耗时: 200, 就绪滞后: 300 },
 ]
 

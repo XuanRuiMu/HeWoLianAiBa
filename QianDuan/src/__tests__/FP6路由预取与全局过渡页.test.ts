@@ -575,7 +575,7 @@ describe('FP-05 过渡渲染源码契约（源码级·锁定不回归）', () =>
 })
 
 describe('FP-6 路由接入契约', () => {
-  it('七个目标路由声明 yuJiaZai，wenAn 均为登记键，zuJian 与组件共用同一惰性导入', () => {
+  it('六个目标路由声明 yuJiaZai，wenAn 均为登记键，zuJian 与组件共用同一惰性导入', () => {
     const yuan = 读源('router/路由表.ts')
     const duiZhao: Array<[string, string]> = [
       ['guoWangZhanJi', 'jiaZaiGuoWangZhanJi'],
@@ -583,7 +583,6 @@ describe('FP-6 路由接入契约', () => {
       ['haoYouLieBiao', 'jiaZaiHaoYouLieBiao'],
       ['tongZhi', 'jiaZaiTongZhiYe'],
       ['zhangHaoAnQuan', 'jiaZaiZhangHaoAnQuan'],
-      ['junShiJiLuXiangQing', 'jiaZaiJunShiJiLu'],
       ['tiaoZhanZhuYe', 'jiaZaiTiaoZhanZhuYe'],
     ]
     for (const [ming, zuJianMing] of duiZhao) {
@@ -598,7 +597,6 @@ describe('FP-6 路由接入契约', () => {
   it('交接消费页的 LuYouMing 与路由名一一对应', () => {
     const duiZhao: Array<[string, string]> = [
       ['views/账号与安全.vue', 'zhangHaoAnQuan'],
-      ['views/军师记录详情.vue', 'junShiJiLuXiangQing'],
       ['views/挑战主页.vue', 'tiaoZhanZhuYe'],
     ]
     for (const [wen, ming] of duiZhao) {

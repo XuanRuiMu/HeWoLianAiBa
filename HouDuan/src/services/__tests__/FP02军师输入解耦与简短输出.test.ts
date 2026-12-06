@@ -224,7 +224,7 @@ describe('无有效证据不进真实模型', () => {
 })
 
 describe('简短结构化输出', () => {
-  it('五字段有硬上限，候选最多三条，空段不补套话', () => {
+  it('五字段有硬上限，下一步的候选行逐行截断后全部保留，空段不补套话', () => {
     const 输出 = JSON.stringify({
       当前局面: '对方只说了在忙，没接你的话题。'.repeat(4),
       下一步怎么回: Array.from({ length: 5 }, (_, 序号) => `候选${序号 + 1}：${'好'.repeat(45)}`).join('\n'),
@@ -237,7 +237,7 @@ describe('简短结构化输出', () => {
     expect(段).not.toBeNull()
     if (!段) return
     expect(Array.from(段.dangQianJuMian)).toHaveLength(40)
-    expect(段.xiaYiBuZenMeHui.split('\n')).toHaveLength(3)
+    expect(段.xiaYiBuZenMeHui.split('\n')).toHaveLength(5)
     for (const 行 of 段.xiaYiBuZenMeHui.split('\n')) {
       expect(Array.from(行).length).toBeLessThanOrEqual(40)
     }
@@ -280,7 +280,7 @@ describe('配置与段定义', () => {
   it('三个分段字段名与限字符合简报要求', () => {
     const 定义 = JunShiZhiDaoDuanDingYi.map((段) => [段.ziDuan, 段.zuiDaZiShu])
     expect(定义).toContainEqual(['dangQianJuMian', 40])
-    expect(定义).toContainEqual(['xiaYiBuZenMeHui', 120])
+    expect(定义).toContainEqual(['xiaYiBuZenMeHui', 40])
     expect(定义).toContainEqual(['kanDaoDeJiXiang', 40])
   })
 })
