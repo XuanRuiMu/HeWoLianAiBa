@@ -190,7 +190,7 @@ beforeEach(() => {
 
 describe('已读不回闸', () => {
   it('最高档时用户消息只标记已读并发已读不回事件，不触发 Director/Writer，不落任何回复', async () => {
-    const { 调度器, 用户房事件 } = 造调度器()
+    const { 调度器, 内部, 用户房事件 } = 造调度器()
     chongTuHuMock.huoQuChongTuZhuangTai.mockResolvedValue('yiDuBuHui')
     pingPanMock.pingPanXiuFu.mockResolvedValue('wuGuan')
     vi.mocked(huoQuZuiJinDuiHuaLiShi).mockResolvedValue([造历史('yonghu', 'm-1', '你到底还理不理我')] as never)
@@ -205,7 +205,7 @@ describe('已读不回闸', () => {
     ])
     expect(chongTuHuMock.huaJieChongTu).not.toHaveBeenCalled()
     expect(chongTuHuMock.diZengFuYanJiShu).not.toHaveBeenCalled()
-    expect(调度器.是否处理中()).toBe(false)
+    expect(内部.处理中).toBe(false)
   })
 
   it('已读不回状态里敷衍发言：不化解且敷衍计数加一，依旧静默', async () => {

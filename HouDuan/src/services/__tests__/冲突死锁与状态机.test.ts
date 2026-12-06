@@ -100,6 +100,9 @@ vi.mock('../Prompt构建器', async (importOriginal) => {
 vi.mock('../../utils/debug日志', () => 日志Mock)
 
 import { AI回复调度器 } from '../AI回复调度器'
+import { 保存角色XiaoXi } from '../AI输入准备'
+import { chuLiYouXiJieShu } from '../胜利失败条件'
+import { XiaoXiPeiZhi } from '../../config/消息配置'
 
 function 造调度器() {
   const emit = vi.fn()
@@ -173,23 +176,86 @@ describe('处理中标志不会永久卡死', () => {
     const { 调度器, 内部 } = 造调度器()
     内部.处理中 = true
     调度器.重置()
-    expect(调度器.是否处理中()).toBe(false)
+    expect(内部.处理中).toBe(false)
   })
 
-  it('处理中时新消息进入待补发，而不是丢弃', async () => {
+  it('处理中且一次都没交付时，新消息打断旧回合：控制器被 abort、当前处理ID 递增、不排队等待', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    const 取消控制器 = new AbortController()
+    内部.处理中 = true
+    内部.本回合已交付 = false
+    内部.取消控制器 = 取消控制器
+    内部.当前处理ID = 5
+    内部.检测用户消息并决定后续 = async () => undefined
+
+    await 调度器.处理用户消息('m-9')
+
+    expect(取消控制器.signal.aborted).toBe(true)
+    expect(内部.当前处理ID).toBeGreaterThan(5)
+    expect(内部.取消控制器).toBeNull()
+  })
+
+  it('处理中但已经把回复交付给用户时，新消息排队等本轮收尾，不打断也不丢状态', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    const 取消控制器 = new AbortController()
+    内部.处理中 = true
+    内部.本回合已交付 = true
+    内部.取消控制器 = 取消控制器
+    内部.当前处理ID = 5
+
+    await 调度器.处理用户消息('m-10')
+
+    expect(取消控制器.signal.aborted).toBe(false)
+    expect(内部.当前处理ID).toBe(5)
+    expect(内部.处理中).toBe(true)
+  })
+})
+
+describe('打断期间的连发计数', () => {
+  it('打断照常累计到预警条数并发出预警，计数随即清零', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    vi.mocked(保存角色XiaoXi).mockResolvedValueOnce({
+      id: 'y-1',
+      hui_hua_id: 'j-1',
+      fa_song_zhe_id: 'j-1',
+      fa_song_zhe_lei_xing: 'jiaose',
+      nei_rong: '你还在吗',
+      lei_xing: 'wenben',
+      shi_jian_chuo: Date.now(),
+      yi_du: false,
+    })
+    内部.处理中 = true
+    内部.本回合已交付 = false
+    内部.取消控制器 = new AbortController()
+    内部.自上一条角色消息以来的用户消息计数 = XiaoXiPeiZhi.lianFaYuJingTiaoShu - 1
+
+    await 调度器.处理用户消息('m-11')
+
+    expect(vi.mocked(保存角色XiaoXi)).toHaveBeenCalledTimes(1)
+    expect(内部.自上一条角色消息以来的用户消息计数).toBe(0)
+  })
+
+  it('打断不计入判负：打断前已达阈值前一条也不判负', async () => {
     const { 调度器, 内部 } = 造调度器()
     内部.处理中 = true
-    await 调度器.处理用户消息('m-9')
-    expect(内部.待补发消息ID).toBe('m-9')
+    内部.本回合已交付 = false
+    内部.取消控制器 = new AbortController()
+    内部.连发判负累计数 = XiaoXiPeiZhi.lianFaMianDaRaoTiaoShu - 1
+    内部.检测用户消息并决定后续 = async () => undefined
+
+    await 调度器.处理用户消息('m-12')
+
+    expect(chuLiYouXiJieShu).not.toHaveBeenCalled()
+    expect(内部.连发判负累计数).toBe(XiaoXiPeiZhi.lianFaMianDaRaoTiaoShu - 1)
   })
 
-  it('补发消息ID取走后被清空，不会重复补发同一条', async () => {
-    const { 内部 } = 造调度器()
-    内部.处理中 = true
-    内部.待补发消息ID = 'm-9'
-    const 取出 = 内部.待补发消息ID
-    内部.待补发消息ID = undefined
-    expect(取出).toBe('m-9')
-    expect(内部.待补发消息ID).toBeUndefined()
+  it('没在生成时连发到判负阈值照常判负', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    内部.连发判负累计数 = XiaoXiPeiZhi.lianFaMianDaRaoTiaoShu - 1
+    内部.自上一条角色消息以来的用户消息计数 = 0
+
+    await 调度器.处理用户消息('m-13')
+
+    expect(chuLiYouXiJieShu).toHaveBeenCalledWith('u-1', 'j-1', 'shi_bai_mian_da_rao')
   })
 })

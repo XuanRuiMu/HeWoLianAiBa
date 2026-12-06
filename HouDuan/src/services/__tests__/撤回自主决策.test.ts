@@ -131,9 +131,7 @@ function 造调度器() {
 }
 
 async function 跑一轮(内部: Record<string, unknown>, 驱动ID: string | null): Promise<void> {
-  await (内部.触发AI处理 as () => Promise<void>).call(
-    Object.assign(内部, { 本轮驱动消息ID: 驱动ID }),
-  )
+  await (内部.触发AI处理 as (gouDongXiaoXiId: string | null) => Promise<void>)(驱动ID)
 }
 
 beforeEach(() => {

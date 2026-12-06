@@ -121,7 +121,7 @@ describe('冲突闸门链异常时的降级', () => {
     await expect(调度器.处理用户消息('m-1')).resolves.toBeUndefined()
 
     expect(日志Mock.debug日志.warn).toHaveBeenCalled()
-    expect(调度器.是否处理中()).toBe(false)
+    expect((调度器 as unknown as { 处理中: boolean }).处理中).toBe(false)
   })
 
   it('已读不回修复判定抛错时按不化解处理，静默但不崩且状态不改', async () => {
@@ -134,7 +134,7 @@ describe('冲突闸门链异常时的降级', () => {
 
     expect(chongTuHuMock.huaJieChongTu).not.toHaveBeenCalled()
     expect(chongTuHuMock.biaoJiXiaoXiYiDu).toHaveBeenCalledWith('u-1', 'j-1', [])
-    expect(调度器.是否处理中()).toBe(false)
+    expect((调度器 as unknown as { 处理中: boolean }).处理中).toBe(false)
   })
 
   it('闸门链整体异常不会向外抛，主流程异常被吞掉并留错误日志', async () => {
@@ -151,6 +151,6 @@ describe('冲突闸门链异常时的降级', () => {
     const 调度器 = 造调度器()
 
     await expect(调度器.处理用户消息('m-3')).resolves.toBeUndefined()
-    expect(调度器.是否处理中()).toBe(false)
+    expect((调度器 as unknown as { 处理中: boolean }).处理中).toBe(false)
   })
 })
