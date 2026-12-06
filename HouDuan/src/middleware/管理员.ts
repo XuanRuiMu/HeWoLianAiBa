@@ -7,6 +7,7 @@ import { shiBaiXiangYing } from '../utils/xiangying'
 import { 取管理角色, 角色具备能力, type 管理角色, type 管理能力 } from '../utils/角色能力'
 import type { RenZhengQingQiu } from './认证'
 import { CuoWuDaiMa, JiuDaiMa } from '../config/错误码注册表'
+import { yanZhengUUID } from '../utils/验证'
 
 export interface GuanLiQingQiu extends RenZhengQingQiu {
   guan_li_jiao_se?: 管理角色
@@ -83,6 +84,7 @@ function xieRuHuanCun(用户ID: string, zhi: 管理角色 | null, daoQiHaoMiao: 
 }
 
 export async function anYongHuIdQuJiaoSe(用户ID: string): Promise<管理角色 | null> {
+  if (!yanZhengUUID(用户ID)) return null
   const xianZaiHaoMiao = Date.now()
   const huanCun = jiaoSeHuanCun.get(用户ID)
   if (huanCun && huanCun.daoQiHaoMiao > xianZaiHaoMiao) {
