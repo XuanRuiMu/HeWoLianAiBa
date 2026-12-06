@@ -111,7 +111,7 @@ export interface CheHuiChongBian {
   xiaoZhunYouXiao: () => boolean
   xiaoZhunShiKe: () => number | null
   shuaXinShiJianXiaoZhun: (fuWuQiHaoMiao: number | null | undefined) => void
-  jiLuKeChongBian: (xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean) => void
+  jiLuKeChongBian: (xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean, shiBenDi?: boolean) => void
   jiLuChongBianYuanWen: (xiaoXiId: string, yuanWen: string) => void
   quChongBianYuanWen: (xiaoXiId: string) => Promise<string | null>
   qingKong: () => void
@@ -140,14 +140,16 @@ export function chuangJianCheHuiChongBian(yiLai: CheHuiChongBianYiLai): CheHuiCh
     return xiaoZhunYouXiao() ? shiJianXiaoZhunQi.duQu() : null
   }
 
-  function panXiaoXi(xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean): void {
+  function panXiaoXi(xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean, shiBenDi = false): void {
     const jian = xiaoXi.id
     if (!jian) return
     const keYong =
       xiaoXi.yi_che_hui === true &&
       shiBenRen &&
-      xiaoZhunYouXiao() &&
-      shiKeChongBian(xiaoXi.lei_xing, xiaoXi.shi_jian_chuo, shiJianXiaoZhunQi.duQu(), true)
+      (shiBenDi
+        ? shiKeChongBian(xiaoXi.lei_xing, xiaoXi.shi_jian_chuo, Date.now(), true)
+        : xiaoZhunYouXiao() &&
+          shiKeChongBian(xiaoXi.lei_xing, xiaoXi.shi_jian_chuo, shiJianXiaoZhunQi.duQu(), true))
     if (keYong) keYongJiHe.value.add(jian)
     else keYongJiHe.value.delete(jian)
   }
@@ -193,8 +195,12 @@ export function chuangJianCheHuiChongBian(yiLai: CheHuiChongBianYiLai): CheHuiCh
     })()
   }
 
-  function jiLuKeChongBian(xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean): void {
+  function jiLuKeChongBian(xiaoXi: CheHuiChongBianXiaoXi, shiBenRen: boolean, shiBenDi = false): void {
     if (!xiaoXi || !xiaoXi.id) return
+    if (shiBenDi) {
+      panXiaoXi(xiaoXi, shiBenRen, true)
+      return
+    }
     if (!xiaoZhunYouXiao()) {
       jiLuDaiXiaoZhun(xiaoXi, shiBenRen)
       queBaoShiJianXiaoZhun()

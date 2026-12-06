@@ -165,6 +165,7 @@ export const fanYi = {
     faSongShiBai: '消息发送失败，请重试',
     miDengJianChongTu: '同一请求标识不能用于不同内容',
     cheHuiShiBai: '消息撤回失败',
+    xiaoXiYiCheHuiWuFaChongFa: '这条消息已经撤回过了，不能再次发送',
     jiaoSeBuCunZai: '聊天对象不存在',
     wuQuanXian: '无权访问该聊天',
     ninCheHuiLeYiTiaoXiaoXi: '你撤回了一条消息',

@@ -468,6 +468,7 @@ export class AI回复调度器 {
     if (!消息ID || !this.处理中) return false
     if (this.当前驱动消息ID === 消息ID) {
       this.重置()
+      this.安排在途撤回后续答()
       return true
     }
     const 历史消息 = await huoQuZuiJinDuiHuaLiShi(this.用户ID, this.角色ID).catch(() => null)
@@ -476,7 +477,18 @@ export class AI回复调度器 {
     const 焦点末条 = 焦点列表?.[焦点列表.length - 1]
     if (!焦点末条 || 焦点末条.id !== 消息ID) return false
     this.重置()
+    this.安排在途撤回后续答()
     return true
+  }
+
+  private 安排在途撤回后续答(): void {
+    void this.读取未答段首条ID((xiang) => xiang.yi_che_hui !== true).then((首条ID) => {
+      if (首条ID === null || this.处理中) return
+      debug日志.info('AI调度器', '驱动消息撤回作废后同批还剩未答用户消息，续答一轮', {
+        xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, qu_dong_xiao_xi_id: 首条ID },
+      })
+      void this.处理用户消息(首条ID)
+    })
   }
 
   private 取本轮已发表情包数(处理ID: number): number {
@@ -956,13 +968,18 @@ private 当地现在小时(): number {
     }
   }
 
-  private async 读取未答段首条ID(): Promise<string | null> {
+  private async 读取未答段首条ID(
+    挑选?: (xiang: DuiHuaLiShiXiang) => boolean,
+  ): Promise<string | null> {
     try {
       const 历史消息 = await huoQuZuiJinDuiHuaLiShi(this.用户ID, this.角色ID)
       const 最新一条 = 历史消息[历史消息.length - 1]
       if (最新一条 && 最新一条.fa_song_zhe_lei_xing === 'jiaose' && 最新一条.yi_che_hui !== true) return null
       const 未答段 = quBenLunLianFaJiaoDian(历史消息, null)
-      const 首条ID = 未答段?.xiaoXiLieBiao[0]?.id
+      const 首条 = 挑选
+        ? 未答段?.xiaoXiLieBiao.find((xiang) => 挑选(xiang))
+        : 未答段?.xiaoXiLieBiao[0]
+      const 首条ID = 首条?.id
       return typeof 首条ID === 'string' && 首条ID.trim() !== '' ? 首条ID : null
     } catch (cuoWu) {
       debug日志.warn('AI调度器', '读取未答段失败，本轮不安排续答', {

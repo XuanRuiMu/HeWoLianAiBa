@@ -83,6 +83,7 @@ import DuanWangHengFu from '@/components/断网横幅.vue'
 import YeMianGuoDuZaiRu from '@/components/页面过渡载入.vue'
 import FanKuiTanChuang from '@/components/意见反馈/反馈弹窗.vue'
 import { 使用用户仓库 } from '@/stores/用户'
+import { 使用聊天仓库 } from '@/stores/聊天'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 import { gouJianCaoDiDiZhi, shiFouCaoDiDiaoShi } from '@/utils/CaoDiBeiJing'
 import { caoDiPeiZhi } from '@/config/站点配置'
@@ -95,6 +96,7 @@ import { use禁止自动填充 } from '@/composables/use禁止自动填充'
 
 const route = useRoute()
 const 用户仓库 = 使用用户仓库()
+const 聊天仓库 = 使用聊天仓库()
 const 设置仓库 = 使用用户设置仓库()
 const 主题仓库 = 使用主题仓库()
 const shiQianSe = computed(() => 主题仓库.dangQianZhuti === 浅色值)
@@ -650,6 +652,7 @@ watch(键盘高度值, () => gengXinShiJiaoKouGaoDu())
 
 onMounted(() => {
   用户仓库.queBaoShenFenJiuXu()
+  聊天仓库.补打未送达作废()
   gengXinShiJiaoKouGaoDu()
   jianCeAnQuanQuYu()
   if (window.visualViewport) {
