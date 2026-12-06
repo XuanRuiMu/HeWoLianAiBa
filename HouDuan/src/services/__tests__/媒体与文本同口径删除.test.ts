@@ -39,8 +39,8 @@ vi.mock('../公开编号', () => ({
 }))
 
 import { redis } from '../../redis'
-import { 作废未送达用户消息, 删除会话消息 } from '../消息'
-import { 清空调度器在途登记, 登记会话调度器 } from '../调度器在途登记'
+import { 作废未送达用户消息 } from '../消息'
+import { 清空调度器在途登记 } from '../调度器在途登记'
 
 const 临时根 = fs.mkdtempSync(path.join(os.tmpdir(), 'meiti-tongkeng-'))
 process.env.MEI_TI_CUN_CHU_GEN_MU_LU = 临时根
@@ -237,47 +237,6 @@ describe('作废未送达：媒体与文本同口径', () => {
   })
 })
 
-describe('删除会话：连带清理非文本资源', () => {
-  it('删除会话后该会话消息、媒体行与文件消失，其它会话不受影响', async () => {
-    const 文件A = 落盘(ShaA)
-    const 文件B = 落盘(ShaB)
-    const 状态: 库状态 = {
-      消息: [
-        造行({ ID: 'a-1', 媒体ID: 媒体A }),
-        造行({ ID: 'a-2', 发送者: 'jiaose', 类型: 'wenben', 媒体ID: null, 幂等键: null, 内容块: null }),
-        造行({ ID: 'b-1', 角色ID: 角色B, 媒体ID: 媒体B, 幂等键: null }),
-      ],
-      媒体: [
-        { ID: 媒体A, SHA256: ShaA },
-        { ID: 媒体B, SHA256: ShaB },
-      ],
-      好友媒体: new Set(),
-      表情媒体: new Set(),
-    }
-    摆库(状态)
-
-    const 结果 = await 删除会话消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A })
-
-    expect(结果.cheng_gong).toBe(true)
-    expect(结果.shan_chu_xiao_xi_shu).toBe(2)
-    expect(结果.shan_chu_mei_ti_shu).toBe(1)
-    expect(结果.shan_chu_wen_jian_shu).toBe(1)
-    expect(状态.消息.map((hang) => hang.ID)).toEqual(['b-1'])
-    expect(状态.媒体.map((hang) => hang.ID)).toEqual([媒体B])
-    expect(fs.existsSync(文件A)).toBe(false)
-    expect(fs.existsSync(文件B)).toBe(true)
-  })
-
-  it('删除会话后回退消息总数统计缓存', async () => {
-    const 状态: 库状态 = { 消息: [造行({ ID: 'a-1' })], 媒体: [], 好友媒体: new Set(), 表情媒体: new Set() }
-    摆库(状态)
-
-    await 删除会话消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A })
-
-    expect(redis.del).toHaveBeenCalledWith(`xiao_xi_zong_shu:${用户ID}:${角色A}`)
-  })
-})
-
 describe('媒体回收 SQL 与真实库类型对齐', () => {
   it('四路 ID 全部按 text 对齐，好友消息内容块也在扫描范围内', async () => {
     const 状态: 库状态 = {
@@ -358,39 +317,3 @@ describe('多图消息只回收一张的缺口', () => {
   })
 })
 
-describe('删除会话先作废在途 AI 回合', () => {
-  it('删除会话时先重置该会话的调度器，让在途落库走已作废撤回路径', async () => {
-    const 状态: 库状态 = {
-      消息: [造行({ ID: 'a-1' })],
-      媒体: [],
-      好友媒体: new Set(),
-      表情媒体: new Set(),
-    }
-    摆库(状态)
-    const 调度器桩 = { 重置: vi.fn() }
-    登记会话调度器(调度器桩, 用户ID, 角色A)
-
-    await 删除会话消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A })
-
-    expect(调度器桩.重置).toHaveBeenCalledTimes(1)
-  })
-
-  it('只作废本会话的调度器，别的会话的在途回合不受影响', async () => {
-    const 状态: 库状态 = {
-      消息: [造行({ ID: 'a-1' })],
-      媒体: [],
-      好友媒体: new Set(),
-      表情媒体: new Set(),
-    }
-    摆库(状态)
-    const 本会话 = { 重置: vi.fn() }
-    const 别的会话 = { 重置: vi.fn() }
-    登记会话调度器(本会话, 用户ID, 角色A)
-    登记会话调度器(别的会话, 用户ID, 角色B)
-
-    await 删除会话消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A })
-
-    expect(本会话.重置).toHaveBeenCalledTimes(1)
-    expect(别的会话.重置).not.toHaveBeenCalled()
-  })
-})

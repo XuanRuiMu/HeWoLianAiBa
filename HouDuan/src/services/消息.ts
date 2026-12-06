@@ -11,7 +11,6 @@ import { 解析结局类型, 解析结局文案 } from '../utils/结局'
 import { 归一角色性别 } from '../utils/性别'
 import { debug日志, jiLuXiaoXiCaoZuo, jiLuSocketShiJian } from '../utils/debug日志'
 import { shengChengQianMingURL, huiShouWuYinYongMeiTi, qingLiWuYinYongMeiTiWenJian } from './媒体存储'
-import { 作废会话在途回合 } from './调度器在途登记'
 import { 短名转UUID } from './表情包库'
 import { 解析短名 } from './表情包解析'
 import { shiDanChunBiaoQingBao, tiQuBiaoQingBaoDuanMing } from './表情包标记'
@@ -1255,20 +1254,6 @@ export async function 作废未送达用户消息(
   return jieGuo
 }
 
-export interface 删除会话参数 {
-  yong_hu_id: string
-  jiao_se_id: string
-}
-
-export interface 删除会话结果 {
-  cheng_gong: boolean
-  shan_chu_xiao_xi_shu: number
-  shan_chu_mei_ti_shu: number
-  shan_chu_wen_jian_shu: number
-  ti_shi?: string
-  zhuang_tai_ma?: number
-}
-
 function 收集会话媒体ID(rows: readonly Record<string, unknown>[]): string[] {
   const jiHe = new Set<string>()
   for (const hang of rows) {
@@ -1281,96 +1266,6 @@ function 收集会话媒体ID(rows: readonly Record<string, unknown>[]): string[
     }
   }
   return [...jiHe]
-}
-
-export async function 删除会话消息(canShu: 删除会话参数): Promise<删除会话结果> {
-  const kongJieGuo: 删除会话结果 = {
-    cheng_gong: true,
-    shan_chu_xiao_xi_shu: 0,
-    shan_chu_mei_ti_shu: 0,
-    shan_chu_wen_jian_shu: 0,
-  }
-  const jiaoSe = await 取角色所有者(canShu.jiao_se_id)
-  if (!jiaoSe) {
-    return { ...kongJieGuo, cheng_gong: false, ti_shi: huoQuFanYi('liaoTian', 'jiaoSeBuCunZai'), zhuang_tai_ma: 404 }
-  }
-  if (jiaoSe.yong_hu_id !== canShu.yong_hu_id) {
-    return { ...kongJieGuo, cheng_gong: false, ti_shi: huoQuFanYi('liaoTian', 'wuQuanXian'), zhuang_tai_ma: 403 }
-  }
-
-  const zuoFeiHuiHeShu = 作废会话在途回合(canShu.yong_hu_id, canShu.jiao_se_id)
-  if (zuoFeiHuiHeShu > 0) {
-    debug日志.info('消息服务', '删除会话前已作废在途 AI 回合，落库将走已作废撤回路径', {
-      xiang_qing: {
-        yong_hu_id: canShu.yong_hu_id,
-        jiao_se_id: canShu.jiao_se_id,
-        zuo_fei_shu: zuoFeiHuiHeShu,
-      },
-    })
-  }
-
-  const keHuDuan = await 数据库.connect()
-  let xiaoXiShu = 0
-  let meiTiShu = 0
-  let daiQingWenJian: string[] = []
-  try {
-    await keHuDuan.query('BEGIN')
-    await suoDingHuiHua(keHuDuan, canShu.yong_hu_id, canShu.jiao_se_id)
-    const meiTiXing = await keHuDuan.query(
-      `SELECT "媒体ID", "内容块" FROM "消息"
-       WHERE "用户ID" = $1 AND "角色ID" = $2 AND ("媒体ID" IS NOT NULL OR "内容块" IS NOT NULL)`,
-      [canShu.yong_hu_id, canShu.jiao_se_id],
-    )
-    const shanChu = await keHuDuan.query(
-      `DELETE FROM "消息" WHERE "用户ID" = $1 AND "角色ID" = $2`,
-      [canShu.yong_hu_id, canShu.jiao_se_id],
-    )
-    xiaoXiShu = Number(shanChu.rowCount ?? 0)
-    await keHuDuan.query(
-      `DELETE FROM "对话摘要" WHERE "用户ID" = $1 AND "角色ID" = $2`,
-      [canShu.yong_hu_id, canShu.jiao_se_id],
-    )
-    const daiShouMeiTi = 收集会话媒体ID(meiTiXing.rows)
-    const huiShou = await huiShouWuYinYongMeiTi(keHuDuan, daiShouMeiTi)
-    meiTiShu = huiShou.shan_chu_hang_shu
-    daiQingWenJian = huiShou.dai_qing_wen_jian
-    if (daiShouMeiTi.length > meiTiShu) {
-      debug日志.info('消息服务', '删除会话时部分媒体仍被其它消息引用，保留媒体行与文件', {
-        xiang_qing: {
-          yong_hu_id: canShu.yong_hu_id,
-          jiao_se_id: canShu.jiao_se_id,
-          bao_liu_shu: daiShouMeiTi.length - meiTiShu,
-        },
-      })
-    }
-    await keHuDuan.query('COMMIT')
-  } catch (cuoWu) {
-    try {
-      await keHuDuan.query('ROLLBACK')
-    } catch {
-    }
-    throw cuoWu
-  } finally {
-    keHuDuan.release()
-  }
-
-  await 失效消息总数缓存(canShu.yong_hu_id, canShu.jiao_se_id)
-  const wenJianShu = await qingLiWuYinYongMeiTiWenJian(daiQingWenJian)
-  debug日志.info('消息服务', '会话消息已删除并回收媒体', {
-    xiang_qing: {
-      yong_hu_id: canShu.yong_hu_id,
-      jiao_se_id: canShu.jiao_se_id,
-      xiao_xi_shu: xiaoXiShu,
-      mei_ti_shu: meiTiShu,
-      wen_jian_shu: wenJianShu,
-    },
-  })
-  return {
-    cheng_gong: true,
-    shan_chu_xiao_xi_shu: xiaoXiShu,
-    shan_chu_mei_ti_shu: meiTiShu,
-    shan_chu_wen_jian_shu: wenJianShu,
-  }
 }
 
 export async function 撤回角色消息(

@@ -30,8 +30,7 @@ vi.mock('../../socket/io', () => ({
 
 import { 数据库 } from '../../数据库'
 import { huiShouWuYinYongMeiTi } from '../媒体存储'
-import { 作废未送达用户消息, 删除会话消息 } from '../消息'
-import { 清空调度器在途登记 } from '../调度器在途登记'
+import { 作废未送达用户消息 } from '../消息'
 
 const 临时根 = fs.mkdtempSync(path.join(os.tmpdir(), 'meiti-zhenku-'))
 process.env.MEI_TI_CUN_CHU_GEN_MU_LU = 临时根
@@ -162,7 +161,7 @@ describe.skipIf(!可连库)('媒体回收在真实 PostgreSQL 上可执行', () 
   })
 })
 
-describe.skipIf(!可连库)('带媒体的作废与删除会话在真实库上跑通', () => {
+describe.skipIf(!可连库)('带媒体的作废在真实库上跑通', () => {
   it('作废未送达一条三图消息：消息行、三条媒体行与文件全部回收', async () => {
     const shaA = 新SHA()
     const shaB = 新SHA()
@@ -224,57 +223,6 @@ describe.skipIf(!可连库)('带媒体的作废与删除会话在真实库上跑
     expect(await 媒体行数([媒体])).toBe(1)
     expect(fs.existsSync(文件)).toBe(true)
     await 数据库.query(`DELETE FROM "好友消息" WHERE "发送者ID" = $1 AND "接收者ID" = $2`, [用户A, 用户B])
-    await 数据库.query(`DELETE FROM "媒体文件" WHERE "ID" = $1`, [媒体])
-  })
-
-  it('删除带媒体的会话：消息、媒体行与文件一并回收并回退总数缓存', async () => {
-    const sha = 新SHA()
-    const 文件 = 落盘(sha)
-    const 媒体 = await 建媒体(用户A, sha)
-    await 数据库.query(
-      `INSERT INTO "消息" ("用户ID", "角色ID", "内容", "发送者", "类型", "媒体ID", "客户端序号")
-       VALUES ($1, $2, '删我', 'yonghu', 'tuPian', $3, 1)`,
-      [用户A, 角色A, 媒体],
-    )
-    await 数据库.query(
-      `INSERT INTO "消息" ("用户ID", "角色ID", "内容", "发送者", "类型", "客户端序号")
-       VALUES ($1, $2, '也删我', 'jiaose', 'wenBen', 2)`,
-      [用户A, 角色A],
-    )
-    清空调度器在途登记()
-
-    const 结果 = await 删除会话消息({ yong_hu_id: 用户A, jiao_se_id: 角色A })
-
-    expect(结果.cheng_gong).toBe(true)
-    expect(结果.shan_chu_xiao_xi_shu).toBe(2)
-    expect(结果.shan_chu_mei_ti_shu).toBe(1)
-    expect(await 媒体行数([媒体])).toBe(0)
-    expect(fs.existsSync(文件)).toBe(false)
-    const 残留 = await 数据库.query(
-      `SELECT COUNT(*)::int AS shu FROM "消息" WHERE "用户ID" = $1 AND "角色ID" = $2`,
-      [用户A, 角色A],
-    )
-    expect(Number(残留.rows[0].shu)).toBe(0)
-  })
-
-  it('删除会话只清本会话，别处引用同一媒体时保留媒体行', async () => {
-    const sha = 新SHA()
-    const 媒体 = await 建媒体(用户A, sha)
-    await 数据库.query(
-      `INSERT INTO "消息" ("用户ID", "角色ID", "内容", "发送者", "类型", "媒体ID", "客户端序号")
-       VALUES ($1, $2, '', 'yonghu', 'tuPian', $3, 1)`,
-      [用户A, 角色A, 媒体],
-    )
-    await 数据库.query(
-      `INSERT INTO "消息" ("用户ID", "角色ID", "内容", "发送者", "类型", "媒体ID", "客户端序号")
-       VALUES ($1, $2, '', 'yonghu', 'tuPian', $3, 1)`,
-      [用户A, 角色B, 媒体],
-    )
-
-    await 删除会话消息({ yong_hu_id: 用户A, jiao_se_id: 角色A })
-
-    expect(await 媒体行数([媒体])).toBe(1)
-    await 数据库.query(`DELETE FROM "消息" WHERE "角色ID" = $1`, [角色B])
     await 数据库.query(`DELETE FROM "媒体文件" WHERE "ID" = $1`, [媒体])
   })
 })
