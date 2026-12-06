@@ -13,6 +13,7 @@ import { 数据库 } from '../数据库'
 import { fanYi, huoQuFanYi } from '../config/translations'
 import { 归一角色性别, type 角色性别 } from '../utils/性别'
 import { xiaoChuShuZhiXieLu } from '../utils/数值泄露过滤'
+import { 抹去证据段编号 } from '../utils/证据段编号过滤'
 import { guoLvFenXiBiaoDa } from '../utils/分析层表达过滤'
 import {
   构建复盘可见性,
@@ -328,7 +329,7 @@ export function 消息序号转段号(duanLieBiao: FuPanDuan[], xiaoXiXuHao: num
 
 export function 渲染段号证据(duanLieBiao: FuPanDuan[], xiaoXiXuHao: number, yuanWen: string): string {
   const duanHao = 消息序号转段号(duanLieBiao, xiaoXiXuHao)
-  return duanHao === null ? '' : `第${duanHao}段『${yuanWen}』`
+  return duanHao === null ? '' : `『${yuanWen}』`
 }
 
 /** 用后台特质词当探测器，只输出聊天里真实出现的句子作为渣型迹象。 */
@@ -406,7 +407,7 @@ function gouJianZhaXingBuFen(): string {
   return [
     '【渣型复盘要求】',
     '对象类型是渣型，结算后已经明确展示给玩家，你可以直接说「TA是渣型」，并教玩家局中怎么辨别。',
-    '教辨别只能落在聊天上：指出对方哪几句、哪种忽冷忽热的节奏是信号，并标出它所在的段号，让玩家下次自己也能看出来；不许直接甩后台的识破线索清单，不许说「后台配置是渣型」。',
+    '教辨别只能落在聊天上：直接引用对方说过的原话，指出哪几句、哪种忽冷忽热的节奏是信号，让玩家下次自己也能看出来；不许报第几段，不许直接甩后台的识破线索清单，不许说「后台配置是渣型」。',
     'zha_dian_ti_shi 要写清「哪句话是套路」和「下次怎么识别」两件事，合起来不超过 50 字，只引用聊天里真实出现过的原话；它会作为醒目的渣型警示块展示给玩家。',
     '如果这局主要是玩家自己太急、太黏、话题没接住导致失败，先照实说玩家的问题，不许用「TA是渣型」替玩家开脱。',
     '',
@@ -560,16 +561,16 @@ function gouJianFuPanPrompt(canShu: FuPanPromptCanShu): string {
     '  "zha_dian_ti_shi": "（仅渣型局）哪句话是套路 + 下次怎么识别，不超过 50 字",',
     '  "zong_jie": {',
     `    "jie_ju_lei_xing": "这局是以什么方式结束的（结局名称，不超过 ${ZongJieZiDuanZiShu.jieJuLeiXing} 字）",`,
-    `    "jie_ju_yuan_yin": "一句话说清为什么是这个结局（不超过 ${ZongJieZiDuanZiShu.jieJuYuanYin} 字）",`,
+    `    "jie_ju_yuan_yin": "把「为什么是这个结局」和「用户当时的表现」合起来写成一两句（不超过 ${ZongJieZiDuanZiShu.jieJuYuanYin} 字）",`,
     '    "dui_xiang_lei_xing": "渣型"|"正常",',
-    '    "yong_hu_biao_xian": "对用户表现的评估",',
+
     '    "gai_jin_jian_yi": "改进建议"',
     '  }',
     '}',
     '',
     '【pi_zhu 要求】',
     `1. 只挑最值得说的段点评，最多 ${FuPanPiZhuZuiDaTiaoShu} 条，按重要程度从高到低排；不值得说的段直接跳过，不凑数。`,
-    '2. xu_hao 是段序号（对应下面聊天记录每行开头的序号）。必须准确对应，不要编造不存在的序号。',
+    '2. xu_hao 是这段聊天在下面记录里的序号，只用来定位点评挂在哪一段，必须准确对应；点评正文里不要写第几段。',
     `3. pi_zhu_nei_rong 是对该段的一句话点评，不超过 ${FuPanPiZhuDanTiaoZuiDaZiShu} 字，自然口语，像朋友吐槽，且必须能从这一段聊天里找到依据。`,
     '4. qing_gan 是情感标签：积极/消极/中性。',
     '5. 对象类型与性格是结算后揭晓的，可以说；但好感度总分、关系阶段、四维、后台摘要这些玩家不知道的东西，不许出现在 pi_zhu_nei_rong 里，也不许出现具体分数或"TA在试探你""你在讨好"这类读心断言——只说你从聊天里看到的东西。',
@@ -577,9 +578,9 @@ function gouJianFuPanPrompt(canShu: FuPanPromptCanShu): string {
     '',
     '【zong_jie 要求】',
     `1. jie_ju_lei_xing：必填。写清这局是以什么方式结束的，直接用【本局结局】里给出的结局名称，不要自己另起名字；没有结局信息时，按聊天里真实的收场方式写。`,
-    `2. jie_ju_yuan_yin：必填。一句话说清为什么是这个结局，要能对上结局判定依据或聊天里真实发生的事；不超过 ${ZongJieZiDuanZiShu.jieJuYuanYin} 字。`,
+    `2. jie_ju_yuan_yin：必填。把「为什么是这个结局」和「用户当时的表现」合成一段写，两句以内，要能对上结局判定依据或聊天里真实发生的事；不超过 ${ZongJieZiDuanZiShu.jieJuYuanYin} 字。`,
     '3. dui_xiang_lei_xing：明确标注"渣型"或"正常"（这是用户需要知道的关键信息）；判断必须引用一条具体聊天迹象当依据，禁止说"后台配置是渣型"。',
-    `4. yong_hu_biao_xian：评估用户表现，不超过 ${ZongJieZiDuanZiShu.yongHuBiaoXian} 字，自然口语；若用户聊天早期就表白，必须点出"表白太快了"并引用那条消息。`,
+    `4. 用户表现并进 jie_ju_yuan_yin，不再单独成段；若用户聊天早期就表白，必须点出"表白太快了"并引用那条消息。`,
     `5. gai_jin_jian_yi：给一句话改进建议，不超过 ${ZongJieZiDuanZiShu.gaiJinJianYi} 字；客观中立，只基于聊天迹象。`,
     `6. 总结整段不超过 ${ZongJieZuiDaHangShu} 行，每行一个字段；不要出现后台词（信任度/亲密度/趣味度/关怀度/总分/关系阶段/好感度）或具体分数，也不要用读心断言替对方下结论。`,
     ...(canShu.zaoBiaoBai
@@ -655,16 +656,19 @@ export function shengChengFuPanZongJie(
       zhuanHuanWeiWenBen(obj.jie_ju_yuan_yin).trim() ||
       zhuanHuanJieJuYuanYin(benJuJieJu?.yuanYin ?? '') ||
       ''
+    const yongHuBiaoXianWenBen = zhuanHuanWeiWenBen(obj.yong_hu_biao_xian).trim()
+    if (!jieJuYuanYin && yongHuBiaoXianWenBen) {
+      buJian.push(`${huoQuFanYi('zhanJi', 'jieJuYuanYin')}：${jieDuanWenBen(yongHuBiaoXianWenBen, ZongJieZiDuanZiShu.yongHuBiaoXian)}`)
+    }
     if (jieJuYuanYin) {
-      buJian.push(`${huoQuFanYi('zhanJi', 'jieJuYuanYin')}：${jieDuanWenBen(jieJuYuanYin, ZongJieZiDuanZiShu.jieJuYuanYin)}`)
+      const heBing = yongHuBiaoXianWenBen
+        ? `${jieJuYuanYin.replace(/[。；;]\s*$/, '')}；${yongHuBiaoXianWenBen}`
+        : jieJuYuanYin
+      buJian.push(`${huoQuFanYi('zhanJi', 'jieJuYuanYin')}：${jieDuanWenBen(heBing, ZongJieZiDuanZiShu.jieJuYuanYin + ZongJieZiDuanZiShu.yongHuBiaoXian)}`)
     }
     const duiXiangLeiXing = zhuanHuanWeiWenBen(obj.dui_xiang_lei_xing).trim()
     if (duiXiangLeiXing) {
       buJian.push(`${huoQuFanYi('zhanJi', 'duiXiangLeiXing')}：${jieDuanWenBen(duiXiangLeiXing, ZongJieZiDuanZiShu.duiXiangLeiXing)}`)
-    }
-    const yongHuBiaoXian = zhuanHuanWeiWenBen(obj.yong_hu_biao_xian).trim()
-    if (yongHuBiaoXian) {
-      buJian.push(`${huoQuFanYi('zhanJi', 'yongHuBiaoXian')}：${jieDuanWenBen(yongHuBiaoXian, ZongJieZiDuanZiShu.yongHuBiaoXian)}`)
     }
     const gaiJinJianYi = zhuanHuanWeiWenBen(obj.gai_jin_jian_yi).trim()
     if (gaiJinJianYi) {
@@ -747,7 +751,7 @@ export function guoLvFuPanChuCan(jieGuo: 复盘生成结果): 复盘生成结果
     }),
   }))
   const jieGuoFuPan: 复盘生成结果 = {
-    fu_pan_nei_rong: baoHuDuiXiangLeiXingZiDuan(xiaoChuShuZhiXieLu(jieGuo.fu_pan_nei_rong)),
+    fu_pan_nei_rong: baoHuDuiXiangLeiXingZiDuan(抹去证据段编号(xiaoChuShuZhiXieLu(jieGuo.fu_pan_nei_rong))),
     fu_pan_shi_jian_xian: jieGuo.fu_pan_shi_jian_xian,
     fu_pan_pi_zhu: piZhu,
     fu_pan_duan: duan,
@@ -900,7 +904,7 @@ function 改写JieJuYuanYin(zongJie: string, yuanYin: string): string {
 function zhuRuBiaoBaiTaiKuai(zongJie: string, zhengJu: string, gaiXieJieJuYuanYin = false): string {
   const 正文 = gaiXieJieJuYuanYin ? 清掉渣型表述(zongJie) : zongJie
   const neiRong = huoQuFanYi('fuPan', 'biaoBaiTaiKuaiMiaoShu').replace('{0}', zhengJu)
-  const biaoJi = huoQuFanYi('zhanJi', 'yongHuBiaoXian')
+  const biaoJi = huoQuFanYi('zhanJi', 'jieJuYuanYin')
   const hangLie = 正文.split('\n')
   const suoYin = hangLie.findIndex(
     (hang) => hang.startsWith(`${biaoJi}：`) || hang.startsWith(`${biaoJi}:`),

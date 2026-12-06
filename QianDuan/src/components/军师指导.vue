@@ -15,8 +15,12 @@
 
       <div ref="junShiNeiRongRef" class="junshi-neirong">
         <div v-if="xuanZhongJiLu" class="zhidao-jilu-xiangqing">
-          <button class="jilu-fanhui-anniu" @click="fanHuiZhiDaoLieBiao">
-            ← {{ huoQuFanYi('junShi', 'zhiDaoJiLu') }}
+          <button
+            class="jilu-fanhui-anniu"
+            :aria-label="huoQuFanYi('junShi', 'fanHuiShangYiJi')"
+            @click="fanHuiZhiDaoLieBiao"
+          >
+            ← {{ huoQuFanYi('junShi', 'fanHuiShangYiJi') }}
           </button>
           <component :is="军师记录详情卡片" :ji-lu="xuanZhongJiLu" />
         </div>

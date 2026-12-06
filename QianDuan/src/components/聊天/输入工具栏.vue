@@ -43,6 +43,7 @@
       :tabindex="可收起 ? 0 : -1"
       :title="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
       data-testid="zhan-kai-anniu"
+      @pointerdown.prevent
       @click="emit('qie-huan-zhan-kai')"
     >
       <svg
@@ -70,6 +71,7 @@
       :title="biaoQingBiaoTi"
       :aria-label="biaoQingBiaoTi"
       :aria-expanded="biaoQingHuoyue"
+      @pointerdown.prevent
       @click="emit('dian-ji-biao-qing')"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -80,6 +82,7 @@
       </svg>
     </button>
     <button
+      v-if="!shiShouJi"
       type="button"
       class="fasong-anniu"
       :disabled="!keFaSong"
@@ -87,13 +90,42 @@
     >
       {{ faSongWenZi }}
     </button>
+    <div v-if="shiShouJi" class="shou-ji-cao-wei">
+      <button
+        v-if="youNeiRong"
+        type="button"
+        class="fasong-anniu shou-ji-fasong-anniu"
+        :disabled="!keFaSong"
+        @click="emit('fa-song')"
+      >
+        {{ faSongWenZi }}
+      </button>
+      <button
+        v-else
+        type="button"
+        class="gengduo-plus-anniu"
+        :class="{ huoyue: gengDuoHuoyue }"
+        :title="gengDuoBiaoTi"
+        :aria-label="gengDuoBiaoTi"
+        :aria-expanded="gengDuoHuoyue"
+        @pointerdown.prevent
+        @click.stop="emit('dian-ji-geng-duo')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+      </button>
+    </div>
     <button
+      v-else
       type="button"
       class="gengduo-plus-anniu"
       :class="{ huoyue: gengDuoHuoyue }"
       :title="gengDuoBiaoTi"
       :aria-label="gengDuoBiaoTi"
       :aria-expanded="gengDuoHuoyue"
+      @pointerdown.prevent
       @click.stop="emit('dian-ji-geng-duo')"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -125,6 +157,8 @@ const props = withDefaults(
     luYinZhong?: boolean
     zhanKai?: boolean
     keZhanKai?: boolean
+    shiShouJi?: boolean
+    youNeiRong?: boolean
   }>(),
   {
     keFaSong: false,
@@ -135,6 +169,8 @@ const props = withDefaults(
     luYinZhong: false,
     zhanKai: false,
     keZhanKai: false,
+    shiShouJi: false,
+    youNeiRong: false,
   },
 )
 
@@ -291,10 +327,10 @@ function chuLiQuXiao(): void {
 
 .zhan-kai-anniu {
   position: relative;
+  display: none;
   width: var(--shuru-zhan-kai-kuan-du);
   min-width: var(--shuru-zhan-kai-kuan-du);
   height: calc(var(--shuru-tiao-zong-gao) - var(--shuru-kuang-biankuang) * 2);
-  display: flex;
   align-items: center;
   justify-content: center;
   background: transparent;
@@ -304,10 +340,7 @@ function chuLiQuXiao(): void {
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
-  opacity: 0;
-  pointer-events: none;
   transition:
-    opacity 140ms ease,
     background-color 140ms ease,
     color 140ms ease;
 }
@@ -322,8 +355,7 @@ function chuLiQuXiao(): void {
 }
 
 .zhan-kai-anniu.ke-jian {
-  opacity: 1;
-  pointer-events: auto;
+  display: flex;
 }
 
 .zhan-kai-anniu.ke-jian:hover {
@@ -407,6 +439,21 @@ function chuLiQuXiao(): void {
 .yuyin-zhunbei-an:active {
   transform: scale(0.985);
   filter: brightness(0.96);
+}
+
+.shou-ji-cao-wei {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: var(--shuru-shou-ji-cao-kuan-du);
+  min-width: var(--shuru-shou-ji-cao-kuan-du);
+  flex-shrink: 0;
+}
+
+.shou-ji-fasong-anniu {
+  width: 100%;
+  min-width: 0;
+  padding: 0 var(--jiange-xiao);
 }
 
 .fasong-anniu {

@@ -46,16 +46,16 @@ describe('复盘总结要讲明白本局怎么结束的', () => {
     const fuPan = chuangJian()
     await jiaZai(fuPan, { fu_pan_nei_rong: 小结 })
 
+    // 需求6：用户表现并进结局原因，不再单独成块。
     const fenKuai = fuPan.fuPanZongJieFenKuai.value
     expect(fenKuai?.map((x) => x.biaoTi)).toEqual([
       huoQuFanYi('zhanJi', 'jieJuLeiXing'),
       huoQuFanYi('zhanJi', 'jieJuYuanYin'),
       huoQuFanYi('zhanJi', 'duiXiangLeiXing'),
-      huoQuFanYi('zhanJi', 'yongHuBiaoXian'),
       huoQuFanYi('zhanJi', 'gaiJinJianYi'),
     ])
     expect(fenKuai?.[0].neiRong).toBe('对方被你搞懵了（胜利）')
-    expect(fenKuai?.[1].neiRong).toBe('两条消息都太跳，对方没看懂')
+    expect(fenKuai?.[1].neiRong).toBe('两条消息都太跳，对方没看懂；发得太随意')
   })
 
   it('结局两块单独抽出，其余分块照旧，渣型警示仍在对象类型块', async () => {
@@ -67,12 +67,9 @@ describe('复盘总结要讲明白本局怎么结束的', () => {
       huoQuFanYi('zhanJi', 'jieJuYuanYin'),
     ])
     const qiTa = fuPan.fuPanQiTaFenKuai.value
-    expect(qiTa.map((x) => x.biaoTi)).toEqual([
-      huoQuFanYi('zhanJi', 'duiXiangLeiXing'),
-      huoQuFanYi('zhanJi', 'yongHuBiaoXian'),
-      huoQuFanYi('zhanJi', 'gaiJinJianYi'),
-    ])
-    expect(qiTa[0].jingGao).toBe(true)
+    // 需求6：渣型信息合成一块（对象类型 + 性格 + 警示），不再作为普通分块重复出现。
+    expect(qiTa.map((x) => x.biaoTi)).toEqual([huoQuFanYi('zhanJi', 'gaiJinJianYi')])
+    expect(fuPan.fuPanZhaXingTiShi.value).toContain('渣型')
     expect(fuPan.fuPanJieJuFenKuai.value.every((x) => x.jingGao === false)).toBe(true)
   })
 
@@ -93,7 +90,6 @@ describe('复盘总结要讲明白本局怎么结束的', () => {
     expect(fuPan.fuPanJieJuFenKuai.value).toEqual([])
     expect(fuPan.fuPanQiTaFenKuai.value.map((x) => x.biaoTi)).toEqual([
       huoQuFanYi('zhanJi', 'duiXiangLeiXing'),
-      huoQuFanYi('zhanJi', 'yongHuBiaoXian'),
       huoQuFanYi('zhanJi', 'gaiJinJianYi'),
     ])
   })

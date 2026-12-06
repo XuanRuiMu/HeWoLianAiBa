@@ -129,7 +129,7 @@ describe('Y1 松手扶正过渡（根因：animation 填充值消失后 transiti
 
   it('两段倾斜动画共用同一时长来源与同一缓动，不会一快一慢', () => {
     const 起手规则 = 规则体(基线上下文(), '.zhanji-kapian.sortable-drag > .zhanji-kapian-nei')
-    const 扶正规则 = 规则体(基线上下文(), '.zhanji-kapian--fu-zheng > .zhanji-kapian-nei')
+    const 扶正规则 = 规则体(基线上下文(), ".zhanji-kapian[data-fu-zheng='true'] > .zhanji-kapian-nei")
     const 取动画 = (体: string): string => {
       const 匹 = /(?:^|;)\s*animation\s*:\s*([^;]+)/.exec(体)?.[1].trim().replace(/\s+/g, ' ') ?? ''
       expect(匹, '缺 animation 声明').not.toBe('')
@@ -203,7 +203,9 @@ describe('Y1 松手路径接线（扶正 ≠ 位移落位动画）', () => {
   })
 
   it('扶正类挂到真实卡片元素上，松手后按同一时长摘除', () => {
-    expect(战绩模板).toMatch(/['"]zhanji-kapian--fu-zheng['"]\s*:\s*fuZhengId\s*===\s*dangAn\.id/)
+    // 需求3：卡片根节点的 class 单一所有权归 Sortable，Vue 只写 data-* 属性，
+    // 否则拖拽期间扶正类的变化会让 Vue 整体重写 className，抹掉 sortable-ghost。
+    expect(战绩模板).toMatch(/:data-fu-zheng="fuZhengId === dangAn\.id \? 'true' : 'false'"/)
     const 播放 = 战绩脚本.slice(战绩脚本.indexOf('function boFangFuZheng'))
     expect(播放).toContain('fuZhengId.value = recordId')
     expect(播放).toContain('fuZhengId.value = null')
@@ -222,7 +224,7 @@ describe('Y1 松手路径接线（扶正 ≠ 位移落位动画）', () => {
   it('减少动效偏好下起手与扶正同时被禁用，且不再强制 transform:none 打断基线终态语义', () => {
     const 收尾 = 战绩样式.slice(战绩样式.indexOf('@media (prefers-reduced-motion: reduce)'))
     expect(收尾).toContain('.zhanji-kapian.sortable-drag > .zhanji-kapian-nei')
-    expect(收尾).toContain('.zhanji-kapian--fu-zheng > .zhanji-kapian-nei')
+    expect(收尾).toContain(".zhanji-kapian[data-fu-zheng='true'] > .zhanji-kapian-nei")
     expect(收尾.match(/animation:\s*none\s*!important/g)?.length).toBeGreaterThanOrEqual(2)
     expect(收尾.match(/transform:\s*none\s*!important/g)?.length).toBeGreaterThanOrEqual(2)
     expect(战绩脚本).toContain('shiFouJianDongXiao()')

@@ -27,7 +27,8 @@ import {
   type 复盘时间线条目,
   type 战绩最后消息,
 } from '../services/战绩'
-import { huoQuFuPanYouXiaoXiaoXiShu, qiDongFuPanShengCheng, 复盘状态, guoLvFuPanChuCan } from '../services/复盘'
+import { 复盘状态, guoLvFuPanChuCan } from '../services/复盘'
+import { 确保复盘生成 } from '../services/复盘调度'
 import { huoQuJunShiJiLuLieBiao, type 军师记录项 } from '../services/军师缓存'
 import { yanZhengUUID } from '../utils/验证'
 import { CuoWuDaiMa, shiCuoWuDaiMa } from '../config/错误码注册表'
@@ -610,7 +611,20 @@ luYou.get(
       }
 
       if (dangAn.jie_guo_lei_xing_yuan === 'jinxing_zhong') {
-        return shiBaiXiangYing(xiangYing, 409, huoQuFanYi('fuPan', 'fuPanWeiJieSuan'), CuoWuDaiMa.RESOURCE_CONFLICT)
+        return chengGongXiangYing(xiangYing, {
+          dui_xiang_lei_xing: null,
+          xing_ge: null,
+          fu_pan_nei_rong: null,
+          fu_pan_shi_jian_xian: [],
+          fu_pan_pi_zhu: null,
+          fu_pan_duan: [],
+          fu_pan_fen_zu: [],
+          fu_pan_zong_duan_shu: 0,
+          fu_pan_hai_you_geng_duo: false,
+          jun_shi_zhi_dao_ji_lu: [],
+          jia_zai_zhong: false,
+          fu_pan_zhuang_tai: 复盘状态.未生成,
+        })
       }
       const qianDuanDangAn = guoLvMinGanZiDuanXiangQing(dangAn)
       const junShiJiLu = await huoQuJunShiJiLuLieBiao(yongHu.用户ID, dangAn.jiao_se_id)
@@ -628,40 +642,28 @@ luYou.get(
         legacy_pi_zhu_ke_ding_wei: false,
         jun_shi_zhi_dao_ji_lu: junShiJiLu.map(zhuanHuanJunShiJiLu),
       }
-      const cunZhuangTai = dangAn.fu_pan_zhuang_tai ?? (dangAn.fu_pan_nei_rong ? 复盘状态.已完成 : 复盘状态.未生成)
-      if (cunZhuangTai === 复盘状态.生成失败) return chengGongXiangYing(xiangYing, { ...shuJu, jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.生成失败 })
-      const youXiaoShu = await huoQuFuPanYouXiaoXiaoXiShu(yongHu.用户ID, dangAn.jiao_se_id)
-      if (youXiaoShu === 0 && !(dangAn.fu_pan_nei_rong && dangAn.xiao_xi_zong_shu > 0)) {
-        return chengGongXiangYing(xiangYing, { ...shuJu, fu_pan_nei_rong: null, fu_pan_pi_zhu: null, fu_pan_duan: [], jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.无聊天记录 })
+      if (dangAn.fu_pan_nei_rong) {
+        return chengGongXiangYing(xiangYing, { ...shuJu, jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.已完成 })
       }
-      const zhuangTai = dangAn.fu_pan_nei_rong ? 复盘状态.已完成 : cunZhuangTai
-      return chengGongXiangYing(xiangYing, { ...shuJu, jia_zai_zhong: zhuangTai === 复盘状态.生成中, fu_pan_zhuang_tai: zhuangTai })
+      void 确保复盘生成(dangAnId).catch((cuoWu) => {
+        debug日志.error('战绩接口', '触发复盘生成失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      })
+      return chengGongXiangYing(xiangYing, {
+        ...shuJu,
+        fu_pan_nei_rong: null,
+        fu_pan_pi_zhu: null,
+        fu_pan_duan: [],
+        fu_pan_fen_zu: [],
+        fu_pan_zong_duan_shu: 0,
+        fu_pan_hai_you_geng_duo: false,
+        jia_zai_zhong: false,
+        fu_pan_zhuang_tai: 复盘状态.未生成,
+      })
     } catch (cuoWu) {
       debug日志.error('战绩接口', '获取复盘失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
       return shiBaiXiangYing(xiangYing, 503, '', CuoWuDaiMa.DATABASE_ERROR)
     }
   },
 )
-
-luYou.post('/复盘/:dangAnId/生成', changGuiXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
-  const yongHu = qingQiu.yong_hu
-  if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'), CuoWuDaiMa.AUTHENTICATION_REQUIRED)
-  const dangAnId = String(qingQiu.params.dangAnId || '')
-  if (!yanZhengUUID(dangAnId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'), CuoWuDaiMa.REQUEST_PARAMETER_INVALID)
-  try {
-    const dangAn = await huoQu档案详情(yongHu.用户ID, dangAnId)
-    if (!dangAn) return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('tongYong', 'ziYuanBuCunZai'), CuoWuDaiMa.RESOURCE_NOT_FOUND)
-    if (dangAn.jie_guo_lei_xing_yuan === 'jinxing_zhong') {
-      return shiBaiXiangYing(xiangYing, 409, huoQuFanYi('fuPan', 'fuPanWeiJieSuan'), CuoWuDaiMa.RESOURCE_CONFLICT)
-    }
-    if (await huoQuFuPanYouXiaoXiaoXiShu(yongHu.用户ID, dangAn.jiao_se_id) === 0) return chengGongXiangYing(xiangYing, { fu_pan_nei_rong: null, fu_pan_shi_jian_xian: [], fu_pan_pi_zhu: null, jun_shi_zhi_dao_ji_lu: [], jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.无聊天记录 })
-    const jieGuo = await qiDongFuPanShengCheng(yongHu.用户ID, dangAn.jiao_se_id, dangAnId)
-    if (!jieGuo) return chengGongXiangYing(xiangYing, { fu_pan_nei_rong: null, fu_pan_shi_jian_xian: [], fu_pan_pi_zhu: null, fu_pan_duan: [], fu_pan_fen_zu: [], jun_shi_zhi_dao_ji_lu: [], jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.生成失败 })
-    return chengGongXiangYing(xiangYing, { ...jieGuo, jun_shi_zhi_dao_ji_lu: [], jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.已完成 })
-  } catch (cuoWu) {
-    debug日志.error('战绩接口', '显式生成复盘失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
-    return chengGongXiangYing(xiangYing, { fu_pan_nei_rong: null, fu_pan_shi_jian_xian: [], fu_pan_pi_zhu: null, jun_shi_zhi_dao_ji_lu: [], jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.生成失败 })
-  }
-})
 
 export default luYou

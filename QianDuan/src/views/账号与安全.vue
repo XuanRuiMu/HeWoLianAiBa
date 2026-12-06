@@ -582,7 +582,6 @@ import { shiRenJiYanZhengShiBai, type 人机测试实例 } from '@/utils/人机�
 import type { XingBie } from '@/types/类型定义'
 import {
   baoCunQianMing as baoCunQianMingApi,
-  shangChuanTouXiang,
   huoQuFengJinZhuangTai,
   tiJiaoShenSu as tiJiaoShenSuApi,
   KeJianXingLieBiao,
@@ -714,14 +713,18 @@ async function qieHuanGongKai(开关名: 隐私开关项, 目标值: boolean): P
 }
 
 const dangQianTouXiang = computed(() => 设置仓库.touXiang || 用户仓库.dangQianYongHu?.tou_xiang || null)
+
+function huiTuiGuoQiTouXiang(): void {
+  if (设置仓库.touXiang) 设置仓库.touXiang = null
+}
 const touXiangShouZi = computed(() => {
   const ming = 用户仓库.dangQianYongHu?.ni_cheng || 用户仓库.dangQianYongHu?.yong_hu_ming || '我'
   return ming.trim().slice(0, 1)
 })
 const touXiangInputRef = ref<HTMLInputElement | null>(null)
-const touXiangShangChuanZhong = ref(false)
+const touXiangShangChuanZhong = computed(() => 设置仓库.touXiangShangChuanZhong)
+const touXiangShiBai = computed(() => 设置仓库.touXiangShangChuanShiBai)
 const touXiangTiShi = ref('')
-const touXiangShiBai = ref(false)
 const caiJianTuYuan = ref('')
 const caiJianYuanMIME = ref('image/png')
 const caiJianXianShi = ref(false)
@@ -737,8 +740,6 @@ function chuLiTouXiangXuanZe() {
   if (touXiangInputRef.value) touXiangInputRef.value.value = ''
   if (!wenJian) return
   if (!wenJian.type.startsWith('image/')) {
-    touXiangShiBai.value = true
-    touXiangTiShi.value = ''
     jieShouBenDiQingQiuCuoWu('touXiang', huoQuFanYi('sheZhi', 'touXiangLeiXingBuZhichi'))
     return
   }
@@ -757,20 +758,17 @@ function guanBiCaiJian() {
 
 async function queRenCaiJian(wenJian: Blob) {
   caiJianXianShi.value = false
-  touXiangShangChuanZhong.value = true
-  touXiangShiBai.value = false
   touXiangTiShi.value = ''
   qingFenQuanCuoWu('touXiang')
-  try {
-    const diZhi = await shangChuanTouXiang(wenJian)
-    设置仓库.touXiang = diZhi
-    用户仓库.tongBuZiLiao({ tou_xiang: diZhi })
+  const chengGong = await 设置仓库.shangChuanTouXiangQingQiu(wenJian)
+  if (chengGong) {
+    const diZhi = 设置仓库.touXiang
+    if (diZhi) 用户仓库.tongBuZiLiao({ tou_xiang: diZhi })
     touXiangTiShi.value = huoQuFanYi('sheZhi', 'baoCunChengGong')
-  } catch (cuoWu: unknown) {
-    touXiangShiBai.value = true
-    jieShouFenQuanCuoWu('touXiang', cuoWu, daKaiTouXiangXuanZe)
-  } finally {
-    touXiangShangChuanZhong.value = false
+    return
+  }
+  if (设置仓库.touXiangShangChuanShiBai) {
+    jieShouBenDiQingQiuCuoWu('touXiang', huoQuFanYi('sheZhi', 'touXiangShangChuanShiBai'))
   }
 }
 

@@ -325,6 +325,12 @@ if (require.main === module) {
     void 自检模型名可用()
     qiDongShuJuBaoCunQingLiDingShiQi()
     qiDongGuanHuaiXunJianDingShiQi()
+    void (async () => {
+      const { 恢复复盘任务 } = await import('./services/复盘调度')
+      await 恢复复盘任务()
+    })().catch((cuoWu) => {
+      debug日志.error('服务器生命周期', '复盘任务恢复失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    })
 
     const tingJi = async (): Promise<void> => {
       tingZhiShenJiRiZhiGuiDang()

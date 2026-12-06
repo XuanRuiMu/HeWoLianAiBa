@@ -279,9 +279,9 @@ describe('简短结构化输出', () => {
 describe('配置与段定义', () => {
   it('三个分段字段名与限字符合简报要求', () => {
     const 定义 = JunShiZhiDaoDuanDingYi.map((段) => [段.ziDuan, 段.zuiDaZiShu])
-    expect(定义).toContainEqual(['dangQianJuMian', 60])
+    expect(定义).toContainEqual(['dangQianJuMian', 72])
     expect(定义).toContainEqual(['xiaYiBuZenMeHui', 40])
-    expect(定义).toContainEqual(['kanDaoDeJiXiang', 80])
+    expect(定义).toContainEqual(['kanDaoDeJiXiang', 96])
   })
 
   it('整段拼接上限高于三段上限之和的余量，不再二次截断两三句', () => {
@@ -291,8 +291,8 @@ describe('配置与段定义', () => {
   })
 
   it('当前局面与关键提醒写满新上限也不被截断', () => {
-    const 当前局面 = '局'.repeat(60)
-    const 关键提醒 = '醒'.repeat(80)
+    const 当前局面 = '局'.repeat(72)
+    const 关键提醒 = '醒'.repeat(96)
     const 段 = jieXiJunShiFenDuan(
       JSON.stringify({ 当前局面, 下一步怎么回: '', 关键提醒 }),
     )
@@ -300,13 +300,13 @@ describe('配置与段定义', () => {
     expect(段?.kanDaoDeJiXiang).toBe(关键提醒)
   })
 
-  it('关键提醒超限时截到 80 字并带省略号', () => {
-    const 超限 = '醒'.repeat(100)
+  it('关键提醒超限时截到 96 字并带省略号', () => {
+    const 超限 = '醒'.repeat(120)
     const 段 = jieXiJunShiFenDuan(
       JSON.stringify({ 当前局面: '局面', 下一步怎么回: '', 关键提醒: 超限 }),
     )
     expect(段).not.toBeNull()
-    expect(Array.from(段?.kanDaoDeJiXiang ?? '')).toHaveLength(80)
-    expect(段?.kanDaoDeJiXiang).toBe(`${'醒'.repeat(79)}…`)
+    expect(Array.from(段?.kanDaoDeJiXiang ?? '')).toHaveLength(96)
+    expect(段?.kanDaoDeJiXiang).toBe(`${'醒'.repeat(95)}…`)
   })
 })

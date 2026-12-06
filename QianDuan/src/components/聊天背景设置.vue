@@ -24,11 +24,8 @@
         <div
           v-for="项 in 预设项(模式.键)"
           :key="键(模式.键, 项)"
-          class="bei-jing-ka"
-          :class="[
-            'bei-jing-ka--' + 项.jian,
-            { 'bei-jing-ka--xuan': 是否当前(模式.键, 项) },
-          ]"
+          :class="'bei-jing-ka bei-jing-ka--' + 项.jian"
+          :data-xuan="是否当前(模式.键, 项) ? 'true' : 'false'"
           :style="背景项样式(模式.键, 项)"
         >
           <button
@@ -94,7 +91,7 @@
             v-for="项 in 自定义项(模式.键)"
             :key="键(模式.键, 项)"
             class="bei-jing-ka bei-jing-ka--tu"
-            :class="{ 'bei-jing-ka--xuan': 是否当前(模式.键, 项) }"
+            :data-xuan="是否当前(模式.键, 项) ? 'true' : 'false'"
             :style="背景项样式(模式.键, 项)"
             :data-id="项.jian"
           >
@@ -713,7 +710,7 @@ async function 确认删除(): Promise<void> {
   pointer-events: none;
 }
 
-.bei-jing-ka--xuan {
+.bei-jing-ka[data-xuan='true'] {
   border-color: var(--zhuse);
   box-shadow: 0 0 0 2px var(--zhuse);
 }

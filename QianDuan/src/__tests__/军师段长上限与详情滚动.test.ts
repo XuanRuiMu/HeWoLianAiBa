@@ -72,14 +72,14 @@ afterEach(() => {
 })
 
 describe('军师三段字数上限', () => {
-  it('当前局面 60、关键提醒 80、下一步 40，不再把两三句截成省略号', () => {
+  it('当前局面 72、关键提醒 96、下一步 40，不再把两三句截成省略号', () => {
     const 定义 = Object.fromEntries(
       JunShiZhiDaoDuanDingYi.map((段) => [段.ziDuan, 段.zuiDaZiShu]),
     )
     expect(定义).toEqual({
-      dangQianJuMian: 60,
+      dangQianJuMian: 72,
       xiaYiBuZenMeHui: 40,
-      kanDaoDeJiXiang: 80,
+      kanDaoDeJiXiang: 96,
     })
   })
 
