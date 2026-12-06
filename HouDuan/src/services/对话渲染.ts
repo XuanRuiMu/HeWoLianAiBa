@@ -277,7 +277,7 @@ export function quBenLunLianFaJiaoDian(
     if (xiang.fa_song_zhe_lei_xing === 'yonghu') {
       if (jieShuSuoYin < 0) jieShuSuoYin = i
       qiShiSuoYin = i
-    } else if (xiang.fa_song_zhe_lei_xing === 'jiaose' && jieShuSuoYin >= 0) {
+    } else if (xiang.fa_song_zhe_lei_xing === 'jiaose' && xiang.yi_che_hui !== true && jieShuSuoYin >= 0) {
       zuiHouJiaoSe = i
       break
     }

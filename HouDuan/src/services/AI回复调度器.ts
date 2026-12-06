@@ -169,6 +169,7 @@ export class AI回复调度器 {
   private 计时器: NodeJS.Timeout | null = null
   private 沉默计时器: NodeJS.Timeout | null = null
   private 当前处理ID = 0
+  private 接管序号 = 0
   private 取消控制器: AbortController | null = null
   private 处理中 = false
   private 当前AI状态: 'kong_xian' | 'deng_dai_zhong' | 'zheng_zai_shu_ru' = 'kong_xian'
@@ -244,13 +245,17 @@ export class AI回复调度器 {
   }
 
   private 接管进行中的回合(): 回合接管结果 {
-    if (!this.处理中) return { 进入方式: '空闲', 打断回合ID: null }
+    if (!this.处理中) {
+      this.接管序号 += 1
+      return { 进入方式: '空闲', 打断回合ID: null }
+    }
     if (this.本回合已交付) {
       debug日志.info('AI调度器', '本回合已把回复交给用户，新消息留到收尾后补答', {
         xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: this.当前处理ID },
       })
       return { 进入方式: '排队', 打断回合ID: null }
     }
+    this.接管序号 += 1
     this.当前处理ID += 1
     const 控制器 = this.取消控制器
     this.取消控制器 = null
@@ -646,8 +651,11 @@ export class AI回复调度器 {
   }
 
 private 启动AI计时器(驱动消息ID: string | null): void {
+  if (this.计时器) clearTimeout(this.计时器)
+  const 计时检测ID = this.当前检测ID
   this.计时器 = setTimeout(() => {
     this.计时器 = null
+    if (计时检测ID !== this.当前检测ID) return
     this.本轮睡着中 = zuoXiKaiQi() && this.睡着()
     void this.触发AI处理(驱动消息ID)
   }, Math.max(0, this.回复延迟毫秒))
@@ -877,8 +885,15 @@ private 当地现在小时(): number {
   }
 
   private async 收尾本回合(): Promise<void> {
+    const 接管序号 = this.接管序号
     if (this.本回合已交付) {
       const 未答首条ID = await this.读取未答段首条ID()
+      if (接管序号 !== this.接管序号) {
+        debug日志.info('AI调度器', '收尾读历史期间已有新消息接管，本轮不再续答', {
+          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID },
+        })
+        return
+      }
       if (未答首条ID !== null) {
         if (!this.处理中) {
           debug日志.info('AI调度器', '最后一次交付之后还有新消息，续答一轮', {
@@ -890,6 +905,12 @@ private 当地现在小时(): number {
       }
     }
     const guanHuaiQianChongTu = await huoQuChongTuZhuangTai(this.用户ID, this.角色ID).catch(() => null)
+    if (接管序号 !== this.接管序号) {
+      debug日志.info('AI调度器', '收尾读冲突状态期间已有新消息接管，本轮不安排关怀', {
+        xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID },
+      })
+      return
+    }
     if (guanHuaiQianChongTu === 'yiDuBuHui') {
       debug日志.info('AI调度器', '冲突弧已读不回中，本轮不安排主动关怀', {
         xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID },
@@ -899,9 +920,30 @@ private 当地现在小时(): number {
     void anPaiGuanHuai(this.用户ID, this.角色ID)
   }
 
+  private async 收敛已作废落库消息(处理ID: number): Promise<void> {
+    try {
+      const cheHui = await 撤回角色消息({ yong_hu_id: this.用户ID, jiao_se_id: this.角色ID })
+      jiLuXiaoXiCaoZuo('角色消息撤回', this.用户ID, this.角色ID, 'jiaose')
+      debug日志.info('AI调度器', '落库后判定轮次已作废，已撤回这条消息收敛库与推送', {
+        xiang_qing: {
+          yong_hu_id: this.用户ID,
+          jiao_se_id: this.角色ID,
+          lun_ci: 处理ID,
+          cheng_gong: cheHui.cheng_gong,
+        },
+      })
+    } catch (cuoWu) {
+      debug日志.warn('AI调度器', '作废消息撤回失败，库中可能残留一条', {
+        xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID, cuo_wu: String(cuoWu).slice(0, 200) },
+      })
+    }
+  }
+
   private async 读取未答段首条ID(): Promise<string | null> {
     try {
       const 历史消息 = await huoQuZuiJinDuiHuaLiShi(this.用户ID, this.角色ID)
+      const 最新一条 = 历史消息[历史消息.length - 1]
+      if (最新一条 && 最新一条.fa_song_zhe_lei_xing === 'jiaose' && 最新一条.yi_che_hui !== true) return null
       const 未答段 = quBenLunLianFaJiaoDian(历史消息, null)
       const 首条ID = 未答段?.xiaoXiLieBiao[0]?.id
       return typeof 首条ID === 'string' && 首条ID.trim() !== '' ? 首条ID : null
@@ -1297,6 +1339,7 @@ private 当地现在小时(): number {
             shangYiDuanShiBiaoQingBao = false
             continue
           }
+          if (this.本回合已作废(信号, 处理ID)) return
           const faSongJieGuo = await 发送表情包消息(this.用户ID, this.角色ID, guiFanMing).catch(
             (cuoWu: unknown) => {
               debug日志.warn('AI调度器', '表情包消息发送抛错，这一段丢弃', {
@@ -1311,9 +1354,10 @@ private 当地现在小时(): number {
             },
           )
           if (this.本回合已作废(信号, 处理ID)) {
-            debug日志.info('AI调度器', '表情包落库后轮次已作废，不再登记也不再推送', {
+            debug日志.info('AI调度器', '表情包落库后轮次已作废，撤回这条再退出', {
               xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID },
             })
+            if (faSongJieGuo) await this.收敛已作废落库消息(处理ID)
             return
           }
           if (!faSongJieGuo) {
@@ -1347,10 +1391,13 @@ private 当地现在小时(): number {
           }
           if (faSongJieGuo.leiXing === '图库') {
             yiFaBiaoQingBaoShu += 1
-            this.记本轮已发表情包(处理ID, yiFaBiaoQingBaoShu)
             const guiFanDuanMing = faSongJieGuo.jieXi.duanMing
             await 登记发图(发图记录, this.用户ID, this.角色ID, guiFanDuanMing)
-            if (this.本回合已作废(信号, 处理ID)) return
+            if (this.本回合已作废(信号, 处理ID)) {
+              await this.收敛已作废落库消息(处理ID)
+              return
+            }
+            this.记本轮已发表情包(处理ID, yiFaBiaoQingBaoShu)
             this.最近表情包短名.push(guiFanDuanMing)
             if (this.最近表情包短名.length > 6) this.最近表情包短名.shift()
           }
@@ -1418,15 +1465,17 @@ private 当地现在小时(): number {
           }
         }
 
+        if (this.本回合已作废(信号, 处理ID)) return
         const 保存结果 = await 保存角色XiaoXi({
           yong_hu_id: this.用户ID,
           jiao_se_id: this.角色ID,
           nei_rong: qingXiHouWenBen,
         })
         if (this.本回合已作废(信号, 处理ID)) {
-          debug日志.info('AI调度器', '文字落库后轮次已作废，不再推送', {
+          debug日志.info('AI调度器', '文字落库后轮次已作废，撤回这条再退出', {
             xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID },
           })
+          await this.收敛已作废落库消息(处理ID)
           return
         }
 

@@ -16,7 +16,7 @@ const redisMock = vi.hoisted(() => ({
 }))
 
 const 历史桩 = vi.hoisted(() => ({
-  lieBiao: [] as Array<Record<string, unknown>>,
+  lieBiao: [] as DuiHuaLiShiXiang[],
 }))
 
 const chongTuHuMock = vi.hoisted(() => ({
@@ -62,7 +62,8 @@ vi.mock('../AI输入准备', () => ({
   保存角色XiaoXi: vi.fn(async (canShu: { nei_rong: string }) => {
     const jiLu = {
       id: `jiaose-${历史桩.lieBiao.length + 1}`,
-      fa_song_zhe_lei_xing: 'jiaose',
+      fa_song_zhe_lei_xing: 'jiaose' as const,
+      ai_biao_shi: true,
       fa_song_zhe_ming: '糖糖',
       nei_rong: canShu.nei_rong,
       shi_jian: new Date().toISOString(),
@@ -93,8 +94,31 @@ vi.mock('../好感度', () => ({
 }))
 vi.mock('../消息', async (importOriginal) => {
   const shiJi = await importOriginal<typeof import('../消息')>()
-  return { ...shiJi, 撤回角色消息: vi.fn(), 保存角色媒体消息: vi.fn() }
+  return { ...shiJi, 撤回角色消息: vi.fn(async () => ({ cheng_gong: true })), 保存角色媒体消息: vi.fn() }
 })
+vi.mock('../表情包选取', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../表情包选取')>()),
+  发送表情包消息: vi.fn(),
+  解析短名: vi.fn(async (duanMing: string) => ({
+    laiYuan: '图库' as const,
+    duanMing,
+    mingCheng: '',
+    jieXiFangShi: '精确' as const,
+    shuoMing: '',
+    tiaoMu: null,
+  })),
+}))
+vi.mock('../表情包解析', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../表情包解析')>()),
+  解析短名: vi.fn(async (duanMing: string) => ({
+    laiYuan: '图库' as const,
+    duanMing,
+    mingCheng: '',
+    jieXiFangShi: '精确' as const,
+    shuoMing: '',
+    tiaoMu: null,
+  })),
+}))
 vi.mock('../认证', () => ({ 按ID查用户: vi.fn(async () => null) }))
 vi.mock('../夺舍', () => ({ jiaoSeShiFouBeiDuoShe: vi.fn(async () => false) }))
 vi.mock('../亲密度缺席扣减', () => ({ chuLiQueXiKouJian: vi.fn(async () => false) }))
@@ -120,6 +144,7 @@ vi.mock('../胜利失败条件', () => ({
   chuLiAIHuiFuHouJieShuJianCha: vi.fn(async () => null),
   chuLiYouXiJieShu: vi.fn(),
   触发消息已全部撤回: vi.fn(async () => false),
+  结算暂存神经病: vi.fn(async () => null),
 }))
 vi.mock('../对话摘要', () => ({
   duQuTongBuZhaiYao: vi.fn(() => ''),
@@ -145,7 +170,11 @@ vi.mock('../../utils/debug日志', () => 日志Mock)
 
 import { AI回复调度器 } from '../AI回复调度器'
 import { yunXingAIYinQing } from '../AI引擎'
-import { 保存角色XiaoXi } from '../AI输入准备'
+import { 保存角色XiaoXi, huoQuZuiJinDuiHuaLiShi } from '../AI输入准备'
+import { 发送表情包消息 } from '../表情包选取'
+import { 撤回角色消息 } from '../消息'
+import { quBenLunLianFaJiaoDian } from '../对话渲染'
+import { chuLiYouXiJieShu } from '../胜利失败条件'
 
 const 等待上限次 = 200
 const 等待步长毫秒 = 5
@@ -156,7 +185,7 @@ interface 挂起 {
 }
 
 function 造挂起(): 挂起 {
-  let 放行 = () => undefined
+  let 放行: () => void = () => undefined
   const promise = new Promise<void>((resolve) => {
     放行 = resolve
   })
@@ -343,5 +372,196 @@ describe('已经交付给用户之后到达的新消息排队补答', () => {
     expect(补答输入.yong_hu_xin_xiao_xi).toContain('你说去哪？')
     expect(补答输入.yong_hu_xin_xiao_xi).not.toContain('我们去哪吃饭啊')
     expect(推送文案(发射列表)).toEqual(['先下楼看看', '那就那家新开的面馆'])
+  })
+})
+
+function 造角色消息(neiRong: string, leiXing = 'wenben') {
+  return {
+    id: `jiaose-${neiRong}`,
+    hui_hua_id: 'j-1',
+    fa_song_zhe_id: 'j-1',
+    fa_song_zhe_lei_xing: 'jiaose' as const,
+    ai_biao_shi: true,
+    nei_rong: neiRong,
+    lei_xing: leiXing,
+    shi_jian_chuo: Date.now(),
+    yi_du: false,
+  }
+}
+
+describe('落库窗口里被判作废后的收敛', () => {
+  it('文字已写进库才判出作废：撤回这条收敛、不推送，用户刷新也看不到旧文案', async () => {
+    const { 调度器, 发射列表 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '去楼下？')]
+
+    const 旧落库 = 造挂起()
+    vi.mocked(保存角色XiaoXi).mockImplementationOnce(async (canShu: { nei_rong: string }) => {
+      await 旧落库.promise
+      return 造角色消息(canShu.nei_rong)
+    })
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['那我们去楼下吃吧']))
+
+    const 首轮 = 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(保存角色XiaoXi).mock.calls.length === 1)
+
+    历史桩.lieBiao.push(造历史('yonghu', 'm-2', '你说去哪？'))
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['那就楼下那家面馆吧']))
+    await 调度器.处理用户消息('m-2')
+    await 直到(() => 推送文案(发射列表).length === 1)
+
+    旧落库.放行()
+    await 首轮
+    await 直到(() => vi.mocked(撤回角色消息).mock.calls.length === 1)
+
+    expect(推送文案(发射列表)).toEqual(['那就楼下那家面馆吧'])
+    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({ yong_hu_id: 'u-1', jiao_se_id: 'j-1' })
+    expect(vi.mocked(保存角色XiaoXi).mock.calls.map(([canShu]) => canShu.nei_rong)).toEqual([
+      '那我们去楼下吃吧',
+      '那就楼下那家面馆吧',
+    ])
+  })
+
+  it('表情包已入库才判出作废：同样撤回收敛，本轮表情包账不增也不推送', async () => {
+    const { 调度器, 内部, 发射列表 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '笑死我了')]
+
+    const 旧发图 = 造挂起()
+    vi.mocked(发送表情包消息).mockImplementationOnce(async (_yongHu: string, _jiaoSe: string, duanMing: string) => {
+      await 旧发图.promise
+      return {
+        leiXing: '图库' as const,
+        xiaoXi: 造角色消息('', 'tupian'),
+        jieXi: {
+          laiYuan: '图库' as const,
+          duanMing,
+          mingCheng: '',
+          jieXiFangShi: '精确' as const,
+          shuoMing: '',
+          tiaoMu: null,
+        },
+      }
+    })
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['[表情包:狗头]']))
+
+    const 首轮 = 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(发送表情包消息).mock.calls.length === 1)
+    const 旧处理ID = 内部.当前处理ID as number
+
+    历史桩.lieBiao.push(造历史('yonghu', 'm-2', '你说啥'))
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['就这张']))
+    await 调度器.处理用户消息('m-2')
+    await 直到(() => 推送文案(发射列表).length === 1)
+
+    旧发图.放行()
+    await 首轮
+    await 直到(() => vi.mocked(撤回角色消息).mock.calls.length === 1)
+
+    expect(推送文案(发射列表)).toEqual(['就这张'])
+    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({ yong_hu_id: 'u-1', jiao_se_id: 'j-1' })
+    const 取账 = 内部.取本轮已发表情包数 as (id: number) => number
+    expect(取账.call(内部, 旧处理ID)).toBe(0)
+  })
+})
+
+describe('被作废的角色消息不再截断连发焦点', () => {
+  it('历史尾部是 [用户, 角色, 用户] 时 null 焦点合并仍同时拿到两条用户消息', () => {
+    const 历史 = [
+      造历史('yonghu', 'm-1', '去楼下？'),
+      { ...造历史('jiaose', 'r-1', '那我们先下楼'), yi_che_hui: true },
+      造历史('yonghu', 'm-2', '你说去哪？'),
+    ]
+
+    const 焦点 = quBenLunLianFaJiaoDian(历史, null)
+
+    expect(焦点?.xiaoXiLieBiao.map((xiaoXi) => xiaoXi.id)).toEqual(['m-1', 'm-2'])
+  })
+})
+
+describe('收尾续答与新消息并发', () => {
+  it('收尾读历史期间新消息已经起了一轮：不再叠加续答那一轮，新回合焦点含两条', async () => {
+    const { 调度器, 内部, 发射列表 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '我们去哪吃饭啊？')]
+    const 好感度卡住 = 造挂起()
+    内部.更新好感度 = () => 好感度卡住.promise
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['先下楼看看']))
+
+    const 投递 = vi.spyOn(调度器, '处理用户消息')
+    const 首轮 = 调度器.处理用户消息('m-1')
+    await 直到(() => 内部.本回合已交付 === true)
+
+    const 读历史卡住 = 造挂起()
+    let 收尾已卡住 = false
+    vi.mocked(huoQuZuiJinDuiHuaLiShi).mockImplementationOnce(async () => {
+      收尾已卡住 = true
+      await 读历史卡住.promise
+      return 历史桩.lieBiao
+    })
+    好感度卡住.放行()
+    await 直到(() => 收尾已卡住)
+
+    历史桩.lieBiao.push(造历史('yonghu', 'm-2', '你说去哪？'))
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复([]))
+    await 调度器.处理用户消息('m-2')
+
+    读历史卡住.放行()
+    await 首轮
+    await 直到(() => 内部.处理中 === false)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+
+    expect(vi.mocked(yunXingAIYinQing)).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(保存角色XiaoXi)).toHaveBeenCalledTimes(1)
+    expect(投递).toHaveBeenCalledTimes(2)
+    expect(推送文案(发射列表)).toEqual(['先下楼看看'])
+    const 新回合输入 = vi.mocked(yunXingAIYinQing).mock.calls[1][0]
+    expect(新回合输入.yong_hu_xin_xiao_xi).toContain('你说去哪？')
+    expect(新回合输入.yong_hu_xin_xiao_xi).not.toContain('我们去哪吃饭啊')
+    expect(内部.处理中).toBe(false)
+  })
+})
+
+describe('打断风暴落在接管后到重置前的空档', () => {
+  it('三条连发只起一轮、只落库推送一次、连发判负计数不再累加', async () => {
+    const { 调度器, 内部, 发射列表 } = 造调度器()
+    历史桩.lieBiao = [造历史('jiaose', 'r-0', '刚到家'), 造历史('yonghu', 'm-1', '在吗')]
+
+    const 首轮卡住 = 造挂起()
+    vi.mocked(yunXingAIYinQing).mockImplementationOnce(async () => {
+      await 首轮卡住.promise
+      return 回复(['在呢'])
+    })
+    const 首轮 = 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(yunXingAIYinQing).mock.calls.length === 1)
+    const 判负基线 = 内部.连发判负累计数 as number
+
+    const 闸门卡住 = 造挂起()
+    chongTuHuMock.huoQuChongTuZhuangTai.mockImplementationOnce(async () => {
+      await 闸门卡住.promise
+      return 'wu'
+    })
+    历史桩.lieBiao.push(
+      造历史('yonghu', 'm-2', '下楼吧'),
+      造历史('yonghu', 'm-3', '快点'),
+      造历史('yonghu', 'm-4', '别磨蹭'),
+    )
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['好，楼下等你']))
+
+    const 风暴 = [调度器.处理用户消息('m-2'), 调度器.处理用户消息('m-3'), 调度器.处理用户消息('m-4')]
+    闸门卡住.放行()
+    await Promise.all(风暴)
+    await 直到(() => 推送文案(发射列表).length === 1)
+    await 直到(() => 内部.处理中 === false)
+
+    首轮卡住.放行()
+    await 首轮
+    await new Promise((resolve) => setTimeout(resolve, 200))
+
+    expect(vi.mocked(yunXingAIYinQing)).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(保存角色XiaoXi)).toHaveBeenCalledTimes(1)
+    expect(推送文案(发射列表)).toEqual(['好，楼下等你'])
+    expect(vi.mocked(chuLiYouXiJieShu)).not.toHaveBeenCalledWith('u-1', 'j-1', 'shi_bai_mian_da_rao')
+    expect(内部.连发判负累计数).toBeLessThanOrEqual(判负基线)
+    const 合并回合输入 = vi.mocked(yunXingAIYinQing).mock.calls[1][0]
+    expect(合并回合输入.yong_hu_xin_xiao_xi).toContain('别磨蹭')
+    expect(合并回合输入.benLunJiaoDianId).toBeNull()
   })
 })

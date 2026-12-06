@@ -219,6 +219,7 @@ describe('打断期间的连发计数', () => {
       hui_hua_id: 'j-1',
       fa_song_zhe_id: 'j-1',
       fa_song_zhe_lei_xing: 'jiaose',
+      ai_biao_shi: true,
       nei_rong: '你还在吗',
       lei_xing: 'wenben',
       shi_jian_chuo: Date.now(),
