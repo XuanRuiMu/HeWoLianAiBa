@@ -18,6 +18,8 @@
         role="tablist"
         aria-orientation="horizontal"
         :aria-label="huoQuFanYi('zhanJi', 'fenLeiFenZu')"
+        @start="记录拖拽开始"
+        @end="记录拖拽结束"
         @update:model-value="onPaiXuGengXin"
       >
         <div
@@ -121,6 +123,7 @@ import { VueDraggable } from 'vue-draggable-plus'
 import { huoQuFanYi } from '@/config/翻译表'
 import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 import ChangFangShuRuKuang from '@/components/表单/长方框输入框.vue'
+import { use拖拽兜底 } from '@/composables/use拖拽兜底'
 import type { ZhanJiFenLei } from '@/types/类型定义'
 
 const props = defineProps<{
@@ -146,6 +149,13 @@ const dangQianFenLei = computed(() =>
   props.fenLeiLieBiao.find((item) => item.id === props.dangQianFenLeiId),
 )
 const fenLeiBiaoFuBen = computed(() => [...props.fenLeiLieBiao])
+
+const { 记录拖拽开始, 记录拖拽结束 } = use拖拽兜底({
+  容器选择器: '.fenlei-tuoyuan-zu',
+  拖拽类名: 'fenlei-sortable-drag',
+  幽灵类名: 'fenlei-sortable-ghost',
+  选中类名: 'fenlei-sortable-chosen',
+})
 
 function qieHuan(fenLeiId: string): void {
   if (props.caoZuoZhong) return

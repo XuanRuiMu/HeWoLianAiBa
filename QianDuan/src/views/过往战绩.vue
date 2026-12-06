@@ -35,16 +35,13 @@
           @chong-shi="chongShiFenXiang"
         />
       </div>
-      <div
-        v-if="zhanKu.qianTaiCuoWu && dangAnLieBiao.length === 0"
-        class="kong-zhuangtai jiaZai-cuoWu-zhuangtai"
-      >
+      <ZhuangTaiJuZhongKe v-if="zhanKu.qianTaiCuoWu && dangAnLieBiao.length === 0">
         <RequestError
           :cuo-wu="zhanKu.qianTaiCuoWu"
           :zhong-zai="zhanKu.jiaZaiZhong || zhanKu.jiLuJiaZaiZhong"
           @chong-shi="zhongXinJiaZai"
         />
-      </div>
+      </ZhuangTaiJuZhongKe>
       <div v-else-if="dangAnLieBiao.length === 0" class="kong-zhuangtai">
         <div class="kong-tubiao" aria-hidden="true">🕊</div>
         <div class="kong-zhu-biao-ti">{{ huoQuFanYi('zhanJi', 'zanWuZhanJi') }}</div>
@@ -386,6 +383,8 @@ import { huoQuFanYi } from '@/config/翻译表'
 import { quXian, ZhanJiLuoWei, 拖拽长按毫秒 } from '@/config/设计令牌'
 import TouXiang, { MoRenZi } from '@/components/头像.vue'
 import RequestError from '@/components/请求错误.vue'
+import ZhuangTaiJuZhongKe from '@/components/状态居中壳.vue'
+import { use拖拽兜底 } from '@/composables/use拖拽兜底'
 import {
   chuangJianQianTaiCuoWu,
   归一前台错误,
@@ -1114,6 +1113,19 @@ let tuoZhuaiXuanZhongBuDi: number | null = null
 let fuZhengDingShi: ReturnType<typeof setTimeout> | null = null
 let tuoZhuaiKaPianId: string | null = null
 
+function fuWeiTuoZhuaiZhuangTai(): void {
+  tuoZhuaiZhong.value = false
+  yuLanShunXu.value = []
+}
+
+const { 记录拖拽开始, 记录拖拽结束 } = use拖拽兜底({
+  容器选择器: '.zhanji-liebiao-neirong',
+  拖拽类名: 'sortable-drag',
+  幽灵类名: 'sortable-ghost',
+  选中类名: 'sortable-chosen',
+  复位: fuWeiTuoZhuaiZhuangTai,
+})
+
 function buTiFuZhiTuoZhuaiXuanZhong(): void {
   const keShi = document.querySelector<HTMLSelectElement>('.sortable-drag .yi-dong-fenlei')
   if (keShi && keShi.value !== zhanKu.dangQianFenLeiId) {
@@ -1150,6 +1162,7 @@ function quTuoZhuaiKaPianId(shiJian?: TuoZhuaiKaiShiShiJian): string | null {
 
 function onTuoZhuaiKaiShi(shiJian?: TuoZhuaiKaiShiShiJian): void {
   if (!shiFouShouDongPaiXu.value || zhanKu.paiXuZhong || zhanKu.caoZuoZhong) return
+  记录拖拽开始()
   tuoZhuaiZhong.value = true
   tuoZhuaiQianIdShunXu.value = xianShiDangAnLieBiao.value.map((dangAnXiang) => dangAnXiang.id)
   yuLanShunXu.value = [...xianShiDangAnLieBiao.value]
@@ -1202,6 +1215,7 @@ async function tiJiaoWanZhengPaiXu(recordIds: string[], boFangDongHua = true): P
 }
 
 function onTuoZhuaiJieShu(shiJian?: TuoZhuaiJieShuShiJian): void {
+  记录拖拽结束()
   let yeIds = yuLanShunXu.value.map((dangAnXiang) => dangAnXiang.id)
   const yuanIds = [...tuoZhuaiQianIdShunXu.value]
   let luoWeiId: string | null = tuoZhuaiKaPianId
@@ -1292,8 +1306,6 @@ defineExpose({
   width: 100%;
   
   background: var(--yemian-di-beijing);
-  
-  --zhanji-yi-dong-zuo-kuan: 74px;
 }
 
 .zhanji-liebiao {
@@ -1683,6 +1695,7 @@ defineExpose({
   display: block;
   cursor: grab;
   --tuo-zhuai-qing-xie: 220ms;
+  --zhanji-yi-dong-zuo-kuan: 74px;
 }
 
 .zhanji-kapian-nei {

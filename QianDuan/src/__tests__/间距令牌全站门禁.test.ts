@@ -554,9 +554,9 @@ describe('FP-K1c批3 全站间距收编门禁', () => {
   it('门禁自证·修正M：按模板真实类集合匹配——目标类非首位（元素前缀/共同类）必须命中', () => {
     const 边族 = /^margin(-[a-z]+)*$/
     expect(收集声明对('div.kong-zhuangtai { margin-top: 16px; }', '.kong-zhuangtai', 边族), '元素前缀 div.').toHaveLength(1)
-    expect(收集声明对('.jiaZai-cuoWu-zhuangtai { margin-top: 16px; }', '.kong-zhuangtai', 边族), '共同类（非首位）').toHaveLength(1)
+    expect(收集声明对('.tuo-zhuai-zhong { margin-top: 16px; }', '.zhanji-liebiao', 边族), '共同类（非首位）').toHaveLength(1)
     expect(收集声明对('main.zhanji-liebiao { margin-top: 0; }', '.zhanji-liebiao', 边族), '元素前缀 main.').toHaveLength(1)
-    expect(收集声明对('.kong-zhuangtai.jiaZai-cuoWu-zhuangtai { margin-top: 16px; }', '.kong-zhuangtai', 边族)).toHaveLength(1)
+    expect(收集声明对('.zhanji-liebiao.tuo-zhuai-zhong { margin-top: 16px; }', '.zhanji-liebiao', 边族)).toHaveLength(1)
     expect(收集声明对('.zhanji-liebiao-neirong { gap: 99px; }', '.zhanji-liebiao', /^gap$/)).toEqual([])
     expect(收集声明对('.fenlei-kong-zhuangtai { padding-top: 8px; }', '.kong-zhuangtai', /^padding(-[a-z]+)*$/)).toEqual([])
     expect(收集声明对('.zhanji-liebiao .zhanji-kapian { padding-top: 8px; }', '.zhanji-liebiao', /^padding(-[a-z]+)*$/)).toEqual([])

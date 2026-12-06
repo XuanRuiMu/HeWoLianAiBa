@@ -12,12 +12,14 @@
       :chong-shi-wen-zi="qianTaiCuoWu.retryable ? huoQuFanYi('liaoTian', 'chongShi') : undefined"
       @chong-shi="chongShi"
     >
-      <RequestError
-        :cuo-wu="qianTaiCuoWu"
-        :xian-shi-chong-shi="false"
-        mi-xi
-        @chong-shi="chongShi"
-      />
+      <ZhuangTaiJuZhongKe>
+        <RequestError
+          :cuo-wu="qianTaiCuoWu"
+          :xian-shi-chong-shi="false"
+          mi-xi
+          @chong-shi="chongShi"
+        />
+      </ZhuangTaiJuZhongKe>
     </KongTai>
     <template v-else>
     <LiaoTianMianBan
@@ -337,6 +339,7 @@ import {
 } from '@/config/消息配置'
 import { CaoGaoJian, useCaoGao } from '@/composables/use草稿'
 import RequestError from '@/components/请求错误.vue'
+import ZhuangTaiJuZhongKe from '@/components/状态居中壳.vue'
 import KongTai from '@/components/空态.vue'
 import { use前台错误 } from '@/composables/use前台错误'
 import DuoMeiTiShouQuanDanChuang from '@/components/多媒体授权弹窗.vue'

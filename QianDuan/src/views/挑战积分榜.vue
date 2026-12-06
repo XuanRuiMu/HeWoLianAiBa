@@ -68,7 +68,9 @@
               </template>
             </div>
             <div v-else-if="bangDanZhuangTai === 'cuoWu'" class="bangdan-zai">
-              <RequestError :cuo-wu="qianTaiCuoWu" @chong-shi="jiaZaiPaiHang" />
+              <ZhuangTaiJuZhongKe>
+                <RequestError :cuo-wu="qianTaiCuoWu" @chong-shi="jiaZaiPaiHang" />
+              </ZhuangTaiJuZhongKe>
             </div>
             <div v-else-if="bangDanZhuangTai === 'kong'" class="bangdan-kong">
               <span class="kong-tubiao" aria-hidden="true">
@@ -126,6 +128,7 @@ import { useRouter } from 'vue-router'
 import type { PaiHangXiangMu, ZuBie } from '@/api/挑战'
 import { huoQuFanYi } from '@/config/翻译表'
 import RequestError from '@/components/请求错误.vue'
+import ZhuangTaiJuZhongKe from '@/components/状态居中壳.vue'
 import TiaoZhanKongTai from '@/components/挑战空态.vue'
 import { 归一前台错误, type QianTaiCuoWu } from '@/utils/前台错误'
 import {

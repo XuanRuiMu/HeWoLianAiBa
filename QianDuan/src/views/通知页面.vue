@@ -21,13 +21,13 @@
         </button>
       </header>
 
-      <div v-if="qianTaiCuoWu">
+      <ZhuangTaiJuZhongKe v-if="qianTaiCuoWu">
         <RequestError
           :cuo-wu="qianTaiCuoWu"
           :zhong-zai="qianTaiZhuangTai === 'loading'"
           @chong-shi="chongShi"
         />
-      </div>
+      </ZhuangTaiJuZhongKe>
 
       <div
         v-else-if="通知仓库.tongZhiLieBiao.length === 0 && qianTaiZhuangTai === 'loading'"
@@ -94,6 +94,7 @@ import { 使用通知仓库 } from '@/stores/通知'
 import { huoQuFanYi } from '@/config/翻译表'
 import { weiDuFengDing } from '@/utils/未读封顶'
 import RequestError from '@/components/请求错误.vue'
+import ZhuangTaiJuZhongKe from '@/components/状态居中壳.vue'
 import { use前台错误 } from '@/composables/use前台错误'
 
 const 通知仓库 = 使用通知仓库()
