@@ -7,17 +7,14 @@ function 是粗指针(): boolean {
   return window.matchMedia(粗指针媒体查询).matches
 }
 
-function 最短边(): number {
-  if (typeof window === 'undefined' || !window.screen) return 0
-  const kuan = Number(window.screen.width) || 0
-  const gao = Number(window.screen.height) || 0
-  if (kuan <= 0 || gao <= 0) return 0
-  return Math.min(kuan, gao)
+export function 判定手机版(kuan: number, gao: number, 粗指针: boolean): boolean {
+  const bian = Math.min(Number(kuan) || 0, Number(gao) || 0)
+  return 粗指针 && bian > 0 && bian <= 手机版最短边上限
 }
 
 export function 判断手机版(): boolean {
-  const bian = 最短边()
-  return 是粗指针() && bian > 0 && bian <= 手机版最短边上限
+  if (typeof window === 'undefined') return false
+  return 判定手机版(window.innerWidth, window.innerHeight, 是粗指针())
 }
 
 export function use手机版(): Ref<boolean> {

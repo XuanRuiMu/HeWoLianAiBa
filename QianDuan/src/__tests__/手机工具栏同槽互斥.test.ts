@@ -21,10 +21,8 @@ function 设置设备(cuZhiZhen: boolean, kuan: number, gao: number): void {
         dispatchEvent: () => false,
       }) as unknown as MediaQueryList,
   })
-  Object.defineProperty(window, 'screen', {
-    configurable: true,
-    value: { width: kuan, height: gao },
-  })
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: kuan })
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: gao })
 }
 
 function 挂载(props: Record<string, unknown> = {}) {
