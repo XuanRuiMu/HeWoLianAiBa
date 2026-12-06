@@ -380,6 +380,56 @@ describe('FP04 录音条按落点元素判定取消与转文字', () => {
     包.unmount()
   })
 
+  it('手指停在待机按钮上不滑动就松手：即便落点压在取消按钮覆盖带上也按发送收尾', () => {
+    const 包 = guaZai()
+    const 取消元素 = 包.find('.luyin-caozuo-an.quxiao').element
+    const 取点 = 桩取落点([[100, 800, 取消元素]])
+    派发坐标(document.body, 'pointerdown', 100, 800)
+    派发坐标(document.body, 'pointerup', 100, 803)
+    const 松手 = (包.emitted('songKai') ?? []) as Array<[命中]>
+    expect(松手).toHaveLength(1)
+    expect(松手[0][0], '静止松手不得命中取消').toEqual({ shangHuaQuXiao: false, zhuanWenZi: false })
+    expect(取点(), '位移不足阈值时不做落点判定').toEqual([])
+    包.unmount()
+  })
+
+  it('位移超过阈值才按落点判定，正好等于阈值也算滑动过', () => {
+    const 包 = guaZai()
+    const 取消元素 = 包.find('.luyin-caozuo-an.quxiao').element
+    桩取落点([[50, 730, 取消元素]])
+    派发坐标(document.body, 'pointerdown', 52, 726)
+    派发坐标(document.body, 'pointermove', 50, 730)
+    expect(最后一次命中(包), '位移小于阈值不上报命中').toEqual({
+      shangHuaQuXiao: false,
+      zhuanWenZi: false,
+    })
+    派发坐标(document.body, 'pointerdown', 58, 730)
+    派发坐标(document.body, 'pointermove', 50, 730)
+    expect(最后一次命中(包), '位移达到阈值后照常判定').toEqual({
+      shangHuaQuXiao: true,
+      zhuanWenZi: false,
+    })
+    包.unmount()
+  })
+
+  it('滑动过再松手：落点在取消按钮上仍然命中取消', () => {
+    const 包 = guaZai()
+    const 取消元素 = 包.find('.luyin-caozuo-an.quxiao').element
+    桩取落点([[50, 730, 取消元素]])
+    派发坐标(document.body, 'pointerdown', 120, 800)
+    派发坐标(document.body, 'pointerup', 50, 730)
+    const 松手 = (包.emitted('songKai') ?? []) as Array<[命中]>
+    expect(松手).toHaveLength(1)
+    expect(松手[0][0]).toEqual({ shangHuaQuXiao: true, zhuanWenZi: false })
+    包.unmount()
+  })
+
+  it('阈值取自既有配置对象，落点判定里不出现散落字面量', () => {
+    expect(录音条源).toContain('LuYinPeiZhi.anZhuYiDongYuZhi')
+    expect(录音条源).toContain("window.addEventListener('pointerdown', 记下按下点, true)")
+    expect(录音条源).not.toMatch(/Math\.hypot\([^)]*\)\s*[<>]=?\s*\d/)
+  })
+
   it('尚未进入按住态时指针事件不产生命中，点按模式不被滑动污染', () => {
     const 包 = guaZai({ luYinHuaDongZhuanWenZi: true })
     const 取点 = 桩取落点([[20, 720, 包.find('.luyin-caozuo-an.quxiao').element]])

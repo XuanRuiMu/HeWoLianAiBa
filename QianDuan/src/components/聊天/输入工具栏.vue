@@ -122,6 +122,7 @@ const props = withDefaults(
     biaoQingHuoyue?: boolean
     gengDuoHuoyue?: boolean
     luYinDaiJi?: boolean
+    luYinZhong?: boolean
     zhanKai?: boolean
     keZhanKai?: boolean
   }>(),
@@ -131,6 +132,7 @@ const props = withDefaults(
     biaoQingHuoyue: false,
     gengDuoHuoyue: false,
     luYinDaiJi: false,
+    luYinZhong: false,
     zhanKai: false,
     keZhanKai: false,
   },
@@ -145,7 +147,7 @@ const 待机按钮文案 = computed(() => {
 
 const zhanKaiAnRef = ref<HTMLButtonElement | null>(null)
 
-const 可收起 = computed(() => props.keZhanKai && !props.luYinDaiJi)
+const 可收起 = computed(() => props.keZhanKai && !props.luYinDaiJi && !props.luYinZhong)
 
 watch(可收起, (ke) => {
   if (ke) return

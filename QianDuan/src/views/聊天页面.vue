@@ -347,6 +347,7 @@
         :geng-duo-biao-ti="huoQuFanYi('duoMeiTi', 'gengDuo')"
         :lu-yin-huoyue="luYinMoShi"
         :lu-yin-dai-ji="luYinMoShi && !luYinZhong"
+        :lu-yin-zhong="luYinZhong"
         :biao-qing-huoyue="emojiMianBanZhanKai"
         :geng-duo-huoyue="gengDuoMianBanZhanKai"
         :zhan-kai-biao-ti="huoQuFanYi('liaoTian', 'zhanKai')"

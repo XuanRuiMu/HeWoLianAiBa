@@ -9,6 +9,7 @@ const 读 = (xiangDui: string): string => readFileSync(resolve(根, xiangDui), '
 const 输入区源 = 读('components/聊天/图文输入区.vue')
 const 输入栏源 = 读('components/聊天/输入工具栏.vue')
 const 令牌源 = 读('styles/设计令牌.css')
+const 全局样式源 = 读('styles/全局.css')
 
 function 取规则(源: string, xuanZeQi: string): string {
   const 位 = 源.indexOf(xuanZeQi + ' {')
@@ -58,7 +59,9 @@ describe('输入框文本起点与尾部控件解耦', () => {
     expect(图标).toContain('transform-origin: center')
     expect(图标).toContain('transition: transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu)')
     expect(取规则(输入栏源, '.zhan-kai-hua--shou')).toContain('transform: rotate(180deg)')
-    expect(输入栏源).toContain('const 可收起 = computed(() => props.keZhanKai && !props.luYinDaiJi)')
+    expect(输入栏源).toContain(
+      'const 可收起 = computed(() => props.keZhanKai && !props.luYinDaiJi && !props.luYinZhong)',
+    )
     expect(输入栏源).toContain(':class="{ \'ke-jian\': 可收起 }"')
     expect(输入栏源).toContain(':aria-hidden="!可收起"')
     expect(输入栏源).toContain(':tabindex="可收起 ? 0 : -1"')
@@ -110,25 +113,61 @@ describe('输入框文本起点与尾部控件解耦', () => {
     }
   })
 
-  it('文本右侧不再为按钮留白，滚动条常态上色且不随 hover、焦点或滚动变化', () => {
+  it('录音中收起按钮同样不可收起：aria-hidden 与 tabindex 一起让位', async () => {
+    const 录音态 = mount(输入工具栏, {
+      props: {
+        faSongWenZi: '发送',
+        luYinBiaoTi: '语音',
+        biaoQingBiaoTi: '表情',
+        gengDuoBiaoTi: '更多',
+        zhanKaiBiaoTi: '展开',
+        shouQiBiaoTi: '收起',
+        keZhanKai: true,
+        zhanKai: true,
+        luYinDaiJi: false,
+        luYinZhong: true,
+      },
+      attachTo: document.body,
+    })
+    try {
+      const 钮 = 录音态.get('[data-testid="zhan-kai-anniu"]')
+      expect(钮.classes(), '录音中不得挂可收起态，否则 pointer-events 放行遮罩下的点击').not.toContain(
+        'ke-jian',
+      )
+      expect(钮.attributes('aria-hidden')).toBe('true')
+      expect(钮.attributes('tabindex')).toBe('-1')
+      expect(录音态.find('.lu-yin-dai-ji').exists()).toBe(false)
+    } finally {
+      录音态.unmount()
+    }
+  })
+
+  it('两聊天页把录音中一并传给工具栏，收起按钮才能跟着让位', () => {
+    expect(输入栏源).toContain('luYinZhong?: boolean')
+    for (const 页面 of ['views/聊天页面.vue', 'views/好友聊天.vue']) {
+      const 页源 = 读(页面)
+      expect(页源).toContain(':lu-yin-zhong="luYinZhong"')
+      expect(页源).toContain(':ke-zhan-kai="zhanKaiKeJian"')
+    }
+  })
+
+  it('文本右侧不再为按钮留白，滚动条皮肤交给全局，靠 overflow 决定出现与否', () => {
     const 规则 = 取规则(输入区源, '.shuru-kuang')
     expect(规则).toContain('padding: var(--shuru-kuang-shang-xia-neidian) var(--shuru-kuang-zuo-you-neidian)')
     expect(规则).not.toContain('padding-right')
     expect(规则).not.toContain('--shuru-zhan-kai-anniu')
     expect(规则).toContain('overflow-y: auto')
-    expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-track')).toContain(
+    expect(输入区源, '输入框不再自带滚动条皮肤，避免与全局重复').not.toContain('::-webkit-scrollbar')
+    expect(输入区源).not.toContain('scrollbar-color')
+    expect(输入区源).not.toContain('scrollbar-width')
+    expect(全局样式源, '全局滚动条皮肤常显').toContain(
       'background: var(--gundong-tiao-guidao)',
     )
-    expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-thumb')).toContain(
-      'background: var(--gundong-tiao-huakuai)',
-    )
-    expect(输入区源, '滚动条不再跟 hover 走').not.toContain(':hover::-webkit-scrollbar')
-    expect(输入区源, '滚动条不再跟焦点走，点别处不会消失').not.toContain(
-      '.shuru-kuang:focus::-webkit-scrollbar',
+    expect(全局样式源).toContain('background: var(--gundong-tiao-huakuai)')
+    expect(全局样式源, '全局滚动条跟随 hover 与焦点').toContain(
+      '::-webkit-scrollbar-thumb:hover',
     )
     expect(输入区源, '不再有滚动中临时上色').not.toContain('gun-dong-zhong')
-    expect(输入区源).toContain('scrollbar-color: var(--gundong-tiao-huakuai) var(--gundong-tiao-guidao)')
-    expect(输入区源, '不再有透明兜底').not.toContain('scrollbar-color: transparent transparent')
     expect(取规则(输入区源, '.shuru-kuang'), '滚动条常态占位').toContain(
       'scrollbar-gutter: stable',
     )

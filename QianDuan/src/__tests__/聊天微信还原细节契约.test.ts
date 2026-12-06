@@ -152,7 +152,9 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     const 表情位 = 栏.indexOf('class="biaoqing-anniu"')
     expect(展开位).toBeGreaterThan(-1)
     expect(表情位).toBeGreaterThan(展开位)
-    expect(输入栏源).toContain('const 可收起 = computed(() => props.keZhanKai && !props.luYinDaiJi)')
+    expect(输入栏源).toContain(
+      'const 可收起 = computed(() => props.keZhanKai && !props.luYinDaiJi && !props.luYinZhong)',
+    )
     expect(输入栏源).toContain(':class="{ \'ke-jian\': 可收起 }"')
     expect(输入栏源).toContain('data-testid="zhan-kai-anniu"')
     expect(输入栏源).toContain('@click="emit(\'qie-huan-zhan-kai\')"')
@@ -197,12 +199,14 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(取规则(输入区源, '.shuru-kuang')).toContain('max-height: var(--shuru-danxing-zui-da-gao-du)')
     expect(取规则(输入区源, '.shuru-kuang')).toContain('overflow-y: auto')
     expect(取规则(输入区源, '.shuru-kuang')).not.toContain('padding-right')
-    expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-track')).toContain(
-      'background: var(--gundong-tiao-guidao)',
+    expect(输入区源, '输入框与全局滚动条皮肤只留一份').not.toContain('::-webkit-scrollbar')
+    expect(全局样式源, '全局轨道常显').toMatch(
+      /::-webkit-scrollbar-track\s*\{\s*background:\s*var\(--gundong-tiao-guidao\)/,
     )
-    expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-thumb')).toContain(
-      'background: var(--gundong-tiao-huakuai)',
+    expect(全局样式源, '全局滑块常显').toMatch(
+      /::-webkit-scrollbar-thumb\s*\{\s*background:\s*var\(--gundong-tiao-huakuai\)/,
     )
+    expect(全局样式源, '全站共用同一套 hover 配色').toContain('::-webkit-scrollbar-thumb:hover')
     expect(输入区源, '滚动条不再跟 hover 走').not.toContain(':hover::-webkit-scrollbar')
     expect(输入区源, '滚动条不再跟着焦点走，点别处不会消失').not.toContain(
       '.shuru-kuang:focus::-webkit-scrollbar',
@@ -244,7 +248,8 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(播放).toContain("cao.style.maxHeight = 'none'")
     expect(播放).toContain('void cao.offsetHeight')
     expect(播放).toContain('transitionDuration')
-    expect(输入区源).toContain('@transitioncancel="清理内联高"')
+    expect(输入区源).toContain('@transitioncancel="处理高度过渡取消"')
+    expect(取函数(输入区源, 'function 处理高度过渡取消')).toContain('清理内联高()')
     expect(取函数(输入区源, 'function 处理高度过渡结束')).toContain('清理内联高()')
     expect(输入区源).toContain("window.visualViewport?.addEventListener('resize', 处理视口变化)")
     const 上报 = 取函数(输入区源, 'function 上报高度')

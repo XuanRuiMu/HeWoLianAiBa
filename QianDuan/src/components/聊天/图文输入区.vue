@@ -31,7 +31,7 @@
       @compositionstart="kaiShiZuHe"
       @compositionend="jieShuZuHe"
       @transitionend="处理高度过渡结束"
-      @transitioncancel="清理内联高"
+      @transitioncancel="处理高度过渡取消"
     />
   </div>
 </template>
@@ -80,6 +80,7 @@ const bianJiQiRef = ref<HTMLDivElement | null>(null)
 const zuHeiZhong = ref(false)
 let 尺寸观察: ResizeObserver | null = null
 let 上次高度 = 0
+let 上次目标高 = 0
 let yiXuanRanQianMing = ''
 let yiXuanRanKuaiIds: string[] = []
 let tuoZhanKuaiId = ''
@@ -597,11 +598,10 @@ function 目标高(cao: HTMLElement): number {
 function 播放高度过渡(起始高: number): void {
   const cao = bianJiQiRef.value
   if (!cao || !(起始高 > 0)) return
+  清理内联高()
   const 终高 = 目标高(cao)
-  if (Math.abs(终高 - 起始高) < 0.5) {
-    清理内联高()
-    return
-  }
+  上次目标高 = 终高
+  if (Math.abs(终高 - 起始高) < 0.5) return
   cao.style.maxHeight = 'none'
   cao.style.height = `${起始高}px`
   void cao.offsetHeight
@@ -609,8 +609,24 @@ function 播放高度过渡(起始高: number): void {
   if (!(parseFloat(getComputedStyle(cao).transitionDuration) > 0)) 清理内联高()
 }
 
+function 高度过渡进行中(cao: HTMLElement): boolean {
+  const 动画 = cao.getAnimations?.() ?? []
+  return 动画.some(
+    (xiang) => (xiang as CSSTransition).transitionProperty === 'height' && xiang.playState === 'running',
+  )
+}
+
+function 处理高度过渡取消(): void {
+  const cao = bianJiQiRef.value
+  if (cao && 高度过渡进行中(cao)) return
+  清理内联高()
+}
+
 function 处理高度过渡结束(shiJian: TransitionEvent): void {
   if (shiJian.target !== bianJiQiRef.value || shiJian.propertyName !== 'height') return
+  const cao = bianJiQiRef.value
+  if (!cao) return
+  if (Math.abs(cao.getBoundingClientRect().height - 上次目标高) > 0.5) return
   清理内联高()
 }
 
@@ -918,27 +934,6 @@ defineExpose({
   scrollbar-gutter: stable;
   resize: none;
   transition: height var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
-}
-
-.shuru-kuang::-webkit-scrollbar {
-  width: var(--gundong-tiao-kuan-du);
-  height: var(--gundong-tiao-kuan-du);
-}
-
-.shuru-kuang::-webkit-scrollbar-track {
-  background: var(--gundong-tiao-guidao);
-}
-
-.shuru-kuang::-webkit-scrollbar-thumb {
-  background: var(--gundong-tiao-huakuai);
-  border-radius: var(--gundong-tiao-kuan-du);
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  .shuru-kuang {
-    scrollbar-width: thin;
-    scrollbar-color: var(--gundong-tiao-huakuai) var(--gundong-tiao-guidao);
-  }
 }
 
 .shuru-kuang.wei-kong {

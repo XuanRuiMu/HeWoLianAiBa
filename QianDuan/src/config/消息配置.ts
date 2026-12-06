@@ -165,6 +165,7 @@ export function xuanZeYuYinTongDao(faSongZheLeiXing: unknown): ShengYinTongDao {
 
 export const LuYinPeiZhi = {
   dianPingTiaoShu: 12,
+  anZhuYiDongYuZhi: 8,
 } as const
 
 export const XiaoXiKuaiPeiZhi = {

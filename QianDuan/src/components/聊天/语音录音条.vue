@@ -63,8 +63,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
+import { LuYinPeiZhi } from '@/config/消息配置'
 import {
   录音交互方式,
   预测触摸设备,
@@ -137,7 +138,21 @@ const anZhuLeiMing = computed(() => ({
     anZhuMoShi.value && Boolean(shuXing.luYinHuaDongZhuanWenZi) && !shuXing.luYinShangHuaQuXiao,
 }))
 
-function 算出命中(shiJian: { clientX: number; clientY: number }): 录音命中结果 {
+let 按下点: { x: number; y: number } | null = null
+
+function 记下按下点(shiJian: PointerEvent): void {
+  按下点 = { x: shiJian.clientX, y: shiJian.clientY }
+}
+
+function 位移够大(shiJian: { clientX: number; clientY: number }): boolean {
+  if (!按下点) return true
+  const 横差 = shiJian.clientX - 按下点.x
+  const 纵差 = shiJian.clientY - 按下点.y
+  return Math.hypot(横差, 纵差) >= LuYinPeiZhi.anZhuYiDongYuZhi
+}
+
+function 算出命中(shiJian: { clientX: number; clientY: number } | null): 录音命中结果 {
+  if (!shiJian || !位移够大(shiJian)) return { shangHuaQuXiao: false, zhuanWenZi: false }
   const luoDian =
     typeof document.elementFromPoint === 'function'
       ? document.elementFromPoint(shiJian.clientX, shiJian.clientY)
@@ -157,12 +172,15 @@ function 转发移动(shiJian: PointerEvent): void {
 function 转发松手(shiJian?: PointerEvent): void {
   if (!anZhuMoShi.value) return
   juTiZaiLuYin.value = false
-  emit('songKai', shiJian ? 算出命中(shiJian) : undefined)
+  const 命中 = 算出命中(shiJian ?? null)
+  按下点 = null
+  emit('songKai', 命中)
 }
 
 function 转发取消(): void {
   if (!anZhuMoShi.value) return
   juTiZaiLuYin.value = false
+  按下点 = null
   emit('quXiao')
 }
 
@@ -202,7 +220,14 @@ watch(zaiLuYin, (zai) => {
   摘接力()
 })
 
-onBeforeUnmount(摘接力)
+onBeforeUnmount(() => {
+  摘接力()
+  window.removeEventListener('pointerdown', 记下按下点, true)
+})
+
+onMounted(() => {
+  window.addEventListener('pointerdown', 记下按下点, true)
+})
 
 function chuLiYuBei(shiJian: PointerEvent): void {
   sheZhiJiaoHuLaiYuan(shiJian)
