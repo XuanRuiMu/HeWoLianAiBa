@@ -40,7 +40,6 @@ vi.mock('../公开编号', () => ({
 
 import { redis } from '../../redis'
 import { 作废未送达用户消息 } from '../消息'
-import { 清空调度器在途登记 } from '../调度器在途登记'
 
 const 临时根 = fs.mkdtempSync(path.join(os.tmpdir(), 'meiti-tongkeng-'))
 process.env.MEI_TI_CUN_CHU_GEN_MU_LU = 临时根
@@ -189,7 +188,6 @@ function 造行(buFen: Partial<消息行> = {}): 消息行 {
 beforeEach(() => {
   vi.clearAllMocks()
   语句记录.length = 0
-  清空调度器在途登记()
 })
 
 afterAll(() => {

@@ -103,7 +103,6 @@ import { AI回复调度器 } from '../AI回复调度器'
 import { 保存角色XiaoXi } from '../AI输入准备'
 import { chuLiYouXiJieShu } from '../胜利失败条件'
 import { XiaoXiPeiZhi } from '../../config/消息配置'
-import { 作废会话在途回合, 清空调度器在途登记 } from '../调度器在途登记'
 
 function 造调度器() {
   const emit = vi.fn()
@@ -117,7 +116,6 @@ function 造调度器() {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  清空调度器在途登记()
   chongTuHuMock.huoQuChongTuZhuangTai.mockResolvedValue('wu')
   chongTuHuMock.huaJieChongTu.mockResolvedValue(true)
 })
@@ -259,28 +257,5 @@ describe('打断期间的连发计数', () => {
     await 调度器.处理用户消息('m-13')
 
     expect(chuLiYouXiJieShu).toHaveBeenCalledWith('u-1', 'j-1', 'shi_bai_mian_da_rao')
-  })
-})
-
-describe('删除会话作废在途回合', () => {
-  it('按会话作废后当前处理ID 递增、取消控制器被 abort，在途落库因此走已作废撤回', () => {
-    const { 调度器, 内部 } = 造调度器()
-    const 取消控制器 = new AbortController()
-    内部.处理中 = true
-    内部.当前处理ID = 7
-    内部.取消控制器 = 取消控制器
-
-    const 作废数 = 作废会话在途回合('u-1', 'j-1')
-
-    expect(作废数).toBeGreaterThanOrEqual(1)
-    expect(Number(内部.当前处理ID)).toBeGreaterThan(7)
-    expect(取消控制器.signal.aborted).toBe(true)
-    expect(内部.处理中).toBe(false)
-    expect(调度器).toBeTruthy()
-  })
-
-  it('没有在途调度器的会话返回 0，不误伤别的会话', () => {
-    造调度器()
-    expect(作废会话在途回合('u-1', 'j-9')).toBe(0)
   })
 })

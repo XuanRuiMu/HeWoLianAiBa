@@ -83,16 +83,21 @@ async function 清理夹具(): Promise<void> {
   await 数据库.query(`DELETE FROM "用户编号" WHERE "ID" = ANY($1::uuid[])`, [[用户A, 用户B]])
 }
 
+const 显式指定测试库 = (process.env.TEST_DATABASE_URL ?? '').trim().length > 0
 let 可连库 = false
+let 连接失败原因 = ''
 try {
   await 数据库.query('SELECT 1')
   可连库 = true
-} catch {
-  可连库 = false
+} catch (cuoWu) {
+  连接失败原因 = cuoWu instanceof Error ? `${cuoWu.name}: ${cuoWu.message}` : String(cuoWu)
 }
+const 跳过真库用例 = !可连库 && !显式指定测试库
 
 beforeAll(async () => {
-  if (!可连库) return
+  if (!可连库) {
+    throw new Error(`已设置 TEST_DATABASE_URL 但连不上真实数据库，真库集成用例不得静默跳过：${连接失败原因}`)
+  }
   await 清理夹具()
   await 数据库.query(`INSERT INTO "用户编号" ("ID") VALUES ($1), ($2)`, [用户A, 用户B])
   await 数据库.query(
@@ -108,7 +113,7 @@ afterAll(async () => {
   fs.rmSync(临时根, { recursive: true, force: true })
 })
 
-describe.skipIf(!可连库)('媒体回收在真实 PostgreSQL 上可执行', () => {
+describe.skipIf(跳过真库用例)('媒体回收在真实 PostgreSQL 上可执行', () => {
   it('四路引用扫描不报类型错误，好友消息内容块算引用', async () => {
     const sha删 = 新SHA()
     const sha消息块 = 新SHA()
@@ -161,7 +166,7 @@ describe.skipIf(!可连库)('媒体回收在真实 PostgreSQL 上可执行', () 
   })
 })
 
-describe.skipIf(!可连库)('带媒体的作废在真实库上跑通', () => {
+describe.skipIf(跳过真库用例)('带媒体的作废在真实库上跑通', () => {
   it('作废未送达一条三图消息：消息行、三条媒体行与文件全部回收', async () => {
     const shaA = 新SHA()
     const shaB = 新SHA()
