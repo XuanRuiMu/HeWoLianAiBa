@@ -37,6 +37,23 @@ export async function 查找缺失拆分结构(): Promise<QueShiJieGou[]> {
 export interface BuShuAnQuanWeiGui {
   leiBie: 'can_liu_lie' | 'que_biao'
   shuoMing: string
+  zuDuan: boolean
+}
+
+export const BuShuYanGeHuanJingBianLiang = 'BU_SHU_YAN_GE'
+
+export function shiYanGeBuShu(): boolean {
+  return (process.env[BuShuYanGeHuanJingBianLiang] ?? '').trim() === '1'
+}
+
+let zuiXinBuShuWeiGui: BuShuAnQuanWeiGui[] = []
+
+export function sheZhiBuShuAnQuanWeiGui(weiGui: readonly BuShuAnQuanWeiGui[]): void {
+  zuiXinBuShuWeiGui = [...weiGui]
+}
+
+export function quBuShuAnQuanBiaoJi(): string[] {
+  return zuiXinBuShuWeiGui.map((xiang) => xiang.leiBie)
 }
 
 export async function 查找部署安全违规(): Promise<BuShuAnQuanWeiGui[]> {
@@ -58,6 +75,7 @@ export async function 查找部署安全违规(): Promise<BuShuAnQuanWeiGui[]> {
   if (canLiuLie.rows.length > 0) {
     weiGui.push({
       leiBie: 'can_liu_lie',
+      zuDuan: shiYanGeBuShu(),
       shuoMing:
         '库内 角色 表仍保留 078 已删除的 回复延迟毫秒 列，旧副本写入会报 42703；请先执行 QianYi 迁移 078/079',
     })
@@ -65,6 +83,7 @@ export async function 查找部署安全违规(): Promise<BuShuAnQuanWeiGui[]> {
   if (cheHuiBiao.rows.length === 0) {
     weiGui.push({
       leiBie: 'que_biao',
+      zuDuan: true,
       shuoMing: '库内缺少 079 建立的 撤回意图 表，撤回墓碑无法登记，已硬删消息可被同幂等键重放；请先执行 QianYi 迁移 078/079',
     })
   }

@@ -9,6 +9,7 @@ import { chuangJianCuoWuXiangYing, shiBaiXiangYing } from '../utils/xiangying'
 import { queDingXiangYingZhuanZongId } from '../middleware/日志追踪'
 import {CuoWuDaiMa} from '../config/错误码注册表'
 import { huoQuJiuXuKuaiZhao } from '../utils/依赖就绪'
+import { quBuShuAnQuanBiaoJi } from '../启动结构自检'
 
 const zhuCeBiao = new promClient.Registry()
 promClient.collectDefaultMetrics({ register: zhuCeBiao })
@@ -121,6 +122,7 @@ async function faSongJianKang(xiangYing: Response): Promise<void> {
     huan_cun: zhuangTai.huanCun,
     shen_he_ci_ku: zhuangTai.ciKu,
     zhang_hao_fu_wu: zhuangTai.账号服务,
+    bu_shu_an_quan: quBuShuAnQuanBiaoJi(),
     shi_jian_chuo: new Date().toISOString(),
   }
   if (!zhuangTai.daiMa) {

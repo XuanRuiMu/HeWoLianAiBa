@@ -34,6 +34,7 @@ import {
 } from './AI输入准备'
 import { 按ID查用户 } from './认证'
 import { 撤回角色消息, 消息被撤回且未被看到 } from './消息'
+import { 登记会话调度器 } from './调度器在途登记'
 import { huoQuHuoJieXiShiPinMiaoShu } from './视频理解'
 import { huoQuYinPinShiJianMiaoShu } from './语音理解'
 import {
@@ -207,6 +208,7 @@ export class AI回复调度器 {
     对外角色ID?: string,
   ) {
     this.对外角色ID = typeof 对外角色ID === 'string' && 对外角色ID.length > 0 ? 对外角色ID : 角色ID
+    登记会话调度器(this, 用户ID, 角色ID)
   }
 
   private 对外角色ID: string

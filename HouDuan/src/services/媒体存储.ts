@@ -437,18 +437,25 @@ export async function huiShouWuYinYongMeiTi(
   const youXiao = [...new Set(meiTiIds.filter((zhi) => yanZhengUUID(zhi)))]
   if (youXiao.length === 0) return { shan_chu_hang_shu: 0, dai_qing_wen_jian: [] }
   const yinYong = await keHuDuan.query<{ ID: string }>(
-    `SELECT DISTINCT "媒体ID" AS "ID" FROM "消息" WHERE "媒体ID" = ANY($1::uuid[])
+    `SELECT DISTINCT "媒体ID"::text AS "ID" FROM "消息" WHERE "媒体ID" = ANY($1::uuid[])
      UNION
-     SELECT DISTINCT "媒体ID" AS "ID" FROM "好友消息" WHERE "媒体ID" = ANY($1::uuid[])
+     SELECT DISTINCT "媒体ID"::text AS "ID" FROM "好友消息" WHERE "媒体ID" = ANY($1::uuid[])
      UNION
-     SELECT DISTINCT "媒体ID" AS "ID" FROM "用户表情" WHERE "媒体ID" = ANY($1::uuid[])
+     SELECT DISTINCT "媒体ID"::text AS "ID" FROM "用户表情" WHERE "媒体ID" = ANY($1::uuid[])
      UNION
      SELECT DISTINCT kuai->>'mei_ti_id' AS "ID"
        FROM "消息" m
-       CROSS JOIN LATERAL jsonb_array_elements(m."内容块") kuai
-      WHERE jsonb_typeof(m."内容块") = 'array'
-        AND kuai->>'mei_ti_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-        AND kuai->>'mei_ti_id' = ANY($1::text[])`,
+       CROSS JOIN LATERAL jsonb_array_elements(
+         CASE WHEN jsonb_typeof(m."内容块") = 'array' THEN m."内容块" ELSE '[]'::jsonb END
+       ) kuai
+      WHERE kuai->>'mei_ti_id' = ANY($1::text[])
+     UNION
+     SELECT DISTINCT kuai->>'mei_ti_id' AS "ID"
+       FROM "好友消息" hm
+       CROSS JOIN LATERAL jsonb_array_elements(
+         CASE WHEN jsonb_typeof(hm."内容块") = 'array' THEN hm."内容块" ELSE '[]'::jsonb END
+       ) kuai
+      WHERE kuai->>'mei_ti_id' = ANY($1::text[])`,
     [youXiao],
   )
   const zhengZaiYinYong = [...new Set(yinYong.rows.map((hang) => String(hang.ID)))]

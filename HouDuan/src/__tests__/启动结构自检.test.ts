@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { 查询 } = vi.hoisted(() => ({ 查询: vi.fn() }))
 
@@ -8,7 +8,14 @@ vi.mock('../数据库', () => ({
   数据库: { query: 查询 },
 }))
 
-import { 查找缺失结构, 查找部署安全违规, 修复账号镜像 } from '../启动结构自检'
+import {
+  BuShuYanGeHuanJingBianLiang,
+  查找缺失结构,
+  查找部署安全违规,
+  修复账号镜像,
+  quBuShuAnQuanBiaoJi,
+  sheZhiBuShuAnQuanWeiGui,
+} from '../启动结构自检'
 import { BiXuJieGou } from '../config/必需结构'
 
 beforeEach(() => {
@@ -127,6 +134,13 @@ describe('069 清单里的列名与该迁移的建表/建视图一致', () => {
 })
 
 describe('部署安全不变式（078 删列 / 079 建表）', () => {
+  const 原严格开关 = process.env[BuShuYanGeHuanJingBianLiang]
+
+  afterEach(() => {
+    if (原严格开关 === undefined) delete process.env[BuShuYanGeHuanJingBianLiang]
+    else process.env[BuShuYanGeHuanJingBianLiang] = 原严格开关
+  })
+
   it('缺列且撤回意图表在位 → 不违规', async () => {
     查询.mockResolvedValueOnce({ rows: [] })
     查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
@@ -162,6 +176,37 @@ describe('部署安全不变式（078 删列 / 079 建表）', () => {
 
     const weiGui = await 查找部署安全违规()
     expect(weiGui.map((xiang) => xiang.leiBie)).toEqual(['can_liu_lie', 'que_biao'])
+  })
+
+  it('残留列在非严格口径下只告警，不阻断启动；缺表始终阻断', async () => {
+    delete process.env[BuShuYanGeHuanJingBianLiang]
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+    查询.mockResolvedValueOnce({ rows: [] })
+
+    const weiGui = await 查找部署安全违规()
+    const 残留列 = weiGui.find((xiang) => xiang.leiBie === 'can_liu_lie')
+    const 缺表 = weiGui.find((xiang) => xiang.leiBie === 'que_biao')
+    expect(残留列?.zuDuan).toBe(false)
+    expect(缺表?.zuDuan).toBe(true)
+  })
+
+  it('生产严格口径（BU_SHU_YAN_GE=1）下残留列升级为阻断', async () => {
+    process.env[BuShuYanGeHuanJingBianLiang] = '1'
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+
+    const weiGui = await 查找部署安全违规()
+    expect(weiGui.map((xiang) => xiang.leiBie)).toEqual(['can_liu_lie'])
+    expect(weiGui[0]?.zuDuan).toBe(true)
+  })
+
+  it('严格口径只认 1，其它取值按非严格处理', async () => {
+    process.env[BuShuYanGeHuanJingBianLiang] = 'true'
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+    查询.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+
+    const weiGui = await 查找部署安全违规()
+    expect(weiGui[0]?.zuDuan).toBe(false)
   })
 
   it('分别查列与表，且只认 public 下的真实表', async () => {
@@ -227,5 +272,21 @@ describe('076 重建的 用户设置完整 与拆分脚本列清单一致', () =
     const 建表 = readFileSync(resolve(__dirname, '../../../ShuJuKu/001_haoyou_yu_shezhi.sql'), 'utf8')
     expect(读建表定义(建表, '用户设置')).not.toContain('清空排位时间')
     expect(读迁移('076')).toContain('ALTER TABLE "用户设置" DROP COLUMN IF EXISTS "清空排位时间"')
+  })
+})
+
+describe('部署安全标记供 /readyz 透出', () => {
+  afterEach(() => {
+    sheZhiBuShuAnQuanWeiGui([])
+  })
+
+  it('登记过的违规按类别透出，便于线上直接看到库未收口', () => {
+    sheZhiBuShuAnQuanWeiGui([{ leiBie: 'can_liu_lie', shuoMing: '残留列', zuDuan: false }])
+    expect(quBuShuAnQuanBiaoJi()).toEqual(['can_liu_lie'])
+  })
+
+  it('无违规时标记为空数组，非 null', () => {
+    sheZhiBuShuAnQuanWeiGui([])
+    expect(quBuShuAnQuanBiaoJi()).toEqual([])
   })
 })

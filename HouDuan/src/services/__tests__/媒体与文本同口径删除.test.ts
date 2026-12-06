@@ -40,6 +40,7 @@ vi.mock('../公开编号', () => ({
 
 import { redis } from '../../redis'
 import { 作废未送达用户消息, 删除会话消息 } from '../消息'
+import { 清空调度器在途登记, 登记会话调度器 } from '../调度器在途登记'
 
 const 临时根 = fs.mkdtempSync(path.join(os.tmpdir(), 'meiti-tongkeng-'))
 process.env.MEI_TI_CUN_CHU_GEN_MU_LU = 临时根
@@ -50,6 +51,9 @@ const 角色B = '33333333-3333-4333-8333-333333333333'
 const 媒体A = '44444444-4444-4444-8444-444444444444'
 const 媒体B = '55555555-5555-4555-8555-555555555555'
 const 幂等键 = '66666666-6666-4666-8666-666666666666'
+const 媒体C = '77777777-7777-4777-8777-777777777777'
+const ShaC = 'c'.repeat(64)
+const 语句记录: string[] = []
 const ShaA = 'a'.repeat(64)
 const ShaB = 'b'.repeat(64)
 
@@ -77,6 +81,7 @@ interface 库状态 {
   消息: 消息行[]
   媒体: 媒体行[]
   好友媒体: Set<string>
+  好友内容块媒体?: Set<string>
   表情媒体: Set<string>
 }
 
@@ -102,6 +107,7 @@ function 摆库(状态: 库状态, 所有者 = 用户ID): void {
 
   数据库桩.connect.mockImplementation(async () => ({
     query: async (wenBen: string, canShu?: unknown[]) => {
+      语句记录.push(wenBen)
       if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(wenBen)) return { rows: [], rowCount: 0 }
       if (wenBen.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 0 }
       if (wenBen.includes('FOR UPDATE')) {
@@ -135,7 +141,7 @@ function 摆库(状态: 库状态, 所有者 = 用户ID): void {
         状态.消息 = 状态.消息.filter((xing) => !(xing.用户ID === canShu?.[0] && xing.角色ID === canShu?.[1]))
         return { rows: [], rowCount: qian - 状态.消息.length }
       }
-      if (wenBen.includes('SELECT DISTINCT "媒体ID" AS "ID" FROM "消息"')) {
+      if (wenBen.includes('SELECT DISTINCT "媒体ID"')) {
         const daiXuan = new Set((canShu?.[0] as string[]) ?? [])
         const yinYong = new Set<string>()
         for (const hang of 状态.消息) {
@@ -147,6 +153,7 @@ function 摆库(状态: 库状态, 所有者 = 用户ID): void {
           }
         }
         for (const meiTiId of 状态.好友媒体) if (daiXuan.has(meiTiId)) yinYong.add(meiTiId)
+        for (const meiTiId of 状态.好友内容块媒体 ?? []) if (daiXuan.has(meiTiId)) yinYong.add(meiTiId)
         for (const meiTiId of 状态.表情媒体) if (daiXuan.has(meiTiId)) yinYong.add(meiTiId)
         return { rows: [...yinYong].map((ID) => ({ ID })), rowCount: yinYong.size }
       }
@@ -181,6 +188,8 @@ function 造行(buFen: Partial<消息行> = {}): 消息行 {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  语句记录.length = 0
+  清空调度器在途登记()
 })
 
 afterAll(() => {
@@ -266,5 +275,122 @@ describe('删除会话：连带清理非文本资源', () => {
     await 删除会话消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A })
 
     expect(redis.del).toHaveBeenCalledWith(`xiao_xi_zong_shu:${用户ID}:${角色A}`)
+  })
+})
+
+describe('媒体回收 SQL 与真实库类型对齐', () => {
+  it('四路 ID 全部按 text 对齐，好友消息内容块也在扫描范围内', async () => {
+    const 状态: 库状态 = {
+      消息: [造行({ 媒体ID: 媒体A })],
+      媒体: [{ ID: 媒体A, SHA256: ShaA }],
+      好友媒体: new Set(),
+      表情媒体: new Set(),
+    }
+    摆库(状态)
+
+    await 作废未送达用户消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A, mi_deng_jian: 幂等键 })
+
+    const 回收语句 = 语句记录.find((wenBen) => wenBen.includes('SELECT DISTINCT "媒体ID"'))
+    expect(回收语句).toBeTruthy()
+    const 语句 = String(回收语句)
+    expect(语句.match(/"媒体ID"::text AS "ID"/g) ?? []).toHaveLength(3)
+    expect(语句).not.toMatch(/(?<!::text) AS "ID" FROM "消息"/)
+    expect(语句).toContain('FROM "好友消息" hm')
+    expect(语句).toContain('jsonb_array_elements(')
+    expect((语句.match(/kuai->>'mei_ti_id' = ANY\(\$1::text\[\]\)/g) ?? [])).toHaveLength(2)
+  })
+})
+
+describe('好友消息内容块引用同一媒体', () => {
+  it('好友消息内容块引用了同一媒体，作废后媒体行与文件都必须保留', async () => {
+    const 文件 = 落盘(ShaA)
+    const 状态: 库状态 = {
+      消息: [造行({ 媒体ID: 媒体A })],
+      媒体: [{ ID: 媒体A, SHA256: ShaA }],
+      好友媒体: new Set(),
+      好友内容块媒体: new Set([媒体A]),
+      表情媒体: new Set(),
+    }
+    摆库(状态)
+
+    const 结果 = await 作废未送达用户消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A, mi_deng_jian: 幂等键 })
+
+    expect(结果.shan_chu).toBe(true)
+    expect(状态.消息).toHaveLength(0)
+    expect(状态.媒体.map((hang) => hang.ID)).toEqual([媒体A])
+    expect(fs.existsSync(文件)).toBe(true)
+  })
+})
+
+describe('多图消息只回收一张的缺口', () => {
+  it('内容块里的三张图在作废后全部回收，不留下死 id', async () => {
+    const 文件A = 落盘(ShaA)
+    const 文件B = 落盘(ShaB)
+    const 文件C = 落盘(ShaC)
+    const 状态: 库状态 = {
+      消息: [
+        造行({
+          媒体ID: 媒体A,
+          内容块: [
+            { lei_xing: 'tupian', mei_ti_id: 媒体A },
+            { lei_xing: 'tupian', mei_ti_id: 媒体B },
+            { lei_xing: 'tupian', mei_ti_id: 媒体C },
+          ],
+        }),
+      ],
+      媒体: [
+        { ID: 媒体A, SHA256: ShaA },
+        { ID: 媒体B, SHA256: ShaB },
+        { ID: 媒体C, SHA256: ShaC },
+      ],
+      好友媒体: new Set(),
+      表情媒体: new Set(),
+    }
+    摆库(状态)
+
+    const 结果 = await 作废未送达用户消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A, mi_deng_jian: 幂等键 })
+
+    expect(结果.shan_chu).toBe(true)
+    expect(状态.媒体).toHaveLength(0)
+    expect(fs.existsSync(文件A)).toBe(false)
+    expect(fs.existsSync(文件B)).toBe(false)
+    expect(fs.existsSync(文件C)).toBe(false)
+  })
+})
+
+describe('删除会话先作废在途 AI 回合', () => {
+  it('删除会话时先重置该会话的调度器，让在途落库走已作废撤回路径', async () => {
+    const 状态: 库状态 = {
+      消息: [造行({ ID: 'a-1' })],
+      媒体: [],
+      好友媒体: new Set(),
+      表情媒体: new Set(),
+    }
+    摆库(状态)
+    const 调度器桩 = { 重置: vi.fn() }
+    登记会话调度器(调度器桩, 用户ID, 角色A)
+
+    await 删除会话消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A })
+
+    expect(调度器桩.重置).toHaveBeenCalledTimes(1)
+  })
+
+  it('只作废本会话的调度器，别的会话的在途回合不受影响', async () => {
+    const 状态: 库状态 = {
+      消息: [造行({ ID: 'a-1' })],
+      媒体: [],
+      好友媒体: new Set(),
+      表情媒体: new Set(),
+    }
+    摆库(状态)
+    const 本会话 = { 重置: vi.fn() }
+    const 别的会话 = { 重置: vi.fn() }
+    登记会话调度器(本会话, 用户ID, 角色A)
+    登记会话调度器(别的会话, 用户ID, 角色B)
+
+    await 删除会话消息({ yong_hu_id: 用户ID, jiao_se_id: 角色A })
+
+    expect(本会话.重置).toHaveBeenCalledTimes(1)
+    expect(别的会话.重置).not.toHaveBeenCalled()
   })
 })

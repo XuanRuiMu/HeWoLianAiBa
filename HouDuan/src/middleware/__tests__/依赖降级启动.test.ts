@@ -11,11 +11,16 @@ const huanJing = vi.hoisted(() => ({
   queShiJieGou: [] as Array<{ biao: string; lie: string; laiYuanQianYi: string }>,
   镜像修复次数: 0,
   镜像修复失败: false,
-  部署安全违规: [] as Array<{ leiBie: 'can_liu_lie' | 'que_biao'; shuoMing: string }>,
+  部署安全违规: [] as Array<{ leiBie: 'can_liu_lie' | 'que_biao'; shuoMing: string; zuDuan: boolean }>,
+  已登记标记: [] as string[],
+  警告日志: [] as string[],
 }))
 
 vi.mock('../../启动结构自检', () => ({
   查找缺失结构: vi.fn(async () => huanJing.queShiJieGou),
+  sheZhiBuShuAnQuanWeiGui: vi.fn((weiGui: Array<{ leiBie: string }>) => {
+    huanJing.已登记标记 = weiGui.map((xiang) => xiang.leiBie)
+  }),
   查找缺失拆分结构: vi.fn(async () => []),
   查找部署安全违规: vi.fn(async () => huanJing.部署安全违规),
   修复账号镜像: vi.fn(async () => {
@@ -29,7 +34,9 @@ vi.mock('../../utils/debug日志', () => ({
   debug日志: {
     debug: vi.fn(),
     info: vi.fn(),
-    warn: vi.fn(),
+    warn: vi.fn((leiXing: string, xiaoXi: string) => {
+      huanJing.警告日志.push(`${leiXing}|${xiaoXi}`)
+    }),
     error: vi.fn((leiXing: string, xiaoXi: string) => {
       huanJing.cuoWuRiZhi.push(`${leiXing}|${xiaoXi}`)
     }),
@@ -204,6 +211,8 @@ describe('FP-DEG 配置非法拒绝启动 / 依赖不可用降级启动', () => 
     huanJing.镜像修复次数 = 0
     huanJing.镜像修复失败 = false
     huanJing.部署安全违规 = []
+    huanJing.已登记标记 = []
+    huanJing.警告日志.length = 0
   })
 
   it('启动时补写用户编号镜像，账号已建但镜像缺失的行自动自愈', async () => {
@@ -295,13 +304,14 @@ describe('FP-DEG 配置非法拒绝启动 / 依赖不可用降级启动', () => 
     }
   })
 
-  it('数据库未满足部署安全不变式时拒绝启动，并指向 078/079', async () => {
+  it('严格部署口径下残留列阻断启动，并指向 078/079', async () => {
     huanJing.postgres = true
     huanJing.redis = true
     huanJing.ciKu = true
     huanJing.部署安全违规 = [
       {
         leiBie: 'can_liu_lie',
+        zuDuan: true,
         shuoMing: '库内 角色 表仍保留 078 已删除的 回复延迟毫秒 列，旧副本写入会报 42703；请先执行 QianYi 迁移 078/079',
       },
     ]
@@ -314,6 +324,54 @@ describe('FP-DEG 配置非法拒绝启动 / 依赖不可用降级启动', () => 
       expect(riZhi.length).toBeGreaterThan(0)
       expect(riZhi.join('|')).toContain('回复延迟毫秒')
       expect(riZhi.join('|')).toContain('请先执行 QianYi 迁移 078/079')
+    } finally {
+      huanJing.部署安全违规 = []
+      tuiChu.mockRestore()
+    }
+  })
+
+  it('开发库残留列只告警照常启动，并登记给 /readyz', async () => {
+    huanJing.postgres = true
+    huanJing.redis = true
+    huanJing.ciKu = true
+    huanJing.部署安全违规 = [
+      {
+        leiBie: 'can_liu_lie',
+        zuDuan: false,
+        shuoMing: '库内 角色 表仍保留 078 已删除的 回复延迟毫秒 列，旧副本写入会报 42703；请先执行 QianYi 迁移 078/079',
+      },
+    ]
+    const tuiChu = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    try {
+      await 启动前强校验()
+      expect(tuiChu).not.toHaveBeenCalled()
+      const 告警 = huanJing.警告日志.filter((hang) => hang.includes('部署安全不变式'))
+      expect(告警.join('|')).toContain('回复延迟毫秒')
+      expect(告警.join('|')).toContain('BU_SHU_YAN_GE=1')
+      expect(huanJing.cuoWuRiZhi.some((hang) => hang.includes('部署安全不变式'))).toBe(false)
+      expect(huanJing.已登记标记).toEqual(['can_liu_lie'])
+    } finally {
+      huanJing.部署安全违规 = []
+      tuiChu.mockRestore()
+    }
+  })
+
+  it('缺撤回意图表始终阻断，不因为非严格口径就放行', async () => {
+    huanJing.postgres = true
+    huanJing.redis = true
+    huanJing.ciKu = true
+    huanJing.部署安全违规 = [
+      {
+        leiBie: 'que_biao',
+        zuDuan: true,
+        shuoMing: '库内缺少 079 建立的 撤回意图 表，撤回墓碑无法登记，已硬删消息可被同幂等键重放；请先执行 QianYi 迁移 078/079',
+      },
+    ]
+    const tuiChu = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never)
+    try {
+      await 启动前强校验()
+      expect(tuiChu).toHaveBeenCalledWith(1)
+      expect(huanJing.cuoWuRiZhi.some((hang) => hang.includes('撤回意图'))).toBe(true)
     } finally {
       huanJing.部署安全违规 = []
       tuiChu.mockRestore()

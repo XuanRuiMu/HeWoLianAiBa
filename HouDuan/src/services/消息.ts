@@ -11,6 +11,7 @@ import { 解析结局类型, 解析结局文案 } from '../utils/结局'
 import { 归一角色性别 } from '../utils/性别'
 import { debug日志, jiLuXiaoXiCaoZuo, jiLuSocketShiJian } from '../utils/debug日志'
 import { shengChengQianMingURL, huiShouWuYinYongMeiTi, qingLiWuYinYongMeiTiWenJian } from './媒体存储'
+import { 作废会话在途回合 } from './调度器在途登记'
 import { 短名转UUID } from './表情包库'
 import { 解析短名 } from './表情包解析'
 import { shiDanChunBiaoQingBao, tiQuBiaoQingBaoDuanMing } from './表情包标记'
@@ -1136,7 +1137,7 @@ export async function 作废未送达用户消息(
     await keHuDuan.query('BEGIN')
     await suoDingHuiHua(keHuDuan, canShu.yong_hu_id, canShu.jiao_se_id)
     const chaXun = await keHuDuan.query(
-      `SELECT "ID", "类型", "已读", "创建时间", "客户端序号", "媒体ID"
+      `SELECT "ID", "类型", "已读", "创建时间", "客户端序号", "媒体ID", "内容块"
        FROM "消息"
        WHERE "用户ID" = $1 AND "角色ID" = $2 AND "幂等键" = $3 AND "发送者" = 'yonghu' AND "已撤回" = false
        LIMIT 1
@@ -1162,19 +1163,20 @@ export async function 作废未送达用户消息(
           [canShu.yong_hu_id, canShu.jiao_se_id, keHuDuanXuHao, hang.创建时间],
         )
         const youHouJi = Number(houJi.rows[0]?.shu ?? 0) > 0
-        const youMeiTi = hang.媒体ID != null
+        const daiShouMeiTi = 收集会话媒体ID([hang as Record<string, unknown>])
+        const youMeiTi = daiShouMeiTi.length > 0
         jieGuo = { ...weiMingZhong, ming_zhong: true, yuan_yin: null }
         if (!hang.已读 && !youHouJi) {
           const shanChu = await keHuDuan.query(`DELETE FROM "消息" WHERE "ID" = $1`, [hang.ID])
           if (youMeiTi) {
-            const meiTiHuiShou = await huiShouWuYinYongMeiTi(keHuDuan, [String(hang.媒体ID)])
+            const meiTiHuiShou = await huiShouWuYinYongMeiTi(keHuDuan, daiShouMeiTi)
             daiQingWenJian = meiTiHuiShou.dai_qing_wen_jian
             if (meiTiHuiShou.shan_chu_hang_shu === 0) {
               debug日志.info('消息服务', '作废未送达的媒体仍被其它消息引用，保留媒体行与文件', {
                 xiang_qing: {
                   yong_hu_id: canShu.yong_hu_id,
                   jiao_se_id: canShu.jiao_se_id,
-                  mei_ti_id: String(hang.媒体ID),
+                  mei_ti_id: daiShouMeiTi.join(','),
                 },
               })
             }
@@ -1294,6 +1296,17 @@ export async function 删除会话消息(canShu: 删除会话参数): Promise<�
   }
   if (jiaoSe.yong_hu_id !== canShu.yong_hu_id) {
     return { ...kongJieGuo, cheng_gong: false, ti_shi: huoQuFanYi('liaoTian', 'wuQuanXian'), zhuang_tai_ma: 403 }
+  }
+
+  const zuoFeiHuiHeShu = 作废会话在途回合(canShu.yong_hu_id, canShu.jiao_se_id)
+  if (zuoFeiHuiHeShu > 0) {
+    debug日志.info('消息服务', '删除会话前已作废在途 AI 回合，落库将走已作废撤回路径', {
+      xiang_qing: {
+        yong_hu_id: canShu.yong_hu_id,
+        jiao_se_id: canShu.jiao_se_id,
+        zuo_fei_shu: zuoFeiHuiHeShu,
+      },
+    })
   }
 
   const keHuDuan = await 数据库.connect()

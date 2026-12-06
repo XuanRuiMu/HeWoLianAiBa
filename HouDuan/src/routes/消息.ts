@@ -800,6 +800,24 @@ luYou.delete(
           jieGuo.ti_shi || huoQuFanYi('tongYong', 'ziYuanBuCunZai'),
         )
       }
+      try {
+        await jiLuShenJiRiZhi({
+          yong_hu_id: yongHu.用户ID,
+          ip: 获取IP(qingQiu),
+          shi_jian_lei_xing: '删除会话',
+          xiang_qing: {
+            jiao_se_id: jiaoSeId,
+            shan_chu_xiao_xi_shu: jieGuo.shan_chu_xiao_xi_shu,
+            shan_chu_mei_ti_shu: jieGuo.shan_chu_mei_ti_shu,
+            shan_chu_wen_jian_shu: jieGuo.shan_chu_wen_jian_shu,
+          },
+          lei_xing: '普通',
+        })
+      } catch (cuoWu) {
+        debug日志.warn('消息接口', '删除会话已生效但审计留痕失败', {
+          xiang_qing: { jiao_se_id: jiaoSeId, cuo_wu: String(cuoWu) },
+        })
+      }
       return chengGongXiangYing(xiangYing, {
         shan_chu_xiao_xi_shu: jieGuo.shan_chu_xiao_xi_shu,
         shan_chu_mei_ti_shu: jieGuo.shan_chu_mei_ti_shu,
