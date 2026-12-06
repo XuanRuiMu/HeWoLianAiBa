@@ -96,6 +96,7 @@ export interface 撤回消息参数 {
 export interface 撤回角色消息参数 {
   yong_hu_id: string
   jiao_se_id: string
+  xiao_xi_id?: string | null
 }
 
 export interface 重新编辑原文参数 {
@@ -1039,12 +1040,21 @@ export async function 撤回用户消息(
 export async function 撤回角色消息(
   canShu: 撤回角色消息参数,
 ): Promise<{ cheng_gong: boolean; xiao_xi?: 消息信息; ti_shi?: string; zhuang_tai_ma?: number }> {
+  const dingXiang = typeof canShu.xiao_xi_id === 'string' ? canShu.xiao_xi_id.trim() : ''
+  const anXuHaoDingXiang = /^\d+$/.test(dingXiang)
+  if (dingXiang !== '' && !anXuHaoDingXiang && !yanZhengUUID(dingXiang)) {
+    return { cheng_gong: false, ti_shi: huoQuFanYi('tongYong', 'ziYuanBuCunZai') }
+  }
+  const dingXiangTiaoJian =
+    dingXiang === '' ? '' : anXuHaoDingXiang ? ' AND "客户端序号" = $3::bigint' : ' AND "ID" = $3::uuid'
   const xiaoXiJieGuo = await 数据库.query(
     `SELECT * FROM "消息"
-     WHERE "用户ID" = $1 AND "角色ID" = $2 AND "发送者" = 'jiaose' AND "已撤回" = false
+     WHERE "用户ID" = $1 AND "角色ID" = $2 AND "发送者" = 'jiaose' AND "已撤回" = false${dingXiangTiaoJian}
      ORDER BY "客户端序号" DESC NULLS LAST, "创建时间" DESC
      LIMIT 1`,
-    [canShu.yong_hu_id, canShu.jiao_se_id],
+    dingXiang === ''
+      ? [canShu.yong_hu_id, canShu.jiao_se_id]
+      : [canShu.yong_hu_id, canShu.jiao_se_id, dingXiang],
   )
   if (xiaoXiJieGuo.rows.length === 0) {
     return { cheng_gong: false, ti_shi: huoQuFanYi('tongYong', 'ziYuanBuCunZai') }

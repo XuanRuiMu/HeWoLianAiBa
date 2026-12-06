@@ -920,21 +920,43 @@ private 当地现在小时(): number {
     void anPaiGuanHuai(this.用户ID, this.角色ID)
   }
 
-  private async 收敛已作废落库消息(处理ID: number): Promise<void> {
+  private async 收敛已作废落库消息(处理ID: number, xiaoXiId: string): Promise<void> {
     try {
-      const cheHui = await 撤回角色消息({ yong_hu_id: this.用户ID, jiao_se_id: this.角色ID })
-      jiLuXiaoXiCaoZuo('角色消息撤回', this.用户ID, this.角色ID, 'jiaose')
+      const cheHui = await 撤回角色消息({
+        yong_hu_id: this.用户ID,
+        jiao_se_id: this.角色ID,
+        xiao_xi_id: xiaoXiId,
+      })
+      if (!cheHui.cheng_gong) {
+        debug日志.warn('AI调度器', '落库后判定轮次已作废，但这条消息撤回失败，库中可能残留', {
+          xiang_qing: {
+            yong_hu_id: this.用户ID,
+            jiao_se_id: this.角色ID,
+            lun_ci: 处理ID,
+            xiao_xi_id: xiaoXiId,
+            yuan_yin: cheHui.ti_shi ?? '',
+          },
+        })
+        return
+      }
+      jiLuXiaoXiCaoZuo('角色消息撤回', this.用户ID, this.角色ID, 'jiaose', { xiao_xi_id: xiaoXiId })
       debug日志.info('AI调度器', '落库后判定轮次已作废，已撤回这条消息收敛库与推送', {
         xiang_qing: {
           yong_hu_id: this.用户ID,
           jiao_se_id: this.角色ID,
           lun_ci: 处理ID,
-          cheng_gong: cheHui.cheng_gong,
+          xiao_xi_id: xiaoXiId,
         },
       })
     } catch (cuoWu) {
-      debug日志.warn('AI调度器', '作废消息撤回失败，库中可能残留一条', {
-        xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID, cuo_wu: String(cuoWu).slice(0, 200) },
+      debug日志.warn('AI调度器', '作废消息撤回异常，库中可能残留一条', {
+        xiang_qing: {
+          yong_hu_id: this.用户ID,
+          jiao_se_id: this.角色ID,
+          lun_ci: 处理ID,
+          xiao_xi_id: xiaoXiId,
+          cuo_wu: String(cuoWu).slice(0, 200),
+        },
       })
     }
   }
@@ -974,9 +996,10 @@ private 当地现在小时(): number {
       nei_rong: 表白消息,
     })
     if (轮次.处理ID !== this.当前处理ID) {
-      debug日志.info('AI调度器', '表白落库后轮次已作废，不再推送也不再等待回复', {
+      debug日志.info('AI调度器', '表白落库后轮次已作废，撤回这条再退出', {
         xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 轮次.处理ID },
       })
+      await this.收敛已作废落库消息(轮次.处理ID, 保存结果.id)
       return
     }
 
@@ -1357,7 +1380,7 @@ private 当地现在小时(): number {
             debug日志.info('AI调度器', '表情包落库后轮次已作废，撤回这条再退出', {
               xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID },
             })
-            if (faSongJieGuo) await this.收敛已作废落库消息(处理ID)
+            if (faSongJieGuo) await this.收敛已作废落库消息(处理ID, faSongJieGuo.xiaoXi.id)
             return
           }
           if (!faSongJieGuo) {
@@ -1394,7 +1417,7 @@ private 当地现在小时(): number {
             const guiFanDuanMing = faSongJieGuo.jieXi.duanMing
             await 登记发图(发图记录, this.用户ID, this.角色ID, guiFanDuanMing)
             if (this.本回合已作废(信号, 处理ID)) {
-              await this.收敛已作废落库消息(处理ID)
+              await this.收敛已作废落库消息(处理ID, biaoQingXiaoXi.id)
               return
             }
             this.记本轮已发表情包(处理ID, yiFaBiaoQingBaoShu)
@@ -1475,7 +1498,7 @@ private 当地现在小时(): number {
           debug日志.info('AI调度器', '文字落库后轮次已作废，撤回这条再退出', {
             xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID },
           })
-          await this.收敛已作废落库消息(处理ID)
+          await this.收敛已作废落库消息(处理ID, 保存结果.id)
           return
         }
 
@@ -1642,13 +1665,21 @@ private 当地现在小时(): number {
     })
     try {
       const { 保存角色媒体消息 } = await import('./消息')
-      return await 保存角色媒体消息({
+      const yuYinXiaoXi = await 保存角色媒体消息({
         yong_hu_id: this.用户ID,
         jiao_se_id: this.角色ID,
         nei_rong: 首条回复.slice(0, XiaoXiPeiZhi.shouTiaoYuLanZuiDaChang),
         lei_xing: 'yuYin',
         mei_ti_id: 合成结果.mediaId,
       })
+      if (this.本回合已作废(信号, 处理ID)) {
+        debug日志.info('AI调度器', '语音落库后轮次已作废，撤回这条再退出', {
+          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID, xiao_xi_id: yuYinXiaoXi.id },
+        })
+        await this.收敛已作废落库消息(处理ID, yuYinXiaoXi.id)
+        return null
+      }
+      return yuYinXiaoXi
     } catch (推送错误) {
       debug日志.warn('AI调度器', 'TTS 语音落库失败，这一段降级为纯文本', {
         xiang_qing: { cuo_wu: String(推送错误).slice(0, 200) },

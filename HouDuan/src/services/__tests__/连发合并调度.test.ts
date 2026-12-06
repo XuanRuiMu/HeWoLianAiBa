@@ -172,9 +172,13 @@ import { AI回复调度器 } from '../AI回复调度器'
 import { yunXingAIYinQing } from '../AI引擎'
 import { 保存角色XiaoXi, huoQuZuiJinDuiHuaLiShi } from '../AI输入准备'
 import { 发送表情包消息 } from '../表情包选取'
-import { 撤回角色消息 } from '../消息'
+import { 撤回角色消息, 保存角色媒体消息 } from '../消息'
 import { quBenLunLianFaJiaoDian } from '../对话渲染'
 import { chuLiYouXiJieShu } from '../胜利失败条件'
+import { 尝试合成语音 } from '../TTS服务'
+import { 计算TTS概率 } from '../TTS概率计算'
+import { debug日志, jiLuXiaoXiCaoZuo } from '../../utils/debug日志'
+import { peiZhi } from '../../config'
 
 const 等待上限次 = 200
 const 等待步长毫秒 = 5
@@ -414,7 +418,11 @@ describe('落库窗口里被判作废后的收敛', () => {
     await 直到(() => vi.mocked(撤回角色消息).mock.calls.length === 1)
 
     expect(推送文案(发射列表)).toEqual(['那就楼下那家面馆吧'])
-    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({ yong_hu_id: 'u-1', jiao_se_id: 'j-1' })
+    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({
+      yong_hu_id: 'u-1',
+      jiao_se_id: 'j-1',
+      xiao_xi_id: 'jiaose-那我们去楼下吃吧',
+    })
     expect(vi.mocked(保存角色XiaoXi).mock.calls.map(([canShu]) => canShu.nei_rong)).toEqual([
       '那我们去楼下吃吧',
       '那就楼下那家面馆吧',
@@ -457,9 +465,191 @@ describe('落库窗口里被判作废后的收敛', () => {
     await 直到(() => vi.mocked(撤回角色消息).mock.calls.length === 1)
 
     expect(推送文案(发射列表)).toEqual(['就这张'])
-    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({ yong_hu_id: 'u-1', jiao_se_id: 'j-1' })
+    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({
+      yong_hu_id: 'u-1',
+      jiao_se_id: 'j-1',
+      xiao_xi_id: 'jiaose-',
+    })
     const 取账 = 内部.取本轮已发表情包数 as (id: number) => number
     expect(取账.call(内部, 旧处理ID)).toBe(0)
+  })
+
+  it('定向撤回只命中旧消息，新回合已落库的那条一条都不动', async () => {
+    const { 调度器, 发射列表 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '去楼下？')]
+
+    const 旧落库 = 造挂起()
+    vi.mocked(保存角色XiaoXi).mockImplementationOnce(async (canShu: { nei_rong: string }) => {
+      await 旧落库.promise
+      return 造角色消息(canShu.nei_rong)
+    })
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['那我们去楼下吃吧']))
+
+    const 首轮 = 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(保存角色XiaoXi).mock.calls.length === 1)
+
+    历史桩.lieBiao.push(造历史('yonghu', 'm-2', '你说去哪？'))
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['那就楼下那家面馆吧']))
+    await 调度器.处理用户消息('m-2')
+    await 直到(() => 推送文案(发射列表).length === 1)
+
+    旧落库.放行()
+    await 首轮
+    await 直到(() => vi.mocked(撤回角色消息).mock.calls.length === 1)
+
+    const 新回合消息 = 历史桩.lieBiao.filter((xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'jiaose').at(-1)
+    const 撤回参数 = vi.mocked(撤回角色消息).mock.calls[0][0]
+    expect(撤回参数.xiao_xi_id).toBe('jiaose-那我们去楼下吃吧')
+    expect(撤回参数.xiao_xi_id).not.toBe(新回合消息?.id)
+    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledTimes(1)
+  })
+
+  it('表白已入库才判出作废：定向撤回表白这条，不推送也不进等待表白状态', async () => {
+    const { 调度器, 发射列表 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '你喜欢我吗？')]
+
+    const 旧落库 = 造挂起()
+    vi.mocked(保存角色XiaoXi).mockImplementationOnce(async (canShu: { nei_rong: string }) => {
+      await 旧落库.promise
+      return 造角色消息(canShu.nei_rong)
+    })
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce({
+      ...回复(['我喜欢你']),
+      ce_lue: { shi_fou_zhu_dong_biao_bai: true } as unknown as AIYinQingShuChu['ce_lue'],
+    })
+
+    const 首轮 = 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(保存角色XiaoXi).mock.calls.length === 1)
+
+    历史桩.lieBiao.push(造历史('yonghu', 'm-2', '真的吗'))
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['真的']))
+    await 调度器.处理用户消息('m-2')
+    await 直到(() => 推送文案(发射列表).length === 1)
+
+    旧落库.放行()
+    await 首轮
+    await 直到(() => vi.mocked(撤回角色消息).mock.calls.length === 1)
+
+    expect(推送文案(发射列表)).toEqual(['真的'])
+    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({
+      yong_hu_id: 'u-1',
+      jiao_se_id: 'j-1',
+      xiao_xi_id: 'jiaose-我喜欢你',
+    })
+  })
+
+  it('语音已入库才判出作废：定向撤回这条语音，语音行不留在对话里', async () => {
+    const { 调度器, 发射列表 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '想听你的声音')]
+    const 原开关 = peiZhi.ttsEnabled
+    peiZhi.ttsEnabled = true
+    try {
+      vi.mocked(计算TTS概率).mockReturnValueOnce({ 是否触发: true } as unknown as ReturnType<typeof 计算TTS概率>)
+      vi.mocked(尝试合成语音).mockResolvedValueOnce({ mediaId: 'mf-1', durationMs: 1200 })
+      const 旧落库 = 造挂起()
+      vi.mocked(保存角色媒体消息).mockImplementationOnce(async () => {
+        await 旧落库.promise
+        return 造角色消息('想听你的声音', 'yuYin')
+      })
+      vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['想听你的声音']))
+
+      const 首轮 = 调度器.处理用户消息('m-1')
+      await 直到(() => vi.mocked(保存角色媒体消息).mock.calls.length === 1)
+
+      历史桩.lieBiao.push(造历史('yonghu', 'm-2', '还是发文字吧'))
+      vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['好']))
+      await 调度器.处理用户消息('m-2')
+      await 直到(() => 推送文案(发射列表).length === 1)
+
+      旧落库.放行()
+      await 首轮
+      await 直到(() => vi.mocked(撤回角色消息).mock.calls.length === 1)
+
+      expect(推送文案(发射列表)).toEqual(['好'])
+      expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({
+        yong_hu_id: 'u-1',
+        jiao_se_id: 'j-1',
+        xiao_xi_id: 'jiaose-想听你的声音',
+      })
+      expect(vi.mocked(保存角色XiaoXi)).not.toHaveBeenCalledWith(
+        expect.objectContaining({ nei_rong: '想听你的声音' }),
+      )
+    } finally {
+      peiZhi.ttsEnabled = 原开关
+    }
+  })
+
+  it('AI语音总开关关闭时整段按文字发出，不进语音落库路径也不撤回收敛', async () => {
+    const { 调度器, 发射列表 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '晚上好')]
+    const 原开关 = peiZhi.ttsEnabled
+    peiZhi.ttsEnabled = false
+    try {
+      vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['晚上好呀']))
+
+      await 调度器.处理用户消息('m-1')
+      await 直到(() => 推送文案(发射列表).length === 1)
+
+      expect(推送文案(发射列表)).toEqual(['晚上好呀'])
+      expect(vi.mocked(计算TTS概率)).not.toHaveBeenCalled()
+      expect(vi.mocked(尝试合成语音)).not.toHaveBeenCalled()
+      expect(vi.mocked(保存角色媒体消息)).not.toHaveBeenCalled()
+      expect(vi.mocked(撤回角色消息)).not.toHaveBeenCalled()
+    } finally {
+      peiZhi.ttsEnabled = 原开关
+    }
+  })
+})
+
+describe('作废消息撤回的结果分级', () => {
+  it('撤回失败记 warn，带消息ID与原因，且不写成功的撤回操作日志', async () => {
+    const { 内部 } = 造调度器()
+    vi.mocked(撤回角色消息).mockResolvedValueOnce({ cheng_gong: false, ti_shi: '超过可撤回时限' })
+    const 收敛 = 内部.收敛已作废落库消息 as (处理ID: number, xiaoXiId: string) => Promise<void>
+
+    await 收敛.call(内部, 7, 'x-old')
+
+    expect(vi.mocked(撤回角色消息)).toHaveBeenCalledWith({
+      yong_hu_id: 'u-1',
+      jiao_se_id: 'j-1',
+      xiao_xi_id: 'x-old',
+    })
+    expect(vi.mocked(debug日志.warn)).toHaveBeenCalledWith(
+      'AI调度器',
+      expect.stringContaining('撤回失败'),
+      expect.objectContaining({
+        xiang_qing: expect.objectContaining({ xiao_xi_id: 'x-old', yuan_yin: '超过可撤回时限' }),
+      }),
+    )
+    expect(vi.mocked(jiLuXiaoXiCaoZuo)).not.toHaveBeenCalledWith(
+      '角色消息撤回',
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+      expect.anything(),
+    )
+    expect(vi.mocked(debug日志.info)).not.toHaveBeenCalledWith(
+      'AI调度器',
+      expect.stringContaining('已撤回这条消息收敛'),
+      expect.anything(),
+    )
+  })
+
+  it('撤回成功记 info 与撤回操作日志，消息ID一致', async () => {
+    const { 内部 } = 造调度器()
+    const 收敛 = 内部.收敛已作废落库消息 as (处理ID: number, xiaoXiId: string) => Promise<void>
+
+    await 收敛.call(内部, 8, 'x-new')
+
+    expect(vi.mocked(jiLuXiaoXiCaoZuo)).toHaveBeenCalledWith('角色消息撤回', 'u-1', 'j-1', 'jiaose', {
+      xiao_xi_id: 'x-new',
+    })
+    expect(vi.mocked(debug日志.info)).toHaveBeenCalledWith(
+      'AI调度器',
+      expect.stringContaining('已撤回这条消息收敛'),
+      expect.objectContaining({ xiang_qing: expect.objectContaining({ xiao_xi_id: 'x-new' }) }),
+    )
+    expect(vi.mocked(debug日志.warn)).not.toHaveBeenCalled()
   })
 })
 
