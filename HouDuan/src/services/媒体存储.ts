@@ -4,6 +4,7 @@ import path from 'path'
 import { Transform } from 'stream'
 import { pipeline } from 'stream/promises'
 import type { Readable } from 'stream'
+import type { PoolClient } from 'pg'
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
 import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
@@ -17,6 +18,7 @@ import {
 } from '../config/媒体配置'
 import { shenHeTuPianAnQuan } from './TuPianAnQuanShenHe'
 import { 删除媒体文件, 媒体文件路径 } from '../utils/媒体文件'
+import { yanZhengUUID } from '../utils/验证'
 import { 读取图片尺寸 } from '../utils/图片尺寸'
 
 export interface MeiTiBaoCunJieGuo {
@@ -421,4 +423,53 @@ export function huoQuBenDiLuJing(sha256: string): string | null {
 
 export async function shanChuMeiTiWenJian(sha256: string): Promise<void> {
   await 删除媒体文件(sha256)
+}
+
+export interface MeiTiHuiShouJieGuo {
+  shan_chu_hang_shu: number
+  dai_qing_wen_jian: string[]
+}
+
+export async function huiShouWuYinYongMeiTi(
+  keHuDuan: Pick<PoolClient, 'query'>,
+  meiTiIds: readonly string[],
+): Promise<MeiTiHuiShouJieGuo> {
+  const youXiao = [...new Set(meiTiIds.filter((zhi) => yanZhengUUID(zhi)))]
+  if (youXiao.length === 0) return { shan_chu_hang_shu: 0, dai_qing_wen_jian: [] }
+  const yinYong = await keHuDuan.query<{ ID: string }>(
+    `SELECT DISTINCT "媒体ID" AS "ID" FROM "消息" WHERE "媒体ID" = ANY($1::uuid[])
+     UNION
+     SELECT DISTINCT "媒体ID" AS "ID" FROM "好友消息" WHERE "媒体ID" = ANY($1::uuid[])
+     UNION
+     SELECT DISTINCT "媒体ID" AS "ID" FROM "用户表情" WHERE "媒体ID" = ANY($1::uuid[])
+     UNION
+     SELECT DISTINCT kuai->>'mei_ti_id' AS "ID"
+       FROM "消息" m
+       CROSS JOIN LATERAL jsonb_array_elements(m."内容块") kuai
+      WHERE jsonb_typeof(m."内容块") = 'array'
+        AND kuai->>'mei_ti_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        AND kuai->>'mei_ti_id' = ANY($1::text[])`,
+    [youXiao],
+  )
+  const zhengZaiYinYong = [...new Set(yinYong.rows.map((hang) => String(hang.ID)))]
+  if (zhengZaiYinYong.length >= youXiao.length) return { shan_chu_hang_shu: 0, dai_qing_wen_jian: [] }
+  const jieGuo = await keHuDuan.query<{ SHA256: string }>(
+    `DELETE FROM "媒体文件"
+     WHERE "ID" = ANY($1::uuid[]) AND NOT ("ID" = ANY($2::uuid[]))
+     RETURNING "SHA256"`,
+    [youXiao, zhengZaiYinYong],
+  )
+  const daiQing = [...new Set(jieGuo.rows.map((hang) => String(hang.SHA256)))]
+  return { shan_chu_hang_shu: Number(jieGuo.rowCount ?? jieGuo.rows.length), dai_qing_wen_jian: daiQing }
+}
+
+export async function qingLiWuYinYongMeiTiWenJian(shas: readonly string[]): Promise<number> {
+  let shanChuShu = 0
+  for (const sha of new Set(shas)) {
+    const yinYong = await 数据库.query('SELECT 1 FROM "媒体文件" WHERE "SHA256" = $1 LIMIT 1', [sha])
+    if ((yinYong.rowCount ?? 0) > 0) continue
+    await 删除媒体文件(sha)
+    shanChuShu += 1
+  }
+  return shanChuShu
 }

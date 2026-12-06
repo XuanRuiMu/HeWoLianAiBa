@@ -12,6 +12,7 @@ import {
   创建用户消息,
   撤回用户消息,
   作废未送达用户消息,
+  删除会话消息,
   huoQuCheHuiYuanWen,
   标记所有维度,
 } from '../services/消息'
@@ -771,6 +772,41 @@ luYou.put(
       return chengGongXiangYing(xiangYing, null)
     } catch (cuoWu) {
       debug日志.error('消息接口', '标记已读失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+    }
+  },
+)
+
+luYou.delete(
+  '/会话/:huiHuaId',
+  liaoTianXianLiu,
+  async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+    const yongHu = qingQiu.yong_hu
+    if (!yongHu) {
+      return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+    }
+
+    const jiaoSeId = await guiYiHuaJiaoSeBiaoShi(qingQiu.params.huiHuaId)
+    if (!jiaoSeId) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+    }
+
+    try {
+      const jieGuo = await 删除会话消息({ yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId })
+      if (!jieGuo.cheng_gong) {
+        return shiBaiXiangYing(
+          xiangYing,
+          jieGuo.zhuang_tai_ma || 400,
+          jieGuo.ti_shi || huoQuFanYi('tongYong', 'ziYuanBuCunZai'),
+        )
+      }
+      return chengGongXiangYing(xiangYing, {
+        shan_chu_xiao_xi_shu: jieGuo.shan_chu_xiao_xi_shu,
+        shan_chu_mei_ti_shu: jieGuo.shan_chu_mei_ti_shu,
+        shan_chu_wen_jian_shu: jieGuo.shan_chu_wen_jian_shu,
+      })
+    } catch (cuoWu) {
+      debug日志.error('消息接口', '删除会话失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
       return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
     }
   },

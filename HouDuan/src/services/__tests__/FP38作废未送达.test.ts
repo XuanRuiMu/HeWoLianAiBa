@@ -247,18 +247,18 @@ describe('作废未送达：服务端零痕迹', () => {
     expect(超窗记录.墓碑).toBe(0)
   })
 
-  it('带媒体的消息不硬删，回落软撤回，避免媒体文件成孤儿', async () => {
-    const 记录 = 摆数据库({ 行: 造行({ 媒体ID: 'mt-1' }) })
+  it('带媒体的消息与文本同口径硬删，不再回落软撤回', async () => {
+    const 记录 = 摆数据库({ 行: 造行({ 媒体ID: '11111111-1111-4111-8111-111111111111' }) })
     const jieGuo = await 作废未送达用户消息({
       yong_hu_id: 'u-1',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })
     expect(jieGuo.ming_zhong).toBe(true)
-    expect(jieGuo.shan_chu).toBe(false)
-    expect(jieGuo.che_hui).toBe(true)
-    expect(记录.硬删).toBe(0)
-    expect(记录.软撤回).toBe(1)
-    expect(记录.墓碑).toBe(0)
+    expect(jieGuo.shan_chu).toBe(true)
+    expect(jieGuo.che_hui).toBe(false)
+    expect(记录.硬删).toBe(1)
+    expect(记录.软撤回).toBe(0)
+    expect(记录.墓碑).toBe(1)
   })
 })
