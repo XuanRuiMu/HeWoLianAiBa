@@ -1,5 +1,6 @@
 import { 按配置调用 } from '../utils/通用模型调用'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { debug日志 } from '../utils/debug日志'
 import { shiQuXianZaiShiJian } from '../config/语言与时区'
 import { 构建主动关怀提示, type GuanHuaiTiShiShuRu } from './Prompt构建器'
@@ -98,13 +99,12 @@ const JiangJiTiShi: readonly string[] = [
   '【这条是低强度试探】你已经很久没等到 TA 了。放低强度：不追问去处、不索取回应、不算旧账，一句话就够，TA 不回也不追。',
 ]
 
-const GuanHuaiWenAnQianZhui = 'guan_huai_wen_an:'
 const GuanHuaiWenAnBaoLiuTiaoShu = 5
 const GuanHuaiWenAnYouXiaoMiao = 30 * 24 * 3600
 
 export async function huoQuZuiJinGuanHuaiWenAn(yongHuId: string, jiaoSeId: string): Promise<string[]> {
   try {
-    const jian = `${GuanHuaiWenAnQianZhui}${yongHuId}:${jiaoSeId}`
+    const jian = `${键前缀.关怀文案}${yongHuId}:${jiaoSeId}`
     const jiLu = await redis.lrange(jian, 0, GuanHuaiWenAnBaoLiuTiaoShu - 1)
     return jiLu.map((wen) => String(wen || '')).filter((wen) => wen !== '')
   } catch (cuoWu) {
@@ -117,7 +117,7 @@ export async function huoQuZuiJinGuanHuaiWenAn(yongHuId: string, jiaoSeId: strin
 
 export async function baoCunGuanHuaiWenAn(yongHuId: string, jiaoSeId: string, neiRong: string): Promise<void> {
   try {
-    const jian = `${GuanHuaiWenAnQianZhui}${yongHuId}:${jiaoSeId}`
+    const jian = `${键前缀.关怀文案}${yongHuId}:${jiaoSeId}`
     await redis.lpush(jian, neiRong)
     await redis.ltrim(jian, 0, GuanHuaiWenAnBaoLiuTiaoShu - 1)
     await redis.expire(jian, GuanHuaiWenAnYouXiaoMiao)

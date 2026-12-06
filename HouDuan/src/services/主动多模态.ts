@@ -5,6 +5,7 @@ import { huoQuDuoMoTaiPeiZhi } from '../config/多模态配置'
 import { huoQuShiJianChangJingWenBen } from '../config/时间场景配置'
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { huoQuWanZhengHaoGanDu } from './好感度'
 import { diaoYongShengTuJieKou } from './图像生成'
 import { liuShiBaoCunMeiTi } from './媒体存储'
@@ -49,12 +50,12 @@ function huoQuRiQi(): string {
 }
 
 async function zhuDongShengTuJinRiYiYong(用户ID: string): Promise<number> {
-  const zhi = Number(await redis.get(`zhu_dong_sheng_tu:${用户ID}:${huoQuRiQi()}`)) || 0
+  const zhi = Number(await redis.get(`${键前缀.主动生图}${用户ID}:${huoQuRiQi()}`)) || 0
   return zhi
 }
 
 async function jiShuZhuDongShengTu(用户ID: string): Promise<void> {
-  const jian = `zhu_dong_sheng_tu:${用户ID}:${huoQuRiQi()}`
+  const jian = `${键前缀.主动生图}${用户ID}:${huoQuRiQi()}`
   const zhi = await redis.incr(jian)
   if (zhi === 1) await redis.expire(jian, 2 * 24 * 60 * 60)
 }

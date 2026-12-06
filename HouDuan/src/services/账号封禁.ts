@@ -1,5 +1,6 @@
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
+import { 用户缓存键前缀 } from '../config/用户缓存键'
 import { debug日志 } from '../utils/debug日志'
 import { huoQuFanYi, huoQuFanYiMiaoShu } from '../config/translations'
 import { chuangJianTongZhi } from './通知'
@@ -18,7 +19,7 @@ export interface ZhangHaoFengJinZhuangTai {
   shenSuZhuangTai: ShenSuZhuangTai
 }
 
-const ZhangHaoWeiGuiQianZhui = '账号违规:'
+const ZhangHaoWeiGuiQianZhui = 用户缓存键前缀.账号违规
 const ZuiChangFengJinHaoMiao = 30 * 24 * 60 * 60 * 1000
 const WeiGuiJiShuYouXiaoHaoMiao = 30 * 24 * 60 * 60 * 1000
 const FenZhongHaoMiao = 60 * 1000

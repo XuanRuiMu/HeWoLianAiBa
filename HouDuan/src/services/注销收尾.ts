@@ -3,6 +3,7 @@ import { redis } from '../redis'
 import { huoQuIo } from '../socket/io'
 import { shanChuMeiTiWenJian } from './媒体存储'
 import { debug日志 } from '../utils/debug日志'
+import { 用户键模式 } from '../config/用户缓存键'
 
 export interface 注销收尾结果 {
   断开连接数: number
@@ -10,43 +11,31 @@ export interface 注销收尾结果 {
   清理Redis键数: number
 }
 
-const 用户键模式: ReadonlyArray<(用户ID: string) => string> = [
-  (id) => `ai_yu_suan:${id}:*`,
-  (id) => `ai_yu_suan_yu_jing:${id}:*`,
-  (id) => `zhu_dong_sheng_tu:${id}:*`,
-  (id) => `军师记录:${id}:*`,
-  (id) => `军师哈希:${id}:*`,
-  (id) => `军师指导状态:${id}:*`,
-  (id) => `que_ren_jie_duan:${id}:*`,
-  (id) => `hao_gan_du_ceng_you_zheng_fen:${id}:*`,
-  (id) => `hao_gan_du_zeng_liang:${id}:*`,
-  (id) => `guan_huai_wen_an:${id}:*`,
-  (id) => `zhu_dong_guan_huai_yifa:${id}:*`,
-  (id) => `dui_hua_zhai_yao_sheng_cheng_zhong:${id}:*`,
-  (id) => `shen_jing_bing_dai_jie_suan:${id}:*`,
-  (id) => `dai_que_ren_jiao_se:${id}*`,
-  (id) => `biao_qing_bao_xian_liu:${id}|*`,
-  (id) => `biao_qing_bao_du:${id}|*`,
-  (id) => `biao_qing_bao_quan_zhong:${id}|*`,
-]
+const 扫描每批数量 = 200
+const 补扫最多轮数 = 20
 
 async function 扫描删键(模式: string): Promise<number> {
-  let 游标 = '0'
   let 删除数 = 0
-  do {
-    const [下一个游标, 键们] = await redis.scan(游标, 'MATCH', 模式, 'COUNT', 200)
-    游标 = 下一个游标
-    if (键们.length > 0) {
-      删除数 += await redis.del(...键们)
-    }
-  } while (游标 !== '0')
+  for (let 轮 = 0; 轮 < 补扫最多轮数; 轮 += 1) {
+    let 游标 = '0'
+    let 本轮删除 = 0
+    do {
+      const [下一个游标, 键们] = await redis.scan(游标, 'MATCH', 模式, 'COUNT', 扫描每批数量)
+      游标 = 下一个游标
+      if (键们.length > 0) {
+        本轮删除 += await redis.del(...键们)
+      }
+    } while (游标 !== '0')
+    删除数 += 本轮删除
+    if (本轮删除 === 0) break
+  }
   return 删除数
 }
 
 async function 清用户Redis键(用户ID: string): Promise<number> {
   let 删除数 = 0
-  for (const 模式 of 用户键模式) {
-    删除数 += await 扫描删键(模式(用户ID))
+  for (const 模式 of 用户键模式(用户ID)) {
+    删除数 += await 扫描删键(模式)
   }
   return 删除数
 }

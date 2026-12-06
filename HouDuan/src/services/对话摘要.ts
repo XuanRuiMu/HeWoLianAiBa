@@ -1,4 +1,5 @@
 import { 数据库 } from '../数据库'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { redis } from '../redis'
 import { debug日志 } from '../utils/debug日志'
 import { AI配置 } from '../config/AI配置'
@@ -283,10 +284,9 @@ interface BenDiSuo {
 
 const BenDiSuoBiao = new Map<string, BenDiSuo>()
 const BenDiSuoZuiDa = 100
-const ZhaiYaoSuoQianZhui = 'dui_hua_zhai_yao_sheng_cheng_zhong:'
 
 function huoQuSuoJian(yongHuId: string, jiaoSeId: string): string {
-  return `${ZhaiYaoSuoQianZhui}${yongHuId}:${jiaoSeId}`
+  return `${键前缀.对话摘要生成中}${yongHuId}:${jiaoSeId}`
 }
 
 function qingLiBenDiSuo(jian: string, dengDai?: Promise<void>): void {

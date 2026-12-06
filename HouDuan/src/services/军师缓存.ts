@@ -1,15 +1,13 @@
 import { debug日志 } from '../utils/debug日志'
 import { createHash } from 'crypto'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import type { JunShiZhiDaoFenDuan } from '../types'
 import type { 消息信息 } from './消息'
 
-const JunShiHaXiKey = '军师哈希'
-const JunShiJiLuKey = '军师记录'
 const JiLuZuiDaShuLiang = 20
 const TtlMiao = 30 * 24 * 60 * 60
 
-const JunShiZhiDaoZhuangTaiKey = '军师指导状态'
 const ZhuangTaiTtlMiao = 5 * 60
 
 export type JunShiZhiDaoZhuangTai = 'zhi_dao_zhong' | 'yi_wan_cheng'
@@ -97,7 +95,7 @@ export async function jianChaJunShiChongFu(
   ha_xi: string,
 ): Promise<boolean> {
   try {
-    const lie_biao = await redis.lrange(`${JunShiHaXiKey}:${yong_hu_id}:${jiao_se_id}`, 0, -1)
+    const lie_biao = await redis.lrange(`${键前缀.军师哈希}${yong_hu_id}:${jiao_se_id}`, 0, -1)
     return lie_biao.includes(ha_xi)
   } catch (cuo_wu) {
     debug日志.error('军师缓存', '检查军师重复失败', { xiang_qing: { cuo_wu: String(cuo_wu) } })
@@ -111,7 +109,7 @@ export async function baoCunJunShiHaXi(
   ha_xi: string,
 ): Promise<void> {
   try {
-    const jianMing = `${JunShiHaXiKey}:${yong_hu_id}:${jiao_se_id}`
+    const jianMing = `${键前缀.军师哈希}${yong_hu_id}:${jiao_se_id}`
     await redis.lpush(jianMing, ha_xi)
     await redis.ltrim(jianMing, 0, 199)
     await redis.expire(jianMing, TtlMiao)
@@ -126,7 +124,7 @@ export async function baoCunJunShiJiLu(
   ji_lu: 军师记录项,
 ): Promise<void> {
   try {
-    const jianMing = `${JunShiJiLuKey}:${yong_hu_id}:${jiao_se_id}`
+    const jianMing = `${键前缀.军师记录}${yong_hu_id}:${jiao_se_id}`
     await redis.lpush(jianMing, JSON.stringify(ji_lu))
     await redis.ltrim(jianMing, 0, JiLuZuiDaShuLiang - 1)
     await redis.expire(jianMing, TtlMiao)
@@ -140,7 +138,7 @@ export async function huoQuJunShiJiLuLieBiao(
   jiao_se_id: string,
 ): Promise<军师记录项[]> {
   try {
-    const jianMing = `${JunShiJiLuKey}:${yong_hu_id}:${jiao_se_id}`
+    const jianMing = `${键前缀.军师记录}${yong_hu_id}:${jiao_se_id}`
     const lie_biao = await redis.lrange(jianMing, 0, -1)
     return lie_biao.map((xiang) => JSON.parse(xiang) as 军师记录项)
   } catch (cuo_wu) {
@@ -155,7 +153,7 @@ export async function sheZhiJunShiZhiDaoZhuangTai(
   zhuang_tai: JunShiZhiDaoZhuangTaiXinXi,
 ): Promise<void> {
   try {
-    const jianMing = `${JunShiZhiDaoZhuangTaiKey}:${yong_hu_id}:${jiao_se_id}`
+    const jianMing = `${键前缀.军师指导状态}${yong_hu_id}:${jiao_se_id}`
     await redis.set(jianMing, JSON.stringify(zhuang_tai), 'EX', ZhuangTaiTtlMiao)
   } catch (cuo_wu) {
     debug日志.error('军师缓存', '设置军师指导状态失败', { xiang_qing: { cuo_wu: String(cuo_wu) } })
@@ -167,7 +165,7 @@ export async function huoQuJunShiZhiDaoZhuangTai(
   jiao_se_id: string,
 ): Promise<JunShiZhiDaoZhuangTaiXinXi | null> {
   try {
-    const jianMing = `${JunShiZhiDaoZhuangTaiKey}:${yong_hu_id}:${jiao_se_id}`
+    const jianMing = `${键前缀.军师指导状态}${yong_hu_id}:${jiao_se_id}`
     const zhi = await redis.get(jianMing)
     if (!zhi) return null
     return JSON.parse(zhi) as JunShiZhiDaoZhuangTaiXinXi
@@ -182,7 +180,7 @@ export async function shanChuJunShiZhiDaoZhuangTai(
   jiao_se_id: string,
 ): Promise<void> {
   try {
-    const jianMing = `${JunShiZhiDaoZhuangTaiKey}:${yong_hu_id}:${jiao_se_id}`
+    const jianMing = `${键前缀.军师指导状态}${yong_hu_id}:${jiao_se_id}`
     await redis.del(jianMing)
   } catch (cuo_wu) {
     debug日志.error('军师缓存', '删除军师指导状态失败', { xiang_qing: { cuo_wu: String(cuo_wu) } })

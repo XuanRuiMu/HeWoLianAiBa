@@ -6,6 +6,7 @@ import { chengGongXiangYing, shiBaiXiangYing } from '../utils/xiangying'
 import { huoQuZhenShiIP } from '../utils/真实IP'
 import { yanZhengUUID } from '../utils/验证'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import type { RenZhengQingQiu } from '../middleware/认证'
 import { fanKuiXianLiu, fanKuiCheHuiXianLiu, fanKuiYiDuXianLiu } from '../middleware/限流'
 import { 反馈提交验证中间件, 反馈读取字符串, 反馈读取数组 } from '../middleware/输入验证'
@@ -109,7 +110,7 @@ luYou.post(
     }
     let miDengJianCunChuJian = ''
     if (miDengJian) {
-      miDengJianCunChuJian = `fan_kui_mi_deng:${yongHu.用户ID}:${miDengJian}`
+      miDengJianCunChuJian = `${键前缀.反馈秘等}${yongHu.用户ID}:${miDengJian}`
       const shouCiZhanWei = await redis.set(miDengJianCunChuJian, '', 'EX', miDengJianCunXuMiao, 'NX')
       if (shouCiZhanWei !== 'OK') {
         const yiYouId = await redis.get(miDengJianCunChuJian)

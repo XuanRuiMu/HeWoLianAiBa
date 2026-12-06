@@ -1,4 +1,5 @@
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { debug日志 } from '../utils/debug日志'
 import { BiaoQingPinKong, 表情爱用图配置 } from '../config/表情包配置'
 import { 数据库 } from '../数据库'
@@ -15,7 +16,6 @@ import {
 
 const RiZhiLeiXing = '表情包限流'
 
-const JianQianZhui = 'biao_qing_bao_xian_liu:'
 
 const XiaoShiHaoMiao = 60 * 60 * 1000
 
@@ -40,7 +40,7 @@ function 转键(用户ID: string, 角色ID: string): string {
 }
 
 function 转Redis键(用户ID: string, 角色ID: string): string {
-  return `${JianQianZhui}${用户ID}|${角色ID}`
+  return `${键前缀.表情包限流}${用户ID}|${角色ID}`
 }
 
 function 剪枝(记录: 发图记录, xianZai: number): 发图记录 {
@@ -196,9 +196,7 @@ export interface BiaoQingAiYongQuanZhongXiang {
   lianXu: number
 }
 
-const 度键前缀 = 'biao_qing_bao_du:'
 
-const 权重键前缀 = 'biao_qing_bao_quan_zhong:'
 
 const 状态过期秒数 = 30 * 24 * 60 * 60
 
@@ -270,7 +268,7 @@ async function 保存冷场值(用户ID: string, 角色ID: string, zhi: number):
   if (是否测试环境()) return
   if (Redis可用()) {
     try {
-      await 限时(redis.set(`${度键前缀}${转状态键(用户ID, 角色ID)}`, String(zhi), 'EX', 状态过期秒数))
+      await 限时(redis.set(`${键前缀.表情包度}${转状态键(用户ID, 角色ID)}`, String(zhi), 'EX', 状态过期秒数))
     } catch (cuoWu) {
       debug日志.warn(RiZhiLeiXing, '关系度状态写 Redis 失败，只留进程内', {
         xiang_qing: { yong_hu_id: 用户ID, jiao_se_id: 角色ID, cuo_wu: String(cuoWu).slice(0, 200) },
@@ -302,7 +300,7 @@ async function 保存权重行(
   发送时刻: number,
 ): Promise<void> {
   if (是否测试环境()) return
-  const jian = `${权重键前缀}${转状态键(用户ID, 角色ID)}`
+  const jian = `${键前缀.表情包权重}${转状态键(用户ID, 角色ID)}`
   if (Redis可用()) {
     try {
       await 限时(
@@ -344,8 +342,8 @@ export async function 载入表情状态(用户ID: string, 角色ID: string): Pr
     try {
       const [度原, 权重原] = await 限时(
         Promise.all([
-          redis.get(`${度键前缀}${jian}`),
-          redis.hgetall(`${权重键前缀}${jian}`),
+          redis.get(`${键前缀.表情包度}${jian}`),
+          redis.hgetall(`${键前缀.表情包权重}${jian}`),
         ]),
       )
       if (typeof 度原 === 'string' && 度原.trim() !== '') {

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { huoQuFanYi } from '../config/translations'
 import { HaoGanDuPeiZhi, HaoGanDuJieDuanYingShe, GuiFanGuanXiJieDuanMing } from '../config/好感度配置'
 import { chuLiYouXiJieShu } from './胜利失败条件'
@@ -138,7 +139,6 @@ function 取阶段下界(zongFen: number): number {
   return huoQuJieDuanXinXi(zongFen).xiaXian
 }
 
-const 确认阶段键前缀 = 'que_ren_jie_duan:'
 const 确认阶段有效期秒 = HaoGanDuPeiZhi.queRenJieDuanYouXiaoMiao
 
 interface 确认阶段状态 {
@@ -147,7 +147,7 @@ interface 确认阶段状态 {
 }
 
 function 确认阶段键(yong_hu_id: string, jiao_se_id: string): string {
-  return `${确认阶段键前缀}${yong_hu_id}:${jiao_se_id}`
+  return `${键前缀.确认阶段}${yong_hu_id}:${jiao_se_id}`
 }
 
 async function 读确认阶段(yong_hu_id: string, jiao_se_id: string): Promise<确认阶段状态 | null> {

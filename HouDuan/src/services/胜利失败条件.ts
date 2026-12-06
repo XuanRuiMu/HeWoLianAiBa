@@ -4,6 +4,7 @@ import { 附加通用知识常驻卡 } from './通用知识检索'
 import { gengXinHaoGanDu, huoQuWanZhengHaoGanDu } from './好感度'
 import { huoQuIo } from '../socket/io'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { 保存角色XiaoXi } from './AI输入准备'
 import { BeiChaQuPeiZhi, ShengLiShiBaiPeiZhi, QueXinDuYueShu } from '../config/胜利失败配置'
 import { HaoGanDuPeiZhi } from '../config/好感度配置'
@@ -939,11 +940,10 @@ export async function chuLiAIHuiFuHouJieShuJianCha(
     hao_gan_du: haoGanDu.zong_fen })
 }
 
-const ZengYouGuoZhengFenQianZhui = 'hao_gan_du_ceng_you_zheng_fen:'
 const ZengYouGuoZhengFenTtlMiao = ShengLiShiBaiPeiZhi.zengYouGuoZhengFenTtlMiao
 
 function 曾有过正分键(yong_hu_id: string, jiao_se_id: string): string {
-  return `${ZengYouGuoZhengFenQianZhui}${yong_hu_id}:${jiao_se_id}`
+  return `${键前缀.曾有好感度正分}${yong_hu_id}:${jiao_se_id}`
 }
 
 async function 标记曾有过正分(yong_hu_id: string, jiao_se_id: string): Promise<void> {
@@ -1129,7 +1129,6 @@ export async function jianCeYongHuXiaoXiBingChuLi(
   return null
 }
 
-const 神经病暂存前缀 = 'shen_jing_bing_dai_jie_suan:'
 const 神经病暂存秒数 = ShengLiShiBaiPeiZhi.shenJingBingZanCunMiao
 
 interface 神经病暂存载荷 {
@@ -1139,7 +1138,7 @@ interface 神经病暂存载荷 {
 }
 
 function 神经病暂存键(yong_hu_id: string, jiao_se_id: string): string {
-  return `${神经病暂存前缀}${yong_hu_id}:${jiao_se_id}`
+  return `${键前缀.神经病暂存}${yong_hu_id}:${jiao_se_id}`
 }
 
 async function 暂存神经病判定(

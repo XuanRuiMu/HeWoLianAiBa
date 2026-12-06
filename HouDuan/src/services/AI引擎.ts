@@ -3,6 +3,7 @@ import { peiZhi } from '../config'
 import { debug日志 } from '../utils/debug日志'
 import { shengChengXiTongTiShiId } from '../utils/消息身份'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { huoQuIo } from '../socket/io'
 import { shengChengDirectorCeLue } from './Director'
 import { shengChengWriterHuiFu } from './Writer'
@@ -125,14 +126,14 @@ async function jianChaMeiRiYuSuan(用户ID: string): Promise<{ yunXu: boolean; c
     const riQi = new Date().toISOString().slice(0, 10)
 
   try {
-    const yiYong = await redis.incr(`ai_yu_suan:${用户ID}:${riQi}`)
+    const yiYong = await redis.incr(`${键前缀.AI预算}${用户ID}:${riQi}`)
     if (yiYong === 1) {
-      await redis.expire(`ai_yu_suan:${用户ID}:${riQi}`, 2 * 24 * 60 * 60)
+      await redis.expire(`${键前缀.AI预算}${用户ID}:${riQi}`, 2 * 24 * 60 * 60)
     }
     const yuSuan = peiZhi.meiRiAIQingQiuYuSuan
     let chuFaYuJing = false
     if (yiYong >= yuSuan - YuSuanYuJingYuLiang && yiYong <= yuSuan) {
-      const sheZhi = await redis.set(`ai_yu_suan_yu_jing:${用户ID}:${riQi}`, '1', 'EX', 86400, 'NX')
+      const sheZhi = await redis.set(`${键前缀.AI预算预警}${用户ID}:${riQi}`, '1', 'EX', 86400, 'NX')
       chuFaYuJing = sheZhi === 'OK'
     }
     return { yunXu: yiYong <= yuSuan, chuFaYuJing }

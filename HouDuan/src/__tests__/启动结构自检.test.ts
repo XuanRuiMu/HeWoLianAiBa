@@ -127,15 +127,28 @@ describe('069 清单里的列名与该迁移的建表/建视图一致', () => {
 })
 
 describe('启动补镜像', () => {
-  it('只补活跃账号的项目库镜像，不复活注销墓碑，也不写 GTA6 外部表', async () => {
+  it('补活跃账号的项目库与 GTA6 两处镜像，过滤注销墓碑', async () => {
     查询.mockResolvedValueOnce({ rows: [], rowCount: 2 })
+    查询.mockResolvedValueOnce({ rows: [], rowCount: 3 })
 
-    expect(await 修复账号镜像()).toBe(2)
+    expect(await 修复账号镜像()).toBe(5)
 
-    const 语句 = String(查询.mock.calls[0]?.[0] ?? '')
-    expect(语句).toContain('INSERT INTO "用户编号"')
-    expect(语句).toContain(`NOT LIKE '注销\\_%'`)
-    expect(语句).not.toContain('"游戏用户编号"')
+    const 项目语句 = String(查询.mock.calls[0]?.[0] ?? '')
+    const 游戏语句 = String(查询.mock.calls[1]?.[0] ?? '')
+    expect(项目语句).toContain('INSERT INTO "用户编号"')
+    expect(游戏语句).toContain('INSERT INTO "游戏用户编号"')
+    expect(游戏语句).toContain('FROM "用户编号"')
+    for (const 语句 of [项目语句, 游戏语句]) {
+      expect(语句).toContain(`NOT LIKE '注销\\_%'`)
+    }
+  })
+
+  it('游戏镜像表缺失时不影响项目库补行计数', async () => {
+    查询.mockResolvedValueOnce({ rows: [], rowCount: 4 })
+    const 缺表错误 = Object.assign(new Error('relation 不存在'), { code: '42P01' })
+    查询.mockRejectedValueOnce(缺表错误)
+
+    expect(await 修复账号镜像()).toBe(4)
   })
 })
 

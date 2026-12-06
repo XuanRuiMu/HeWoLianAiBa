@@ -85,7 +85,7 @@ describe('注销按固定顺序清账且可续跑', () => {
       '好感度增量统计', '角色日程', '承诺兑现', '主动关怀排期', '角色', '消息', '好友消息', '通知',
       '用户表情', '用户人设', '用户恋爱资料', '用户设置', '战绩分类', '挑战积分', '挑战对局',
       '意见反馈', '用户编号', '游戏用户编号', '审计日志', '好友申请', '账号封禁', '协议留痕',
-      '账号公开设置', '设计权限', '用户',
+      '账号公开设置', '账号权限', '用户',
     ]))
 
     const 结果 = await zhuXiaoYongHu('u-1', 'ling-pai', '127.0.0.1')
@@ -104,6 +104,8 @@ describe('注销按固定顺序清账且可续跑', () => {
     const 项目镜像 = 序号('DELETE FROM "用户编号"')
     const 游戏镜像 = 序号('DELETE FROM "游戏用户编号"')
     const 账号删除 = 序号('DELETE FROM "用户"')
+    const 账号权限 = 序号('DELETE FROM "账号权限"')
+    const 媒体快照 = 序号('SELECT DISTINCT "SHA256" FROM "媒体文件"')
 
     expect(增量).toBeGreaterThanOrEqual(0)
     expect(日程).toBeGreaterThan(增量)
@@ -116,6 +118,10 @@ describe('注销按固定顺序清账且可续跑', () => {
     expect(项目镜像).toBeGreaterThan(用户设置)
     expect(游戏镜像).toBeGreaterThan(项目镜像)
     expect(账号删除).toBeGreaterThan(游戏镜像)
+    expect(账号权限).toBeGreaterThan(游戏镜像)
+    expect(账号权限).toBeLessThan(账号删除)
+    expect(媒体快照).toBeGreaterThan(步骤顺序.indexOf('BEGIN'))
+    expect(媒体快照).toBeLessThan(项目镜像)
 
     expect(语句.some((wen) => wen.includes('UPDATE "用户" SET'))).toBe(false)
     expect(语句[0]).toBe('BEGIN')

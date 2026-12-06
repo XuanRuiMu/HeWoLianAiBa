@@ -11,6 +11,7 @@ const luYou = Router()
 
 const 令牌请求头 = 'x-nei-bu-ling-pai'
 const Sha256GeShi = /^[0-9a-f]{64}$/i
+const UuidGeShi = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function 令牌合法(qingQiu: Request): boolean {
   const 期待 = peiZhi.internalToken
@@ -46,6 +47,10 @@ luYou.post('/事件', async (qingQiu: Request, xiangYing: Response) => {
   const 用户ID = typeof 体.用户ID === 'string' ? 体.用户ID : ''
   if (!用户ID) {
     shiBaiXiangYing(xiangYing, 400, '', CuoWuDaiMa.REQUEST_MISSING_PARAMETER)
+    return
+  }
+  if (!UuidGeShi.test(用户ID)) {
+    shiBaiXiangYing(xiangYing, 400, '', CuoWuDaiMa.REQUEST_PARAMETER_INVALID)
     return
   }
   if (事件 !== '注销收尾') {

@@ -1,4 +1,4 @@
-import path from 'path'
+import { 媒体根目录 } from '../utils/媒体文件'
 import { fanYi } from './translations'
 
 function huoQuHuanJingBianLiang(ming: string, moRen: string): string {
@@ -28,10 +28,7 @@ export const ShenHeWeiGuiLeiBie: readonly string[] = Object.keys(fanYi.shenHeLei
 )
 
 export const MeiTiPeiZhi = {
-  cunChuGenMuLu: huoQuHuanJingBianLiang(
-    'MEI_TI_CUN_CHU_GEN_MU_LU',
-    path.join(__dirname, '../../uploads/media'),
-  ),
+  cunChuGenMuLu: 媒体根目录(),
 
   daXiaoShangXianZiJie: {
     tupian: 20 * ZiJie * ZiJie,

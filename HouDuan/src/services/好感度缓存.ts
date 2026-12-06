@@ -1,10 +1,10 @@
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { 数据库 } from '../数据库'
 import { HaoGanDuPeiZhi } from '../config/好感度配置'
 import { debug日志 } from '../utils/debug日志'
 import type { HaoGanDuPingPanJieGuo } from '../types'
 
-const ZengLiangKeyQianZhui = 'hao_gan_du_zeng_liang:'
 const ZengLiangTtl = 3 * 60 * 60 * 1000
 const ZengLiangMaxLen = 10
 
@@ -25,7 +25,7 @@ export interface XiShuJiSuanJieGuo {
 }
 
 function huoQuKey(用户ID: string, jiaoSeId: string): string {
-    return `${ZengLiangKeyQianZhui}${用户ID}:${jiaoSeId}`
+    return `${键前缀.好感度增量}${用户ID}:${jiaoSeId}`
 }
 
 export function jiSuanMuBiaoQuXian(dangQianFen: number, huDongCiShu: number): number {

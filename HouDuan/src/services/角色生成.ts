@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto'
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { huoQuFanYi, huoQuFanYiMiaoShu } from '../config/translations'
 import { GuiFanGuanXiJieDuanMing } from '../config/好感度配置'
 import { 生成人设初始分, 生成四维初值 } from './初始好感度'
@@ -239,15 +240,14 @@ export function touYingGuanLiJiaoSe<T extends object>(jiaoSe: T): T {
   return jieGuo as T
 }
 
-const DaiQuRenJiaoSeJianQianZhui = 'dai_que_ren_jiao_se:'
 const DaiQuRenJiaoSeTtlMiao = 1800
 
 export function daiQueRenJiaoSeJian(yong_hu_id: string): string {
-  return `${DaiQuRenJiaoSeJianQianZhui}${yong_hu_id}`
+  return `${键前缀.待确认角色}${yong_hu_id}`
 }
 
 export function daiQueRenWanJiaXingBieJian(yong_hu_id: string): string {
-  return `${DaiQuRenJiaoSeJianQianZhui}玩家性别:${yong_hu_id}`
+  return `${键前缀.待确认角色玩家性别}${yong_hu_id}`
 }
 
 export async function huanCunDaiQueRenJiaoSe(

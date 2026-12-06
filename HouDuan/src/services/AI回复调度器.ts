@@ -81,6 +81,7 @@ import { duQuTongBuZhaiYao, duQuDuiHuaZhaiYao, gouJianZhaiYaoZhuRuWenBen, huanCu
 import * as YuYanGongNeng from '../config/语言与时区'
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import * as 沉默判定模块 from './沉默判定'
 import { 用户形态转内部 } from '../utils/性别'
 import type { 性别内部形态 } from '../utils/性别'
@@ -104,7 +105,6 @@ interface 回合接管结果 {
 
 const DengDaiBiaoBaiGuoQiShiJian = 30 * 60 * 1000
 
-const DengDaiBiaoBaiRedisQianZhui = 'deng_dai_biao_bai:'
 
 
 const 表情包条判定 = new RegExp(
@@ -705,7 +705,7 @@ private 当地现在小时(): number {
     if (this.内存中是否等待表白回复()) return true
     const jian = shengChengDengDaiBiaoBaiJian(this.用户ID, this.角色ID)
     try {
-      const 值 = await redis.get(`${DengDaiBiaoBaiRedisQianZhui}${jian}`)
+      const 值 = await redis.get(`${键前缀.等待表白}${jian}`)
       if (!值) return false
       const 时间 = Number(值)
       if (!Number.isFinite(时间) || Date.now() - 时间 > DengDaiBiaoBaiGuoQiShiJian) return false
@@ -736,7 +736,7 @@ private 当地现在小时(): number {
       chuang_jian_shi_jian: 时间,
     })
     void redis
-      .set(`${DengDaiBiaoBaiRedisQianZhui}${jian}`, String(时间), 'PX', DengDaiBiaoBaiGuoQiShiJian)
+      .set(`${键前缀.等待表白}${jian}`, String(时间), 'PX', DengDaiBiaoBaiGuoQiShiJian)
       .catch((cuoWu: unknown) => {
         debug日志.warn('AI调度器', '等待表白状态写 Redis 失败，仅内存生效', {
           xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, cuo_wu: String(cuoWu) },
@@ -747,7 +747,7 @@ private 当地现在小时(): number {
   private 清除等待表白回复状态(): void {
     const jian = shengChengDengDaiBiaoBaiJian(this.用户ID, this.角色ID)
     dengDaiBiaoBaiHuiFuMap.delete(jian)
-    void redis.del(`${DengDaiBiaoBaiRedisQianZhui}${jian}`).catch(() => undefined)
+    void redis.del(`${键前缀.等待表白}${jian}`).catch(() => undefined)
   }
 
   private async 触发AI处理(驱动消息ID: string | null): Promise<void> {

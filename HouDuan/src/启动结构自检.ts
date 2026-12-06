@@ -34,18 +34,30 @@ export async function 查找缺失拆分结构(): Promise<QueShiJieGou[]> {
   return 查缺失(拆分后必需结构)
 }
 
-export async function 修复账号镜像(): Promise<number> {
+async function 补镜像行(语句: string): Promise<number> {
   try {
-    const jieGuo = await 数据库.query(
-      `INSERT INTO "用户编号" ("ID")
-       SELECT u."ID" FROM "用户" u
-        WHERE u."手机号" NOT LIKE '注销\\_%'
-          AND NOT EXISTS (SELECT 1 FROM "用户编号" m WHERE m."ID" = u."ID")`,
-    )
+    const jieGuo = await 数据库.query(语句)
     return jieGuo.rowCount || 0
   } catch (cuoWu) {
     const daiMa = (cuoWu as { code?: string }).code
     if (daiMa !== '42P01') throw cuoWu
     return 0
   }
+}
+
+export async function 修复账号镜像(): Promise<number> {
+  const 项目补 = await 补镜像行(
+    `INSERT INTO "用户编号" ("ID")
+     SELECT u."ID" FROM "用户" u
+      WHERE u."手机号" NOT LIKE '注销\\_%'
+        AND NOT EXISTS (SELECT 1 FROM "用户编号" m WHERE m."ID" = u."ID")`,
+  )
+  const 游戏补 = await 补镜像行(
+    `INSERT INTO "游戏用户编号" ("ID")
+     SELECT m."ID" FROM "用户编号" m
+      JOIN "用户" u ON u."ID" = m."ID"
+      WHERE u."手机号" NOT LIKE '注销\\_%'
+        AND NOT EXISTS (SELECT 1 FROM "游戏用户编号" g WHERE g."ID" = m."ID")`,
+  )
+  return 项目补 + 游戏补
 }

@@ -1,4 +1,5 @@
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { 数据库 } from '../数据库'
 import { debug日志 } from '../utils/debug日志'
 import { yanZhengUUID } from '../utils/验证'
@@ -33,7 +34,6 @@ import type { ChongTuZhuangTaiMing, DuiHuaLiShiXiang } from '../types'
 
 const RiZhiLeiXing = '主动关怀'
 
-const YiFaQianZhui = 'zhu_dong_guan_huai_yifa:'
 const YiFaYouXiaoMiao = 172800
 const JingMoChuFaXiaoShi = 20
 const JingMoChuFaHaoMiao = JingMoChuFaXiaoShi * 3600 * 1000
@@ -354,7 +354,7 @@ export async function zhiXingGuanHuaiFaSong(
       return fangQi('用户已回归')
     }
     zhaMenJian = shengChengDanFaZhaMenJian(yongHuId, jiaoSeId)
-    yiFaJian = `${YiFaQianZhui}${yongHuId}:${jiaoSeId}`
+    yiFaJian = `${键前缀.主动关怀已发}${yongHuId}:${jiaoSeId}`
     const zhanSuo = await redis.set(yiFaJian, '1', 'EX', YiFaYouXiaoMiao, 'NX').catch(() => null)
     if (!zhanSuo) {
       debug日志.debug(RiZhiLeiXing, '48小时已发锁已被占用，本次关怀放弃', {
@@ -429,7 +429,7 @@ export async function anPaiGuanHuai(
       })
       return false
     }
-    const yiFa = await redis.get(`${YiFaQianZhui}${yongHuId}:${jiaoSeId}`).catch(() => null)
+    const yiFa = await redis.get(`${键前缀.主动关怀已发}${yongHuId}:${jiaoSeId}`).catch(() => null)
     if (yiFa) return false
 
     const jingMoHaoMiao = await chaXunJingMoHaoMiao(yongHuId, jiaoSeId)

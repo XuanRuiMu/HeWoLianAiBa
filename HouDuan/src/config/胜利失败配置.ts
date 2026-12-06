@@ -1,3 +1,5 @@
+import { 用户缓存键前缀 } from './用户缓存键'
+
 function duQuQueXinDu(ming: string, moRen: number): number {
   const yuan = Number(process.env[ming])
   if (!Number.isFinite(yuan)) return moRen
@@ -21,7 +23,7 @@ export const BeiChaQuPeiZhi = {
     return duQuQueXinDu('BEI_CHA_QU_QUE_XIN_DU_YUE_SHU', 0.65)
   },
   zhiJingTiShiMiao: 86400,
-  redisJianQianZhui: 'bei_sha_qu_jing_gao:',
+  redisJianQianZhui: 用户缓存键前缀.被查去警告,
   zhiJingKouFenFenPei: {
     xin_ren_du_bian_hua: -14,
     qin_mi_du_bian_hua: -12,
@@ -56,6 +58,6 @@ export const ShengLiShiBaiPeiZhi = {
       guan_huai_du_bian_hua: -6,
     },
     redisTtlMiao: 86400,
-    redisJianQianZhui: 'shen_jing_bing_jing_gao:',
+    redisJianQianZhui: 用户缓存键前缀.神经病警告,
   },
 }

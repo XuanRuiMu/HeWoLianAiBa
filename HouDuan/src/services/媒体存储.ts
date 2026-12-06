@@ -6,6 +6,7 @@ import { pipeline } from 'stream/promises'
 import type { Readable } from 'stream'
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
+import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { peiZhi } from '../config'
 import type { FanYiJian } from '../config/translations'
 import {
@@ -15,6 +16,7 @@ import {
   shiYunXuMIME,
 } from '../config/媒体配置'
 import { shenHeTuPianAnQuan } from './TuPianAnQuanShenHe'
+import { 删除媒体文件, 媒体文件路径 } from '../utils/媒体文件'
 
 export interface MeiTiBaoCunJieGuo {
   mediaId: string
@@ -335,7 +337,7 @@ export function zhongXinQianMingMeiTiURL(
 }
 
 function huoQuMeiTiCheXiaoJian(用户ID: string): string {
-  return `mei_ti_qian_ming_che_xiao:${用户ID}`
+  return `${键前缀.媒体签名吊销}${用户ID}`
 }
 
 export async function cheXiaoYongHuMeiTiQianMing(用户ID: string): Promise<void> {
@@ -398,13 +400,9 @@ export async function yanZhengQianMing(
 }
 
 export function huoQuBenDiLuJing(sha256: string): string | null {
-  if (!Sha256GeShi.test(sha256)) return null
-  const di = sha256.toLowerCase()
-  return path.join(MeiTiPeiZhi.cunChuGenMuLu, di.slice(0, 2), di)
+  return 媒体文件路径(sha256)
 }
 
 export async function shanChuMeiTiWenJian(sha256: string): Promise<void> {
-  const luJing = huoQuBenDiLuJing(sha256)
-  if (!luJing) return
-  await qingChuWenJian(luJing)
+  await 删除媒体文件(sha256)
 }
