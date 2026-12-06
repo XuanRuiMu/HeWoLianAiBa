@@ -21,7 +21,7 @@ export const JunShiZhiDaoDuanDingYi: JunShiZhiDaoDuanDingYi[] = [
   {
     ziDuan: 'dangQianJuMian',
     模型键: '当前局面',
-    zuiDaZiShu: 40,
+    zuiDaZiShu: 60,
     yaoQiu:
       '用两三句话说清当下局面：先给结论，再点出是哪句聊天支撑这个结论。只写能从聊天证据里核实的事实，不把猜测写成事实，不重复同一句。',
   },
@@ -35,7 +35,7 @@ export const JunShiZhiDaoDuanDingYi: JunShiZhiDaoDuanDingYi[] = [
   {
     ziDuan: 'kanDaoDeJiXiang',
     模型键: '关键提醒',
-    zuiDaZiShu: 40,
+    zuiDaZiShu: 80,
     yaoQiu:
       '把关键提醒讲明白，两三句：吸收「为什么这么回」和「我看到的迹象」的要点，先点出聊天里看到的那句依据，再说清风险或该注意什么。没有可靠依据就留空，不写鼓励套话。',
   },
@@ -113,7 +113,7 @@ export const JunShiPeiZhi: Record<string, JunShiPeiZhiXiang> = {
     fuBiaoTi: '会看人的天津军师',
     biaoQian: '天津损友',
     miaoShu: '笑着损你，损完给你一句能用的',
-    touXiang: '图片/军师头像/军师玄锐暮头像.webp',
+    touXiang: '图片/军师头像/军师玄锐暮头像.png',
     xiTongTiShi: XuanRuiMuXiTongTiShi,
   },
 }

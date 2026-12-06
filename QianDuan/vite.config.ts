@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import fs from 'node:fs'
 import path from 'node:path'
 import net from 'node:net'
+import { createHash } from 'node:crypto'
+import { 同步图片资源, 定位真源根 } from './scripts/同步图片资源.js'
 
 function jieXiHouDuanDiZhi(): { zhuJi: string; duanKou: number } {
   try {
@@ -82,6 +84,113 @@ function 体积门禁插件() {
   }
 }
 
+const 图片内容指纹文件 = '图片/军师头像/军师玄锐暮头像.png'
+
+function 计算图片内容指纹(): Record<string, string> {
+  const 真源根 = 定位真源根()
+  const 文件 = path.join(真源根, 图片内容指纹文件)
+  if (!fs.existsSync(文件)) return {}
+  const 摘要 = createHash('sha256').update(fs.readFileSync(文件)).digest('hex').slice(0, 8)
+  return { [图片内容指纹文件]: 摘要 }
+}
+
+function 图片同步插件() {
+  return {
+    name: 'tu-pian-tong-bu',
+    apply: 'build' as const,
+    closeBundle() {
+      同步图片资源(path.resolve(process.cwd(), 'dist'))
+    },
+  }
+}
+
+const 图片前缀映射: Array<[string, string]> = [
+  ['/图片/', '图片'],
+  ['/背景/', '图片/背景'],
+  ['/过渡/', '图片/过渡'],
+  ['/wechat-emojis/', '图片/表情小图'],
+]
+
+const 根级图标: Readonly<Record<string, string>> = {
+  '/favicon.svg': '图片/应用图标/favicon.svg',
+  '/icons.svg': '图片/应用图标/icons.svg',
+  '/pwa-192x192.png': '图片/应用图标/pwa-192x192.png',
+  '/pwa-512x512.png': '图片/应用图标/pwa-512x512.png',
+}
+
+const 图片MIME映射: Readonly<Record<string, string>> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.mp4': 'video/mp4',
+}
+
+type 图片请求 = { url?: string; headers: Record<string, string | string[] | undefined> }
+type 图片响应 = {
+  statusCode: number
+  setHeader: (ming: string, zhi: string | number) => void
+  end: (ti?: string | Buffer) => void
+}
+
+function 解析图片真源文件(真源根: string, yuanShiUrl: string): string {
+  const 路径部分 = decodeURIComponent(yuanShiUrl.split('?')[0])
+  const 根级 = 根级图标[路径部分]
+  if (根级) return path.join(真源根, 根级)
+  for (const [前缀, 目录] of 图片前缀映射) {
+    if (!路径部分.startsWith(前缀)) continue
+    const 相对 = 路径部分.slice(前缀.length)
+    if (相对 === '') return ''
+    return path.join(真源根, 目录, 相对)
+  }
+  return ''
+}
+
+function 发送图片文件(目标文件: string, qingQiu: 图片请求, xiangYing: 图片响应): void {
+  const 数据 = fs.readFileSync(目标文件)
+  xiangYing.setHeader('Content-Type', 图片MIME映射[path.extname(目标文件).toLowerCase()] ?? 'application/octet-stream')
+  xiangYing.setHeader('Accept-Ranges', 'bytes')
+  xiangYing.setHeader('Cache-Control', 'no-cache')
+  const 范围 = String(qingQiu.headers.range ?? '')
+  const 命中 = /^bytes=(\d*)-(\d*)$/.exec(范围)
+  if (!命中) {
+    xiangYing.statusCode = 200
+    xiangYing.setHeader('Content-Length', 数据.length)
+    xiangYing.end(数据)
+    return
+  }
+  const 起 = 命中[1] === '' ? 0 : Number(命中[1])
+  const 止 = 命中[2] === '' ? 数据.length - 1 : Math.min(Number(命中[2]), 数据.length - 1)
+  if (起 > 止 || 起 >= 数据.length) {
+    xiangYing.statusCode = 416
+    xiangYing.setHeader('Content-Range', `bytes */${数据.length}`)
+    xiangYing.end()
+    return
+  }
+  const 片段 = 数据.subarray(起, 止 + 1)
+  xiangYing.statusCode = 206
+  xiangYing.setHeader('Content-Range', `bytes ${起}-${止}/${数据.length}`)
+  xiangYing.setHeader('Content-Length', 片段.length)
+  xiangYing.end(片段)
+}
+
+function 图片真源中间件() {
+  return {
+    name: 'tu-pian-zhen-yuan',
+    apply: 'serve' as const,
+    configureServer(fuWuQi: JianTingFuWuQi) {
+      const 真源根 = 定位真源根()
+      fuWuQi.middlewares.use((qingQiu: 图片请求, xiangYing: 图片响应, xiaYiBu: () => void) => {
+        const 目标文件 = 解析图片真源文件(真源根, String(qingQiu.url || ''))
+        if (目标文件 === '' || !fs.existsSync(目标文件) || !fs.statSync(目标文件).isFile()) return xiaYiBu()
+        发送图片文件(目标文件, qingQiu, xiangYing)
+      })
+    },
+  }
+}
+
 const houDuanKeDa = chuangJianHouDuanTanZhen()
 
 const HOU_DUAN_WEI_JIU_XU_LU_JING = '/__houduan-weijiu-xu'
@@ -126,6 +235,9 @@ function houDuanWeiJiuXuZhongJianJian() {
 }
 
 export default defineConfig({
+  define: {
+    __图片内容指纹__: JSON.stringify(计算图片内容指纹()),
+  },
   test: {
     environment: 'jsdom',
     environmentOptions: {
@@ -161,6 +273,8 @@ export default defineConfig({
   plugins: [
     houDuanWeiJiuXuZhongJianJian(),
     版本戳插件(),
+    图片真源中间件(),
+    图片同步插件(),
     体积门禁插件(),
     vue({
       template: { compilerOptions: { isCustomElement: (biaoQian: string) => biaoQian.startsWith('cropper-') } },

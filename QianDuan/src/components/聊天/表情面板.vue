@@ -47,7 +47,7 @@
               <img
                 v-else
                 class="weixin-biaoqing-tu"
-                :src="`/wechat-emojis/${xiang.luJing}`"
+                :src="取微信小表情URL(xiang.luJing)"
                 :alt="xiang.biaoQian"
                 loading="lazy"
                 decoding="async"
@@ -150,6 +150,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
+import { 取微信小表情URL } from '@/config/图片资源'
 import { 使用表情仓库 } from '@/stores/表情'
 import { 使用用户仓库 } from '@/stores/用户'
 import { use表情面板 } from '@/composables/use表情面板'

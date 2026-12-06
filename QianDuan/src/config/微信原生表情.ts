@@ -1,8 +1,10 @@
 /**
  * 微信原生小表情清单（与后端 HouDuan/src/config/微信原生表情码表.json 同源）。
- * 用途：emoji 面板展示 + 文本消息内联渲染 [表情名] → /wechat-emojis/... 小图。
+ * 用途：emoji 面板展示 + 文本消息内联渲染 [表情名] → 微信小表情图片。
  * 这些是「微信小表情」（类似 emoji 的文字内嵌表情），不属于表情包图库。
  */
+import { 取微信小表情URL } from '@/config/图片资源'
+
 export interface WeiXinXiaoBiaoQing {
   mingCheng: string
   fenLei: string
@@ -131,5 +133,5 @@ export function chaZhaoWeiXinXiaoBiaoQing(mingCheng: string): WeiXinXiaoBiaoQing
 
 export function weiXinXiaoBiaoQingURL(mingCheng: string): string | null {
   const xiang = chaZhaoWeiXinXiaoBiaoQing(mingCheng)
-  return xiang ? `/wechat-emojis/${xiang.luJing}` : null
+  return xiang ? 取微信小表情URL(xiang.luJing) : null
 }

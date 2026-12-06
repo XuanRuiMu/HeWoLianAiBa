@@ -21,13 +21,6 @@ function 载入微信(): 微信表情条目[] {
 
 export const 微信表情名单: ReadonlySet<string> = new Set(载入微信().map((xiang) => xiang.name))
 
-export function 微信表情路径(mingCheng: string): string | null {
-  const jianHua = mingCheng.trim()
-  const xiang = 载入微信().find((xiang) => xiang.name === jianHua)
-  if (!xiang) return null
-  return resolve(__dirname, '../../../QianDuan/public/wechat-emojis', xiang.path.replace('assets/', ''))
-}
-
 const 微信情绪映射: Record<string, string> = {
   微笑: '无语', 撇嘴: '委屈', 色: '调皮', 发呆: '无语', 得意: '庆祝',
   流泪: '难过', 害羞: '撒娇', 闭嘴: '无语', 睡: '告别', 大哭: '难过',

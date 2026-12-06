@@ -1,5 +1,6 @@
 import { GuoDuTuiChangHaoMiao, GuoDuTuiChangShouWeiHaoMiao } from '@/router/预取'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
+import { 取图片URL, 笔刷过渡路径 } from '@/config/图片资源'
 
 export const 节奏 = {
   入场最短停留: GuoDuTuiChangShouWeiHaoMiao,
@@ -20,7 +21,7 @@ export function 取配色(浅色: boolean): 配色方案 {
   return 浅色 ? 配色表.浅 : 配色表.深
 }
 
-const 视频地址 = `${import.meta.env.BASE_URL}过渡/笔刷.mp4`
+const 视频地址 = 取图片URL(笔刷过渡路径)
 const 覆盖段占比 = 0.55
 const 遮罩软起 = 0.05
 const 遮罩软止 = 0.15

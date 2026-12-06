@@ -78,6 +78,8 @@ services:
 
       - ./表情包:/app/表情包:ro
 
+      - ./图片:/app/图片:ro
+
       - media_uploads:/app/uploads/media
 
       - houDuan_logs:/app/logs

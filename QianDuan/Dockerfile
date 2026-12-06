@@ -3,6 +3,7 @@ WORKDIR /app
 COPY QianDuan/package*.json ./
 RUN npm ci
 COPY QianDuan/ .
+COPY 图片/ ./图片/
 RUN npx vite build
 
 FROM nginx:1.30-alpine AS brotli-build

@@ -534,7 +534,10 @@ describe('FP-6 覆盖曲线按屏幕比例插值', () => {
 describe('FP-05 过渡渲染源码契约（源码级·锁定不回归）', () => {
   it('遮罩来自笔刷视频，三条墨带的矢量几何已全部下线', () => {
     const 源 = 读源('components/页面过渡/过渡渲染.ts')
-    expect(源).toContain('过渡/笔刷.mp4')
+    const 图片源 = 读源('config/图片资源.ts')
+    expect(图片源).toContain("笔刷过渡路径 = '过渡/笔刷.mp4'")
+    expect(源).toContain('取图片URL(笔刷过渡路径)')
+    expect(源).not.toContain('笔刷.mp4')
     expect(源).toContain('smoothstep(0.05, 0.15, l)')
     expect(() => 读源('components/页面过渡/墨带几何.ts')).toThrow()
     expect(源).not.toContain('建全部')

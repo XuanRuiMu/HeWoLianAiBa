@@ -3,11 +3,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { debug日志 } from '../utils/debug日志'
+import { 表情包目录候选列表 } from '../config/图片配置'
 import {
   表情包标注Json后缀,
   表情包目录环境变量,
   表情包目录名,
-  表情包目录上层层数,
   表情待打标,
   表情短名最大长,
   表情风格标签,
@@ -141,41 +141,26 @@ function shiFouWeiMuLu(luJing: string): boolean {
 function tanCeMuLuLuJingLieBiao(): string[] {
   const huanJingLuJing = (process.env[表情包目录环境变量] || '').trim()
   if (huanJingLuJing !== '') return [path.resolve(huanJingLuJing)]
-  const luJingLieBiao: string[] = []
-  for (const qiDian of [process.cwd(), __dirname]) {
-    let dangQian = path.resolve(qiDian)
-    for (let ceng = 0; ceng <= 表情包目录上层层数; ceng += 1) {
-      luJingLieBiao.push(path.join(dangQian, 表情包目录名))
-      const shangJi = path.dirname(dangQian)
-      if (shangJi === dangQian) break
-      dangQian = shangJi
-    }
-  }
-  return luJingLieBiao
+  return 表情包目录候选列表()
 }
 
 function tanCeMuLu(): string {
   const huanJingLuJing = (process.env[表情包目录环境变量] || '').trim()
   if (huanJingLuJing !== '') return path.resolve(huanJingLuJing)
   const rootOverride = (process.env.BIAO_QING_BAO_GEN_MU_LU || '').trim()
-  if (rootOverride !== '') return path.join(path.resolve(rootOverride), 表情包目录名)
+  if (rootOverride !== '') {
+    const tuPianXia = path.join(path.resolve(rootOverride), '图片', 表情包目录名)
+    return shiFouWeiMuLu(tuPianXia) ? tuPianXia : path.join(path.resolve(rootOverride), 表情包目录名)
+  }
   const huanCunHaoMiao = 取探测缓存毫秒()
   const xianZai = Date.now()
   if (tanCeHuanCun !== null && xianZai - tanCeHuanCun.shiJian < huanCunHaoMiao) {
     return tanCeHuanCun.luJing
   }
-  for (const qiDian of [process.cwd(), __dirname]) {
-    let dangQian = path.resolve(qiDian)
-    for (let ceng = 0; ceng <= 表情包目录上层层数; ceng += 1) {
-      const houXuan = path.join(dangQian, 表情包目录名)
-      if (shiFouWeiMuLu(houXuan)) {
-        tanCeHuanCun = { luJing: houXuan, shiJian: xianZai }
-        return houXuan
-      }
-      const shangJi = path.dirname(dangQian)
-      if (shangJi === dangQian) break
-      dangQian = shangJi
-    }
+  for (const houXuan of 表情包目录候选列表()) {
+    if (!shiFouWeiMuLu(houXuan)) continue
+    tanCeHuanCun = { luJing: houXuan, shiJian: xianZai }
+    return houXuan
   }
   return ''
 }

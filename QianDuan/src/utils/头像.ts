@@ -1,3 +1,5 @@
+import { 取图片URL } from '@/config/图片资源'
+
 export function shiTuPianDiZhi(touXiang: string | null | undefined): boolean {
   if (!touXiang) return false
   return /^(https?:\/\/|data:|\/)/.test(touXiang.trim())
@@ -7,8 +9,7 @@ export function shengChengTouXiangURL(touXiang: string | null | undefined): stri
   if (!touXiang) return ''
   const qingLi = touXiang.trim()
   if (/^(https?:\/\/|data:)/.test(qingLi)) return qingLi
-  if (qingLi.startsWith('/')) return encodeURI(qingLi)
-  return encodeURI(`/${qingLi}`)
+  return encodeURI(取图片URL(qingLi))
 }
 
 export function junShiMoRenTouXiang(mingCheng?: string | null): string {

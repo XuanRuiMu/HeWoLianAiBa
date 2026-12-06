@@ -87,7 +87,7 @@ describe('FP-04 玄锐暮军师链路', () => {
         fuBiaoTi: '拥有大量旁观经验的指导老师',
         biaoQian: '损友军师',
         miaoShu: '毒舌但真心，先损你再帮你',
-        touXiang: '图片/军师头像/军师玄锐暮头像.webp',
+        touXiang: '图片/军师头像/军师玄锐暮头像.png',
       },
     ])
     vi.spyOn(api, 'huoQuJunShiJiLu').mockResolvedValue([])
@@ -155,7 +155,7 @@ describe('FP-04 玄锐暮军师链路', () => {
         fuBiaoTi: '拥有大量旁观经验的指导老师',
         biaoQian: '损友军师',
         miaoShu: '毒舌但真心，先损你再帮你',
-        touXiang: '图片/军师头像/军师玄锐暮头像.webp',
+        touXiang: '图片/军师头像/军师玄锐暮头像.png',
       },
     ])
     await 包.find('.junshi-liebiao-cuowu .chongshi-anniu').trigger('click')
@@ -173,7 +173,7 @@ describe('FP-04 玄锐暮军师链路', () => {
         fuBiaoTi: '拥有大量旁观经验的指导老师',
         biaoQian: '损友军师',
         miaoShu: '毒舌但真心，先损你再帮你',
-        touXiang: '图片/军师头像/军师玄锐暮头像.webp',
+        touXiang: '图片/军师头像/军师玄锐暮头像.png',
       },
     ])
     vi.spyOn(api, 'huoQuJunShiJiLu').mockResolvedValue([])
@@ -202,7 +202,7 @@ describe('指导记录留在聊天面板内', () => {
     fuBiaoTi: '会看人的天津军师',
     biaoQian: '天津损友',
     miaoShu: '笑着损你，损完给你一句能用的',
-    touXiang: '图片/军师头像/军师玄锐暮头像.webp',
+    touXiang: '图片/军师头像/军师玄锐暮头像.png',
   }
   const 记录 = {
     jian_yi: '那个地方我也去过\n周末要不要一起去看看\n你最近好像挺忙的',
