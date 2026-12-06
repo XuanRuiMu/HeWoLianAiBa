@@ -35,7 +35,10 @@
           @chong-shi="chongShiFenXiang"
         />
       </div>
-      <ZhuangTaiJuZhongKe v-if="zhanKu.qianTaiCuoWu && dangAnLieBiao.length === 0">
+      <ZhuangTaiJuZhongKe
+        v-if="zhanKu.qianTaiCuoWu && dangAnLieBiao.length === 0"
+        class="zhanji-cuo-wu-ke"
+      >
         <RequestError
           :cuo-wu="zhanKu.qianTaiCuoWu"
           :zhong-zai="zhanKu.jiaZaiZhong || zhanKu.jiLuJiaZaiZhong"
@@ -1125,12 +1128,17 @@ function 收尾拖拽(luoWeiId: string | null): void {
   tuoZhuaiKaPianId = null
 }
 
+let 后台回滚中 = false
+
 const { 记录拖拽开始, 记录拖拽结束 } = use拖拽兜底({
   容器选择器: '.zhanji-liebiao-neirong',
   拖拽类名,
   幽灵类名: 拖拽幽灵类名,
   选中类名: 拖拽选中类名,
-  复位: () => 收尾拖拽(null),
+  复位: (原因) => {
+    后台回滚中 = 原因 === '回滚'
+    收尾拖拽(null)
+  },
 })
 
 function buTiFuZhiTuoZhuaiXuanZhong(): void {
@@ -1169,6 +1177,7 @@ function quTuoZhuaiKaPianId(shiJian?: TuoZhuaiKaiShiShiJian): string | null {
 
 function onTuoZhuaiKaiShi(shiJian?: TuoZhuaiKaiShiShiJian): void {
   if (!shiFouShouDongPaiXu.value || zhanKu.paiXuZhong || zhanKu.caoZuoZhong) return
+  后台回滚中 = false
   记录拖拽开始()
   tuoZhuaiZhong.value = true
   tuoZhuaiQianIdShunXu.value = xianShiDangAnLieBiao.value.map((dangAnXiang) => dangAnXiang.id)
@@ -1223,6 +1232,10 @@ async function tiJiaoWanZhengPaiXu(recordIds: string[], boFangDongHua = true): P
 
 function onTuoZhuaiJieShu(shiJian?: TuoZhuaiJieShuShiJian): void {
   记录拖拽结束()
+  if (后台回滚中) {
+    后台回滚中 = false
+    return
+  }
   let yeIds = yuLanShunXu.value.map((dangAnXiang) => dangAnXiang.id)
   const yuanIds = [...tuoZhuaiQianIdShunXu.value]
   let luoWeiId: string | null = tuoZhuaiKaPianId
@@ -1327,6 +1340,11 @@ defineExpose({
 
 .zhanji-liebiao::-webkit-scrollbar-track {
   background: transparent;
+}
+
+.zhanji-yemian .zhanji-cuo-wu-ke {
+  height: auto;
+  overflow: visible;
 }
 
 .zhanji-liebiao.tuo-zhuai-zhong {

@@ -32,6 +32,12 @@ describe('状态居中壳：只做布局，不做语义', () => {
     expect(外框).toContain('width: 100%')
   })
 
+  it('不认识 safe center 的老 WebKit 走 align-content:start，内容超高时顶部不溢出到负向', () => {
+    const 回退 = /@supports not \(place-content: safe center\)\s*\{([\s\S]*?)\}\s*$/.exec(壳样式)
+    expect(回退, '缺少 @supports not (place-content: safe center) 分支').not.toBeNull()
+    expect((回退 as RegExpMatchArray)[1]).toMatch(/\.zhuangtai-ju-zhong-ke\s*\{[^}]*align-content:\s*start/)
+  })
+
   it('内容内层限宽居中，宽度走令牌、调用点可覆盖，通栏报错条不再顶到左边缘', () => {
     expect(内层).toContain('max-width: var(--zhuangtai-ke-nei-kuan')
     expect(内层).not.toMatch(/max-width:\s*\d+px/)
@@ -85,6 +91,14 @@ describe('状态居中壳接入点', () => {
   it('过往战绩整页报错不再借用空态类，死类 jiaZai-cuoWu-zhuangtai 已删除', () => {
     const 源 = readFileSync(resolve(__dirname, '../views/过往战绩.vue'), 'utf8')
     expect(源).not.toContain('jiaZai-cuoWu-zhuangtai')
-    expect(源).toContain('<ZhuangTaiJuZhongKe v-if="zhanKu.qianTaiCuoWu && dangAnLieBiao.length === 0">')
+    expect(源).toMatch(/<ZhuangTaiJuZhongKe[\s\S]{0,120}zhanKu\.qianTaiCuoWu && dangAnLieBiao\.length === 0/)
+  })
+
+  it('战绩页的报错壳交出滚动权：不再与父级滚动容器叠出内层滚动条', () => {
+    const 源 = readFileSync(resolve(__dirname, '../views/过往战绩.vue'), 'utf8')
+    expect(源).toContain('class="zhanji-cuo-wu-ke"')
+    const 规则 = /\.zhanji-yemian \.zhanji-cuo-wu-ke\s*\{([^}]*)\}/.exec(源)?.[1] ?? ''
+    expect(规则, '覆盖规则要压过壳自带的 .类[data-v] 特异性').toContain('overflow: visible')
+    expect(规则).toContain('height: auto')
   })
 })

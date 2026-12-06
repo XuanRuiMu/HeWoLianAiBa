@@ -84,9 +84,11 @@ describe('拖拽兜底：失焦与指针取消都能把库留下的克隆与标�
     document.removeEventListener('mouseup', 鼠标松开)
   })
 
-  it('窗口失焦走同一条清理路径', () => {
+  it('窗口失焦走提交路径：清克隆、复位页面状态并合成 mouseup 落库', () => {
     const { 接口, 复位 } = 挂载兜底()
     const { 卡 } = 布置舞台()
+    const 鼠标松开 = vi.fn()
+    document.addEventListener('mouseup', 鼠标松开)
 
     接口.记录拖拽开始()
     window.dispatchEvent(new Event('blur'))
@@ -94,9 +96,32 @@ describe('拖拽兜底：失焦与指针取消都能把库留下的克隆与标�
     expect(残留克隆()).toEqual([])
     expect(卡.classList.contains('sortable-ghost')).toBe(false)
     expect(复位).toHaveBeenCalledTimes(1)
+    expect(复位).toHaveBeenCalledWith('提交')
+    expect(鼠标松开).toHaveBeenCalledTimes(1)
+    document.removeEventListener('mouseup', 鼠标松开)
   })
 
-  it('页面转入后台同样兜底，且成对的 blur 与 visibilitychange 只复位一次', () => {
+  it('页面转入后台只回滚不提交：清克隆但不合成 mouseup', () => {
+    const { 接口, 复位 } = 挂载兜底()
+    const { 卡 } = 布置舞台()
+    const 鼠标松开 = vi.fn()
+    document.addEventListener('mouseup', 鼠标松开)
+    const 原状态 = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+
+    接口.记录拖拽开始()
+    document.dispatchEvent(new Event('visibilitychange'))
+
+    expect(鼠标松开, '后台冻结时不得替库收尾提交，否则中途序被当作最终序').not.toHaveBeenCalled()
+    expect(复位).toHaveBeenCalledTimes(1)
+    expect(复位).toHaveBeenCalledWith('回滚')
+    expect(残留克隆()).toEqual([])
+    expect(卡.classList.contains('sortable-ghost')).toBe(false)
+    if (原状态) Object.defineProperty(document, 'visibilityState', 原状态)
+    document.removeEventListener('mouseup', 鼠标松开)
+  })
+
+  it('回滚之后再失焦不重复复位，也不补提交', () => {
     const { 接口, 复位 } = 挂载兜底()
     布置舞台()
     const 鼠标松开 = vi.fn()
@@ -108,10 +133,31 @@ describe('拖拽兜底：失焦与指针取消都能把库留下的克隆与标�
     document.dispatchEvent(new Event('visibilitychange'))
     window.dispatchEvent(new Event('blur'))
 
-    expect(鼠标松开, '重复事件不得对每个 Sortable 实例再补一次 mouseup').toHaveBeenCalledTimes(1)
     expect(复位).toHaveBeenCalledTimes(1)
-    expect(残留克隆()).toEqual([])
+    expect(鼠标松开).not.toHaveBeenCalled()
     if (原状态) Object.defineProperty(document, 'visibilityState', 原状态)
+    document.removeEventListener('mouseup', 鼠标松开)
+  })
+
+  it('容器选择器命中多个实例时逐个清理，不只清第一个', () => {
+    const { 接口, 复位 } = 挂载兜底()
+    布置舞台()
+    const 第二容器 = document.createElement('div')
+    第二容器.className = 'ce-shi-rong-qi'
+    const 第二卡 = document.createElement('div')
+    第二卡.className = 'ce-shi-ka sortable-ghost'
+    第二容器.appendChild(第二卡)
+    const 第二克隆 = document.createElement('div')
+    第二克隆.className = 'ce-shi-ka sortable-drag'
+    第二容器.appendChild(第二克隆)
+    document.body.appendChild(第二容器)
+
+    接口.记录拖拽开始()
+    window.dispatchEvent(new Event('blur'))
+
+    expect(第二容器.querySelectorAll('.sortable-drag')).toHaveLength(0)
+    expect(第二卡.classList.contains('sortable-ghost')).toBe(false)
+    expect(复位).toHaveBeenCalledTimes(1)
   })
 
   it('兜底已命中一次后，同一次拖拽里的后续事件只补清理，不重复复位也不再合成 mouseup', () => {
@@ -169,7 +215,8 @@ describe('拖拽兜底接入点：过往战绩与战绩分类管理', () => {
 
   it('战绩页在 @start 挂兜底、在 @end 摘兜底，收尾一处写全五项且 @end 与兜底共用', () => {
     expect(战绩源).toContain("import { use拖拽兜底 } from '@/composables/use拖拽兜底'")
-    expect(战绩脚本).toContain('复位: () => 收尾拖拽(null)')
+    expect(战绩脚本).toContain('复位: (原因) => {')
+    expect(战绩脚本).toContain("后台回滚中 = 原因 === '回滚'")
     const 收尾函数 = 战绩脚本.slice(
       战绩脚本.indexOf('function 收尾拖拽'),
       战绩脚本.indexOf('const { 记录拖拽开始'),
@@ -183,12 +230,17 @@ describe('拖拽兜底接入点：过往战绩与战绩分类管理', () => {
       战绩脚本.indexOf('function onTuoZhuaiKaiShi'),
       战绩脚本.indexOf('function qingChuFuZheng'),
     )
+    expect(开始函数).toContain('后台回滚中 = false')
     expect(开始函数).toContain('记录拖拽开始()')
     const 结束函数 = 战绩脚本.slice(
       战绩脚本.indexOf('function onTuoZhuaiJieShu'),
       战绩脚本.indexOf('async function yidongJiLu'),
     )
     expect(结束函数).toContain('记录拖拽结束()')
+    expect(结束函数).toContain('if (后台回滚中) {')
+    expect(结束函数.indexOf('if (后台回滚中) {')).toBeLessThan(
+      结束函数.indexOf('tiJiaoWanZhengPaiXu(quanBuIds, false)'),
+    )
     expect(结束函数).toContain('收尾拖拽(luoWeiId)')
     expect(收尾函数.length).toBeGreaterThan(0)
   })

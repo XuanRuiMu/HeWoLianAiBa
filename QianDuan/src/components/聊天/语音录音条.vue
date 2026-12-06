@@ -138,10 +138,26 @@ const anZhuLeiMing = computed(() => ({
     anZhuMoShi.value && Boolean(shuXing.luYinHuaDongZhuanWenZi) && !shuXing.luYinShangHuaQuXiao,
 }))
 
-let 按下点: { x: number; y: number } | null = null
+let 按下点: { x: number; y: number; zhiZhenBiaoId: number | null } | null = null
 
-function 记下按下点(shiJian: PointerEvent): void {
-  按下点 = { x: shiJian.clientX, y: shiJian.clientY }
+function 记指针按下(shiJian: PointerEvent): void {
+  if (按下点) return
+  按下点 = {
+    x: shiJian.clientX,
+    y: shiJian.clientY,
+    zhiZhenBiaoId: Number.isInteger(shiJian.pointerId) ? shiJian.pointerId : null,
+  }
+}
+
+function 记指针抬起(shiJian: PointerEvent): void {
+  if (!按下点) return
+  if (按下点.zhiZhenBiaoId !== null && shiJian.pointerId !== 按下点.zhiZhenBiaoId) return
+  按下点 = null
+}
+
+function 同一指针(shiJian: PointerEvent): boolean {
+  if (!按下点 || 按下点.zhiZhenBiaoId === null) return true
+  return shiJian.pointerId === 按下点.zhiZhenBiaoId
 }
 
 function 位移够大(shiJian: { clientX: number; clientY: number }): boolean {
@@ -165,20 +181,22 @@ function 算出命中(shiJian: { clientX: number; clientY: number } | null): 录
 }
 
 function 转发移动(shiJian: PointerEvent): void {
-  if (!anZhuMoShi.value) return
+  if (!anZhuMoShi.value || !同一指针(shiJian)) return
   emit('yiDong', 算出命中(shiJian))
 }
 
 function 转发松手(shiJian?: PointerEvent): void {
   if (!anZhuMoShi.value) return
+  if (shiJian && !同一指针(shiJian)) return
   juTiZaiLuYin.value = false
   const 命中 = 算出命中(shiJian ?? null)
   按下点 = null
   emit('songKai', 命中)
 }
 
-function 转发取消(): void {
+function 转发取消(shiJian?: PointerEvent): void {
   if (!anZhuMoShi.value) return
+  if (shiJian && !同一指针(shiJian)) return
   juTiZaiLuYin.value = false
   按下点 = null
   emit('quXiao')
@@ -222,11 +240,15 @@ watch(zaiLuYin, (zai) => {
 
 onBeforeUnmount(() => {
   摘接力()
-  window.removeEventListener('pointerdown', 记下按下点, true)
+  window.removeEventListener('pointerdown', 记指针按下, true)
+  window.removeEventListener('pointerup', 记指针抬起)
+  window.removeEventListener('pointercancel', 记指针抬起)
 })
 
 onMounted(() => {
-  window.addEventListener('pointerdown', 记下按下点, true)
+  window.addEventListener('pointerdown', 记指针按下, true)
+  window.addEventListener('pointerup', 记指针抬起)
+  window.addEventListener('pointercancel', 记指针抬起)
 })
 
 function chuLiYuBei(shiJian: PointerEvent): void {
@@ -259,7 +281,7 @@ function chuLiQuXiao(shiJian?: PointerEvent): void {
     转发取消()
     return
   }
-  只处理一次(shiJian, 转发取消)
+  只处理一次(shiJian, () => 转发取消(shiJian))
 }
 
 function yinBoGaoDu(qiangDu: number): string {

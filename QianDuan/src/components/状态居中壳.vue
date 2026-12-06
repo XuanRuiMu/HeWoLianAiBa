@@ -26,4 +26,10 @@
   min-width: 0;
   margin-inline: auto;
 }
+
+@supports not (place-content: safe center) {
+  .zhuangtai-ju-zhong-ke {
+    align-content: start;
+  }
+}
 </style>

@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import 语音录音条 from '@/components/聊天/语音录音条.vue'
 import { huoQuFanYi } from '@/config/翻译表'
+import { LuYinPeiZhi } from '@/config/消息配置'
 
 const 根 = resolve(__dirname, '..')
 const 读 = (xiangDui: string): string => readFileSync(resolve(根, xiangDui), 'utf8')
@@ -279,11 +280,19 @@ function 还原取落点(): void {
   else delete (document as Document & { elementFromPoint?: unknown }).elementFromPoint
 }
 
-function 派发坐标(元素: Element, 类型: string, x: number, y: number, 指针类型 = 'touch'): void {
+function 派发坐标(
+  元素: Element,
+  类型: string,
+  x: number,
+  y: number,
+  指针类型 = 'touch',
+  指针号?: number,
+): void {
   const 事 = new Event(类型, { bubbles: true, cancelable: true })
   Object.defineProperty(事, 'pointerType', { value: 指针类型 })
   Object.defineProperty(事, 'clientX', { value: x })
   Object.defineProperty(事, 'clientY', { value: y })
+  if (typeof 指针号 === 'number') Object.defineProperty(事, 'pointerId', { value: 指针号 })
   元素.dispatchEvent(事)
 }
 
@@ -397,18 +406,38 @@ describe('FP04 录音条按落点元素判定取消与转文字', () => {
     const 包 = guaZai()
     const 取消元素 = 包.find('.luyin-caozuo-an.quxiao').element
     桩取落点([[50, 730, 取消元素]])
-    派发坐标(document.body, 'pointerdown', 52, 726)
+    const 阈值 = LuYinPeiZhi.anZhuYiDongYuZhi
+    派发坐标(document.body, 'pointerdown', 50 + 阈值 - 1, 730)
     派发坐标(document.body, 'pointermove', 50, 730)
-    expect(最后一次命中(包), '位移小于阈值不上报命中').toEqual({
+    expect(最后一次命中(包), '位移比阈值少 1px 不上报命中').toEqual({
       shangHuaQuXiao: false,
       zhuanWenZi: false,
     })
-    派发坐标(document.body, 'pointerdown', 58, 730)
+    派发坐标(document.body, 'pointerup', 50, 730)
+    派发坐标(document.body, 'pointerdown', 50 + 阈值, 730)
     派发坐标(document.body, 'pointermove', 50, 730)
-    expect(最后一次命中(包), '位移达到阈值后照常判定').toEqual({
+    expect(最后一次命中(包), '位移正好等于阈值就照常判定').toEqual({
       shangHuaQuXiao: true,
       zhuanWenZi: false,
     })
+    包.unmount()
+  })
+
+  it('按住期间第二触点不覆盖原点：只认首个 pointerId 的位移基准', () => {
+    const 包 = guaZai()
+    const 取消元素 = 包.find('.luyin-caozuo-an.quxiao').element
+    桩取落点([[50, 730, 取消元素]])
+    派发坐标(document.body, 'pointerdown', 52, 726, 'touch', 1)
+    派发坐标(document.body, 'pointerdown', 300, 900, 'touch', 3)
+    派发坐标(document.body, 'pointermove', 50, 730, 'touch', 3)
+    expect(包.emitted('yiDong'), '第二触点的移动不参与本次录音').toBeUndefined()
+    派发坐标(document.body, 'pointermove', 50, 730, 'touch', 1)
+    expect(最后一次命中(包), '首触点位移仍按原点 52,726 计算，未到阈值').toEqual({
+      shangHuaQuXiao: false,
+      zhuanWenZi: false,
+    })
+    派发坐标(document.body, 'pointerup', 50, 730, 'touch', 3)
+    expect(包.emitted('songKai'), '第二触点松手不得结束本次录音').toBeUndefined()
     包.unmount()
   })
 
@@ -426,7 +455,7 @@ describe('FP04 录音条按落点元素判定取消与转文字', () => {
 
   it('阈值取自既有配置对象，落点判定里不出现散落字面量', () => {
     expect(录音条源).toContain('LuYinPeiZhi.anZhuYiDongYuZhi')
-    expect(录音条源).toContain("window.addEventListener('pointerdown', 记下按下点, true)")
+    expect(录音条源).toContain("window.addEventListener('pointerdown', 记指针按下, true)")
     expect(录音条源).not.toMatch(/Math\.hypot\([^)]*\)\s*[<>]=?\s*\d/)
   })
 
@@ -490,5 +519,17 @@ describe('FP04 AI禁发语音前端兜底与父页接线', () => {
       'void yuReMaiKeFengQuanXian()',
     )
     expect(录音源).toContain('async function yuReMaiKeFengQuanXian()')
+  })
+})
+
+describe('语音配置形状', () => {
+  it('LuYinPeiZhi 只有落点判定与波形两条配置，阈值是正整数像素且不超过一指宽', () => {
+    expect(Object.keys(LuYinPeiZhi).sort()).toEqual(['anZhuYiDongYuZhi', 'dianPingTiaoShu'])
+    expect(Number.isInteger(LuYinPeiZhi.anZhuYiDongYuZhi)).toBe(true)
+    expect(LuYinPeiZhi.anZhuYiDongYuZhi).toBeGreaterThan(0)
+    expect(LuYinPeiZhi.anZhuYiDongYuZhi).toBeLessThanOrEqual(40)
+    expect(Number.isInteger(LuYinPeiZhi.dianPingTiaoShu)).toBe(true)
+    expect(LuYinPeiZhi.dianPingTiaoShu).toBeGreaterThan(0)
+    expect(LuYinPeiZhi.dianPingTiaoShu).toBeLessThanOrEqual(120)
   })
 })

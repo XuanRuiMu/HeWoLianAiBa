@@ -135,19 +135,36 @@ describe('真库集成：force-fallback 拖拽中途失焦只收一次尾', () =
     expect(document.querySelectorAll('.sortable-ghost, .sortable-chosen')).toHaveLength(0)
   })
 
-  it('页面转入后台与失焦连发也只收一次尾', async () => {
+  it('页面转入后台只回滚：保存排序 0 次、@end 不触发、克隆照样清掉', async () => {
     const 装置 = 挂真库()
     await 真库起拖()
     const 原状态 = Object.getOwnPropertyDescriptor(document, 'visibilityState')
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
 
     document.dispatchEvent(new Event('visibilitychange'))
-    window.dispatchEvent(new Event('blur'))
+    await 等帧()
+
+    expect(装置.保存排序, '后台冻结时不得把中途序提交给服务端').not.toHaveBeenCalled()
+    expect(装置.结束次数).not.toHaveBeenCalled()
+    expect(装置.复位).toHaveBeenCalledTimes(1)
+    expect(body残留()).toEqual([])
+    if (原状态) Object.defineProperty(document, 'visibilityState', 原状态)
+  })
+
+  it('回滚之后真的松手也不会补提交：页面侧后台回滚闸门接到 @end 更早处', async () => {
+    const 装置 = 挂真库()
+    await 真库起拖()
+    const 原状态 = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await 等帧()
+
+    document.dispatchEvent(
+      new MouseEvent('mouseup', { bubbles: true, cancelable: true, clientX: 25, clientY: 60 }),
+    )
     await 等帧()
 
     expect(装置.保存排序).toHaveBeenCalledTimes(1)
-    expect(装置.结束次数).toHaveBeenCalledTimes(1)
-    expect(body残留()).toEqual([])
     if (原状态) Object.defineProperty(document, 'visibilityState', 原状态)
   })
 })
