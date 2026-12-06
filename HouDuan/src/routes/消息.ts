@@ -11,6 +11,7 @@ import {
   取消息列表,
   创建用户消息,
   撤回用户消息,
+  作废未送达用户消息,
   huoQuCheHuiYuanWen,
   标记所有维度,
 } from '../services/消息'
@@ -634,6 +635,75 @@ luYou.put(
       )
     } catch (cuoWu) {
       debug日志.error('消息接口', '撤回消息失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('liaoTian', 'cheHuiShiBai'))
+    }
+  },
+)
+
+luYou.post(
+  '/会话/:huiHuaId/消息/撤回未送达',
+  liaoTianXianLiu,
+  async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+    const yongHu = qingQiu.yong_hu
+    if (!yongHu) {
+      return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+    }
+
+    const jiaoSeId = await guiYiHuaJiaoSeBiaoShi(qingQiu.params.huiHuaId)
+    if (!jiaoSeId) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+    }
+
+    const qingQiuTi = (qingQiu.body ?? {}) as Record<string, unknown>
+    const yuanShiMiDengJian =
+      qingQiuTi['miDengJian'] ?? qingQiuTi['幂等键'] ?? qingQiuTi['mi_deng_jian']
+    const miDengJian = typeof yuanShiMiDengJian === 'string' ? yuanShiMiDengJian.trim() : ''
+
+    try {
+      const jieGuo = await 作废未送达用户消息({
+        yong_hu_id: yongHu.用户ID,
+        jiao_se_id: jiaoSeId,
+        mi_deng_jian: miDengJian,
+      })
+      if (!jieGuo.cheng_gong) {
+        return shiBaiXiangYing(
+          xiangYing,
+          jieGuo.zhuang_tai_ma || 400,
+          jieGuo.ti_shi || huoQuFanYi('liaoTian', 'cheHuiShiBai'),
+        )
+      }
+      if (jieGuo.xing_shu > 0 && jieGuo.xiao_xi_id) {
+        执行落库后副作用(
+          '作废未送达后定向作废该回合',
+          () => cheHuiHuoZuoFeiJiaoSeTiaoDuQi(yongHu.用户ID, jiaoSeId, String(jieGuo.xiao_xi_id)),
+          { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId },
+        )
+      }
+      if (jieGuo.che_hui && jieGuo.xiao_xi_id) {
+        执行落库后副作用('未送达作废回落软撤回后推送管理监控隐藏信息', () => {
+          const io = huoQuIo()
+          if (!io) return
+          io.to(管理监控房间名(yongHu.用户ID)).emit('管理员_隐藏信息', {
+            类型: '用户撤回',
+            内容: `用户撤回了消息（ID: ${String(jieGuo.xiao_xi_id)}）；该消息已撤回，未被读到前不再进入 AI 上下文`,
+            时间: Date.now(),
+          })
+        }, { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId })
+        执行落库后副作用('未送达作废回落软撤回后写思考记录', () => jiLuSiKao({
+          yong_hu_id: yongHu.用户ID,
+          jiao_se_id: jiaoSeId,
+          shi_jian: 'guan-li-yuan-yin-cang-xin-xi',
+          lei_xing: '用户撤回',
+          nei_rong: `用户撤回了消息（ID: ${String(jieGuo.xiao_xi_id)}）；该消息已撤回，未被读到前不再进入 AI 上下文`,
+        }), { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId })
+      }
+      return chengGongXiangYing(xiangYing, {
+        xing_shu: jieGuo.xing_shu,
+        shan_chu: jieGuo.shan_chu,
+        che_hui: jieGuo.che_hui,
+      })
+    } catch (cuoWu) {
+      debug日志.error('消息接口', '作废未送达消息失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
       return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('liaoTian', 'cheHuiShiBai'))
     }
   },

@@ -207,6 +207,22 @@ export async function cheHuiXiaoXi(huiHuaId: string, xiaoXiId: string): Promise<
   await http.put(`/聊天/会话/${huiHuaId}/消息/${xiaoXiId}/撤回`)
 }
 
+export async function cheHuiWeiSongDaXiaoXi(
+  huiHuaId: string,
+  miDengJian: string,
+): Promise<{ xingShu: number; shanChu: boolean; cheHui: boolean }> {
+  const 响应 = await http.post<{
+    cheng_gong: boolean
+    shu_ju: { xing_shu?: number; shan_chu?: boolean; che_hui?: boolean }
+  }>(`/聊天/会话/${huiHuaId}/消息/撤回未送达`, { miDengJian })
+  const shuJu = 响应.data.shu_ju ?? {}
+  return {
+    xingShu: typeof shuJu.xing_shu === 'number' ? shuJu.xing_shu : 0,
+    shanChu: shuJu.shan_chu === true,
+    cheHui: shuJu.che_hui === true,
+  }
+}
+
 export async function huoQuCheHuiChongBianYuanWen(
   huiHuaId: string,
   xiaoXiId: string,

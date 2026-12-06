@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { 使用聊天仓库 } from '@/stores/聊天'
 import {
   biaoJiYiDu,
+  cheHuiWeiSongDaXiaoXi,
   cheHuiXiaoXi,
   faSongXiaoXi,
   huoQuCheHuiChongBianYuanWen,
@@ -10,6 +11,7 @@ import {
   huoQuXiaoXi,
 } from '@/api/聊天'
 import { huoQuFanYi } from '@/config/翻译表'
+import { duQuWeiSongDaZuoFei } from '@/utils/未送达作废队列'
 import type { 消息 } from '@/types/类型定义'
 
 vi.mock('@/api/聊天', async (yuanShi) => {
@@ -18,6 +20,7 @@ vi.mock('@/api/聊天', async (yuanShi) => {
     ...实际,
     faSongXiaoXi: vi.fn(),
     cheHuiXiaoXi: vi.fn(),
+    cheHuiWeiSongDaXiaoXi: vi.fn(),
     huoQuCheHuiChongBianYuanWen: vi.fn(),
     huoQuXiaoXi: vi.fn(),
     huoQuJiaoSeXiangQing: vi.fn(),
@@ -80,6 +83,7 @@ beforeEach(() => {
   sessionStorage.clear()
   vi.clearAllMocks()
   vi.mocked(cheHuiXiaoXi).mockResolvedValue(undefined)
+  vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValue({ xingShu: 1, shanChu: true, cheHui: false })
 })
 
 describe('FP-04 未达服务端的消息可以直接撤回', () => {
@@ -119,8 +123,70 @@ describe('FP-04 未达服务端的消息可以直接撤回', () => {
     expect(行[0].id).toBe(乐观.id)
     expect(行[0].yi_che_hui).toBe(true)
     expect(行[0].nei_rong).toBe(huoQuFanYi('liaoTian', 'ninCheHuiLeYiTiaoXiaoXi'))
-    expect(cheHuiXiaoXi).toHaveBeenCalledTimes(1)
-    expect(cheHuiXiaoXi).toHaveBeenCalledWith('hui-1', 'fu-1')
+    expect(cheHuiXiaoXi).not.toHaveBeenCalled()
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledTimes(1)
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledWith('hui-1', 密等键)
+  })
+
+  it('撤回后服务端作废失败时入队，补打成功后队列清空', async () => {
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockRejectedValueOnce(new Error('网络断了'))
+    const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
+    vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    const 发送 = 仓库.faSongXiaoXi('要作废的消息')
+    await 等待微任务()
+    const 乐观 = 本人消息(仓库)
+    await 仓库.cheHuiXiaoXi(乐观.id)
+
+    const 密等键 = (vi.mocked(faSongXiaoXi).mock.calls[0][0] as { miDengJian: string }).miDengJian
+    在途.兑付({
+      xiaoXi: 服务端消息({ id: 'fu-2', nei_rong: '要作废的消息', mi_deng_jian: 密等键 }),
+      shiMiJi: false,
+    } as never)
+    await 发送
+    await 等待微任务()
+
+    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 密等键 }])
+
+    仓库.补打未送达作废('hui-1')
+    await 等待微任务(12)
+
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledTimes(2)
+    expect(duQuWeiSongDaZuoFei()).toEqual([])
+  })
+
+  it('本端时间校准无效时，本地撤回行仍按本地时钟给出重新编辑', async () => {
+    const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
+    vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
+    const 仓库 = 使用聊天仓库()
+    vi.mocked(huoQuXiaoXi).mockResolvedValue({
+      lie_biao: [],
+      zong_shu: 0,
+      hai_you_geng_duo: false,
+      fuWuQiShiJianChuo: undefined,
+    } as never)
+    vi.mocked(huoQuJiaoSeXiangQing).mockResolvedValue({
+      jiao_se: null,
+      dang_an_zhuang_tai: null,
+    } as never)
+    vi.mocked(biaoJiYiDu).mockResolvedValue(undefined as never)
+    await 仓库.jiaZaiXiaoXi('hui-1')
+    const 发送 = 仓库.faSongXiaoXi('断网时撤回')
+    await 等待微任务()
+    const 乐观 = 本人消息(仓库)
+    await 仓库.cheHuiXiaoXi(乐观.id)
+
+    expect(仓库.xiaoZhunShiJian()).toBeNull()
+    expect([...仓库.chongBianKeYongJiHe]).toContain(乐观.id)
+    expect(await 仓库.dianJiChongXinBianJi(乐观.id)).toBe('断网时撤回')
+
+    const 密等键 = (vi.mocked(faSongXiaoXi).mock.calls[0][0] as { miDengJian: string }).miDengJian
+    在途.兑付({
+      xiaoXi: 服务端消息({ id: 'fu-3', nei_rong: '断网时撤回', mi_deng_jian: 密等键 }),
+      shiMiJi: false,
+    } as never)
+    await 发送
   })
 
   it('撤回后在途发送失败不弹错、不进重试集合，撤回态不变', async () => {
