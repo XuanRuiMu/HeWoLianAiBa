@@ -4,8 +4,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 import fs from 'node:fs'
 import path from 'node:path'
 import net from 'node:net'
-import { createHash } from 'node:crypto'
 import { 同步图片资源, 定位真源根 } from './scripts/同步图片资源.js'
+import { 解析真源文件 } from './scripts/图片真源解析.mjs'
+import { 按内容取指纹, 按修改时间取指纹, 生成军师头像优化产物 } from './scripts/图片产物.mjs'
+import { 军师头像路径, 应用图标渐变 } from './src/config/图片资源映射.ts'
 
 function jieXiHouDuanDiZhi(): { zhuJi: string; duanKou: number } {
   try {
@@ -52,7 +54,9 @@ function 版本戳插件() {
   return {
     name: 'ban-ben-chuo',
     async buildStart() {
-      await fs.promises.writeFile(path.resolve(process.cwd(), 'public/version.txt'), String(Date.now())).catch(() => undefined)
+      await fs.promises
+        .writeFile(path.resolve(process.cwd(), 'public/version.txt'), String(Date.now()))
+        .catch(() => undefined)
     },
   }
 }
@@ -75,7 +79,7 @@ function 体积门禁插件() {
       }
       walk(distDir)
       const sizeMB = totalSize / 1024 / 1024
-       
+
       console.log(`[体积门禁] dist 总大小: ${sizeMB.toFixed(2)} MB (限制: ${MAX_DIST_SIZE_MB} MB)`)
       if (sizeMB > MAX_DIST_SIZE_MB) {
         throw new Error(`构建产物体积 ${sizeMB.toFixed(2)} MB 超过限制 ${MAX_DIST_SIZE_MB} MB`)
@@ -84,38 +88,29 @@ function 体积门禁插件() {
   }
 }
 
-const 图片内容指纹文件 = '图片/军师头像/军师玄锐暮头像.png'
-
-function 计算图片内容指纹(): Record<string, string> {
-  const 真源根 = 定位真源根()
-  const 文件 = path.join(真源根, 图片内容指纹文件)
+function 计算图片内容指纹(真源根: string): Record<string, string> {
+  const 文件 = path.join(真源根, ...军师头像路径.split('/'))
   if (!fs.existsSync(文件)) return {}
-  const 摘要 = createHash('sha256').update(fs.readFileSync(文件)).digest('hex').slice(0, 8)
-  return { [图片内容指纹文件]: 摘要 }
+  return { [军师头像路径]: 按内容取指纹(文件) }
 }
 
-function 图片同步插件() {
+interface 军师头像优化产物信息 {
+  产物路径: string
+  缓存文件: string
+}
+
+function 图片同步插件(优化产物: 军师头像优化产物信息 | null) {
   return {
     name: 'tu-pian-tong-bu',
     apply: 'build' as const,
     closeBundle() {
-      同步图片资源(path.resolve(process.cwd(), 'dist'))
+      同步图片资源(path.resolve(process.cwd(), 'dist'), {
+        替换: 优化产物
+          ? [{ 覆盖产物路径: 军师头像路径, 源文件: 优化产物.缓存文件, 产物路径: 优化产物.产物路径 }]
+          : [],
+      })
     },
   }
-}
-
-const 图片前缀映射: Array<[string, string]> = [
-  ['/图片/', '图片'],
-  ['/背景/', '图片/背景'],
-  ['/过渡/', '图片/过渡'],
-  ['/wechat-emojis/', '图片/表情小图'],
-]
-
-const 根级图标: Readonly<Record<string, string>> = {
-  '/favicon.svg': '图片/应用图标/favicon.svg',
-  '/icons.svg': '图片/应用图标/icons.svg',
-  '/pwa-192x192.png': '图片/应用图标/pwa-192x192.png',
-  '/pwa-512x512.png': '图片/应用图标/pwa-512x512.png',
 }
 
 const 图片MIME映射: Readonly<Record<string, string>> = {
@@ -135,24 +130,15 @@ type 图片响应 = {
   end: (ti?: string | Buffer) => void
 }
 
-function 解析图片真源文件(真源根: string, yuanShiUrl: string): string {
-  const 路径部分 = decodeURIComponent(yuanShiUrl.split('?')[0])
-  const 根级 = 根级图标[路径部分]
-  if (根级) return path.join(真源根, 根级)
-  for (const [前缀, 目录] of 图片前缀映射) {
-    if (!路径部分.startsWith(前缀)) continue
-    const 相对 = 路径部分.slice(前缀.length)
-    if (相对 === '') return ''
-    return path.join(真源根, 目录, 相对)
-  }
-  return ''
-}
-
 function 发送图片文件(目标文件: string, qingQiu: 图片请求, xiangYing: 图片响应): void {
   const 数据 = fs.readFileSync(目标文件)
-  xiangYing.setHeader('Content-Type', 图片MIME映射[path.extname(目标文件).toLowerCase()] ?? 'application/octet-stream')
+  xiangYing.setHeader(
+    'Content-Type',
+    图片MIME映射[path.extname(目标文件).toLowerCase()] ?? 'application/octet-stream',
+  )
   xiangYing.setHeader('Accept-Ranges', 'bytes')
   xiangYing.setHeader('Cache-Control', 'no-cache')
+  xiangYing.setHeader('ETag', `W/"${按修改时间取指纹(目标文件)}"`)
   const 范围 = String(qingQiu.headers.range ?? '')
   const 命中 = /^bytes=(\d*)-(\d*)$/.exec(范围)
   if (!命中) {
@@ -183,8 +169,9 @@ function 图片真源中间件() {
     configureServer(fuWuQi: JianTingFuWuQi) {
       const 真源根 = 定位真源根()
       fuWuQi.middlewares.use((qingQiu: 图片请求, xiangYing: 图片响应, xiaYiBu: () => void) => {
-        const 目标文件 = 解析图片真源文件(真源根, String(qingQiu.url || ''))
-        if (目标文件 === '' || !fs.existsSync(目标文件) || !fs.statSync(目标文件).isFile()) return xiaYiBu()
+        const 目标文件 = 解析真源文件(真源根, String(qingQiu.url || ''))
+        if (目标文件 === '' || !fs.existsSync(目标文件) || !fs.statSync(目标文件).isFile())
+          return xiaYiBu()
         发送图片文件(目标文件, qingQiu, xiangYing)
       })
     },
@@ -226,158 +213,178 @@ function houDuanWeiJiuXuZhongJianJian() {
           })
         },
       )
-      fuWuQi.httpServer?.on('upgrade', (qingQiu: JianTingQingQiu, taoJie: { destroy: () => void }) => {
-        if (String(qingQiu.url || '') !== HOU_DUAN_WEI_JIU_XU_LU_JING) return
-        taoJie.destroy()
-      })
+      fuWuQi.httpServer?.on(
+        'upgrade',
+        (qingQiu: JianTingQingQiu, taoJie: { destroy: () => void }) => {
+          if (String(qingQiu.url || '') !== HOU_DUAN_WEI_JIU_XU_LU_JING) return
+          taoJie.destroy()
+        },
+      )
     },
   }
 }
 
-export default defineConfig({
-  define: {
-    __图片内容指纹__: JSON.stringify(计算图片内容指纹()),
-  },
-  test: {
-    environment: 'jsdom',
-    environmentOptions: {
-      jsdom: { url: 'http://localhost:9/' },
+export default defineConfig(async ({ command }) => {
+  const 真源根 = 定位真源根()
+  const 优化产物 =
+    command === 'build'
+      ? await 生成军师头像优化产物(
+          真源根,
+          path.resolve(process.cwd(), 'node_modules/.cache/图片优化'),
+        )
+      : null
+  return {
+    define: {
+      __图片内容指纹__: JSON.stringify(计算图片内容指纹(真源根)),
+      __图片优化产物__: JSON.stringify(
+        优化产物 ? { [军师头像路径]: { 路径: 优化产物.产物路径, 指纹: 优化产物.摘要 } } : {},
+      ),
     },
-    css: true,
-    globals: true,
-    setupFiles: ['./src/__tests__/setup.ts'],
-    pool: 'threads',
-    testTimeout: 15000,
-    include: ['src/**/*.test.ts'],
-    exclude: ['node_modules/', 'src/**/__tests__/**/*.d.ts', 'tests/**/*'],
-    coverage: {
-      provider: 'v8',
-      reporter: ['text', 'text-summary', 'html', 'lcov'],
-      reportsDirectory: './coverage',
-      thresholds: {
-        lines: 68,
-        functions: 62,
-        branches: 57,
-        statements: 65,
+    test: {
+      environment: 'jsdom',
+      environmentOptions: {
+        jsdom: { url: 'http://localhost:9/' },
       },
-      exclude: [
-        'node_modules/',
-        'src/**/*.d.ts',
-        'src/入口.ts',
-        'src/vite-env.d.ts',
-        'src/env.d.ts',
-        'coverage/',
-      ],
-    },
-  },
-  plugins: [
-    houDuanWeiJiuXuZhongJianJian(),
-    版本戳插件(),
-    图片真源中间件(),
-    图片同步插件(),
-    体积门禁插件(),
-    vue({
-      template: { compilerOptions: { isCustomElement: (biaoQian: string) => biaoQian.startsWith('cropper-') } },
-    }),
-    VitePWA({
-      injectRegister: false,
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons.svg'],
-      manifest: {
-        name: '和我恋爱吧',
-        short_name: '恋爱吧',
-        description: 'AI 恋爱模拟聊天应用',
-        theme_color: '#FF6B9D',
-        background_color: '#FFFFFF',
-        display: 'standalone',
-        start_url: '/',
-        icons: [
-          {
-            src: 'pwa-192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
+      css: true,
+      globals: true,
+      setupFiles: ['./src/__tests__/setup.ts'],
+      pool: 'threads',
+      testTimeout: 15000,
+      include: ['src/**/*.test.ts'],
+      exclude: ['node_modules/', 'src/**/__tests__/**/*.d.ts', 'tests/**/*'],
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'text-summary', 'html', 'lcov'],
+        reportsDirectory: './coverage',
+        thresholds: {
+          lines: 68,
+          functions: 62,
+          branches: 57,
+          statements: 65,
+        },
+        exclude: [
+          'node_modules/',
+          'src/**/*.d.ts',
+          'src/入口.ts',
+          'src/vite-env.d.ts',
+          'src/env.d.ts',
+          'coverage/',
         ],
       },
-      workbox: {
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,ttf,eot}'],
-        globIgnores: ['grass-bg/**'],
-        runtimeCaching: [
-          {
-            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'image-cache',
-              expiration: {
-                maxEntries: 60,
-                maxAgeSeconds: 30 * 24 * 60 * 60,
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
+    },
+    plugins: [
+      houDuanWeiJiuXuZhongJianJian(),
+      版本戳插件(),
+      图片真源中间件(),
+      图片同步插件(优化产物),
+      体积门禁插件(),
+      vue({
+        template: {
+          compilerOptions: {
+            isCustomElement: (biaoQian: string) => biaoQian.startsWith('cropper-'),
+          },
+        },
+      }),
+      VitePWA({
+        injectRegister: false,
+        registerType: 'autoUpdate',
+        includeAssets: ['favicon.svg', 'icons.svg'],
+        manifest: {
+          name: '和我恋爱吧',
+          short_name: '恋爱吧',
+          description: 'AI 恋爱模拟聊天应用',
+          theme_color: 应用图标渐变[0],
+          background_color: '#FFFFFF',
+          display: 'standalone',
+          start_url: '/',
+          icons: [
+            {
+              src: 'pwa-192x192.png',
+              sizes: '192x192',
+              type: 'image/png',
+            },
+            {
+              src: 'pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+            },
+            {
+              src: 'pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        workbox: {
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2,ttf,eot}'],
+          globIgnores: ['grass-bg/**'],
+          runtimeCaching: [
+            {
+              urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'image-cache',
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 30 * 24 * 60 * 60,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
               },
             },
-          },
-          {
-            urlPattern: /\.(?:woff|woff2|ttf|eot)$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'font-cache',
-              expiration: {
-                maxEntries: 20,
-                maxAgeSeconds: 365 * 24 * 60 * 60,
-              },
-              cacheableResponse: {
-                statuses: [0, 200],
+            {
+              urlPattern: /\.(?:woff|woff2|ttf|eot)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'font-cache',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 365 * 24 * 60 * 60,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
               },
             },
+          ],
+        },
+      }),
+    ],
+    resolve: {
+      alias: {
+        '@': '/src',
+      },
+    },
+    build: {
+      chunkSizeWarningLimit: 800,
+      sourcemap: false,
+      rollupOptions: {
+        output: {},
+      },
+    },
+    server: {
+      port: 5173,
+      proxy: {
+        '/api': {
+          target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:3000',
+          changeOrigin: true,
+          bypass: async (qingQiu) => {
+            if (await houDuanKeDa()) return undefined
+            return '/__houduan-weijiu-xu'
           },
-        ],
-      },
-    }),
-  ],
-  resolve: {
-    alias: {
-      '@': '/src',
-    },
-  },
-  build: {
-    chunkSizeWarningLimit: 800,
-    sourcemap: false,
-    rollupOptions: {
-      output: {},
-    },
-  },
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:3000',
-        changeOrigin: true,
-        bypass: async (qingQiu) => {
-          if (await houDuanKeDa()) return undefined
-          return '/__houduan-weijiu-xu'
         },
-      },
-      '/socket.io': {
-        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:3000',
-        ws: true,
-        bypass: async (qingQiu) => {
-          if (await houDuanKeDa()) return undefined
-          return '/__houduan-weijiu-xu'
+        '/socket.io': {
+          target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:3000',
+          ws: true,
+          bypass: async (qingQiu) => {
+            if (await houDuanKeDa()) return undefined
+            return '/__houduan-weijiu-xu'
+          },
         },
       },
     },
-  },
+  }
 })

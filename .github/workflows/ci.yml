@@ -79,6 +79,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: 构建产物断言（必须在 Build 之后复跑，dist 依赖）
+        run: npx vitest run src/__tests__/图片资源单源门禁.test.ts
+
   HouDuan:
     name: HouDuan CI
     runs-on: ubuntu-latest

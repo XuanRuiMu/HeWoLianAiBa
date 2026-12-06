@@ -337,6 +337,6 @@ describe('FP-02 首访紫色卡屏：握手失败后的自恢复', () => {
   it('预缓存清单排除按需加载的 grass-bg 资源目录', () => {
     const 配置 = 读('vite.config.ts')
     expect(配置).toContain("globIgnores: ['grass-bg/**']")
-    expect(配置).toContain("globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,ttf,eot}']")
+    expect(配置).toContain("globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2,ttf,eot}']")
   })
 })

@@ -535,7 +535,7 @@ describe('FP-05 过渡渲染源码契约（源码级·锁定不回归）', () =>
   it('遮罩来自笔刷视频，三条墨带的矢量几何已全部下线', () => {
     const 源 = 读源('components/页面过渡/过渡渲染.ts')
     const 图片源 = 读源('config/图片资源.ts')
-    expect(图片源).toContain("笔刷过渡路径 = '过渡/笔刷.mp4'")
+    expect(图片源).toContain("笔刷过渡路径 = `${取产物目录('过渡')}/笔刷.mp4`")
     expect(源).toContain('取图片URL(笔刷过渡路径)')
     expect(源).not.toContain('笔刷.mp4')
     expect(源).toContain('smoothstep(0.05, 0.15, l)')
