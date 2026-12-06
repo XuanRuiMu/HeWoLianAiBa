@@ -50,6 +50,7 @@ interface 场景 {
 interface 执行记录 {
   硬删: number
   软撤回: number
+  墓碑: number
 }
 
 function 造行(buFen: Record<string, unknown> = {}): Record<string, unknown> {
@@ -64,7 +65,7 @@ function 造行(buFen: Record<string, unknown> = {}): Record<string, unknown> {
 }
 
 function 摆数据库(场景: 场景): 执行记录 {
-  const 记录: 执行记录 = { 硬删: 0, 软撤回: 0 }
+  const 记录: 执行记录 = { 硬删: 0, 软撤回: 0, 墓碑: 0 }
   const 行 = 场景.行 === undefined ? 造行() : 场景.行
   数据库桩.query.mockImplementation(async (wenBen: string) => {
     if (wenBen.includes('FROM "角色" WHERE "ID" = $1')) {
@@ -86,6 +87,10 @@ function 摆数据库(场景: 场景): 执行记录 {
       }
       if (wenBen.startsWith('DELETE FROM "消息"')) {
         记录.硬删 += 1
+        return { rows: [], rowCount: 1 }
+      }
+      if (wenBen.includes('INSERT INTO "撤回意图"')) {
+        记录.墓碑 += 1
         return { rows: [], rowCount: 1 }
       }
       if (wenBen.includes('SET "已撤回" = true')) {
@@ -138,10 +143,13 @@ describe('作废未送达：服务端零痕迹', () => {
       mi_deng_jian: 幂等键,
     })
     expect(jieGuo.xing_shu).toBe(0)
+    expect(jieGuo.ming_zhong).toBe(false)
+    expect(jieGuo.yuan_yin).toBe('chao_chuang_kou')
     expect(jieGuo.shan_chu).toBe(false)
     expect(jieGuo.che_hui).toBe(false)
     expect(记录.硬删).toBe(0)
     expect(记录.软撤回).toBe(0)
+    expect(记录.墓碑).toBe(0)
   })
 
   it('幂等键查不到行时返回 0 行，不泄露其它会话', async () => {
@@ -153,6 +161,8 @@ describe('作废未送达：服务端零痕迹', () => {
     })
     expect(jieGuo.cheng_gong).toBe(true)
     expect(jieGuo.xing_shu).toBe(0)
+    expect(jieGuo.ming_zhong).toBe(false)
+    expect(jieGuo.yuan_yin).toBe('wei_ming_zhong')
   })
 
   it('已读为 true 时回落软撤回，并推送带幂等键的撤回事件', async () => {
@@ -189,7 +199,7 @@ describe('作废未送达：服务端零痕迹', () => {
     expect(记录.软撤回).toBe(1)
   })
 
-  it('未读且无后续角色回复时硬删，不写审计、不推撤回事件', async () => {
+  it('未读且无后续角色回复时硬删，不写审计，只广播一条不带内容的删除事件', async () => {
     const 记录 = 摆数据库({ 行: 造行() })
     const jieGuo = await 作废未送达用户消息({
       yong_hu_id: 'u-1',
@@ -203,6 +213,51 @@ describe('作废未送达：服务端零痕迹', () => {
     expect(记录.硬删).toBe(1)
     expect(记录.软撤回).toBe(0)
     expect(jiLuXiaoXiCaoZuo).not.toHaveBeenCalled()
-    expect(发射器.emit).not.toHaveBeenCalled()
+    expect(发射器.emit).toHaveBeenCalledTimes(1)
+    const [shiJianMing, fuZai] = 发射器.emit.mock.calls[0] as [string, Record<string, unknown>]
+    expect(shiJianMing).toBe('消息撤回')
+    expect(fuZai).toEqual({
+      hui_hua_id: 'dui-wai-1',
+      xiao_xi_id: 'm-1',
+      fa_song_zhe_lei_xing: 'yonghu',
+      shan_chu: true,
+    })
+  })
+
+  it('硬删成功后在同一事务里写幂等键墓碑', async () => {
+    const 记录 = 摆数据库({ 行: 造行() })
+    await 作废未送达用户消息({
+      yong_hu_id: 'u-1',
+      jiao_se_id: 角色ID,
+      mi_deng_jian: 幂等键,
+    })
+    expect(记录.墓碑).toBe(1)
+  })
+
+  it('软撤回与超窗不写墓碑，行还在时幂等冲突照常由唯一约束守住', async () => {
+    const 已读记录 = 摆数据库({ 行: 造行({ 已读: true }) })
+    await 作废未送达用户消息({ yong_hu_id: 'u-1', jiao_se_id: 角色ID, mi_deng_jian: 幂等键 })
+    expect(已读记录.墓碑).toBe(0)
+
+    const 超窗记录 = 摆数据库({
+      行: 造行({ 创建时间: new Date(Date.now() - 3 * 60 * 1000).toISOString() }),
+    })
+    await 作废未送达用户消息({ yong_hu_id: 'u-1', jiao_se_id: 角色ID, mi_deng_jian: 幂等键 })
+    expect(超窗记录.墓碑).toBe(0)
+  })
+
+  it('带媒体的消息不硬删，回落软撤回，避免媒体文件成孤儿', async () => {
+    const 记录 = 摆数据库({ 行: 造行({ 媒体ID: 'mt-1' }) })
+    const jieGuo = await 作废未送达用户消息({
+      yong_hu_id: 'u-1',
+      jiao_se_id: 角色ID,
+      mi_deng_jian: 幂等键,
+    })
+    expect(jieGuo.ming_zhong).toBe(true)
+    expect(jieGuo.shan_chu).toBe(false)
+    expect(jieGuo.che_hui).toBe(true)
+    expect(记录.硬删).toBe(0)
+    expect(记录.软撤回).toBe(1)
+    expect(记录.墓碑).toBe(0)
   })
 })

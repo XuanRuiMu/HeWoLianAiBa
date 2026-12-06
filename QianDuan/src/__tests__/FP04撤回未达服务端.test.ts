@@ -83,7 +83,13 @@ beforeEach(() => {
   sessionStorage.clear()
   vi.clearAllMocks()
   vi.mocked(cheHuiXiaoXi).mockResolvedValue(undefined)
-  vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValue({ xingShu: 1, shanChu: true, cheHui: false })
+  vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValue({
+    mingZhong: true,
+    yuanYin: null,
+    xingShu: 1,
+    shanChu: true,
+    cheHui: false,
+  })
 })
 
 describe('FP-04 未达服务端的消息可以直接撤回', () => {
@@ -226,5 +232,109 @@ describe('FP-04 未达服务端的消息可以直接撤回', () => {
     expect(cheHuiXiaoXi).toHaveBeenCalledWith('hui-1', 'fu-yi-cun')
     expect(本人消息(仓库).yi_che_hui).toBeFalsy()
     expect(本人消息(仓库).nei_rong).toBe('已落库')
+  })
+})
+
+describe('撤回意向不因发送落定失败而丢', () => {
+  it('发送在途被拒（15s 超时）后，幂等键仍留在补打队列里', async () => {
+    const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
+    vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    const 发送 = 仓库.faSongXiaoXi('超时要作废的消息')
+    await 等待微任务()
+    const 乐观 = 本人消息(仓库)
+    await 仓库.cheHuiXiaoXi(乐观.id)
+
+    const 密等键 = (vi.mocked(faSongXiaoXi).mock.calls[0][0] as { miDengJian: string }).miDengJian
+    在途.婉拒(new Error('timeout of 15000ms exceeded'))
+    await 发送
+    await 等待微任务()
+
+    expect(cheHuiWeiSongDaXiaoXi).not.toHaveBeenCalled()
+    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 密等键 }])
+  })
+
+  it('撤回意向在发送落定之前就入队，落定成功后同一幂等键出队', async () => {
+    const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
+    vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    const 发送 = 仓库.faSongXiaoXi('还没落定就撤回')
+    await 等待微任务()
+    const 乐观 = 本人消息(仓库)
+    await 仓库.cheHuiXiaoXi(乐观.id)
+    await 等待微任务()
+
+    const 密等键 = (vi.mocked(faSongXiaoXi).mock.calls[0][0] as { miDengJian: string }).miDengJian
+    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 密等键 }])
+
+    在途.兑付({
+      xiaoXi: 服务端消息({ id: 'fu-9', nei_rong: '还没落定就撤回', mi_deng_jian: 密等键 }),
+      shiMiJi: false,
+    } as never)
+    await 发送
+    await 等待微任务()
+
+    expect(cheHuiWeiSongDaXiaoXi).toHaveBeenCalledWith('hui-1', 密等键)
+    expect(duQuWeiSongDaZuoFei()).toEqual([])
+  })
+
+  it('服务端判定已过撤回时限时不清队列，并给出过期提示', async () => {
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValueOnce({
+      mingZhong: false,
+      yuanYin: 'chao_chuang_kou',
+      xingShu: 0,
+      shanChu: false,
+      cheHui: false,
+    })
+    const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
+    vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    const 发送 = 仓库.faSongXiaoXi('过期才撤回')
+    await 等待微任务()
+    const 乐观 = 本人消息(仓库)
+    await 仓库.cheHuiXiaoXi(乐观.id)
+
+    const 密等键 = (vi.mocked(faSongXiaoXi).mock.calls[0][0] as { miDengJian: string }).miDengJian
+    在途.兑付({
+      xiaoXi: 服务端消息({ id: 'fu-10', nei_rong: '过期才撤回', mi_deng_jian: 密等键 }),
+      shiMiJi: false,
+    } as never)
+    await 发送
+    await 等待微任务()
+
+    expect(仓库.cuoWuXinXi).toBe(huoQuFanYi('liaoTian', 'cheHuiGuoQiWuFaCheHui'))
+    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 密等键 }])
+  })
+
+  it('服务端没命中消息时不清队列，也不弹过期提示', async () => {
+    vi.mocked(cheHuiWeiSongDaXiaoXi).mockResolvedValueOnce({
+      mingZhong: false,
+      yuanYin: 'wei_ming_zhong',
+      xingShu: 0,
+      shanChu: false,
+      cheHui: false,
+    })
+    const 在途 = 延迟信使<{ xiaoXi: 消息 }>()
+    vi.mocked(faSongXiaoXi).mockReturnValueOnce(在途.约定 as never)
+    const 仓库 = 使用聊天仓库()
+    await 载入会话(仓库)
+    const 发送 = 仓库.faSongXiaoXi('没命中的消息')
+    await 等待微任务()
+    const 乐观 = 本人消息(仓库)
+    await 仓库.cheHuiXiaoXi(乐观.id)
+
+    const 密等键 = (vi.mocked(faSongXiaoXi).mock.calls[0][0] as { miDengJian: string }).miDengJian
+    在途.兑付({
+      xiaoXi: 服务端消息({ id: 'fu-11', nei_rong: '没命中的消息', mi_deng_jian: 密等键 }),
+      shiMiJi: false,
+    } as never)
+    await 发送
+    await 等待微任务()
+
+    expect(仓库.cuoWuXinXi).toBeNull()
+    expect(duQuWeiSongDaZuoFei()).toEqual([{ hui_hua_id: 'hui-1', mi_deng_jian: 密等键 }])
   })
 })

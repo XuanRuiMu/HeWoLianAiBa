@@ -1,4 +1,5 @@
 import { baoCunShuJu, duQuShuJu } from './本地存储'
+import { XiaoXiPeiZhi } from '@/config/消息配置'
 
 export interface 待补打作废 {
   hui_hua_id: string
@@ -6,7 +7,6 @@ export interface 待补打作废 {
 }
 
 const CunChuJian = 'wei-song-da-zuo-fei'
-const ShangXian = 50
 
 function duQuLieBiao(): 待补打作废[] {
   const yuan = duQuShuJu<unknown>(CunChuJian, [])
@@ -24,7 +24,7 @@ function duQuLieBiao(): 待补打作废[] {
 }
 
 function baoCun(lieBiao: 待补打作废[]): void {
-  baoCunShuJu(CunChuJian, lieBiao.slice(-ShangXian))
+  baoCunShuJu(CunChuJian, lieBiao.slice(-XiaoXiPeiZhi.weiSongDaZuoFeiDuiLieShangXian))
 }
 
 export function jiLuWeiSongDaZuoFei(huiHuaId: string, miDengJian: string): void {

@@ -207,16 +207,36 @@ export async function cheHuiXiaoXi(huiHuaId: string, xiaoXiId: string): Promise<
   await http.put(`/聊天/会话/${huiHuaId}/消息/${xiaoXiId}/撤回`)
 }
 
+export type ZuoFeiWeiMingZhongYuanYin = 'chao_chuang_kou' | 'wei_ming_zhong'
+
 export async function cheHuiWeiSongDaXiaoXi(
   huiHuaId: string,
   miDengJian: string,
-): Promise<{ xingShu: number; shanChu: boolean; cheHui: boolean }> {
+): Promise<{
+  mingZhong: boolean
+  yuanYin: ZuoFeiWeiMingZhongYuanYin | null
+  xingShu: number
+  shanChu: boolean
+  cheHui: boolean
+}> {
   const 响应 = await http.post<{
     cheng_gong: boolean
-    shu_ju: { xing_shu?: number; shan_chu?: boolean; che_hui?: boolean }
+    shu_ju: {
+      ming_zhong?: boolean
+      yuan_yin?: string | null
+      xing_shu?: number
+      shan_chu?: boolean
+      che_hui?: boolean
+    }
   }>(`/聊天/会话/${huiHuaId}/消息/撤回未送达`, { miDengJian })
   const shuJu = 响应.data.shu_ju ?? {}
+  const yuanYin =
+    shuJu.yuan_yin === 'chao_chuang_kou' || shuJu.yuan_yin === 'wei_ming_zhong'
+      ? shuJu.yuan_yin
+      : null
   return {
+    mingZhong: shuJu.ming_zhong === true,
+    yuanYin,
     xingShu: typeof shuJu.xing_shu === 'number' ? shuJu.xing_shu : 0,
     shanChu: shuJu.shan_chu === true,
     cheHui: shuJu.che_hui === true,

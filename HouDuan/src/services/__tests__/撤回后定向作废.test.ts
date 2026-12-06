@@ -105,3 +105,72 @@ describe('撤回后只定向作废命中本轮的那一条', () => {
     expect(内部.当前处理ID).toBe(5)
   })
 })
+
+async function 等微任务(ciShu = 12) {
+  for (let ci = 0; ci < ciShu; ci++) await Promise.resolve()
+}
+
+function 刮续答调用(调度器: AI回复调度器) {
+  const 续答 = vi.fn(async () => undefined)
+  ;(调度器 as unknown as Record<string, unknown>).处理用户消息 = 续答
+  return 续答
+}
+
+describe('撤回驱动消息后同批后续消息继续作答', () => {
+  it('撤回驱动消息、同批还有后续用户消息时续答一次，且只续答一次', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    历史桩.lieBiao = [造历史('m-1', 'yonghu', true), 造历史('m-2', 'yonghu')]
+    摆成处理中(内部, 'm-1')
+    const 续答 = 刮续答调用(调度器)
+
+    await expect(调度器.作废回合('m-1')).resolves.toBe(true)
+    await 等微任务()
+
+    expect(续答).toHaveBeenCalledTimes(1)
+    expect(续答).toHaveBeenCalledWith('m-2')
+
+    await 调度器.作废回合('m-1')
+    await 等微任务()
+    expect(续答).toHaveBeenCalledTimes(1)
+  })
+
+  it('合并且撤回的是焦点末条时，续答段首那条未撤回的用户消息', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    历史桩.lieBiao = [
+      造历史('m-1', 'yonghu'),
+      造历史('m-2', 'yonghu', true),
+    ]
+    摆成处理中(内部, null)
+    const 续答 = 刮续答调用(调度器)
+
+    await expect(调度器.作废回合('m-2')).resolves.toBe(true)
+    await 等微任务()
+
+    expect(续答).toHaveBeenCalledTimes(1)
+    expect(续答).toHaveBeenCalledWith('m-1')
+  })
+
+  it('撤回后最后一条是角色回复时不再续答，避免重复回答老问题', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    历史桩.lieBiao = [造历史('m-1', 'yonghu', true), 造历史('r-1', 'jiaose')]
+    摆成处理中(内部, 'm-1')
+    const 续答 = 刮续答调用(调度器)
+
+    await expect(调度器.作废回合('m-1')).resolves.toBe(true)
+    await 等微任务()
+
+    expect(续答).not.toHaveBeenCalled()
+  })
+
+  it('没命中本轮的撤回不安排续答', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    历史桩.lieBiao = [造历史('m-1', 'yonghu'), 造历史('m-2', 'yonghu')]
+    摆成处理中(内部, null)
+    const 续答 = 刮续答调用(调度器)
+
+    await expect(调度器.作废回合('m-1')).resolves.toBe(false)
+    await 等微任务()
+
+    expect(续答).not.toHaveBeenCalled()
+  })
+})

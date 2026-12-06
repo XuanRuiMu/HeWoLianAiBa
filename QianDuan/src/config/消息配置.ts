@@ -10,6 +10,8 @@ export const XiaoXiPeiZhi = {
   dingBuYuZhiXiangSu: 60,
   haoYouXiaoXiZuiDaTiaoShu: 50,
   haoYouLunXunJianGeHaoMiao: 30 * 1000,
+  zuoFeiYiChuLiShangXian: 200,
+  weiSongDaZuoFeiDuiLieShangXian: 50,
 }
 
 export const DuoMeiTiPeiZhi = {

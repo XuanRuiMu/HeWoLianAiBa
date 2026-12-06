@@ -105,8 +105,12 @@ export interface 作废未送达参数 {
   mi_deng_jian: string
 }
 
+export type 作废未命中原因 = 'chao_chuang_kou' | 'wei_ming_zhong'
+
 export interface 作废未送达结果 {
   cheng_gong: boolean
+  ming_zhong: boolean
+  yuan_yin?: 作废未命中原因 | null
   shan_chu: boolean
   che_hui: boolean
   xing_shu: number
@@ -134,6 +138,7 @@ function 推送撤回事件(
   fa_song_zhe_lei_xing: 'yonghu' | 'jiaose',
   dui_wai_hui_hua_id: string,
   mi_deng_jian?: string | null,
+  shan_chu = false,
 ): void {
   const io = huoQuIo()
   if (io) {
@@ -142,6 +147,7 @@ function 推送撤回事件(
       xiao_xi_id,
       fa_song_zhe_lei_xing,
       ...(mi_deng_jian ? { mi_deng_jian } : {}),
+      ...(shan_chu ? { shan_chu: true } : {}),
     })
     jiLuSocketShiJian('消息撤回', yong_hu_id, {
       jiao_se_id,
@@ -873,6 +879,26 @@ export async function 创建用户消息(
     try {
       await keHuDuan.query('BEGIN')
       await suoDingHuiHua(keHuDuan, canShu.yong_hu_id, canShu.jiao_se_id)
+      if (miDengJian) {
+        const beiZuoFei = await keHuDuan.query(
+          `SELECT 1 FROM "撤回意图"
+           WHERE "用户ID" = $1 AND "角色ID" = $2 AND "幂等键" = $3
+           LIMIT 1`,
+          [canShu.yong_hu_id, canShu.jiao_se_id, miDengJian],
+        )
+        if (beiZuoFei.rows.length > 0) {
+          await keHuDuan.query('COMMIT')
+          keHuDuan.release()
+          debug日志.warn('消息服务', '幂等键命中撤回墓碑，拒绝重放', {
+            xiang_qing: { yong_hu_id: canShu.yong_hu_id, jiao_se_id: canShu.jiao_se_id },
+          })
+          return {
+            cheng_gong: false,
+            ti_shi: huoQuFanYi('liaoTian', 'xiaoXiYiCheHuiWuFaChongFa'),
+            zhuang_tai_ma: 409,
+          }
+        }
+      }
       const benTiaoXuHao = await huoQuXiaYiKeHuDuanXuHao(
         keHuDuan,
         canShu.yong_hu_id,
@@ -1083,7 +1109,14 @@ export async function 撤回用户消息(
 export async function 作废未送达用户消息(
   canShu: 作废未送达参数,
 ): Promise<作废未送达结果> {
-  const weiMingZhong: 作废未送达结果 = { cheng_gong: true, shan_chu: false, che_hui: false, xing_shu: 0 }
+  const weiMingZhong: 作废未送达结果 = {
+    cheng_gong: true,
+    ming_zhong: false,
+    yuan_yin: 'wei_ming_zhong',
+    shan_chu: false,
+    che_hui: false,
+    xing_shu: 0,
+  }
   const jiaoSe = await 取角色所有者(canShu.jiao_se_id)
   if (!jiaoSe) {
     return { ...weiMingZhong, cheng_gong: false, ti_shi: huoQuFanYi('liaoTian', 'jiaoSeBuCunZai'), zhuang_tai_ma: 404 }
@@ -1102,7 +1135,7 @@ export async function 作废未送达用户消息(
     await keHuDuan.query('BEGIN')
     await suoDingHuiHua(keHuDuan, canShu.yong_hu_id, canShu.jiao_se_id)
     const chaXun = await keHuDuan.query(
-      `SELECT "ID", "类型", "已读", "创建时间", "客户端序号"
+      `SELECT "ID", "类型", "已读", "创建时间", "客户端序号", "媒体ID"
        FROM "消息"
        WHERE "用户ID" = $1 AND "角色ID" = $2 AND "幂等键" = $3 AND "发送者" = 'yonghu' AND "已撤回" = false
        LIMIT 1
@@ -1114,6 +1147,7 @@ export async function 作废未送达用户消息(
       const chuangJianShiJian = new Date(String(hang.创建时间)).getTime()
       const chaoChuangKou = Date.now() - chuangJianShiJian > huoQuCheHuiShiXianHaoMiao(hang.类型)
       if (chaoChuangKou) {
+        jieGuo = { ...weiMingZhong, yuan_yin: 'chao_chuang_kou' }
         debug日志.warn('消息服务', '作废未送达超时被拒绝', {
           xiang_qing: { yong_hu_id: canShu.yong_hu_id, jiao_se_id: canShu.jiao_se_id },
         })
@@ -1127,15 +1161,28 @@ export async function 作废未送达用户消息(
           [canShu.yong_hu_id, canShu.jiao_se_id, keHuDuanXuHao, hang.创建时间],
         )
         const youHouJi = Number(houJi.rows[0]?.shu ?? 0) > 0
-        if (!hang.已读 && !youHouJi) {
+        const youMeiTi = hang.媒体ID != null
+        jieGuo = { ...weiMingZhong, ming_zhong: true, yuan_yin: null }
+        if (!hang.已读 && !youHouJi && !youMeiTi) {
           const shanChu = await keHuDuan.query(`DELETE FROM "消息" WHERE "ID" = $1`, [hang.ID])
+          await keHuDuan.query(
+            `INSERT INTO "撤回意图" ("用户ID", "角色ID", "幂等键")
+             VALUES ($1, $2, $3)
+             ON CONFLICT ("用户ID", "角色ID", "幂等键") DO NOTHING`,
+            [canShu.yong_hu_id, canShu.jiao_se_id, miDengJian],
+          )
           jieGuo = {
-            ...weiMingZhong,
+            ...jieGuo,
             shan_chu: true,
             xing_shu: Number(shanChu.rowCount ?? 0),
             xiao_xi_id: String(hang.ID),
           }
         } else {
+          if (youMeiTi) {
+            debug日志.info('消息服务', '作废未送达命中媒体消息，回落软撤回避免媒体文件成孤儿', {
+              xiang_qing: { yong_hu_id: canShu.yong_hu_id, jiao_se_id: canShu.jiao_se_id },
+            })
+          }
           const gengXin = await keHuDuan.query(
             `UPDATE "消息" SET "已撤回" = true, "撤回时间" = NOW(), "原始内容" = "内容"
              WHERE "ID" = $1 AND "已撤回" = false`,
@@ -1143,7 +1190,7 @@ export async function 作废未送达用户消息(
           )
           const xingShu = Number(gengXin.rowCount ?? 0)
           jieGuo = {
-            ...weiMingZhong,
+            ...jieGuo,
             che_hui: xingShu > 0,
             xing_shu: xingShu,
             xiao_xi_id: String(hang.ID),
@@ -1164,6 +1211,15 @@ export async function 作废未送达用户消息(
 
   if (jieGuo.shan_chu) {
     await 失效消息总数缓存(canShu.yong_hu_id, canShu.jiao_se_id)
+    推送撤回事件(
+      canShu.yong_hu_id,
+      canShu.jiao_se_id,
+      String(jieGuo.xiao_xi_id),
+      'yonghu',
+      await huoQuJiaoSeBianHao(canShu.jiao_se_id),
+      null,
+      true,
+    )
     debug日志.info('消息服务', '未送达消息已硬删除', {
       xiang_qing: {
         yong_hu_id: canShu.yong_hu_id,
