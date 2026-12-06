@@ -232,7 +232,7 @@ export const fanYi = {
     queRen: '确定',
     quXiao: '取消',
     zhuXiaoBiaoTi: '注销账号',
-    zhuXiaoMiaoShu: '注销后你的个人数据将被删除或匿名化，聊天记录与战绩无法恢复。',
+    zhuXiaoMiaoShu: '注销后你的个人数据将被彻底删除，聊天记录与战绩无法恢复。',
     zhuXiaoZhong: '注销中……',
     zhuXiao: '注销账号',
     zhuXiaoQueRen: '确认注销账号？',

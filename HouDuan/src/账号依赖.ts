@@ -20,9 +20,9 @@ import { 包装依赖调用 } from './utils/依赖错误'
 import { zhongXinQianMingMeiTiURL, huoQuBenDiLuJing, cheXiaoYongHuMeiTiQianMing } from './services/媒体存储'
 import { jiLuShenJiRiZhi } from './services/审计日志'
 import { faSongGaoJing } from './utils/邮件告警'
-import { huoQuIo } from './socket/io'
 import { 发送验证码短信 } from './services/短信通道'
 import { 清理注销项目数据 } from './services/注销项目数据'
+import { 执行注销收尾 } from './services/注销收尾'
 import {
   dengLuXianLiu,
   dengLuIPLianLiu,
@@ -167,23 +167,10 @@ export function 创建账号依赖(): 认证依赖 {
       本地路径: (sha256: string) => huoQuBenDiLuJing(sha256),
       作废用户签名: (yongHuId: string) => cheXiaoYongHuMeiTiQianMing(yongHuId),
     },
-    写审计日志: (tiaoMu) => jiLuShenJiRiZhi(tiaoMu),
+    写审计日志: (tiaoMu, keHuDuan) => jiLuShenJiRiZhi(tiaoMu, keHuDuan),
     清理项目数据: (keHuDuan, yongHuId) => 清理注销项目数据(keHuDuan, yongHuId),
-    断开用户连接: async (yongHuId: string) => {
-      try {
-        const io = huoQuIo()
-        if (!io) return
-        const sockets = await io.in(yongHuId).fetchSockets()
-        for (const socket of sockets) {
-          try {
-            socket.disconnect(true)
-          } catch {
-            return
-          }
-        }
-      } catch {
-        return
-      }
+    注销收尾: async (yongHuId: string, daiShanMeiTi: readonly string[]) => {
+      await 执行注销收尾(yongHuId, daiShanMeiTi)
     },
   }
 }

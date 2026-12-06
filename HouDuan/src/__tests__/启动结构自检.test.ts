@@ -8,7 +8,7 @@ vi.mock('../数据库', () => ({
   数据库: { query: 查询 },
 }))
 
-import { 查找缺失结构 } from '../启动结构自检'
+import { 查找缺失结构, 修复账号镜像 } from '../启动结构自检'
 import { BiXuJieGou } from '../config/必需结构'
 
 beforeEach(() => {
@@ -123,6 +123,19 @@ describe('069 清单里的列名与该迁移的建表/建视图一致', () => {
         : 读视图定义(迁移069路径, xiang.biao)
       expect(定义, `069 里 ${xiang.biao} 缺少列 "${xiang.lie}"`).toContain(`"${xiang.lie}"`)
     }
+  })
+})
+
+describe('启动补镜像', () => {
+  it('只补活跃账号的项目库镜像，不复活注销墓碑，也不写 GTA6 外部表', async () => {
+    查询.mockResolvedValueOnce({ rows: [], rowCount: 2 })
+
+    expect(await 修复账号镜像()).toBe(2)
+
+    const 语句 = String(查询.mock.calls[0]?.[0] ?? '')
+    expect(语句).toContain('INSERT INTO "用户编号"')
+    expect(语句).toContain(`NOT LIKE '注销\\_%'`)
+    expect(语句).not.toContain('"游戏用户编号"')
   })
 })
 

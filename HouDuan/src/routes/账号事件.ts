@@ -2,16 +2,15 @@ import crypto from 'node:crypto'
 import { Router } from 'express'
 import type { Request, Response } from 'express'
 import { peiZhi } from '../config'
-import { 数据库 } from '../数据库'
 import { chengGongXiangYing, shiBaiXiangYing } from '../utils/xiangying'
 import { CuoWuDaiMa } from '../config/错误码注册表'
 import { debug日志 } from '../utils/debug日志'
-import { huoQuIo } from '../socket/io'
-import { shanChuMeiTiWenJian } from '../services/媒体存储'
+import { 执行注销收尾 } from '../services/注销收尾'
 
 const luYou = Router()
 
 const 令牌请求头 = 'x-nei-bu-ling-pai'
+const Sha256GeShi = /^[0-9a-f]{64}$/i
 
 function 令牌合法(qingQiu: Request): boolean {
   const 期待 = peiZhi.internalToken
@@ -25,30 +24,16 @@ function 令牌合法(qingQiu: Request): boolean {
   return crypto.timingSafeEqual(甲, 乙)
 }
 
-async function 断开用户连接(用户ID: string): Promise<void> {
-  const io = huoQuIo()
-  if (!io) return
-  const 连接们 = await io.in(用户ID).fetchSockets()
-  for (const 连接 of 连接们) {
-    连接.disconnect(true)
+function 取待删媒体(体: Record<string, unknown>): string[] {
+  const 原始 = 体.待删媒体
+  if (!Array.isArray(原始)) return []
+  const 结果: string[] = []
+  for (const 项 of 原始) {
+    if (typeof 项 !== 'string') continue
+    const 清洗 = 项.trim().toLowerCase()
+    if (Sha256GeShi.test(清洗) && !结果.includes(清洗)) 结果.push(清洗)
   }
-}
-
-async function 清理账号媒体(用户ID: string): Promise<number> {
-  const 结果 = await 数据库.query(`SELECT "SHA256" FROM "媒体文件" WHERE "上传者ID" = $1`, [用户ID])
-  let 删除数 = 0
-  for (const 行 of 结果.rows) {
-    const sha256 = String(行.SHA256)
-    const 他处引用 = await 数据库.query(
-      `SELECT 1 FROM "媒体文件" WHERE "SHA256" = $1 AND "上传者ID" <> $2 LIMIT 1`,
-      [sha256, 用户ID],
-    )
-    if (他处引用.rows.length > 0) continue
-    await 数据库.query(`DELETE FROM "媒体文件" WHERE "SHA256" = $1 AND "上传者ID" = $2`, [sha256, 用户ID])
-    await shanChuMeiTiWenJian(sha256)
-    删除数 += 1
-  }
-  return 删除数
+  return 结果
 }
 
 luYou.post('/事件', async (qingQiu: Request, xiangYing: Response) => {
@@ -67,23 +52,10 @@ luYou.post('/事件', async (qingQiu: Request, xiangYing: Response) => {
     shiBaiXiangYing(xiangYing, 400, '', CuoWuDaiMa.REQUEST_PARAMETER_INVALID)
     return
   }
-  try {
-    await 断开用户连接(用户ID)
-  } catch (错误) {
-    debug日志.warn('账号事件', '注销收尾断开连接失败', {
-      xiang_qing: { yong_hu_id: 用户ID, cuo_wu: String(错误).slice(0, 200) },
-    })
-  }
-  let 删除数 = 0
-  try {
-    删除数 = await 清理账号媒体(用户ID)
-  } catch (错误) {
-    debug日志.warn('账号事件', '注销收尾清理媒体失败', {
-      xiang_qing: { yong_hu_id: 用户ID, cuo_wu: String(错误).slice(0, 200) },
-    })
-  }
-  debug日志.info('账号事件', '注销收尾完成', { xiang_qing: { yong_hu_id: 用户ID, 删除媒体数: 删除数 } })
-  chengGongXiangYing(xiangYing, { 删除媒体数: 删除数 })
+  const 待删媒体 = 取待删媒体(体)
+  const 结果 = await 执行注销收尾(用户ID, 待删媒体)
+  debug日志.info('账号事件', '注销收尾完成', { xiang_qing: { yong_hu_id: 用户ID, ...结果 } })
+  chengGongXiangYing(xiangYing, 结果)
 })
 
 export default luYou
