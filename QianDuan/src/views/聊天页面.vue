@@ -391,6 +391,7 @@
           @tuo-fang="chuLiTuoFang"
           @shan-chu="shanChuDaiFaKuai"
           @yi-dong="yiDongDaiFaKuai"
+          @gao-bian="chuLiMianBanGaoBian"
         />
       </ShuRuGongJuLan>
       <div v-if="caoGaoYiHuiFu" class="shuru-fu-zhu" role="status">

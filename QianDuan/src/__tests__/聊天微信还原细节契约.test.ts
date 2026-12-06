@@ -143,13 +143,15 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     const 表情位 = 栏.indexOf('class="biaoqing-anniu"')
     expect(展开位).toBeGreaterThan(-1)
     expect(表情位).toBeGreaterThan(展开位)
-    expect(输入栏源).toContain(':class="{ \'ke-jian\': keZhanKai }"')
+    expect(输入栏源).toContain('const 可收起 = computed(() => props.keZhanKai && !props.luYinDaiJi)')
+    expect(输入栏源).toContain(':class="{ \'ke-jian\': 可收起 }"')
     expect(输入栏源).toContain('data-testid="zhan-kai-anniu"')
     expect(输入栏源).toContain('@click="emit(\'qie-huan-zhan-kai\')"')
     expect(输入栏源).toContain("emit('qie-huan-zhan-kai')")
     expect(输入栏源).toContain(':aria-label="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"')
-    expect(输入栏源).toContain(':aria-hidden="!keZhanKai"')
-    expect(输入栏源).toContain(':tabindex="keZhanKai ? 0 : -1"')
+    expect(输入栏源).toContain(':aria-hidden="!可收起"')
+    expect(输入栏源).toContain(':tabindex="可收起 ? 0 : -1"')
+    expect(输入栏源).toContain('zhanKaiAnRef.value.blur()')
     expect(huoQuFanYi('liaoTian', 'zhanKai')).toBe('展开')
     expect(huoQuFanYi('liaoTian', 'shouQi')).toBe('收起')
     expect(输入栏源).toContain('<path d="M6 10.2 12 4.6l6 5.6" />')
@@ -168,31 +170,35 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian')).toContain('opacity: 1')
     expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian')).toContain('pointer-events: auto')
     expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian'), '显隐不再改宽度').not.toContain('width:')
-    expect(输入栏源, '展开态用向内箭头，不再整幅翻转').toContain(
+    expect(输入栏源, '展开态由同一组路径旋转得出，不再换图标').not.toContain(
       '<path d="M6 4.6 12 10.2l6-5.6" />',
     )
-    expect(输入栏源).toContain('<path d="M6 19.4l6-5.6 6 5.6" />')
+    expect(输入栏源, '展开态由同一组路径旋转得出，不再换图标').not.toContain(
+      '<path d="M6 19.4l6-5.6 6 5.6" />',
+    )
+    expect(输入栏源.match(/<g class="zhan-kai-hua"/g) ?? []).toHaveLength(2)
+    expect(取规则(输入栏源, '.zhan-kai-hua')).toContain('transform-box: fill-box')
+    expect(取规则(输入栏源, '.zhan-kai-hua')).toContain('transform-origin: center')
+    expect(取规则(输入栏源, '.zhan-kai-hua--shou')).toContain('transform: rotate(180deg)')
     expect(输入栏源).not.toContain('scaleY(-1)')
   })
 
-  it('默认单行最多三行自动增高，右端滚动条日常透明，展开由按钮手动控制', () => {
+  it('默认单行最多三行自动增高，右端滚动条常态上色，展开由按钮手动控制', () => {
     expect(取规则(输入区源, '.shuru-kuang')).toContain('min-height: var(--shuru-danxing-gao-du)')
     expect(取规则(输入区源, '.shuru-kuang')).toContain('max-height: var(--shuru-danxing-zui-da-gao-du)')
     expect(取规则(输入区源, '.shuru-kuang')).toContain('overflow-y: auto')
     expect(取规则(输入区源, '.shuru-kuang')).not.toContain('padding-right')
-    expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-track')).toContain('background: transparent')
-    expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-thumb')).toContain('background: transparent')
-    expect(输入区源).toContain('.shuru-kuang:hover::-webkit-scrollbar-thumb')
+    expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-track')).toContain(
+      'background: var(--gundong-tiao-guidao)',
+    )
+    expect(取规则(输入区源, '.shuru-kuang::-webkit-scrollbar-thumb')).toContain(
+      'background: var(--gundong-tiao-huakuai)',
+    )
+    expect(输入区源, '滚动条不再跟 hover 走').not.toContain(':hover::-webkit-scrollbar')
     expect(输入区源, '滚动条不再跟着焦点走，点别处不会消失').not.toContain(
       '.shuru-kuang:focus::-webkit-scrollbar',
     )
-    expect(输入区源).toContain('.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-thumb')
-    expect(取规则(输入区源, '.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-thumb')).toContain(
-      'background: var(--gundong-tiao-huakuai)',
-    )
-    expect(取规则(输入区源, '.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-track')).toContain(
-      'background: var(--gundong-tiao-guidao)',
-    )
+    expect(输入区源, '不再有滚动中临时上色').not.toContain('gun-dong-zhong')
     expect(取规则(输入区源, '.shuru-kuang'), '滚动条常态占位').toContain(
       'scrollbar-gutter: stable',
     )
@@ -214,6 +220,31 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
       expect(页).toContain('@qie-huan-zhan-kai="qieHuanZhanKaiDang"')
       expect(页).toContain('@nei-rong-bian-hua="shuRuQuDuoHang = $event"')
       expect(页).toContain('qieHuanZhanKaiDang, danHangDang } = use输入区展开档')
+    }
+  })
+
+  it('展开收起走高度过渡，内联高度四处清理且高度变化接回钉底', () => {
+    expect(取规则(输入区源, '.shuru-kuang')).toContain(
+      'transition: height var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu)',
+    )
+    const 目标 = 取函数(输入区源, 'function 目标高')
+    expect(目标).toContain('cao.scrollHeight')
+    expect(目标).toContain('parseFloat(fengGe.minHeight)')
+    expect(目标).toContain('Math.min(内容高, 上限)')
+    const 播放 = 取函数(输入区源, 'function 播放高度过渡')
+    expect(播放).toContain("cao.style.maxHeight = 'none'")
+    expect(播放).toContain('void cao.offsetHeight')
+    expect(播放).toContain('transitionDuration')
+    expect(输入区源).toContain('@transitioncancel="清理内联高"')
+    expect(取函数(输入区源, 'function 处理高度过渡结束')).toContain('清理内联高()')
+    expect(输入区源).toContain("window.visualViewport?.addEventListener('resize', 处理视口变化)")
+    const 上报 = 取函数(输入区源, 'function 上报高度')
+    expect(上报).toContain("emit('gao-bian', 高)")
+    expect(上报).toContain('清理内联高()')
+    expect(输入区源).toContain('尺寸观察.observe(bianJiQiRef.value)')
+    expect(输入区源).toContain("(e: 'gao-bian', gao: number): void")
+    for (const 页 of [聊天页源, 好友页源]) {
+      expect(页).toContain('@gao-bian="chuLiMianBanGaoBian"')
     }
   })
 

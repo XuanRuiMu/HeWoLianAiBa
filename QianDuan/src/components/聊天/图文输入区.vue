@@ -7,7 +7,6 @@
         'zhan-kai': zhanKai,
         'wei-kong': buYouNeiRong && !zuHeiZhong,
         'zu-he-zhong': zuHeiZhong,
-        'gun-dong-zhong': gunDongZhong,
       }"
       contenteditable="true"
       data-chat-input="true"
@@ -31,7 +30,8 @@
       @keyup="shangBaoGuangBiao"
       @compositionstart="kaiShiZuHe"
       @compositionend="jieShuZuHe"
-      @scroll.passive="chuLiGunDong"
+      @transitionend="处理高度过渡结束"
+      @transitioncancel="清理内联高"
     />
   </div>
 </template>
@@ -73,21 +73,13 @@ const emit = defineEmits<{
   (e: 'shan-chu', kuaiId: string): void
   (e: 'yi-dong', congId: string, daoXiaBiao: number): void
   (e: 'nei-rong-bian-hua', duoHang: boolean): void
+  (e: 'gao-bian', gao: number): void
 }>()
 
 const bianJiQiRef = ref<HTMLDivElement | null>(null)
 const zuHeiZhong = ref(false)
-const gunDongZhong = ref(false)
-let gunDongShouWei: ReturnType<typeof setTimeout> | null = null
-
-function chuLiGunDong(): void {
-  gunDongZhong.value = true
-  if (gunDongShouWei !== null) clearTimeout(gunDongShouWei)
-  gunDongShouWei = setTimeout(() => {
-    gunDongShouWei = null
-    gunDongZhong.value = false
-  }, 900)
-}
+let 尺寸观察: ResizeObserver | null = null
+let 上次高度 = 0
 let yiXuanRanQianMing = ''
 let yiXuanRanKuaiIds: string[] = []
 let tuoZhanKuaiId = ''
@@ -587,6 +579,59 @@ function chuLiBianJi(): void {
   shangBaoDuoHang()
 }
 
+function 清理内联高(): void {
+  const cao = bianJiQiRef.value
+  if (!cao) return
+  if (cao.style.height !== '') cao.style.height = ''
+  if (cao.style.maxHeight !== '') cao.style.maxHeight = ''
+}
+
+function 目标高(cao: HTMLElement): number {
+  const fengGe = getComputedStyle(cao)
+  const 上限 = parseFloat(fengGe.maxHeight)
+  const 下限 = parseFloat(fengGe.minHeight) || 0
+  const 内容高 = Math.max(cao.scrollHeight, 下限)
+  return Number.isFinite(上限) ? Math.min(内容高, 上限) : 内容高
+}
+
+function 播放高度过渡(起始高: number): void {
+  const cao = bianJiQiRef.value
+  if (!cao || !(起始高 > 0)) return
+  const 终高 = 目标高(cao)
+  if (Math.abs(终高 - 起始高) < 0.5) {
+    清理内联高()
+    return
+  }
+  cao.style.maxHeight = 'none'
+  cao.style.height = `${起始高}px`
+  void cao.offsetHeight
+  cao.style.height = `${终高}px`
+  if (!(parseFloat(getComputedStyle(cao).transitionDuration) > 0)) 清理内联高()
+}
+
+function 处理高度过渡结束(shiJian: TransitionEvent): void {
+  if (shiJian.target !== bianJiQiRef.value || shiJian.propertyName !== 'height') return
+  清理内联高()
+}
+
+function 处理视口变化(): void {
+  清理内联高()
+}
+
+function 上报高度(): void {
+  const cao = bianJiQiRef.value
+  if (!cao) return
+  const 高 = cao.getBoundingClientRect().height
+  if (!(高 > 0)) {
+    清理内联高()
+    上次高度 = 0
+    return
+  }
+  if (高 === 上次高度) return
+  上次高度 = 高
+  emit('gao-bian', 高)
+}
+
 function chuLiQianZhiShuRu(shiJian: Event): void {
   if (zuHeiZhong.value) return
   const leiXing = (shiJian as InputEvent).inputType
@@ -783,6 +828,16 @@ watch(
 
 let neiRongGuanCha: MutationObserver | null = null
 
+watch(
+  () => props.zhanKai,
+  () => {
+    const cao = bianJiQiRef.value
+    if (!cao) return
+    const 起始高 = cao.getBoundingClientRect().height
+    void nextTick(() => 播放高度过渡(起始高))
+  },
+)
+
 onMounted(() => {
   xuanRan()
   if (bianJiQiRef.value && typeof MutationObserver === 'function') {
@@ -793,6 +848,13 @@ onMounted(() => {
       subtree: true,
     })
   }
+  if (bianJiQiRef.value && typeof ResizeObserver === 'function') {
+    尺寸观察 = new ResizeObserver(上报高度)
+    尺寸观察.observe(bianJiQiRef.value)
+    上报高度()
+  }
+  window.visualViewport?.addEventListener('resize', 处理视口变化)
+  window.visualViewport?.addEventListener('scroll', 处理视口变化)
   void nextTick(() => {
     if (qianMing() !== yiXuanRanQianMing) xuanRan()
     shangBaoDuoHang()
@@ -801,10 +863,11 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   tuoZhanKuaiId = ''
-  if (gunDongShouWei !== null) {
-    clearTimeout(gunDongShouWei)
-    gunDongShouWei = null
-  }
+  尺寸观察?.disconnect()
+  尺寸观察 = null
+  window.visualViewport?.removeEventListener('resize', 处理视口变化)
+  window.visualViewport?.removeEventListener('scroll', 处理视口变化)
+  清理内联高()
   if (duoHangZhen !== null) {
     cancelAnimationFrame(duoHangZhen)
     duoHangZhen = null
@@ -854,6 +917,7 @@ defineExpose({
   overflow-y: auto;
   scrollbar-gutter: stable;
   resize: none;
+  transition: height var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
 }
 
 .shuru-kuang::-webkit-scrollbar {
@@ -862,32 +926,17 @@ defineExpose({
 }
 
 .shuru-kuang::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--gundong-tiao-guidao);
 }
 
 .shuru-kuang::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: var(--gundong-tiao-kuan-du);
-}
-
-.shuru-kuang:hover::-webkit-scrollbar-thumb,
-.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-thumb {
   background: var(--gundong-tiao-huakuai);
-}
-
-.shuru-kuang:hover::-webkit-scrollbar-track,
-.shuru-kuang.gun-dong-zhong::-webkit-scrollbar-track {
-  background: var(--gundong-tiao-guidao);
+  border-radius: var(--gundong-tiao-kuan-du);
 }
 
 @supports not selector(::-webkit-scrollbar) {
   .shuru-kuang {
     scrollbar-width: thin;
-    scrollbar-color: transparent transparent;
-  }
-
-  .shuru-kuang:hover,
-  .shuru-kuang.gun-dong-zhong {
     scrollbar-color: var(--gundong-tiao-huakuai) var(--gundong-tiao-guidao);
   }
 }
@@ -927,6 +976,12 @@ defineExpose({
   white-space: nowrap;
   text-overflow: ellipsis;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shuru-kuang {
+    transition: none;
+  }
 }
 
 @media (max-width: 360px) {

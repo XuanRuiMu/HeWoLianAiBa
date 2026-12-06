@@ -34,18 +34,18 @@
       </button>
     </div>
     <button
+      ref="zhanKaiAnRef"
       type="button"
       class="zhan-kai-anniu"
-      :class="{ 'ke-jian': keZhanKai }"
+      :class="{ 'ke-jian': 可收起 }"
       :aria-label="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
-      :aria-hidden="!keZhanKai"
-      :tabindex="keZhanKai ? 0 : -1"
+      :aria-hidden="!可收起"
+      :tabindex="可收起 ? 0 : -1"
       :title="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
       data-testid="zhan-kai-anniu"
       @click="emit('qie-huan-zhan-kai')"
     >
       <svg
-        v-if="!zhanKai"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -53,22 +53,14 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
+        class="zhan-kai-tubiao"
       >
-        <path d="M6 10.2 12 4.6l6 5.6" />
-        <path d="M6 13.8l6 5.6 6-5.6" />
-      </svg>
-      <svg
-        v-if="zhanKai"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M6 4.6 12 10.2l6-5.6" />
-        <path d="M6 19.4l6-5.6 6 5.6" />
+        <g class="zhan-kai-hua" :class="{ 'zhan-kai-hua--shou': zhanKai }">
+          <path d="M6 10.2 12 4.6l6 5.6" />
+        </g>
+        <g class="zhan-kai-hua" :class="{ 'zhan-kai-hua--shou': zhanKai }">
+          <path d="M6 13.8l6 5.6 6-5.6" />
+        </g>
       </svg>
     </button>
     <button
@@ -113,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { huoQuJiaoHuLaiYuan, sheZhiJiaoHuLaiYuan, 录音交互方式, 预测触摸设备 } from '@/utils/录音交互'
 
@@ -151,6 +143,16 @@ const 待机按钮文案 = computed(() => {
     : huoQuFanYi('duoMeiTi', 'dianJiShuoHua')
 })
 
+const zhanKaiAnRef = ref<HTMLButtonElement | null>(null)
+
+const 可收起 = computed(() => props.keZhanKai && !props.luYinDaiJi)
+
+watch(可收起, (ke) => {
+  if (ke) return
+  if (zhanKaiAnRef.value && document.activeElement === zhanKaiAnRef.value) {
+    zhanKaiAnRef.value.blur()
+  }
+})
 
 const emit = defineEmits<{
   (e: 'dian-ji-lu-yin'): void
@@ -330,6 +332,22 @@ function chuLiQuXiao(): void {
 .zhan-kai-anniu svg {
   width: var(--shuru-zhan-kai-tubiao);
   height: var(--shuru-zhan-kai-tubiao);
+}
+
+.zhan-kai-hua {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
+}
+
+.zhan-kai-hua--shou {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zhan-kai-hua {
+    transition: none;
+  }
 }
 
 .yuyin-zhunbei-waike {

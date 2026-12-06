@@ -7,29 +7,6 @@ export interface 录音命中结果 {
   zhuanWenZi: boolean
 }
 
-export interface 矩形盒 {
-  left: number
-  top: number
-  right: number
-  bottom: number
-  width: number
-  height: number
-}
-
-export function 点落在矩形内(
-  dian: { x: number; y: number } | null | undefined,
-  juXing: 矩形盒 | null | undefined,
-): boolean {
-  if (!dian || !juXing) return false
-  if (!(juXing.width > 0) || !(juXing.height > 0)) return false
-  return (
-    dian.x >= juXing.left &&
-    dian.x <= juXing.right &&
-    dian.y >= juXing.top &&
-    dian.y <= juXing.bottom
-  )
-}
-
 export function 是触摸指针(shiJian: { pointerType?: string } | null | undefined): boolean {
   return shiJian?.pointerType === 'touch'
 }

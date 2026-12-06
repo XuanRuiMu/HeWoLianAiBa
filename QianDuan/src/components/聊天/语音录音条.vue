@@ -45,14 +45,12 @@
       </div>
       <div class="luyin-caozuo-hang" @click.stop>
         <button
-          ref="quXiaoAnRef"
           type="button"
           class="luyin-caozuo-an quxiao luyin-qu-xiao-an"
           :class="{ 'huo-yue': anZhuMoShi && luYinShangHuaQuXiao }"
           @click="emit('quXiao')"
         >{{ huoQuFanYi('duoMeiTi', 'quXiaoLuYin') }}</button>
         <button
-          ref="zhuanWenZiAnRef"
           type="button"
           class="luyin-caozuo-an zhuanwenzi"
           :aria-label="huoQuFanYi('duoMeiTi', 'zhuanWenZi')"
@@ -68,7 +66,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import {
-  点落在矩形内,
   录音交互方式,
   预测触摸设备,
   huoQuJiaoHuLaiYuan,
@@ -102,8 +99,6 @@ const juTiZaiLuYin = ref(false)
 const zaiLuYin = computed(() =>
   Boolean(shuXing.luYinZhong || shuXing.luYinAnXiaZhong || juTiZaiLuYin.value),
 )
-const quXiaoAnRef = ref<HTMLButtonElement | null>(null)
-const zhuanWenZiAnRef = ref<HTMLButtonElement | null>(null)
 
 let 接力接管 = false
 let 上次已处理: Event | null = null
@@ -142,17 +137,15 @@ const anZhuLeiMing = computed(() => ({
     anZhuMoShi.value && Boolean(shuXing.luYinHuaDongZhuanWenZi) && !shuXing.luYinShangHuaQuXiao,
 }))
 
-function 取矩形(yuanSu: HTMLElement | null): DOMRect | null {
-  if (!yuanSu || typeof yuanSu.getBoundingClientRect !== 'function') return null
-  const juXing = yuanSu.getBoundingClientRect()
-  return juXing.width > 0 && juXing.height > 0 ? juXing : null
-}
-
 function 算出命中(shiJian: { clientX: number; clientY: number }): 录音命中结果 {
-  const dian = { x: shiJian.clientX, y: shiJian.clientY }
+  const luoDian =
+    typeof document.elementFromPoint === 'function'
+      ? document.elementFromPoint(shiJian.clientX, shiJian.clientY)
+      : null
+  const caoZuo = luoDian?.closest('.luyin-caozuo-an') ?? null
   return {
-    shangHuaQuXiao: 点落在矩形内(dian, 取矩形(quXiaoAnRef.value)),
-    zhuanWenZi: 点落在矩形内(dian, 取矩形(zhuanWenZiAnRef.value)),
+    shangHuaQuXiao: Boolean(caoZuo?.classList.contains('quxiao')),
+    zhuanWenZi: Boolean(caoZuo?.classList.contains('zhuanwenzi')),
   }
 }
 

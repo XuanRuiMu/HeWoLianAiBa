@@ -126,7 +126,7 @@ function huanYuan(yuanDescriptor: PropertyDescriptor | undefined) {
   else delete (navigator as unknown as Record<string, unknown>).mediaDevices
 }
 
-describe('FP04 命中矩形决定松手结果', () => {
+describe('FP04 命中结果决定松手结果', () => {
   beforeEach(() => {
     vi.resetModules()
     vi.useFakeTimers()
@@ -149,7 +149,7 @@ describe('FP04 命中矩形决定松手结果', () => {
     vi.stubGlobal('Audio', JiaAudio as unknown as typeof Audio)
   }
 
-  it('命中转文字矩形进入转文字态，松手走转文字', async () => {
+  it('命中转文字进入转文字态，松手走转文字', async () => {
     jiaAudio()
     const { use录音, yuanDescriptor } = await kaiLuYin()
     const faSongYuYin = vi.fn().mockResolvedValue(undefined)
@@ -172,7 +172,7 @@ describe('FP04 命中矩形决定松手结果', () => {
     huanYuan(yuanDescriptor)
   })
 
-  it('命中取消矩形走取消，既不发送也不转文字', async () => {
+  it('命中取消走取消，既不发送也不转文字', async () => {
     jiaAudio()
     const { use录音, yuanDescriptor } = await kaiLuYin()
     const faSongYuYin = vi.fn().mockResolvedValue(undefined)
@@ -195,7 +195,7 @@ describe('FP04 命中矩形决定松手结果', () => {
     huanYuan(yuanDescriptor)
   })
 
-  it('两个矩形都不命中时松手按语音发送', async () => {
+  it('两个按钮都不命中时松手按语音发送', async () => {
     jiaAudio()
     const { use录音, yuanDescriptor } = await kaiLuYin()
     const faSongYuYin = vi.fn().mockResolvedValue(undefined)
@@ -217,7 +217,7 @@ describe('FP04 命中矩形决定松手结果', () => {
     huanYuan(yuanDescriptor)
   })
 
-  it('先命中取消再滑出两个矩形，状态回到不取消也不转文字', async () => {
+  it('先命中取消再滑出两个按钮，状态回到不取消也不转文字', async () => {
     jiaAudio()
     const { use录音, yuanDescriptor } = await kaiLuYin()
     const faSongYuYin = vi.fn().mockResolvedValue(undefined)
@@ -260,19 +260,23 @@ describe('FP04 命中矩形决定松手结果', () => {
   })
 })
 
-function 定矩形(元素: Element, 左: number, 上: number, 宽: number, 高: number): void {
-  const juXing = {
-    left: 左,
-    top: 上,
-    right: 左 + 宽,
-    bottom: 上 + 高,
-    width: 宽,
-    height: 高,
-    x: 左,
-    y: 上,
-    toJSON: () => ({}),
-  } as DOMRect
-  Object.defineProperty(元素, 'getBoundingClientRect', { value: () => juXing, configurable: true })
+const 原取落点 = Object.getOwnPropertyDescriptor(document, 'elementFromPoint')
+
+function 桩取落点(命中表: Array<[number, number, Element]>): () => Array<[number, number]> {
+  const 调用: Array<[number, number]> = []
+  Object.defineProperty(document, 'elementFromPoint', {
+    configurable: true,
+    value: (x: number, y: number) => {
+      调用.push([x, y])
+      return 命中表.find(([横, 纵]) => 横 === x && 纵 === y)?.[2] ?? null
+    },
+  })
+  return () => 调用
+}
+
+function 还原取落点(): void {
+  if (原取落点) Object.defineProperty(document, 'elementFromPoint', 原取落点)
+  else delete (document as Document & { elementFromPoint?: unknown }).elementFromPoint
 }
 
 function 派发坐标(元素: Element, 类型: string, x: number, y: number, 指针类型 = 'touch'): void {
@@ -283,8 +287,10 @@ function 派发坐标(元素: Element, 类型: string, x: number, y: number, 指
   元素.dispatchEvent(事)
 }
 
-describe('FP04 录音条把指针坐标翻译成按钮矩形命中', () => {
+describe('FP04 录音条按落点元素判定取消与转文字', () => {
   type 命中 = { shangHuaQuXiao: boolean; zhuanWenZi: boolean }
+
+  afterEach(还原取落点)
 
   function 最后一次命中(包: ReturnType<typeof guaZai>): 命中 {
     const 全部 = (包.emitted('yiDong') ?? []) as Array<[命中]>
@@ -292,11 +298,17 @@ describe('FP04 录音条把指针坐标翻译成按钮矩形命中', () => {
     return 全部[全部.length - 1][0]
   }
 
-  it('滑到取消按钮矩形内标记取消，滑到转文字矩形内标记转文字，滑出后两个都不命中', () => {
+  function 落点表(包: ReturnType<typeof guaZai>): Array<[number, number, Element]> {
+    return [
+      [50, 730, 包.find('.luyin-caozuo-an.quxiao').element],
+      [250, 730, 包.find('.luyin-caozuo-an.zhuanwenzi').element],
+    ]
+  }
+
+  it('滑到取消按钮上标记取消，滑到转文字按钮上标记转文字，滑到空白处两个都不命中', () => {
     const 包 = guaZai()
     const 接力 = 包.find('.luyin-anzhu-an')
-    定矩形(包.find('.luyin-caozuo-an.quxiao').element, 10, 700, 160, 60)
-    定矩形(包.find('.luyin-caozuo-an.zhuanwenzi').element, 200, 700, 160, 60)
+    const 取点 = 桩取落点(落点表(包))
     派发坐标(接力.element, 'pointerdown', 120, 300)
     派发坐标(接力.element, 'pointermove', 50, 730)
     expect(最后一次命中(包)).toEqual({ shangHuaQuXiao: true, zhuanWenZi: false })
@@ -304,14 +316,18 @@ describe('FP04 录音条把指针坐标翻译成按钮矩形命中', () => {
     expect(最后一次命中(包)).toEqual({ shangHuaQuXiao: false, zhuanWenZi: true })
     派发坐标(接力.element, 'pointermove', 120, 300)
     expect(最后一次命中(包)).toEqual({ shangHuaQuXiao: false, zhuanWenZi: false })
+    expect(取点()).toEqual([
+      [50, 730],
+      [250, 730],
+      [120, 300],
+    ])
     包.unmount()
   })
 
-  it('松手把最终命中随松手事件一起下发，取消矩形命中取消态', () => {
+  it('松手把最终命中随松手事件一起下发，落点在取消按钮上命中取消态', () => {
     const 包 = guaZai()
     const 接力 = 包.find('.luyin-anzhu-an')
-    定矩形(包.find('.luyin-caozuo-an.quxiao').element, 10, 700, 160, 60)
-    定矩形(包.find('.luyin-caozuo-an.zhuanwenzi').element, 200, 700, 160, 60)
+    桩取落点([[60, 720, 包.find('.luyin-caozuo-an.quxiao').element]])
     派发坐标(接力.element, 'pointerdown', 120, 300)
     派发坐标(接力.element, 'pointerup', 60, 720)
     const 松手 = (包.emitted('songKai') ?? []) as Array<[命中]>
@@ -320,11 +336,10 @@ describe('FP04 录音条把指针坐标翻译成按钮矩形命中', () => {
     包.unmount()
   })
 
-  it('松手位置落在两个按钮之外时命中全空，按发送收尾', () => {
+  it('松手落点落在两个按钮之外时命中全空，按发送收尾', () => {
     const 包 = guaZai()
     const 接力 = 包.find('.luyin-anzhu-an')
-    定矩形(包.find('.luyin-caozuo-an.quxiao').element, 10, 700, 160, 60)
-    定矩形(包.find('.luyin-caozuo-an.zhuanwenzi').element, 200, 700, 160, 60)
+    桩取落点(落点表(包))
     派发坐标(接力.element, 'pointerdown', 120, 300)
     派发坐标(接力.element, 'pointerup', 120, 300)
     const 松手 = (包.emitted('songKai') ?? []) as Array<[命中]>
@@ -333,23 +348,45 @@ describe('FP04 录音条把指针坐标翻译成按钮矩形命中', () => {
     包.unmount()
   })
 
-  it('没有任何矩形信息（零尺寸）时一律不命中，不会误判成取消', () => {
+  it('落点落在覆盖层其它元素上（全屏按住按钮、波形气泡）一律不命中', () => {
     const 包 = guaZai()
     const 接力 = 包.find('.luyin-anzhu-an')
+    桩取落点([
+      [10, 10, 包.find('.luyin-anzhu-an').element],
+      [120, 400, 包.find('.luyin-nei-rong').element],
+      [120, 430, 包.find('.luyin-bo-xing-qi-pao').element],
+    ])
+    派发坐标(接力.element, 'pointerdown', 120, 300)
+    派发坐标(接力.element, 'pointermove', 10, 10)
+    expect(最后一次命中(包)).toEqual({ shangHuaQuXiao: false, zhuanWenZi: false })
+    派发坐标(接力.element, 'pointermove', 120, 400)
+    expect(最后一次命中(包)).toEqual({ shangHuaQuXiao: false, zhuanWenZi: false })
+    派发坐标(接力.element, 'pointermove', 120, 430)
+    expect(最后一次命中(包)).toEqual({ shangHuaQuXiao: false, zhuanWenZi: false })
+    包.unmount()
+  })
+
+  it('浏览器没有返回落点元素时一律不命中，不会误判成取消', () => {
+    const 包 = guaZai()
+    const 接力 = 包.find('.luyin-anzhu-an')
+    桩取落点([])
     派发坐标(接力.element, 'pointerdown', 0, 0)
     派发坐标(接力.element, 'pointermove', 0, 0)
     expect(最后一次命中(包)).toEqual({ shangHuaQuXiao: false, zhuanWenZi: false })
     派发坐标(接力.element, 'pointerup', 0, 0)
-    expect(包.emitted('songKai')).toHaveLength(1)
+    const 松手 = (包.emitted('songKai') ?? []) as Array<[命中]>
+    expect(松手).toHaveLength(1)
+    expect(松手[0][0]).toEqual({ shangHuaQuXiao: false, zhuanWenZi: false })
     包.unmount()
   })
 
   it('尚未进入按住态时指针事件不产生命中，点按模式不被滑动污染', () => {
     const 包 = guaZai({ luYinHuaDongZhuanWenZi: true })
-    定矩形(包.find('.luyin-caozuo-an.quxiao').element, 10, 700, 160, 60)
+    const 取点 = 桩取落点([[20, 720, 包.find('.luyin-caozuo-an.quxiao').element]])
     派发坐标(包.find('.luyin-anzhu-an').element, 'pointerdown', 20, 720, 'mouse')
     expect(包.emitted('dianJi')).toHaveLength(1)
     expect(包.emitted('yiDong')).toBeUndefined()
+    expect(取点()).toEqual([])
     包.unmount()
   })
 })
@@ -380,14 +417,17 @@ describe('FP04 AI禁发语音前端兜底与父页接线', () => {
     expect(好友页源).toContain('function tianRuZhuanWenZi(wenBen: string): boolean')
   })
 
-  it('录音源不碰 DOM 与像素阈值，命中结果由录音条下发', () => {
+  it('录音源不碰 DOM 与像素阈值，命中由录音条按落点元素判定', () => {
     expect(录音源).not.toContain('LuYinShangHuaQuXiaoJuLi')
     expect(录音源).not.toContain('LuYinHuaDongZhuanWenZiJuLi')
     expect(录音源).not.toMatch(/clientX|clientY|getBoundingClientRect|elementFromPoint/)
     expect(录音源).toContain('function chuLiLuYinYiDong(mingZhong: 录音命中结果')
-    expect(录音条源).toContain('getBoundingClientRect')
-    expect(录音条源).toContain('点落在矩形内')
-    expect(录音条源).not.toContain('elementFromPoint')
+    expect(录音条源).toContain('document.elementFromPoint(shiJian.clientX, shiJian.clientY)')
+    expect(录音条源).toContain("closest('.luyin-caozuo-an')")
+    expect(录音条源).toContain("classList.contains('quxiao')")
+    expect(录音条源).toContain("classList.contains('zhuanwenzi')")
+    expect(录音条源, '不再按按钮矩形做像素算术').not.toContain('getBoundingClientRect')
+    expect(录音条源).not.toContain('点落在矩形内')
     expect(录音源).toContain('wanChengLuYin(!luYinShangHuaQuXiao.value, luYinHuaDongZhuanWenZi.value)')
   })
 

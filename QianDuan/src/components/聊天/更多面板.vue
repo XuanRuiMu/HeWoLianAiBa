@@ -102,25 +102,4 @@ const emit = defineEmits<{
   width: var(--shuru-tubiao-glyph-chicun);
   height: var(--shuru-tubiao-glyph-chicun);
 }
-
-.gengduo-zhankai-enter-active,
-.gengduo-zhankai-leave-active {
-  transition:
-    opacity 0.22s var(--quxian-biao-zhun),
-    transform 0.22s var(--quxian-tan-chu);
-  transform-origin: bottom center;
-}
-
-.gengduo-zhankai-enter-from,
-.gengduo-zhankai-leave-to {
-  opacity: 0;
-  transform: translateY(8px) scale(0.98);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gengduo-zhankai-enter-active,
-  .gengduo-zhankai-leave-active {
-    transition: none;
-  }
-}
 </style>

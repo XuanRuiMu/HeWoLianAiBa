@@ -198,6 +198,7 @@
           @tuo-fang="chuLiTuoFang"
           @shan-chu="shanChuDaiFaKuai"
           @yi-dong="yiDongDaiFaKuai"
+          @gao-bian="chuLiMianBanGaoBian"
         />
       </ShuRuGongJuLan>
       <QieHuanMianBan :dang-qian="mianBanDangQian" :dan-du-dong-hua="true" @gao-bian="chuLiMianBanGaoBian">
