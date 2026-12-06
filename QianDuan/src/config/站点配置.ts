@@ -13,10 +13,6 @@ export const DaoHangPeiZhi = {
   yongHuKuanDu: 116,
 } as const
 
-export const BujuPeiZhi = {
-  jianPanZhanKaiYuZhi: 150,
-} as const
-
 export interface CaoDiPeiZhi {
   fenXiQiYong: boolean
   pingBiYuMing: readonly string[]

@@ -171,6 +171,8 @@
         :shou-qi-biao-ti="huoQuFanYi('liaoTian', 'shouQi')"
         :zhan-kai="shuRuKuangZhanKai"
         :ke-zhan-kai="zhanKaiKeJian"
+        :shi-shou-ji="shiShouJiBan"
+        :you-nei-rong="youShuRuNeiRong"
         @dian-ji-lu-yin="dianJiLuYinQiehuan"
         @zhun-bei="zhunBeiLuYin"
         @kai-shi="kaiShiLuYin"
@@ -196,6 +198,7 @@
           :wen-ben="shuRuNeiRong"
           :guang-biao="daiFaGuangBiao"
           :zhan-kai="shuRuKuangZhanKai"
+          :jin-zhi-ju-jiao="mianBanDangQian !== 'wu'"
           :zhan-wei-fu="huoQuFanYi('haoYou', 'shuRuXiaoXi')"
           :zui-da-chang-du="XiaoXiPeiZhi.zuiDaXiaoXiChangDu"
           @nei-rong-bian-hua="shuRuQuDuoHang = $event"
@@ -203,6 +206,7 @@
           @bian-ji="chuLiShuRuQuBianJi"
           @cha-ru-wen-ben="chaRuShuRuQuWenBen"
           @fa-song="faSong"
+          @ju-jiao="guanBiSuoYouMianBan"
           @zhan-tie="chuLiZhanTie"
           @tuo-fang="chuLiTuoFang"
           @shan-chu="shanChuDaiFaKuai"
@@ -282,6 +286,7 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { use手机版 } from '@/composables/use手机版'
 import { huoQuFanYi } from '@/config/翻译表'
 import { 使用用户仓库 } from '@/stores/用户'
 import { 使用会话标题仓库 } from '@/stores/会话标题'
@@ -388,7 +393,7 @@ const { huiFuCaoGao, qingChuCaoGao } = useCaoGao(CaoGaoJian.haoYouLiaoTian(haoYo
 const caoGaoYiHuiFu = ref(false)
 const faSongZhong = ref(false)
 const mianBanJiaGou = ref<{ $el?: HTMLElement } | null>(null)
-const shuRuKuangRef = ref<{ juJiaoMoWei?: () => void } | null>(null)
+const shuRuKuangRef = ref<{ juJiaoMoWei?: () => void; huoQuYuansu?: () => HTMLElement | null } | null>(null)
 const xiaoxiQuYuRef = computed(() => mianBanJiaGou.value?.$el ?? null)
 const { cuoWu: qianTaiCuoWu, zhuangTai: qianTaiZhuangTai, yunXing, chongShi } = use前台错误()
 const feiHaoYou = ref(false)
@@ -901,15 +906,31 @@ const biaoQingMianBanRongQi = {
   xiaoxiQuYuRef,
   dingZaiDiBu,
 }
+const shiShouJiBan = use手机版()
+const youShuRuNeiRong = computed(
+  () => shuRuNeiRong.value.trim().length > 0 || daiFaYouTuPian.value,
+)
+
 const youKeFaSong = computed(
   () => (shuRuNeiRong.value.trim().length > 0 || daiFaYouTuPian.value) && !faSongZhong.value,
 )
+
+function guanBiSuoYouMianBan(): void {
+  biaoQingMianBanZhanKai.value = false
+  gengDuoMianBanZhanKai.value = false
+}
+
+function shouHuiJianPanJiaoChu(): void {
+  const yuanSu = shuRuKuangRef.value?.huoQuYuansu?.()
+  if (yuanSu && document.activeElement === yuanSu) yuanSu.blur()
+}
 
 function qieHuanBiaoQingMianBan(): void {
   biaoQingMianBanZhanKai.value = !biaoQingMianBanZhanKai.value
   if (biaoQingMianBanZhanKai.value) {
     gengDuoMianBanZhanKai.value = false
     guanBiLuYinMoShi()
+    shouHuiJianPanJiaoChu()
   }
 }
 
@@ -918,6 +939,7 @@ function qieHuanGengDuoMianBan(): void {
   if (gengDuoMianBanZhanKai.value) {
     biaoQingMianBanZhanKai.value = false
     guanBiLuYinMoShi()
+    shouHuiJianPanJiaoChu()
   }
 }
 

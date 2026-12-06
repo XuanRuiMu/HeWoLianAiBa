@@ -245,27 +245,6 @@
           <span>{{ huoQuFanYi('zhanJi', 'fuPanShengChengZhong') }}</span>
         </div>
       </div>
-      <div v-if="fuPanMoShi && fuPanWeiJieSuan" class="fupan-jiazai-qu" role="alert" data-testid="fu-pan-wei-jie-suan">
-        <div class="fupan-jiazai-tishi">{{ huoQuFanYi('zhanJi', 'fuPanWeiJieSuan') }}</div>
-      </div>
-      <div v-if="fuPanMoShi && fuPanShiBai && !fuPanZongJie" class="fupan-jiazai-qu" role="alert" data-testid="fu-pan-shi-bai">
-        <div class="fupan-jiazai-tishi">
-          <span>{{ huoQuFanYi('zhanJi', 'fuPanShengChengShiBai') }}</span>
-          <button type="button" class="fupan-chongshi-anniu" data-testid="fu-pan-chong-shi" @click="chongShiFuPan">{{ huoQuFanYi('zhanJi', 'fuPanChongShi') }}</button>
-        </div>
-      </div>
-      <section v-if="fuPanMoShi && (zongDuanShu > 1 || haiYouGengDuo) && !fuPanWuLiaoTianJiLu && !fuPanJiaZaiZhong && !fuPanShiBai" class="fu-pan-fen-zu" aria-label="全部聊天点评" data-testid="fu-pan-fen-zu">
-        <button v-if="haiYouGengDuo" type="button" class="fupanzhankai-anniu" data-testid="fu-pan-zhan-kai-quan-bu" :aria-expanded="false" @click="zhanKaiQuanBu">
-          {{ huoQuFanYi('zhanJi', 'fuPanZhanKaiQuanBu').replace('{count}', String(zongDuanShu)) }}
-        </button>
-        <div v-for="zu in zhanKaiPiZhuFenZu" :key="zu.id" class="fupanpinglun-fenzu">
-          <div class="fupanpinglun-fenzu-biaoti">{{ huoQuFanYi('zhanJi', 'fuPanDuanFanWei').replace('{qi}', String(zu.fan_wei.qi)).replace('{zhi}', String(zu.fan_wei.zhi)) }}</div>
-          <p v-for="duan in zu.duan_lie_biao.filter((x) => x.pi_zhu)" :key="duan.xu_hao" class="fupanduan-wenben">
-            <span class="fupanduan-biaoqian">{{ huoQuFanYi('zhanJi', 'fuPanPiZhuYuanWen').replace('{序号}', String(duan.xu_hao)) }}</span>
-            <span>{{ duan.pi_zhu?.ping_lun }}</span>
-          </p>
-        </div>
-      </section>
       <div
         v-if="fuPanMoShi && fuPanZongJie"
         class="fupan-zongjie-qu"
@@ -273,10 +252,21 @@
         data-testid="fu-pan-zong-jie"
       >
         <div class="fupan-zongjie-biaoti">{{ huoQuFanYi('zhanJi', 'fuPanZongJie') }}</div>
-        <div v-if="fuPanGuDingZiDuan.length > 0" class="fupan-guding-kuai" data-testid="fu-pan-gu-ding-zi-duan">
+        <div
+          v-if="fuPanGuDingZiDuan.length > 0 || fuPanZhaXingTiShi"
+          class="fupan-guding-kuai"
+          data-testid="fu-pan-gu-ding-zi-duan"
+        >
           <div v-for="xiang in fuPanGuDingZiDuan" :key="'guding-' + xiang.biaoTi" class="fupan-guding-hang">
             <span class="fupan-guding-biaoqian">{{ xiang.biaoTi }}</span>
             <span class="fupan-guding-neirong">{{ xiang.neiRong }}</span>
+          </div>
+          <div v-if="fuPanZhaXingTiShi" class="fupan-guding-hang fupan-zha-xing-hang">
+            <span class="jinggao-tubiao">⚠</span>
+            <span class="fupan-guding-neirong">{{ fuPanZhaXingTiShi }}</span>
+          </div>
+          <div v-if="fuPanZhaXingTiShi" class="fupan-zha-xing-jing-gao">
+            {{ huoQuFanYi('zhanJi', 'zhaXingJingGao') }}
           </div>
         </div>
         <template v-if="fuPanZongJieFenKuai">
@@ -297,9 +287,6 @@
               <span>{{ fenKuai.biaoTi }}</span>
             </div>
             <div class="fupan-zongjie-fenkuai-neirong">{{ fenKuai.neiRong }}</div>
-          </div>
-          <div v-if="fuPanQiTaFenKuai[0]?.jingGao" class="fupan-zongjie-jinggao-tishi">
-            {{ huoQuFanYi('zhanJi', 'zhaXingJingGao') }}
           </div>
         </template>
         <div v-else class="fupan-zongjie-neirong">{{ fuPanZongJie }}</div>
@@ -361,6 +348,8 @@
         :shou-qi-biao-ti="huoQuFanYi('liaoTian', 'shouQi')"
         :zhan-kai="shuRuKuangZhanKai"
         :ke-zhan-kai="zhanKaiKeJian"
+        :shi-shou-ji="shiShouJiBan"
+        :you-nei-rong="youShuRuNeiRong"
         @dian-ji-lu-yin="qieHuanLuYinMoShi"
         @zhun-bei="zhunBeiLuYin"
         @kai-shi="kaiShiLuYin"
@@ -388,6 +377,7 @@
           :zhan-wei-fu="huoQuFanYi('liaoTian', 'shuRuXiaoXi')"
           :zui-da-chang-du="XiaoXiPeiZhi.zuiDaXiaoXiChangDu"
           :zhan-kai="shuRuKuangZhanKai"
+          :jin-zhi-ju-jiao="mianBanDangQian !== 'wu'"
           @nei-rong-bian-hua="shuRuQuDuoHang = $event"
           @geng-xin-guang-biao="daiFaGengXinGuangBiao"
           @bian-ji="chuLiShuRuQuBianJi"
@@ -599,6 +589,8 @@ import RequestError from '@/components/请求错误.vue'
 import { chongQianMeiTiURL, fanYiWenBen as fanYiWenBenApi, shangChuanMeiTi, zhuanXieYuYin } from '@/api/聊天'
 import { shiShiPinXiaoXi, baoCunMeiTiXiaoXi } from '@/utils/多模态'
 import { use复盘 } from '@/composables/use复盘'
+import { 读取键盘高 } from '@/composables/use键盘高度'
+import { use手机版 } from '@/composables/use手机版'
 import { fuZhiWenBen, use长按菜单, type CaiDanXiaoXi } from '@/composables/use长按菜单'
 import { use添加到表情 } from '@/composables/use添加到表情'
 import { use表情提交 } from '@/composables/use表情提交'
@@ -650,7 +642,7 @@ const youXiShiJianZhanKai = ref(false)
 const youXiShiJianLeiXing = ref<'shengli' | 'shibai'>('shengli')
 const youXiShiJianNeiRong = ref('')
 const mianBanJiaGou = ref<{ $el?: HTMLElement } | null>(null)
-const shuRuKuangRef = ref<{ juJiaoMoWei?: () => void } | null>(null)
+const shuRuKuangRef = ref<{ juJiaoMoWei?: () => void; huoQuYuansu?: () => HTMLElement | null } | null>(null)
 const xiaoxiQuYuRef = computed(() => mianBanJiaGou.value?.$el ?? null)
 const guanLiJianKongZhanKai = ref(false)
 const dangQianShiJian = ref(Date.now())
@@ -831,11 +823,17 @@ const biaoQingMianBanRongQi = {
   dingZaiDiBu: yiDingZaiDiBu,
 }
 
+function shouHuiJianPanJiaoChu(): void {
+  const yuanSu = shuRuKuangRef.value?.huoQuYuansu?.()
+  if (yuanSu && document.activeElement === yuanSu) yuanSu.blur()
+}
+
 function qieHuanEmojiMianBan(): void {
   emojiMianBanZhanKai.value = !emojiMianBanZhanKai.value
   if (emojiMianBanZhanKai.value) {
     gengDuoMianBanZhanKai.value = false
     guanBiLuYinMoShi()
+    shouHuiJianPanJiaoChu()
   }
 }
 
@@ -1040,19 +1038,12 @@ const {
   fuPanZongJie,
   fuPanZongJieFenKuai,
   fuPanGuDingZiDuan,
-  fuPanWeiJieSuan,
+  fuPanZhaXingTiShi,
   fuPanJieJuFenKuai,
   fuPanQiTaFenKuai,
   fuPanJiaZaiZhong,
   fuPanWuLiaoTianJiLu,
-  fuPanShiBai,
-  keJianPiZhu,
-  haiYouGengDuo,
-  zongDuanShu,
-  zhanKaiPiZhuFenZu,
-  zhanKaiQuanBu,
   jiaZaiFuPanShuJu,
-  chongShiFuPan,
   tuiChuFuPan,
 } = use复盘({
   luYou: router,
@@ -1199,7 +1190,11 @@ async function chongShiJiaZai() {
 
 function qieHuanGengDuoMianBan() {
   gengDuoMianBanZhanKai.value = !gengDuoMianBanZhanKai.value
-  if (gengDuoMianBanZhanKai.value) emojiMianBanZhanKai.value = false
+  if (gengDuoMianBanZhanKai.value) {
+    emojiMianBanZhanKai.value = false
+    guanBiLuYinMoShi()
+    shouHuiJianPanJiaoChu()
+  }
 }
 
 function guanBiGengDuoMianBan() {
@@ -1302,6 +1297,11 @@ const liaoTianSuoDing = computed(() => {
   return 聊天仓库.youXiYiJieShu && !聊天仓库.keJiXuLiaoTian
 })
 
+const shiShouJiBan = use手机版()
+const youShuRuNeiRong = computed(
+  () => shuRuNeiRong.value.trim().length > 0 || daiFaYouTuPian.value,
+)
+
 const keYiFaSong = computed(() => {
   if (daiFaTouDiZhong.value) return false
   const neiRong = shuRuNeiRong.value.trim()
@@ -1347,11 +1347,7 @@ function huaDongShuRuLanKeJian() {
 }
 
 function chuLiShiJiaoKouBianHua() {
-  if (!window.visualViewport) return
-  const shiJiaoKouGaoDu = window.visualViewport.height
-  const buJuGaoDu = window.innerHeight
-  const jianPanPianYi = Math.max(0, buJuGaoDu - shiJiaoKouGaoDu)
-  if (jianPanPianYi > 80 && yiDingZaiDiBu.value) {
+  if (读取键盘高() > 0 && yiDingZaiDiBu.value) {
     huaDongShuRuLanKeJian()
   }
 }
@@ -1367,6 +1363,8 @@ function chuLiYeMianKeJianXing() {
 }
 
 function chuLiShuRuKuangJuJiao() {
+  emojiMianBanZhanKai.value = false
+  gengDuoMianBanZhanKai.value = false
   if (yiDingZaiDiBu.value) huaDongShuRuLanKeJian()
 }
 

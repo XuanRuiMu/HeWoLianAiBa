@@ -38,6 +38,7 @@ vi.mock('../../services/媒体存储', () => ({
   shengChengMeiTiYinYong: (sha: string) => `/api/媒体/${sha}`,
   shengChengQianMingURL: (sha: string) => `/api/媒体/${sha}`,
   zhongXinQianMingMeiTiURL: () => null,
+  qianMingTouXiangChuCan: (cun: unknown) => (cun ? String(cun) : null),
   tiQuMeiTiSha: () => null,
 }))
 vi.mock('../../services/外观自定义', () => ({

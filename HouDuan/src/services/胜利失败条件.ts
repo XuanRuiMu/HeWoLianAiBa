@@ -459,8 +459,8 @@ function yiBuChuFaFuPanShengCheng(yong_hu_id: string, jiao_se_id: string): void 
     )
     const dangAnId = dangAnJieGuo?.rows?.[0]?.ID
     if (!dangAnId) return
-    const { shengChengFuPan } = await import('./复盘')
-    await shengChengFuPan(yong_hu_id, jiao_se_id, String(dangAnId))
+    const { 确保复盘生成 } = await import('./复盘调度')
+    await 确保复盘生成(String(dangAnId))
   })().catch((cuo_wu) => {
     debug日志.error('胜负判定', '异步触发复盘生成失败', { xiang_qing: { cuo_wu: String(cuo_wu) } })
   })

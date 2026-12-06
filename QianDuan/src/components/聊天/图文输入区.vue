@@ -60,6 +60,7 @@ const props = defineProps<{
   zhanWeiFu: string
   zuiDaChangDu: number
   zhanKai?: boolean
+  jinZhiJuJiao?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -792,6 +793,7 @@ function chuLiFuZhi(shiJian: ClipboardEvent): void {
 function huiYingWaiLaiGuangBiao(): void {
   const cao = bianJiQiRef.value
   if (!cao || zuHeiZhong.value) return
+  if (props.jinZhiJuJiao) return
   const muBiao = props.guangBiao
   const xuanQu = huoQuXuanQu()
   if (keYiJieGuanXuanQu(cao, xuanQu)) {

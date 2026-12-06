@@ -86,7 +86,8 @@ import { 使用用户仓库 } from '@/stores/用户'
 import { 使用聊天仓库 } from '@/stores/聊天'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 import { gouJianCaoDiDiZhi, shiFouCaoDiDiaoShi } from '@/utils/CaoDiBeiJing'
-import { BujuPeiZhi, caoDiPeiZhi } from '@/config/站点配置'
+import { caoDiPeiZhi } from '@/config/站点配置'
+import { 读取键盘高, use键盘高度 } from '@/composables/use键盘高度'
 import { huoQuFanYi } from '@/config/翻译表'
 import { 解析性别 } from '@/utils/性别'
 import { 使用用户设置仓库 } from '@/stores/用户设置'
@@ -624,7 +625,7 @@ function gengXinShiJiaoKouGaoDu() {
   }
   const keShiGaoDu = window.visualViewport.height
   if (keShiGaoDu <= 0) return
-  const jianPanZhanKai = buJuGaoDu - keShiGaoDu >= BujuPeiZhi.jianPanZhanKaiYuZhi
+  const jianPanZhanKai = 读取键盘高() > 0
   document.documentElement.style.setProperty(
     '--shi-jiao-kou-gao-du',
     `${jianPanZhanKai ? keShiGaoDu : buJuGaoDu}px`,
@@ -645,6 +646,9 @@ function jianCeAnQuanQuYu() {
   gen.style.setProperty('--anquan-quyu-shang', '0px')
   gen.style.setProperty('--anquan-quyu-xia', '0px')
 }
+
+const { 键盘高: 键盘高度值 } = use键盘高度()
+watch(键盘高度值, () => gengXinShiJiaoKouGaoDu())
 
 onMounted(() => {
   用户仓库.queBaoShenFenJiuXu()

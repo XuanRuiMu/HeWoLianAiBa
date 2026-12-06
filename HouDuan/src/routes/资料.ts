@@ -23,6 +23,7 @@ import {
   liuShiBaoCunMeiTi,
   MeiTiCunChuCuoWu,
   shengChengMeiTiYinYong,
+  qianMingTouXiangChuCan,
   zhongXinQianMingMeiTiURL,
 } from '../services/媒体存储'
 import { panDingMeiTiShenHeChuCan } from '../services/媒体审核出参'
@@ -157,6 +158,7 @@ luYou.post('/头像', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
   await new Promise<void>((jieJue) => {
     let yiXiangYing = false
     let chuLiGuoWenJian = false
+    let wenJianChaoXian = false
     const huiYing = (fn: () => void) => {
       if (yiXiangYing) return
       yiXiangYing = true
@@ -169,6 +171,11 @@ luYou.post('/头像', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
         return
       }
       chuLiGuoWenJian = true
+      wenJianLiu.on('limit', () => {
+        wenJianChaoXian = true
+        huiYing(() => shiBaiXiangYing(xiangYing, 413, huoQuFanYi('ziLiao', 'touXiangTaiDa')))
+        wenJianLiu.resume()
+      })
       const wenJianLeiXing = String(xinXi.mimeType || '').split(';')[0].trim().toLowerCase()
       if (!TouXiangMimeBaiMingDan.has(wenJianLeiXing)) {
         wenJianLiu.resume()
@@ -177,10 +184,7 @@ luYou.post('/头像', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
       }
       liuShiBaoCunMeiTi(wenJianLiu, xinXi.filename || 'touxiang', wenJianLeiXing, 'tupian', yongHu.用户ID)
         .then((jieGuo) => {
-          if (jieGuo.daXiao > TouXiangZuiDaZiJie) {
-            huiYing(() => shiBaiXiangYing(xiangYing, 400, huoQuFanYi('ziLiao', 'touXiangTaiDa')))
-            return
-          }
+          if (wenJianChaoXian) return
           const touXiangYinYong = shengChengMeiTiYinYong(jieGuo.sha256)
           const touXiangURL = zhongXinQianMingMeiTiURL(touXiangYinYong, yongHu.用户ID) || touXiangYinYong
           数据库.query(`UPDATE "用户" SET "头像" = $1, "更新时间" = NOW() WHERE "ID" = $2`, [touXiangYinYong, yongHu.用户ID])
@@ -223,6 +227,11 @@ luYou.post('/头像', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
       if (!chuLiGuoWenJian) {
         huiYing(() => shiBaiXiangYing(xiangYing, 400, huoQuFanYi('ziLiao', 'touXiangQueShaoWenJian')))
       }
+      jieJue()
+    })
+    qingQiu.on('aborted', () => {
+      busboy.destroy()
+      huiYing(() => undefined)
       jieJue()
     })
     qingQiu.pipe(busboy)
@@ -276,7 +285,7 @@ luYou.get('/名片/:userId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, x
       id: String(hang['ID']),
       yong_hu_ming: hang['用户名'] ? String(hang['用户名']) : null,
       ni_cheng: hang['昵称'] ? String(hang['昵称']) : null,
-      tou_xiang: hang['头像'] ? String(hang['头像']) : null,
+      tou_xiang: qianMingTouXiangChuCan(hang['头像'], yongHu.用户ID),
       qian_ming: qianMing,
       shi_hao_you: shiHaoYou,
       shi_zi_ji: shiZiJi,

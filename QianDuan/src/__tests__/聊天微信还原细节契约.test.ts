@@ -175,20 +175,18 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(huoQuFanYi('liaoTian', 'shouQi')).toBe('收起')
     expect(输入栏源).toContain('<path d="M6 10.2 12 4.6l6 5.6" />')
     expect(输入栏源).toContain('<path d="M6 13.8l6 5.6 6-5.6" />')
+    // 需求5 变更：旧契约「展开键不可见也占位」作废——它正是用户圈出的那条空白的一部分。
+    // 新契约：不可见时不参与布局（display:none），可见时宽度由同一令牌给出，
+    // 且宽度不做过渡（宽度动画会在每一帧触发重排，才是真正的抖动源）。
     const 按钮 = 取规则(输入栏源, '.zhan-kai-anniu')
     expect(按钮).toContain('position: relative')
-    expect(按钮, '常态隐去也要占位，不能把宽度收成 0').toContain(
-      'width: var(--shuru-zhan-kai-kuan-du)',
-    )
+    expect(按钮, '不可见时不占宽').toContain('display: none')
+    expect(按钮).toContain('width: var(--shuru-zhan-kai-kuan-du)')
     expect(按钮).toContain('min-width: var(--shuru-zhan-kai-kuan-du)')
     expect(按钮).toContain('flex-shrink: 0')
-    expect(按钮).toContain('opacity: 0')
-    expect(按钮).toContain('pointer-events: none')
     expect(按钮).not.toContain('position: absolute')
-    expect(按钮, '显隐不再动宽度，避免折行瞬间抖动').not.toContain('width 180ms')
-    expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian')).toContain('opacity: 1')
-    expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian')).toContain('pointer-events: auto')
-    expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian'), '显隐不再改宽度').not.toContain('width:')
+    expect(按钮, '显隐不动宽度').not.toContain('width 180ms')
+    expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian')).toContain('display: flex')
     expect(输入栏源, '展开态由同一组路径旋转得出，不再换图标').not.toContain(
       '<path d="M6 4.6 12 10.2l6-5.6" />',
     )
@@ -311,17 +309,19 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(聊天页源).toContain('qieHuanEmojiMianBan')
   })
 
-  it('发送与加号并存常驻，发送态由禁用滤镜表达且收起扩展面板', () => {
+  // 需求2 变更：手机版的加号与发送键改为同槽互斥（有内容才切发送），
+  // 桌面与 iPad 维持「发送常驻 + 加号并存」。旧契约「发送与加号并存常驻」
+  // 只对桌面成立，故本节改断桌面分支，手机分支由 手机工具栏同槽互斥 测试覆盖。
+  it('桌面发送与加号并存常驻，手机改同槽互斥，发送态由禁用滤镜表达', () => {
     const 栏 = 输入栏片段()
-    const 发送位 = 栏.indexOf('class="fasong-anniu"')
-    const 加位 = 栏.indexOf('class="gengduo-plus-anniu"')
-    expect(发送位).toBeGreaterThan(-1)
-    expect(加位).toBeGreaterThan(发送位)
+    expect(栏).toContain('v-if="!shiShouJi"')
+    expect(栏).toContain('class="shou-ji-cao-wei"')
+    expect(栏).toContain('v-if="youNeiRong"')
+    expect(栏).toContain('class="fasong-anniu shou-ji-fasong-anniu"')
     expect(栏).toContain(':disabled="!keFaSong"')
     expect(栏).toContain("emit('fa-song')")
     expect(栏).toContain("@click.stop=\"emit('dian-ji-geng-duo')\"")
     expect(栏).not.toContain('v-if="keFaSong"')
-    expect(栏).not.toContain('v-else')
     expect(取规则(输入栏源, '.fasong-anniu')).toContain('height: var(--shuru-danxing-gao-du)')
     expect(取规则(输入栏源, '.fasong-anniu')).toContain('line-height: 1')
     const 禁用规则 = 取规则(输入栏源, '.fasong-anniu:disabled')

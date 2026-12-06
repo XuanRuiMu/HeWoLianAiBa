@@ -61,6 +61,44 @@ export class TuPianChiCunCuoWu extends Error {
   }
 }
 
+export const 头像字节预算 = 2 * 1024 * 1024 - 64 * 1024
+
+export async function yaSuoTouXiangZhiYuSuan(
+  file: File | Blob,
+  yuSuan: number = 头像字节预算,
+): Promise<Blob> {
+  if (file.size <= yuSuan) return file
+  const weiTu = await jiaZaiBitmap(file)
+  try {
+    const jiHua: Array<{ bian: number; zhi: number }> = [
+      { bian: 1024, zhi: 0.9 },
+      { bian: 768, zhi: 0.86 },
+      { bian: 640, zhi: 0.8 },
+      { bian: 512, zhi: 0.72 },
+      { bian: 384, zhi: 0.65 },
+    ]
+    let zuiXiao: Blob | null = null
+    for (const bu of jiHua) {
+      const changBian = Math.max(weiTu.width, weiTu.height)
+      const biLi = Math.min(1, bu.bian / changBian)
+      const huaBu = document.createElement('canvas')
+      huaBu.width = Math.max(1, Math.round(weiTu.width * biLi))
+      huaBu.height = Math.max(1, Math.round(weiTu.height * biLi))
+      const shangXiaWen = huaBu.getContext('2d')
+      if (!shangXiaWen) break
+      shangXiaWen.fillStyle = '#ffffff'
+      shangXiaWen.fillRect(0, 0, huaBu.width, huaBu.height)
+      weiTu.huiZhi(shangXiaWen, huaBu.width, huaBu.height)
+      const blob = await zhuanBlob(huaBu, 'image/jpeg', bu.zhi)
+      if (!zuiXiao || blob.size < zuiXiao.size) zuiXiao = blob
+      if (blob.size <= yuSuan) return blob
+    }
+    return zuiXiao ?? file
+  } finally {
+    weiTu.shiFang()
+  }
+}
+
 export async function yaSuoTuPiang(file: File | Blob, zuiDaChiCun?: number): Promise<Blob> {
   const mime = (file.type || '').toLowerCase()
   if (mime.includes('gif')) {

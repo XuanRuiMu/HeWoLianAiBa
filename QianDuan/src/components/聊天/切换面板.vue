@@ -2,8 +2,8 @@
   <div
     ref="rongQi"
     class="qiehuan-mianban"
-    :class="{ 'qiehuan-mianban--dan': danDuDongHua }"
-    :style="{ height: mianBanGao + 'px' }"
+    :class="{ 'qiehuan-mianban--dan': danDuDongHua, 'qiehuan-mianban--gen-jian': 键盘高 > 0 }"
+    :style="{ height: xianShiGao + 'px' }"
     @transitionend="chuLiGuoDuJieShu"
   >
     <div
@@ -28,7 +28,9 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { use键盘高度 } from '@/composables/use键盘高度'
+import { 计算面板高 } from '@/composables/use停靠区'
 
 export type 面板档 = 'yi' | 'er' | 'wu'
 
@@ -45,6 +47,15 @@ const rongQi = ref<HTMLElement | null>(null)
 const yiCeng = ref<HTMLElement | null>(null)
 const erCeng = ref<HTMLElement | null>(null)
 const mianBanGao = ref(0)
+const 无键盘自然高 = ref(0)
+const { 键盘高 } = use键盘高度()
+const 基准自然高 = computed(() =>
+  键盘高.value > 0 ? 无键盘自然高.value : mianBanGao.value,
+)
+const xianShiGao = computed(() => 计算面板高(基准自然高.value, props.dangQian, 键盘高.value))
+watch(键盘高, (gao) => {
+  if (gao === 0) 无键盘自然高.value = mianBanGao.value
+})
 let guanChaQi: ResizeObserver | null = null
 
 function dangQianCeng(): HTMLElement | null {
@@ -58,6 +69,7 @@ function liangGao(): void {
   const gao = ceng ? Math.ceil(ceng.getBoundingClientRect().height) : 0
   if (gao === mianBanGao.value) return
   mianBanGao.value = gao
+  if (键盘高.value === 0) 无键盘自然高.value = gao
   emit('gao-bian', gao)
 }
 
@@ -97,6 +109,10 @@ onBeforeUnmount(() => {
   width: 100%;
   transition: height var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu, ease);
   box-sizing: border-box;
+}
+
+.qiehuan-mianban--gen-jian {
+  transition: none;
 }
 
 .qiehuan-ceng {

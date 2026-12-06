@@ -83,8 +83,11 @@ describe('军师是一个写死的具体的人', () => {
     }
   })
 
-  it('方言与地域梗不进入人设，只留说法上的幽默', () => {
-    expect(系统提示).toContain('不靠方言词、口音和地域梗充数')
+  it('天津味留在说法里：不学方言词与口音，也不把幽默一起禁掉', () => {
+    expect(系统提示).toContain('天津味在说法上')
+    expect(系统提示).toContain('不学方言词、不模仿口音、不堆地域梗')
+    expect(系统提示).toContain('天津人的松弛和幽默留在说法里')
+    expect(系统提示).not.toContain('不要使用方言腔')
   })
 
   it('人设只写一份，系统提示从同一份文本展开', () => {
@@ -179,6 +182,15 @@ describe('人设不影响清洗与过滤链路', () => {
     expect(正文).not.toContain('放心投入')
     expect(结果.zhi_dao_fen_duan?.xiaYiBuZenMeHui).toBe('我见过太多这种开局')
     expect(结果.zhi_dao_fen_duan?.kanDaoDeJiXiang).toContain('隔很久才回')
+  })
+
+  it('关键提醒里的口语调侃不被整句过滤吃掉', async () => {
+    const 调侃 = '你这几句问得跟查户口似的，急啥，先把话头接住再说'
+    造回复({ 当前局面: '刚寒暄完', 下一步怎么回: '你呢', 关键提醒: 调侃 })
+    const 结果 = await shengChengJunShiZhiDao(
+      造参数(构建军师可见性({ 是否渣型: false, 随机性格: false, 对局模式: 'putong' }, 好感度)),
+    )
+    expect(结果.zhi_dao_fen_duan?.kanDaoDeJiXiang).toBe(调侃)
   })
 
   it('模型收到的系统消息就是配置里的那份人设原文', async () => {

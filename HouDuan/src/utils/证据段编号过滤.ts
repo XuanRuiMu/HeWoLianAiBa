@@ -16,6 +16,21 @@ const 编号整组 = new RegExp(
 )
 const 全角数字 = /[０-９]/g
 
+const 段号带引文 = /第\s*[\d０-９]{1,3}\s*(?:[～~\-–—至到]\s*[\d０-９]{1,3}\s*)?段\s*[『「“"]([^』」”"]*)[』」”"]/g
+const 段号引用 = /第\s*[\d０-９]{1,3}\s*(?:[～~\-–—至到]\s*[\d０-９]{1,3}\s*)?段/g
+
+export function 抹去段号引用(文本: string): string {
+  if (!文本) return ''
+  return 半角数字(文本)
+    .replace(段号带引文, '「$1」')
+    .replace(段号引用, '')
+    .replace(/[（(【\[]\s*[）)】\]]/g, '')
+    .replace(/([，,、])\s*([，,。！？；;])/g, '$2')
+    .replace(/^[，,、\s]+/g, '')
+    .replace(/[ 	]{2,}/g, ' ')
+    .trim()
+}
+
 function 半角数字(文本: string): string {
   return 文本.replace(全角数字, (字) => String(字.charCodeAt(0) - 0xff10))
 }
@@ -72,8 +87,9 @@ export function 抹去分段的证据段编号<T extends object>(分段: T): T {
 
 export function 抹去证据段编号(文本: string): string {
   if (!文本) return ''
-  const 原文 = 半角数字(文本)
-  if (!含证据段编号(原文)) return 文本
+  const yuanShi = 抹去段号引用(文本)
+  const 原文 = 半角数字(yuanShi)
+  if (!含证据段编号(原文)) return yuanShi
   const 干净 = 切句(原文)
     .map((句) => {
       if (!句.有编号) return 句.文本

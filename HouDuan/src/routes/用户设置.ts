@@ -12,6 +12,7 @@ import {
   MeiTiCunChuCuoWu,
   shengChengMeiTiYinYong,
   shengChengQianMingURL,
+  qianMingTouXiangChuCan,
   zhongXinQianMingMeiTiURL,
   type MeiTiBaoCunJieGuo,
 } from '../services/媒体存储'
@@ -240,7 +241,7 @@ luYou.get('/', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Resp
     return chengGongXiangYing(xiangYing, {
       uid: yongHu.用户ID,
       shou_ji_hao: String(hang?.['手机号'] || ''),
-      tou_xiang: hang?.['头像'] ? String(hang['头像']) : null,
+      tou_xiang: qianMingTouXiangChuCan(hang?.['头像'], yongHu.用户ID),
       qian_ming: hang?.['签名'] ? String(hang['签名']) : null,
       qian_ming_ke_jian_xing: typeof hang?.['签名可见性'] === 'string' ? String(hang['签名可见性']) : 'gong_kai',
       qian_ming_bai_ming_dan: Array.isArray(白名单Raw) ? 白名单Raw.map((x) => String(x)) : [],

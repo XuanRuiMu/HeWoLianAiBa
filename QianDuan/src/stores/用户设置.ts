@@ -9,7 +9,7 @@ import {
   baoCunWaiGuan,
   shangChuanDuiXiangTouXiang as shangChuanDuiXiangTouXiangApi,
 } from '@/api/社交'
-import { shiHeFaKeJianXing, type KeJianXing } from '@/api/资料'
+import { shangChuanTouXiang, shiHeFaKeJianXing, type KeJianXing } from '@/api/资料'
 import { 使用主题仓库, 浅色值 } from '@/stores/主题'
 import {
   QiPaoZiJiMoRen,
@@ -23,7 +23,7 @@ import { huoQuFanYi } from '@/config/翻译表'
 import { huoQuQiPaoMingCheng } from '@/config/气泡主题文案'
 import { 归一前台错误, type QianTaiCuoWu } from '@/utils/前台错误'
 import { baoCunShuJu, duQuShuJu } from '@/utils/本地存储'
-import { TuPianChiCunCuoWu, yaSuoTuPiang } from '@/utils/图片压缩'
+import { TuPianChiCunCuoWu, yaSuoTouXiangZhiYuSuan, yaSuoTuPiang } from '@/utils/图片压缩'
 import {
   BeiJingFenZu,
   WaiGuanBeiJingMingChengZuiDaZiFu,
@@ -210,6 +210,9 @@ export const 使用用户设置仓库 = defineStore('用户设置', () => {
   const yongHuBianHao = ref('')
   const shouJiHao = ref('')
   const touXiang = ref<string | null>(null)
+  const touXiangShangChuanZhong = ref(false)
+  const touXiangShangChuanShiBai = ref(false)
+  let touXiangChuanShuHao = 0
   const qianMing = ref<string | null>(null)
   const qianMingKeJianXing = ref<KeJianXing>('gong_kai')
   const qianMingBaiMingDan = ref<string[]>([])
@@ -701,10 +704,32 @@ export const 使用用户设置仓库 = defineStore('用户设置', () => {
     }
   }
 
+  async function shangChuanTouXiangQingQiu(wenJian: Blob): Promise<boolean> {
+    if (touXiangShangChuanZhong.value) return false
+    const benCi = ++touXiangChuanShuHao
+    touXiangShangChuanZhong.value = true
+    touXiangShangChuanShiBai.value = false
+    try {
+      const yaSuoHou = await yaSuoTouXiangZhiYuSuan(wenJian)
+      const diZhi = await shangChuanTouXiang(yaSuoHou)
+      if (benCi !== touXiangChuanShuHao) return false
+      touXiang.value = diZhi
+      return true
+    } catch {
+      if (benCi === touXiangChuanShuHao) touXiangShangChuanShiBai.value = true
+      return false
+    } finally {
+      if (benCi === touXiangChuanShuHao) touXiangShangChuanZhong.value = false
+    }
+  }
+
   return {
     yongHuBianHao,
     shouJiHao,
     touXiang,
+    touXiangShangChuanZhong,
+    touXiangShangChuanShiBai,
+    shangChuanTouXiangQingQiu,
     qianMing,
     qianMingKeJianXing,
     qianMingBaiMingDan,

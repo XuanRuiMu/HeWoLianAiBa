@@ -221,7 +221,7 @@
           @keydown="yongHuChuFaQiJianPan"
         >
           <span class="yonghu-xiao-wei">
-            <TouXiang :tou-xiang="touXiangDiZhi" :mo-ren-zi="xianShiNiCheng.slice(0, 1)" />
+            <TouXiang :tou-xiang="touXiangDiZhi" :mo-ren-zi="xianShiNiCheng.slice(0, 1)" @error="huiTuiGuoQiTouXiang" />
           </span>
           <span class="yonghu-mingcheng">{{ xianShiNiCheng }}</span>
           <span
@@ -273,7 +273,7 @@
                 @click="tiaoZhuanZhangHao('tou-xiang')"
               >
                 <span class="ziliao-wei">
-                  <TouXiang :tou-xiang="touXiangDiZhi" :mo-ren-zi="xianShiNiCheng.slice(0, 1)" />
+                  <TouXiang :tou-xiang="touXiangDiZhi" :mo-ren-zi="xianShiNiCheng.slice(0, 1)" @error="huiTuiGuoQiTouXiang" />
                 </span>
                 <span class="ziliao-wenzi">
                   <span class="ziliao-mingcheng">{{ xianShiNiCheng }}</span>
@@ -1095,6 +1095,10 @@ function tiaoZhuanZhangHao(maoDian?: string): void {
 }
 
 const touXiangDiZhi = computed(() => 设置仓库.touXiang || 用户仓库.dangQianYongHu?.tou_xiang || null)
+
+function huiTuiGuoQiTouXiang(): void {
+  if (设置仓库.touXiang) 设置仓库.touXiang = null
+}
 const qianMingYuLan = computed(() => 设置仓库.qianMing || 用户仓库.dangQianYongHu?.qian_ming || '')
 
 function jinRuHaoYou(): void {

@@ -183,11 +183,9 @@
               v-for="dangAn in xianShiDangAnLieBiao"
               :key="dangAn.id"
               class="zhanji-kapian"
-              :class="{
-                xuanZhong: xuanZhongIds.has(dangAn.id),
-                'zhanji-kapian--fu-zheng': fuZhengId === dangAn.id,
-              }"
               :data-id="dangAn.id"
+              :data-xuan-zhong="xuanZhongIds.has(dangAn.id) ? 'true' : 'false'"
+              :data-fu-zheng="fuZhengId === dangAn.id ? 'true' : 'false'"
               tabindex="0"
               @keydown.up.self.prevent="yidongJiLu(dangAn.id, -1)"
               @keydown.down.self.prevent="yidongJiLu(dangAn.id, 1)"
@@ -1748,7 +1746,7 @@ defineExpose({
   transform: none;
 }
 
-.zhanji-kapian.xuanZhong > .zhanji-kapian-nei {
+.zhanji-kapian[data-xuan-zhong='true'] > .zhanji-kapian-nei {
   background: #241722;
   border-color: var(--xuanzhong-huan-yanse);
   box-shadow:
@@ -2047,7 +2045,7 @@ defineExpose({
   }
 }
 
-.zhanji-kapian--fu-zheng > .zhanji-kapian-nei {
+.zhanji-kapian[data-fu-zheng='true'] > .zhanji-kapian-nei {
   animation: kapian-luo-wei-fu-zheng var(--tuo-zhuai-qing-xie) var(--quxian-huan-ying) both;
 }
 
@@ -2256,7 +2254,7 @@ defineExpose({
   transform: none;
 }
 
-:root[data-theme='light'] .zhanji-kapian.xuanZhong > .zhanji-kapian-nei {
+:root[data-theme='light'] .zhanji-kapian[data-xuan-zhong='true'] > .zhanji-kapian-nei {
   background: #fff0f6;
   border-color: var(--xuanzhong-huan-yanse);
   box-shadow:
@@ -2426,7 +2424,7 @@ defineExpose({
     animation: none !important;
     transform: none !important;
   }
-  .zhanji-kapian--fu-zheng > .zhanji-kapian-nei {
+  .zhanji-kapian[data-fu-zheng='true'] > .zhanji-kapian-nei {
     animation: none !important;
     transform: none !important;
   }

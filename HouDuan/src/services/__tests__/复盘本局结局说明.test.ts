@@ -211,11 +211,12 @@ describe('复盘必须读到并讲明白本局结局', () => {
     const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
     const hangLie = (jieGuo?.fu_pan_nei_rong || '').split('\n').filter(Boolean)
 
-    expect(hangLie).toHaveLength(5)
+    // 需求6：用户表现并进结局原因，总结由 5 行收敛为 4 行。
+    expect(hangLie).toHaveLength(4)
     expect(hangLie[0]).toContain('本局结局：')
     expect(hangLie[1]).toContain('结局原因：')
     expect(hangLie[2]).toContain('对象类型：')
-    expect(hangLie[4]).toContain('改进建议：')
+    expect(hangLie[3]).toContain('改进建议：')
     expect(Array.from(jieGuo?.fu_pan_nei_rong || '').length).toBeLessThanOrEqual(FuPanZongZiShuYuSuan)
   })
 
@@ -239,7 +240,7 @@ describe('复盘必须读到并讲明白本局结局', () => {
     expect(zongJie).toContain('本局结局：对方被你搞懵了（胜利）')
     expect(zongJie).toContain('结局原因：你发的东西让TA彻底看不懂')
     expect(zongJie).not.toContain('渣型')
-    expect(zongJie.split('\n')).toHaveLength(5)
+    expect(zongJie.split('\n')).toHaveLength(4)
   })
 
   it('摘要不是对象时也能取出原因，摘要为空时提示词不崩且仍要求讲清结局', async () => {
@@ -361,9 +362,10 @@ describe('结局字段不会被预算截断', () => {
       },
     )
     const hangLie = zongJie.split('\n')
-    expect(hangLie).toHaveLength(5)
-    expect(Array.from(hangLie[1].replace('结局原因：', '')).length).toBeLessThanOrEqual(40)
-    expect(hangLie[4]).toContain('改进建议：慢点')
+    expect(hangLie).toHaveLength(4)
+    // 需求6：结局原因合写了用户表现，字段预算相应是两个小字段之和。
+    expect(Array.from(hangLie[1].replace('结局原因：', '')).length).toBeLessThanOrEqual(80)
+    expect(hangLie[3]).toContain('改进建议：慢点')
   })
 })
 

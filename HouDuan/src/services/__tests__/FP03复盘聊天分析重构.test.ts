@@ -221,10 +221,10 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     expect(tiShiWen).toContain('只挑最值得说的段点评')
 
     // 表白过快、忽略条数都进了总结
-    expect(jieGuo?.fu_pan_nei_rong).toContain('表白太快了')
+    expect(jieGuo?.fu_pan_nei_rong).toContain('你太急了')
     expect(jieGuo?.fu_pan_nei_rong).toContain('已忽略1条')
-    // 四字段契约保持
-    expect(jieGuo?.fu_pan_nei_rong).toContain('用户表现：')
+    // 需求6：用户表现并进结局原因，不再单独成行
+    expect(jieGuo?.fu_pan_nei_rong).toContain('结局原因：')
     expect(jieGuo?.fu_pan_nei_rong).toContain('对象类型：')
 
     // 原99号不可定位意图升级为缺段/错号即失败；正常结果按实际有效段数完整保留
@@ -266,8 +266,8 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
     const zongJie = jieGuo?.fu_pan_nei_rong || ''
 
-    expect(zongJie).toContain('用户表现：')
-    expect(zongJie).toContain('表白太快了')
+    expect(zongJie).not.toContain('用户表现：')
+    expect(zongJie).toContain('结局原因：')
     expect(zongJie).toContain('你太急了')
     expect(zongJie).not.toContain('渣型')
     expect(zongJie).not.toContain('后台配置是渣型')

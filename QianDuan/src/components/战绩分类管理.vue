@@ -26,8 +26,8 @@
           v-for="(fenLei, suoYin) in fenLeiBiaoFuBen"
           :key="fenLei.id"
           class="fenlei-biao-qian"
-          :class="{ 'fenlei-biao-qian--jihuo': fenLei.id === dangQianFenLeiId }"
           :data-id="fenLei.id"
+          :data-jihuo="fenLei.id === dangQianFenLeiId ? 'true' : 'false'"
           @click="qieHuan(fenLei.id)"
         >
           <button
@@ -297,13 +297,13 @@ function onPaiXuGengXin(xinLieBiao: ZhanJiFenLei[]): void {
   overflow: hidden;
 }
 
-.fenlei-biao-qian--jihuo {
+.fenlei-biao-qian[data-jihuo='true'] {
   border-color: var(--yanse-zhanji);
   background: color-mix(in srgb, var(--yanse-zhanji) 12%, var(--beijing-kaopian));
   box-shadow: 3px 3px 0 var(--xuanzhong-qiangdiao-yinying);
 }
 
-.fenlei-biao-qian:not(.fenlei-biao-qian--jihuo):hover {
+.fenlei-biao-qian:not([data-jihuo='true']):hover {
   border-color: var(--yanse-zhanji-qian);
   background: color-mix(in srgb, var(--yanse-zhanji) 6%, var(--beijing-kaopian));
 }
@@ -411,7 +411,7 @@ button:disabled {
   color: var(--beijing-zhuse);
 }
 
-:root[data-theme='light'] .fenlei-biao-qian--jihuo {
+:root[data-theme='light'] .fenlei-biao-qian[data-jihuo='true'] {
   background: color-mix(in srgb, var(--yanse-zhanji) 8%, var(--beijing-kaopian));
 }
 

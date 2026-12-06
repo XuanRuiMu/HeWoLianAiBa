@@ -6,6 +6,7 @@ import { pipeline } from 'stream/promises'
 import type { Readable } from 'stream'
 import type { PoolClient } from 'pg'
 import { 数据库 } from '../数据库'
+import { debug日志 } from '../utils/debug日志'
 import { redis } from '../redis'
 import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { peiZhi } from '../config'
@@ -30,6 +31,52 @@ export interface MeiTiBaoCunJieGuo {
   yuanShiWenJianMing: string
   kuan: number | null
   gao: number | null
+}
+
+const PNG结尾 = Buffer.from([0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82])
+const JPEG结尾 = [0xff, 0xd9]
+const GIF结尾 = 0x3b
+
+async function 读取文件尾部(luJing: string, ziJieShu: number): Promise<Buffer> {
+  const chang = Math.min(65536, Math.max(0, ziJieShu))
+  if (chang <= 0) return Buffer.alloc(0)
+  const juBing = await fs.promises.open(luJing, 'r')
+  try {
+    const huanChong = Buffer.alloc(chang)
+    const { bytesRead } = await juBing.read(huanChong, 0, chang, Math.max(0, ziJieShu - chang))
+    return huanChong.subarray(0, bytesRead)
+  } finally {
+    await juBing.close().catch(() => undefined)
+  }
+}
+
+export async function 图片容器完整(
+  mime: string,
+  luJing: string,
+  ziJieShu: number,
+  touBu: Buffer,
+): Promise<boolean> {
+  const weiBa = await 读取文件尾部(luJing, ziJieShu)
+  if (weiBa.length === 0) return false
+  if (mime === 'image/png') {
+    return ziJieShu >= PNG结尾.length && weiBa.subarray(-PNG结尾.length).equals(PNG结尾)
+  }
+  if (mime === 'image/jpeg') {
+    for (let weiZhi = weiBa.length - 2; weiZhi >= 0; weiZhi--) {
+      if (weiBa[weiZhi] === JPEG结尾[0] && weiBa[weiZhi + 1] === JPEG结尾[1]) return true
+    }
+    return false
+  }
+  if (mime === 'image/gif') {
+    let weiZhi = weiBa.length - 1
+    while (weiZhi >= 0 && weiBa[weiZhi] === 0) weiZhi--
+    return weiZhi >= 0 && weiBa[weiZhi] === GIF结尾
+  }
+  if (mime === 'image/webp') {
+    if (ziJieShu < 12 || touBu.length < 8) return false
+    return touBu.readUInt32LE(4) + 8 <= ziJieShu
+  }
+  return true
 }
 
 export class MeiTiCunChuCuoWu extends Error {
@@ -229,6 +276,10 @@ export async function liuShiBaoCunMeiTi(
       await qingChuWenJian(linShiLuJing)
       throw new MeiTiCunChuCuoWu('meiTiNeiRongYuMIMEBuFu')
     }
+    if (!(await 图片容器完整(qingLiMIME, linShiLuJing, ziJieShu, touBu))) {
+      await qingChuWenJian(linShiLuJing)
+      throw new MeiTiCunChuCuoWu('meiTiNeiRongBuWanZheng')
+    }
   }
 
   try {
@@ -354,6 +405,19 @@ export function zhongXinQianMingMeiTiURL(
   return shengChengQianMingURL(sha256, 用户ID, youXiaoMiao ?? MeiTiPeiZhi.zhanShiYouXiaoMiao)
 }
 
+export function qianMingTouXiangChuCan(cun: unknown, 用户ID: string): string | null {
+  const wenBen = cun ? String(cun) : ''
+  if (!wenBen) return null
+  try {
+    return zhongXinQianMingMeiTiURL(wenBen, 用户ID) || wenBen
+  } catch (cuoWu) {
+    debug日志.warn('媒体签名', '头像中心签名失败，回退原引用', {
+      xiang_qing: { cuo_wu: String(cuoWu) },
+    })
+    return wenBen
+  }
+}
+
 function huoQuMeiTiCheXiaoJian(用户ID: string): string {
   return `${键前缀.媒体签名吊销}${用户ID}`
 }
@@ -378,6 +442,11 @@ SELECT 1
            WHERE hm."媒体ID" = mf."ID"
              AND hm."撤回" = FALSE
              AND $2 IN (hm."发送者ID", hm."接收者ID")
+        )
+     OR EXISTS (
+          SELECT 1
+            FROM "用户" yh
+           WHERE yh."头像" = '/api/媒体/' || mf."SHA256"
         )
    )
  LIMIT 1`

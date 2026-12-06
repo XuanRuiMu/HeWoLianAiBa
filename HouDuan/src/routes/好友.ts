@@ -10,6 +10,7 @@ import type { RenZhengQingQiu } from '../middleware/认证'
 import { 数据库 } from '../数据库'
 import { yanZhengUUID } from '../utils/验证'
 import { ShenHeFuWuBuKeYongJian, YunXuXiaoXiLeiXing, guiYiHuaShangChuanShiChang, shiHaoYouShangChuanLeiBie } from '../config/媒体配置'
+import { qianMingTouXiangChuCan } from '../services/媒体存储'
 import { liuShiBaoCunMeiTi, MeiTiCunChuCuoWu, shengChengQianMingURL } from '../services/媒体存储'
 import { panDingMeiTiShenHeChuCan } from '../services/媒体审核出参'
 import { panDuanKeJian, shiHeFaKeJianXing, 是否公开账号 } from '../services/可见性'
@@ -87,7 +88,7 @@ luYou.get('/搜索', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing
         id: duiFangId,
         yong_hu_ming: row['用户名'],
         ni_cheng: row['昵称'],
-        tou_xiang: row['头像'],
+        tou_xiang: qianMingTouXiangChuCan(row['头像'], yongHu.用户ID),
         qian_ming: qianMing,
         shou_ji_hao: yanMaShouJiHao(String(row['手机号'] || ''), row['公开手机号'] === true),
         shi_hao_you: youShiHaoYou,
@@ -166,7 +167,7 @@ luYou.get('/申请/收到的', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu,
         shen_qing_zhe_id: String(r['申请者ID']),
         yong_hu_ming: r['用户名'],
         ni_cheng: r['昵称'],
-        tou_xiang: r['头像'],
+        tou_xiang: qianMingTouXiangChuCan(r['头像'], yongHu.用户ID),
         chuang_jian_shi_jian: r['创建时间'],
       })),
     })
@@ -193,7 +194,7 @@ luYou.get('/申请/发出的', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu,
         zhuang_tai: r['状态'],
         yong_hu_ming: r['用户名'],
         ni_cheng: r['昵称'],
-        tou_xiang: r['头像'],
+        tou_xiang: qianMingTouXiangChuCan(r['头像'], yongHu.用户ID),
         chuang_jian_shi_jian: r['创建时间'],
       })),
     })
@@ -273,7 +274,7 @@ luYou.get('/列表', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing
           id: haoYouId,
           yong_hu_ming: r['用户名'],
           ni_cheng: r['昵称'],
-          tou_xiang: r['头像'],
+          tou_xiang: qianMingTouXiangChuCan(r['头像'], yongHu.用户ID),
           qian_ming: qianMing,
         }
       }),

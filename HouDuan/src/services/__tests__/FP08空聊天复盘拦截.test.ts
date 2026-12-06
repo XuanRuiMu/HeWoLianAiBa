@@ -136,7 +136,7 @@ describe('空聊天复盘拦截', () => {
 
     const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
 
-    expect(jieGuo?.fu_pan_nei_rong).toContain('用户表现：节奏稳')
+    expect(jieGuo?.fu_pan_nei_rong).toContain('节奏稳')
     expect(jieGuo?.fu_pan_pi_zhu).toHaveLength(1)
     expect(调用模型).toHaveBeenCalledTimes(1)
     expect(落库).toHaveBeenCalledTimes(1)

@@ -184,11 +184,13 @@ describe('复盘归因纪律兜底', () => {
 
     const 结果 = await shengChengFuPan(YongHu, JiaoSe, DangAn)
     const 正文 = 结果?.fu_pan_nei_rong || ''
-    const 用户表现 = 正文.split('\n').find((hang) => hang.startsWith('用户表现：')) || ''
+    const 结局原因 = 正文.split('\n').find((hang) => hang.startsWith('结局原因：')) || ''
 
-    expect(用户表现).not.toContain('都是因为TA是渣型')
-    expect(用户表现).toContain('表白太快了')
-    expect(用户表现).toContain('第3段')
+    expect(结局原因).not.toContain('都是因为TA是渣型')
+    expect(结局原因).toContain('你太急了')
+    expect(结局原因).toContain('『我喜欢你')
+    expect(结局原因).not.toContain('第3段')
+    expect(正文).not.toContain('用户表现：')
   })
 })
 
@@ -232,12 +234,15 @@ describe('段号与消息号统一', () => {
     expect(消息序号转段号([{ ...段列表[0], yi_che_hui: true }], 1)).toBeNull()
   })
 
-  it('渲染证据统一用第N段，不再用第N条', () => {
-    expect(渲染段号证据(段列表, 3, '我喜欢你')).toBe('第3段『我喜欢你』')
+  // 需求6 变更：玩家可见文案不再报「第几段」，只引用原话。
+  // 旧契约断言输出「第N段『…』」已作废；定位仍靠消息序号，只是不出现在文案里。
+  it('渲染证据只引用原话，不报段号', () => {
+    expect(渲染段号证据(段列表, 3, '我喜欢你')).toBe('『我喜欢你』')
     expect(渲染段号证据(段列表, 99, '找不到')).toBe('')
+    expect(渲染段号证据(段列表, 3, '我喜欢你')).not.toContain('段')
   })
 
-  it('一条消息被合并进更长的段时，证据指向那一段的段号', () => {
+  it('一条消息被合并进更长的段时，证据仍只给原话', () => {
     const 合并段: FuPanDuan[] = [
       {
         ...段列表[0],
@@ -247,6 +252,6 @@ describe('段号与消息号统一', () => {
         yuan_xu_hao: [1, 2],
       },
     ]
-    expect(渲染段号证据(合并段, 2, '刚忙完')).toBe('第1段『刚忙完』')
+    expect(渲染段号证据(合并段, 2, '刚忙完')).toBe('『刚忙完』')
   })
 })

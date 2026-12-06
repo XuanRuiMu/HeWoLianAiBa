@@ -178,6 +178,7 @@ export const fanYi = {
     meiTiGuoDa: '文件超出大小限制',
     meiTiMIMEBuZhiChi: '不支持的文件类型',
     meiTiNeiRongYuMIMEBuFu: '文件内容与类型不符',
+    meiTiNeiRongBuWanZheng: '文件没有传完整，请重新上传',
     qianMingWuXiao: '访问链接无效或已过期',
     meiTiBuCunZai: '媒体文件不存在',
     meiTiYiShiXiao: '这个图片已经失效了',

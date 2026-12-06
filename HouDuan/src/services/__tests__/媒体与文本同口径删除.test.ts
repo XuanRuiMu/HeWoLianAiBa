@@ -38,7 +38,6 @@ vi.mock('../公开编号', () => ({
   huoQuJiaoSeBianHao: vi.fn(async () => 'dui-wai-1'),
 }))
 
-import { redis } from '../../redis'
 import { 作废未送达用户消息 } from '../消息'
 
 const 临时根 = fs.mkdtempSync(path.join(os.tmpdir(), 'meiti-tongkeng-'))
