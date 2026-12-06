@@ -10,6 +10,8 @@
       :di-zhi="kuai.mei_ti_url || tuDiZhi"
       :shuo-ming="huoQuFanYi('duoMeiTi', 'tuPianYuLan')"
       :lei-bie="kuai.mei_ti_lei_bie"
+      :kuan="kuai.kuan ?? tuKuan"
+      :gao="kuai.gao ?? tuGao"
       @click.stop="emit('dian-ji', kuai.mei_ti_url || tuDiZhi)"
       @cuo-wu="emit('cuo-wu', $event)"
     />
@@ -28,9 +30,13 @@ withDefaults(
   defineProps<{
     kuaiLieBiao: XiaoXiKuaiChuCan[]
     tuDiZhi?: string | null
+    tuKuan?: number | null
+    tuGao?: number | null
   }>(),
   {
     tuDiZhi: null,
+    tuKuan: null,
+    tuGao: null,
   },
 )
 

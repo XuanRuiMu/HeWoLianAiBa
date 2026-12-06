@@ -100,6 +100,8 @@
                 <TuPianQiPao
                   :url="huoQuXiaoXiMeiTiURL(xiaoXi) || ''"
                   :lei-bie="xiaoXi.mei_ti_lei_bie"
+                  :kuan="xiaoXi.mei_ti_kuan"
+                  :gao="xiaoXi.mei_ti_gao"
                   @dian-ji="daKaiTuPianYuLan(xiaoXi, $event)"
                   @cuo-wu="shuaXinMeiTiURL(xiaoXi, $event)"
                 />
@@ -151,6 +153,8 @@
                   v-if="shiChunTuXiaoXi(xiaoXi)"
                   :kuai-lie-biao="huoQuXianShiKuai(xiaoXi)"
                   :tu-di-zhi="huoQuXiaoXiMeiTiURL(xiaoXi)"
+                  :tu-kuan="xiaoXi.mei_ti_kuan"
+                  :tu-gao="xiaoXi.mei_ti_gao"
                   @dian-ji="daKaiTuPianYuLan(xiaoXi, $event)"
                   @cuo-wu="shuaXinMeiTiURL(xiaoXi, $event)"
                 />
@@ -159,6 +163,8 @@
                     v-if="shiXuYaoKuaiXuanRan(xiaoXi)"
                     :kuai-lie-biao="huoQuXianShiKuai(xiaoXi)"
                     :tu-di-zhi="huoQuXiaoXiMeiTiURL(xiaoXi)"
+                    :tu-kuan="xiaoXi.mei_ti_kuan"
+                    :tu-gao="xiaoXi.mei_ti_gao"
                     @dian-ji="daKaiTuPianYuLan(xiaoXi, $event)"
                     @cuo-wu="shuaXinMeiTiURL(xiaoXi, $event)"
                   />

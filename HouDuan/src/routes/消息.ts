@@ -298,6 +298,8 @@ luYou.post(
               leiBie: jieGuo.leiBie,
               yuanShiWenJianMing: jieGuo.yuanShiWenJianMing,
               mei_ti_url: shengChengQianMingURL(jieGuo.sha256, yongHu.用户ID),
+              kuan: jieGuo.kuan,
+              gao: jieGuo.gao,
             })
           })
           .catch(async (cuoWu) => {

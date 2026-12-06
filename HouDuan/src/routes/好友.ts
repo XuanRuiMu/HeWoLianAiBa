@@ -308,7 +308,7 @@ export const HaoYouYuJu = {
   查消息列表: `
   SELECT m."ID", m."发送者ID", m."接收者ID", m."内容", m."类型", m."媒体ID",
          m."已读", m."撤回", m."创建时间", m."内容块", m."被引用消息ID",
-         f."SHA256", f."类别", f."原始文件名", f."大小字节", f."时长毫秒"
+         f."SHA256", f."类别", f."原始文件名", f."大小字节", f."时长毫秒", f."宽", f."高"
     FROM "好友消息" m
     LEFT JOIN "媒体文件" f ON f."ID" = m."媒体ID"
    WHERE ((m."发送者ID" = $1 AND m."接收者ID" = $2)
@@ -317,7 +317,7 @@ export const HaoYouYuJu = {
   查更早消息: `
   SELECT m."ID", m."发送者ID", m."接收者ID", m."内容", m."类型", m."媒体ID",
          m."已读", m."撤回", m."创建时间", m."内容块", m."被引用消息ID",
-         f."SHA256", f."类别", f."原始文件名", f."大小字节", f."时长毫秒"
+         f."SHA256", f."类别", f."原始文件名", f."大小字节", f."时长毫秒", f."宽", f."高"
     FROM "好友消息" m
     LEFT JOIN "媒体文件" f ON f."ID" = m."媒体ID"
    WHERE ((m."发送者ID" = $1 AND m."接收者ID" = $2)
@@ -353,6 +353,8 @@ export function yingSheHaoYouXiaoXi(
       yiCheHui || !row['原始文件名'] ? null : String(row['原始文件名']),
     mei_ti_da_xiao_zi_jie: yiCheHui || row['大小字节'] == null ? null : Number(row['大小字节']),
     mei_ti_shi_chang_hao_miao: yiCheHui || row['时长毫秒'] == null ? null : Number(row['时长毫秒']),
+    mei_ti_kuan: yiCheHui || row['宽'] == null ? null : Number(row['宽']),
+    mei_ti_gao: yiCheHui || row['高'] == null ? null : Number(row['高']),
     yi_du: row['已读'] === true,
     yi_che_hui: yiCheHui,
     shi_jian_chuo: new Date(row['创建时间'] as string | Date).getTime(),
@@ -462,6 +464,8 @@ luYou.post('/媒体', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
               leiBie: jieGuo.leiBie,
               yuanShiWenJianMing: jieGuo.yuanShiWenJianMing,
               mei_ti_url: shengChengQianMingURL(jieGuo.sha256, yongHu.用户ID),
+              kuan: jieGuo.kuan,
+              gao: jieGuo.gao,
             }),
           )
         })

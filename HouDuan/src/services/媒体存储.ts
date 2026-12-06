@@ -17,6 +17,7 @@ import {
 } from '../config/媒体配置'
 import { shenHeTuPianAnQuan } from './TuPianAnQuanShenHe'
 import { 删除媒体文件, 媒体文件路径 } from '../utils/媒体文件'
+import { 读取图片尺寸 } from '../utils/图片尺寸'
 
 export interface MeiTiBaoCunJieGuo {
   mediaId: string
@@ -25,6 +26,8 @@ export interface MeiTiBaoCunJieGuo {
   daXiao: number
   leiBie: string
   yuanShiWenJianMing: string
+  kuan: number | null
+  gao: number | null
 }
 
 export class MeiTiCunChuCuoWu extends Error {
@@ -236,6 +239,7 @@ export async function liuShiBaoCunMeiTi(
 const sha256 = haXi.digest('hex').toLowerCase()
 
   const shiTuPianLeiBie = leiBie === 'tupian' || leiBie === 'biaoqingshu'
+  const tuPianChiCun = qingLiMIME.startsWith('image/') ? await 读取图片尺寸(linShiLuJing) : null
   if (shiTuPianLeiBie) {
     const shenHeJieGuo = await shenHeTuPianAnQuan(linShiLuJing)
     if (shenHeJieGuo.wei_gui) {
@@ -283,10 +287,20 @@ const sha256 = haXi.digest('hex').toLowerCase()
   }
 
   const chaRuJieGuo = await 数据库.query(
-    `INSERT INTO "媒体文件" ("SHA256", "原始文件名", "MIME", "大小字节", "类别", "上传者ID", "时长毫秒")
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO "媒体文件" ("SHA256", "原始文件名", "MIME", "大小字节", "类别", "上传者ID", "时长毫秒", "宽", "高")
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING "ID"`,
-    [sha256, yuanShiWenJianMing, qingLiMIME, ziJieShu, leiBie, 用户ID, shiChangHaoMiao ?? null],
+    [
+      sha256,
+      yuanShiWenJianMing,
+      qingLiMIME,
+      ziJieShu,
+      leiBie,
+      用户ID,
+      shiChangHaoMiao ?? null,
+      tuPianChiCun?.宽 ?? null,
+      tuPianChiCun?.高 ?? null,
+    ],
   )
 
   const meiTiId = String(chaRuJieGuo.rows[0].ID)
@@ -298,6 +312,8 @@ const sha256 = haXi.digest('hex').toLowerCase()
     daXiao: ziJieShu,
     leiBie,
     yuanShiWenJianMing,
+    kuan: tuPianChiCun?.宽 ?? null,
+    gao: tuPianChiCun?.高 ?? null,
   }
 }
 

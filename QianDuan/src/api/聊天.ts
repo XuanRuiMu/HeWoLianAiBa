@@ -101,6 +101,8 @@ export interface MeiTiShangChuanJieGuo {
   leiBie: string
   yuanShiWenJianMing: string
   mei_ti_url: string | null
+  kuan?: number | null
+  gao?: number | null
 }
 
 const MoRenShangChuanWenJianMing: Record<ShangChuanLeiBie, string> = {

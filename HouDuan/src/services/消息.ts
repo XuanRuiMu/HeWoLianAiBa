@@ -34,11 +34,15 @@ export interface 消息块ChuCan extends 消息块 {
   mei_ti_url?: string | null
   mei_ti_lei_bie?: string | null
   duan_ming?: string | null
+  kuan?: number | null
+  gao?: number | null
 }
 
 interface 块媒体信息 {
   sha256: string
   lei_bie: string
+  kuan: number | null
+  gao: number | null
 }
 
 export interface 消息信息 {
@@ -63,6 +67,8 @@ export interface 消息信息 {
   mei_ti_lei_bie?: string | null
   mei_ti_shi_chang_hao_miao?: number | null
   mei_ti_yuan_shi_wen_jian_ming?: string | null
+  mei_ti_kuan?: number | null
+  mei_ti_gao?: number | null
 }
 
 export interface 发消息参数 {
@@ -311,7 +317,7 @@ export async function gou块上下文(
   const meiTiAnId = new Map<string, 块媒体信息>()
   if (meiTiIds.size > 0) {
     const jieGuo = await 数据库.query(
-      `SELECT "ID", "SHA256", "类别" FROM "媒体文件" WHERE "ID" = ANY($1::uuid[])`,
+      `SELECT "ID", "SHA256", "类别", "宽", "高" FROM "媒体文件" WHERE "ID" = ANY($1::uuid[])`,
       [[...meiTiIds]],
     )
     for (const xing of jieGuo.rows as Record<string, unknown>[]) {
@@ -320,6 +326,8 @@ export async function gou块上下文(
       meiTiAnId.set(String(xing.ID), {
         sha256: sha.toLowerCase(),
         lei_bie: String(xing.类别 ?? ''),
+        kuan: xing.宽 != null ? Number(xing.宽) : null,
+        gao: xing.高 != null ? Number(xing.高) : null,
       })
     }
   }
@@ -357,6 +365,8 @@ function 映射单块(
     ...xiang,
     mei_ti_url: shengChengQianMingURL(meiTi.sha256, zhuTi),
     mei_ti_lei_bie: meiTi.lei_bie || beiYongLeiBie,
+    kuan: meiTi.kuan,
+    gao: meiTi.gao,
   }
 }
 
@@ -404,6 +414,8 @@ export function 映射块出参(
     return {
       sha256: String(benHangSha).toLowerCase(),
       lei_bie: String(row[mianXiang.leiBieLie] ?? '') || beiYongLeiBie || '',
+      kuan: row.媒体宽 != null ? Number(row.媒体宽) : null,
+      gao: row.媒体高 != null ? Number(row.媒体高) : null,
     }
   }
   const zhuTi = String(mianXiang.qianMingZhuTi(row))
@@ -489,6 +501,8 @@ async function 映射消息(
         : null,
     mei_ti_shi_chang_hao_miao: row.媒体时长毫秒 != null ? Number(row.媒体时长毫秒) : null,
     mei_ti_yuan_shi_wen_jian_ming: row.媒体原始文件名 ? String(row.媒体原始文件名) : null,
+    mei_ti_kuan: row.媒体宽 != null ? Number(row.媒体宽) : null,
+    mei_ti_gao: row.媒体高 != null ? Number(row.媒体高) : null,
   }
 }
 
@@ -527,7 +541,8 @@ export async function 取角色所有者(
 
 export async function 按ID查消息(xiao_xi_id: string): Promise<消息信息 | null> {
   const jieGuo = await 数据库.query(
-    `SELECT m.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒"
+    `SELECT m.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒",
+              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
      FROM "消息" m LEFT JOIN "媒体文件" mf ON m."媒体ID" = mf."ID"
      WHERE m."ID" = $1 LIMIT 1`,
     [xiao_xi_id],
@@ -699,7 +714,8 @@ export async function 取消息列表(
     const youBiaoShiJian = new Date(canShu.you_biao_shi_jian_chuo as number)
     const jieGuo = await 数据库.query(
       `SELECT m.*, mf."SHA256" AS "媒体SHA256", mf."类别" AS "媒体类别",
-              mf."时长毫秒" AS "媒体时长毫秒", mf."原始文件名" AS "媒体原始文件名"
+              mf."时长毫秒" AS "媒体时长毫秒", mf."原始文件名" AS "媒体原始文件名",
+              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
        FROM "消息" m LEFT JOIN "媒体文件" mf ON m."媒体ID" = mf."ID"
        WHERE m."用户ID" = $1 AND m."角色ID" = $2 AND (
          ($3::bigint IS NOT NULL AND m."客户端序号" IS NULL)
@@ -728,7 +744,8 @@ export async function 取消息列表(
     const pianYi = (yeMa - 1) * meiYeTiaoShu
     const jieGuo = await 数据库.query(
       `SELECT m.*, mf."SHA256" AS "媒体SHA256", mf."类别" AS "媒体类别",
-              mf."时长毫秒" AS "媒体时长毫秒", mf."原始文件名" AS "媒体原始文件名"
+              mf."时长毫秒" AS "媒体时长毫秒", mf."原始文件名" AS "媒体原始文件名",
+              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
        FROM "消息" m LEFT JOIN "媒体文件" mf ON m."媒体ID" = mf."ID"
        WHERE m."用户ID" = $1 AND m."角色ID" = $2
        ORDER BY m."客户端序号" DESC NULLS LAST, m."创建时间" DESC, m."ID" DESC
@@ -930,7 +947,8 @@ export async function 创建用户消息(
   }
 
   const jieGuo = await 数据库.query(
-    `SELECT m.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒"
+    `SELECT m.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒",
+              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
      FROM "消息" m LEFT JOIN "媒体文件" mf ON m."媒体ID" = mf."ID"
      WHERE m."ID" = $1 LIMIT 1`,
     [luo_ku_id],
@@ -1017,7 +1035,8 @@ export async function 撤回用户消息(
        WHERE "ID" = $1 AND "已撤回" = false
        RETURNING *
      )
-     SELECT upd.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒"
+     SELECT upd.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒",
+              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
      FROM upd LEFT JOIN "媒体文件" mf ON upd."媒体ID" = mf."ID"`,
     [canShu.xiao_xi_id],
   )
@@ -1075,7 +1094,8 @@ export async function 撤回角色消息(
        WHERE "ID" = $1 AND "已撤回" = false
        RETURNING *
      )
-     SELECT upd.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒"
+     SELECT upd.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒",
+              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
      FROM upd LEFT JOIN "媒体文件" mf ON upd."媒体ID" = mf."ID"`,
     [xiaoXi.ID],
   )
@@ -1254,7 +1274,8 @@ async function xieRuJiaoSeMeiTiHang(
          ON CONFLICT DO NOTHING
          RETURNING *
        )
-       SELECT xin.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒"
+       SELECT xin.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒",
+              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
        FROM xin LEFT JOIN "媒体文件" mf ON xin."媒体ID" = mf."ID"`,
       [
         canShu.yong_hu_id,

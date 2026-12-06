@@ -83,6 +83,8 @@ export interface XiaoXiKuai {
 export interface XiaoXiKuaiChuCan extends XiaoXiKuai {
   mei_ti_url?: string | null
   mei_ti_lei_bie?: string | null
+  kuan?: number | null
+  gao?: number | null
 }
 
 export interface Xiaoxi {
@@ -120,6 +122,8 @@ export interface Xiaoxi {
   mei_ti_lei_bie?: string | null
   mei_ti_shi_chang_hao_miao?: number | null
   mei_ti_yuan_shi_wen_jian_ming?: string | null
+  mei_ti_kuan?: number | null
+  mei_ti_gao?: number | null
   ben_di_yu_lan_url?: string | null
   ben_di_da_xiao_zi_jie?: number | null
 }

@@ -1213,6 +1213,10 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         : undefined,
     )
     xiaoXi.mei_ti_id = shangChuan.mediaId
+    if (typeof shangChuan.kuan === 'number' && typeof shangChuan.gao === 'number') {
+      xiaoXi.mei_ti_kuan = shangChuan.kuan
+      xiaoXi.mei_ti_gao = shangChuan.gao
+    }
     shangXiaWen.wenJian = null
     return shangChuan.mediaId
   }

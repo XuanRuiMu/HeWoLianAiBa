@@ -224,7 +224,7 @@ luYou.get('/:sha256', async (qingQiu: Request, xiangYing: Response) => {
     }
 
     const chaXun = await 数据库.query(
-      `SELECT "MIME", "原始文件名", "类别" FROM "媒体文件" WHERE "SHA256" = $1 LIMIT 1`,
+      `SELECT "MIME", "原始文件名", "类别", "宽", "高" FROM "媒体文件" WHERE "SHA256" = $1 LIMIT 1`,
       [di],
     )
     if (chaXun.rows.length === 0) {
@@ -252,6 +252,12 @@ luYou.get('/:sha256', async (qingQiu: Request, xiangYing: Response) => {
       xiangYing.setHeader('X-Content-Type-Options', 'nosniff')
     }
 
+    const meiTiKuan = chaXun.rows[0].宽 != null ? Number(chaXun.rows[0].宽) : 0
+    const meiTiGao = chaXun.rows[0].高 != null ? Number(chaXun.rows[0].高) : 0
+    if (meiTiKuan > 0 && meiTiGao > 0) {
+      xiangYing.setHeader('X-MeiTi-Kuan', String(meiTiKuan))
+      xiangYing.setHeader('X-MeiTi-Gao', String(meiTiGao))
+    }
     xiangYing.setHeader('ETag', `${EtagTou}${di}${EtagTou}`)
     xiangYing.setHeader('Cache-Control', HuanCunKongZhi)
     xiangYing.type(String(chaXun.rows[0].MIME))

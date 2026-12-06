@@ -5,7 +5,13 @@
     :aria-label="huoQuFanYi('duoMeiTi', 'tuPianYuLan')"
     @click.stop="emit('dian-ji', url)"
   >
-    <TuPianKuai :di-zhi="url" :lei-bie="leiBie" @cuo-wu="emit('cuo-wu', $event)" />
+    <TuPianKuai
+      :di-zhi="url"
+      :lei-bie="leiBie"
+      :kuan="kuan"
+      :gao="gao"
+      @cuo-wu="emit('cuo-wu', $event)"
+    />
   </button>
 </template>
 
@@ -17,10 +23,14 @@ withDefaults(
   defineProps<{
     url?: string
     leiBie?: string | null
+    kuan?: number | null
+    gao?: number | null
   }>(),
   {
     url: '',
     leiBie: null,
+    kuan: null,
+    gao: null,
   },
 )
 

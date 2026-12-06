@@ -94,6 +94,44 @@ describe('首帧占位落在真实路径的图片块上', () => {
   })
 })
 
+describe('首帧使用后端下发的真实宽高', () => {
+  it('props 有宽高时按精确比例占位，优先级高于台账与缺省比', () => {
+    const 地址 = '/api/媒体/' + 'c'.repeat(64) + '?e=1&u=2&t=3&s=4'
+    记录媒体比例(地址, 400, 400)
+    const 竖图 = mount(图片块, {
+      props: { 'di-zhi': 地址, 'lei-bie': 'tupian', kuan: 600, gao: 800 },
+    })
+    const 竖图样式 = 竖图.find('.tupian-kuai').attributes('style') ?? ''
+    expect(竖图样式).toContain('width: min(var(--tuwen-tu-zuidabian), 90px)')
+    expect(竖图样式).toContain('aspect-ratio: 90 / 120')
+    竖图.unmount()
+    const 横图 = mount(图片块, {
+      props: { 'di-zhi': '/api/媒体/' + 'd'.repeat(64), 'lei-bie': 'tupian', kuan: 1280, gao: 720 },
+    })
+    const 横图样式 = 横图.find('.tupian-kuai').attributes('style') ?? ''
+    expect(横图样式).toContain('width: min(var(--tuwen-tu-zuidabian), 120px)')
+    expect(横图样式).toContain('aspect-ratio: 120 / 67.5')
+    横图.unmount()
+  })
+
+  it('宽高缺失时回落到台账与缺省比', () => {
+    const 缺省 = mount(图片块, { props: { 'di-zhi': '/验收素材/无尺寸.png', 'lei-bie': 'tupian' } })
+    expect(缺省.find('.tupian-kuai').attributes('style')).toContain('aspect-ratio: 1.333')
+    缺省.unmount()
+  })
+
+  it('两页都把消息尺寸透传到图片块与图文块', () => {
+    for (const 页 of [好友页源, 聊天页源]) {
+      expect(页).toContain(':kuan="xiaoXi.mei_ti_kuan"')
+      expect(页).toContain(':gao="xiaoXi.mei_ti_gao"')
+      expect(页).toContain(':tu-kuan="xiaoXi.mei_ti_kuan"')
+      expect(页).toContain(':tu-gao="xiaoXi.mei_ti_gao"')
+    }
+    expect(图文块源).toContain(':kuan="kuai.kuan ?? tuKuan"')
+    expect(图文块源).toContain(':gao="kuai.gao ?? tuGao"')
+  })
+})
+
 describe('换源与动图：裁边状态随地址复位', () => {
   const 读媒体块源 = 读('components/聊天/图片块.vue')
 

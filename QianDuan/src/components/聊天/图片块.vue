@@ -33,11 +33,15 @@ const props = withDefaults(
     diZhi?: string | null
     shuoMing?: string
     leiBie?: string | null
+    kuan?: number | null
+    gao?: number | null
   }>(),
   {
     diZhi: '',
     shuoMing: '',
     leiBie: null,
+    kuan: null,
+    gao: null,
   },
 )
 
@@ -61,7 +65,21 @@ function 应用盒子(块宽: number, 块高: number): void {
   }
 }
 
+function 取传入尺寸(): { 宽: number; 高: number } | null {
+  const 宽 = props.kuan
+  const 高 = props.gao
+  if (typeof 宽 !== 'number' || typeof 高 !== 'number') return null
+  if (!(宽 > 0) || !(高 > 0)) return null
+  return { 宽, 高 }
+}
+
 function 回填占位(地址: string): void {
+  const 传入 = 取传入尺寸()
+  if (传入) {
+    const 缩放 = Math.min(1, 图片裁边规格.最大边长 / 传入.宽, 图片裁边规格.最大边长 / 传入.高)
+    应用盒子(传入.宽 * 缩放, 传入.高 * 缩放)
+    return
+  }
   const 已知 = 读取媒体比例(地址)
   if (已知) {
     const 缩放 = Math.min(1, 图片裁边规格.最大边长 / 已知.宽, 图片裁边规格.最大边长 / 已知.高)
@@ -145,6 +163,14 @@ watch(
     回填占位(props.diZhi ?? '')
   },
   { immediate: true },
+)
+
+watch(
+  () => [props.kuan, props.gao] as const,
+  () => {
+    if (yiJiaZai.value) return
+    回填占位(props.diZhi ?? '')
+  },
 )
 </script>
 

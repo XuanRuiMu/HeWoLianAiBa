@@ -48,6 +48,8 @@ export interface HaoYouXiaoXi {
   mei_ti_yuan_shi_wen_jian_ming: string | null
   mei_ti_da_xiao_zi_jie: number | null
   mei_ti_shi_chang_hao_miao?: number | null
+  mei_ti_kuan?: number | null
+  mei_ti_gao?: number | null
   yi_du: boolean
   yi_che_hui: boolean
   shi_jian_chuo: number

@@ -82,6 +82,8 @@
             v-if="shiTuPianXiaoXi(xiaoXi)"
             :url="xiaoXi.mei_ti_url || ''"
             :lei-bie="xiaoXi.mei_ti_lei_bie"
+            :kuan="xiaoXi.mei_ti_kuan"
+            :gao="xiaoXi.mei_ti_gao"
             @dian-ji="daKaiTuPianYuLan($event)"
             @cuo-wu="chuLiMeiTiShiXiao(xiaoXi)"
           />
@@ -99,6 +101,8 @@
             v-if="shiChunTuXiaoXi(xiaoXi as unknown as 消息)"
             :kuai-lie-biao="huoQuXianShiKuai(xiaoXi as unknown as 消息)"
             :tu-di-zhi="xiaoXi.mei_ti_url"
+            :tu-kuan="xiaoXi.mei_ti_kuan"
+            :tu-gao="xiaoXi.mei_ti_gao"
             @dian-ji="daKaiTuPianYuLan($event)"
             @cuo-wu="chuLiMeiTiShiXiao(xiaoXi)"
           />
@@ -107,6 +111,8 @@
               v-if="shiXuYaoKuaiXuanRan(xiaoXi as unknown as 消息)"
               :kuai-lie-biao="huoQuXianShiKuai(xiaoXi as unknown as 消息)"
               :tu-di-zhi="xiaoXi.mei_ti_url"
+              :tu-kuan="xiaoXi.mei_ti_kuan"
+              :tu-gao="xiaoXi.mei_ti_gao"
               @dian-ji="daKaiTuPianYuLan($event)"
               @cuo-wu="chuLiMeiTiShiXiao(xiaoXi)"
             />
@@ -553,6 +559,8 @@ interface LeGuanBuCan {
   mei_ti_yuan_shi_wen_jian_ming?: string | null
   mei_ti_da_xiao_zi_jie?: number | null
   mei_ti_shi_chang_hao_miao?: number | null
+  mei_ti_kuan?: number | null
+  mei_ti_gao?: number | null
   nei_rong_kuai?: XiaoXiKuaiChuCan[] | null
   bei_yong_xiao_xi_id?: string | null
 }
@@ -571,6 +579,8 @@ function chuangJianLeGuanXiaoXi(jian: string, bu: LeGuanBuCan): HaoYouXiaoXi {
     mei_ti_yuan_shi_wen_jian_ming: bu.mei_ti_yuan_shi_wen_jian_ming ?? null,
     mei_ti_da_xiao_zi_jie: bu.mei_ti_da_xiao_zi_jie ?? null,
     mei_ti_shi_chang_hao_miao: bu.mei_ti_shi_chang_hao_miao ?? null,
+    mei_ti_kuan: bu.mei_ti_kuan ?? null,
+    mei_ti_gao: bu.mei_ti_gao ?? null,
     yi_du: false,
     yi_che_hui: false,
     shi_jian_chuo: Date.now(),
@@ -700,6 +710,8 @@ async function faSongDaiFaTuWen(): Promise<void> {
         mei_ti_id: shangChuan.mediaId,
         mei_ti_url: xiang.yu_lan_url || undefined,
         mei_ti_lei_bie: shangChuan.leiBie || undefined,
+        kuan: shangChuan.kuan ?? null,
+        gao: shangChuan.gao ?? null,
       })
     } catch (cuoWu: unknown) {
       faSongTiShi.value = duQuTiShi(cuoWu)
@@ -725,6 +737,8 @@ async function faSongDaiFaTuWen(): Promise<void> {
     mei_ti_id: shouTuKuai?.mei_ti_id ?? null,
     mei_ti_url: shouTuKuai?.mei_ti_url ?? null,
     mei_ti_lei_bie: shouTuKuai?.mei_ti_lei_bie ?? null,
+    mei_ti_kuan: shouTuKuai?.kuan ?? null,
+    mei_ti_gao: shouTuKuai?.gao ?? null,
     nei_rong_kuai: chuCanKuai,
     bei_yong_xiao_xi_id: yinYongId,
   })
