@@ -455,19 +455,19 @@
         <label class="she-zhi-hang">
           <span class="she-zhi-hang__shuo-ming">{{ huoQuFanYi('sheZhi', 'gongKaiZhangHao') }}</span>
           <span class="she-zhi-hang__kong-zhi">
-            <KaiGuan :模型值="设置仓库.gongKaiZhangHao" :标签="huoQuFanYi('sheZhi', 'gongKaiZhangHao')" @更新:模型值="qieHuanGongKai('gongKaiZhangHao')" />
+            <KaiGuan :模型值="设置仓库.gongKaiZhangHao" :标签="huoQuFanYi('sheZhi', 'gongKaiZhangHao')" @更新:模型值="qieHuanGongKai('gongKaiZhangHao', $event)" />
           </span>
         </label>
         <label class="she-zhi-hang">
           <span class="she-zhi-hang__shuo-ming">{{ huoQuFanYi('sheZhi', 'gongKaiShouJiHao') }}</span>
           <span class="she-zhi-hang__kong-zhi">
-            <KaiGuan :模型值="设置仓库.gongKaiShouJiHao" :标签="huoQuFanYi('sheZhi', 'gongKaiShouJiHao')" @更新:模型值="qieHuanGongKai('gongKaiShouJiHao')" />
+            <KaiGuan :模型值="设置仓库.gongKaiShouJiHao" :标签="huoQuFanYi('sheZhi', 'gongKaiShouJiHao')" @更新:模型值="qieHuanGongKai('gongKaiShouJiHao', $event)" />
           </span>
         </label>
         <label class="she-zhi-hang">
           <span class="she-zhi-hang__shuo-ming">{{ huoQuFanYi('sheZhi', 'gongKaiYouXiang') }}</span>
           <span class="she-zhi-hang__kong-zhi">
-            <KaiGuan :模型值="设置仓库.gongKaiYouXiang" :标签="huoQuFanYi('sheZhi', 'gongKaiYouXiang')" @更新:模型值="qieHuanGongKai('gongKaiYouXiang')" />
+            <KaiGuan :模型值="设置仓库.gongKaiYouXiang" :标签="huoQuFanYi('sheZhi', 'gongKaiYouXiang')" @更新:模型值="qieHuanGongKai('gongKaiYouXiang', $event)" />
           </span>
         </label>
       </div>
@@ -683,11 +683,34 @@ const 脱敏手机号 = computed(() => {
   return '—'
 })
 
-async function qieHuanGongKai(xiang: 'gongKaiZhangHao' | 'gongKaiShouJiHao' | 'gongKaiYouXiang') {
+type 隐私开关项 = 'gongKaiZhangHao' | 'gongKaiShouJiHao' | 'gongKaiYouXiang'
+
+const 隐私待写目标 = new Map<隐私开关项, boolean>()
+const 隐私写入中 = new Set<隐私开关项>()
+
+function 隐私写入参数(
+  开关名: 隐私开关项,
+  目标值: boolean,
+): { gongKaiZhangHao?: boolean; gongKaiShouJiHao?: boolean; gongKaiYouXiang?: boolean } {
+  if (开关名 === 'gongKaiZhangHao') return { gongKaiZhangHao: 目标值 }
+  if (开关名 === 'gongKaiShouJiHao') return { gongKaiShouJiHao: 目标值 }
+  return { gongKaiYouXiang: 目标值 }
+}
+
+async function qieHuanGongKai(开关名: 隐私开关项, 目标值: boolean): Promise<void> {
   qingFenQuanCuoWu('gongKai')
-  if (xiang === 'gongKaiZhangHao') await 设置仓库.baoCunYinSi({ gongKaiZhangHao: !设置仓库.gongKaiZhangHao })
-  if (xiang === 'gongKaiShouJiHao') await 设置仓库.baoCunYinSi({ gongKaiShouJiHao: !设置仓库.gongKaiShouJiHao })
-  if (xiang === 'gongKaiYouXiang') await 设置仓库.baoCunYinSi({ gongKaiYouXiang: !设置仓库.gongKaiYouXiang })
+  隐私待写目标.set(开关名, 目标值)
+  if (隐私写入中.has(开关名)) return
+  隐私写入中.add(开关名)
+  try {
+    while (隐私待写目标.has(开关名)) {
+      const 本次目标 = 隐私待写目标.get(开关名) as boolean
+      隐私待写目标.delete(开关名)
+      await 设置仓库.baoCunYinSi(隐私写入参数(开关名, 本次目标))
+    }
+  } finally {
+    隐私写入中.delete(开关名)
+  }
 }
 
 const dangQianTouXiang = computed(() => 设置仓库.touXiang || 用户仓库.dangQianYongHu?.tou_xiang || null)
@@ -1791,7 +1814,7 @@ async function zhiXingZhuXiao() {
   min-width: 0;
 }
 
-.she-zhi-hang:last-of-type {
+.zhi-wu-ka-pian > .she-zhi-hang:last-child {
   border-bottom: none;
 }
 
@@ -1967,6 +1990,25 @@ label.she-zhi-hang {
     opacity: 1;
     transform: none;
   }
+}
+
+.zhang-hao-an-quan :deep(.kaiguan) {
+  background: var(--bianKuang);
+  border-color: var(--bianKuang);
+}
+
+.zhang-hao-an-quan :deep(.kaiguan::before) {
+  background: var(--kaPian);
+}
+
+.zhang-hao-an-quan :deep(.kaiguan:checked) {
+  background-color: var(--yeLv);
+  border-color: var(--yeLv);
+}
+
+:root[data-theme='dark'] .zhang-hao-an-quan :deep(.kaiguan::before),
+:root:not([data-theme]) .zhang-hao-an-quan :deep(.kaiguan::before) {
+  background: var(--moSe);
 }
 
 .zhang-hao-an-quan .ming-pian {

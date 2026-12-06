@@ -55,7 +55,7 @@ describe('需求17/18：设置行原语', () => {
   it('行原语保留分隔线与末行去线规则，左右两栏按说明/控件分列', () => {
     const 行段 = 账号页.slice(账号页.indexOf('.she-zhi-hang {'), 账号页.indexOf('.uid-wenben {'))
     expect(行段).toContain('border-bottom: 1px solid var(--bianKuang);')
-    expect(行段).toContain('.she-zhi-hang:last-of-type')
+    expect(行段).toContain('.zhi-wu-ka-pian > .she-zhi-hang:last-child')
     expect(行段).toContain('border-bottom: none;')
     expect(行段).toMatch(/\.she-zhi-hang__shuo-ming \{[^}]*flex: 1;/)
     expect(行段).toMatch(/\.she-zhi-hang__kong-zhi \{[^}]*flex: none;/)
@@ -79,6 +79,39 @@ describe('需求17/18：设置行原语', () => {
     const 注销段 = 账号页.slice(账号页.indexOf('id="zhu-xiao-qu"'), 账号页.indexOf('</section>', 账号页.indexOf('id="zhu-xiao-qu"')))
     expect(注销段).toContain('anniu-zhu-yao zhu-xiao-an-niu')
     expect(账号页).toMatch(/\.zhu-xiao-an-niu \{[^}]*width: auto;[^}]*max-width: none;[^}]*margin: 0;/)
+  })
+})
+
+describe('需求17/18：账户页开关取页面色板、按回传目标值写库', () => {
+  it('开关在本页按页面色板着色（轨道/滑球/开启态），且不重声明全局开关令牌', () => {
+    expect(账号页).toContain('.zhang-hao-an-quan :deep(.kaiguan) {')
+    const 轨道段 = 账号页.slice(
+      账号页.indexOf('.zhang-hao-an-quan :deep(.kaiguan) {'),
+      账号页.indexOf('.zhang-hao-an-quan :deep(.kaiguan:checked)'),
+    )
+    expect(轨道段).toContain('background: var(--bianKuang);')
+    expect(轨道段).toContain('background: var(--kaPian);')
+    const 开启段 = 账号页.slice(
+      账号页.indexOf('.zhang-hao-an-quan :deep(.kaiguan:checked) {'),
+      账号页.indexOf(":root[data-theme='dark'] .zhang-hao-an-quan :deep(.kaiguan::before)"),
+    )
+    expect(开启段).toContain('background-color: var(--yeLv);')
+    expect(开启段).toContain('border-color: var(--yeLv);')
+    expect(账号页).not.toMatch(/^\s*--kaiguan-/m)
+    const 全局令牌 = 读('styles/设计令牌.css')
+    expect(全局令牌).toContain('--kaiguan-gui-dao: var(--biankuang-yanse);')
+    expect(全局令牌).toContain('--kaiguan-gui-dao-kai: var(--zhuse);')
+  })
+
+  it('模板与回调都直接使用开关回传的目标值，不再自己取反', () => {
+    for (const 键 of ['gongKaiZhangHao', 'gongKaiShouJiHao', 'gongKaiYouXiang']) {
+      expect(账号页).toContain(`qieHuanGongKai('${键}', $event)`)
+    }
+    expect(账号页).not.toContain('!设置仓库.gongKaiZhangHao')
+    expect(账号页).not.toContain('!设置仓库.gongKaiShouJiHao')
+    expect(账号页).not.toContain('!设置仓库.gongKaiYouXiang')
+    expect(账号页).toContain('隐私待写目标.set(开关名, 目标值)')
+    expect(账号页).toContain('if (隐私写入中.has(开关名)) return')
   })
 })
 
