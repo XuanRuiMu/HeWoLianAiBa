@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
@@ -62,9 +63,18 @@ describe('图片资源单一真源', () => {
       expect(existsSync(全路径), `缺少真源 ${条目}`).toBe(true)
       expect(statSync(全路径).isFile()).toBe(true)
     }
-    for (const 旧目录 of ['图片', '背景', '过渡', 'wechat-emojis']) {
+    for (const 旧目录 of ['图片', '背景', '过渡']) {
       expect(existsSync(join(前端根, 'public', 旧目录)), `public/${旧目录} 应已迁入真源`).toBe(false)
     }
+  })
+
+  it('public 下没有入库的图片副本', () => {
+    const 入库 = execFileSync('git', ['ls-files', '--', 'QianDuan/public'], { cwd: 仓库根, encoding: 'utf8' })
+    const 副本 = 入库
+      .split(/\r?\n/)
+      .filter((文件) => /\.(png|jpe?g|webp|gif|mp4)$/i.test(文件))
+      .filter((文件) => !文件.startsWith('QianDuan/public/grass-bg/'))
+    expect(副本).toEqual([])
   })
 
   it.each(禁止字面量)('源码字面量 %s 只允许出现在白名单文件', (字面量) => {
