@@ -1908,7 +1908,7 @@ window.__camReady = true;
       return 队列;
     }
     function paiKongJianMian(ok, dai) {
-      if (dai !== undefined && dai !== wuJianDai) return;
+      if (dai !== wuJianDai) return;
       tongZhiJianMianDengDai(quChuJianMianDengDai(), ok);
     }
     function zuoFeiWuMian() {

@@ -16,6 +16,7 @@ describe('FP-04 吴昊阳单一实例：构建与挂载只有一个所有权', (
   it('构建中再次请求复用同一回调队列，成功、失败、异常、超时四个出口都排空', () => {
     expect(源码).toContain('if (wuJianZaiTu) { wuJianZaiTu.push(cb); return; }')
     expect(源码).toContain('function paiKongJianMian(ok, dai)')
+    expect(源码).not.toContain('dai !== undefined')
     expect(源码).toContain('wuJianZaiTu = null')
     expect(源码.match(/paiKongJianMian\(true, dai\)/g)?.length).toBe(1)
     expect(源码.match(/paiKongJianMian\(false, dai\)/g)?.length).toBe(2)
