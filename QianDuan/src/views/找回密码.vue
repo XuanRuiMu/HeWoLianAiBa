@@ -267,10 +267,10 @@ import { use前台错误 } from '@/composables/use前台错误'
 import { 使用认证表单仓库 } from '@/stores/认证表单'
 import { shiRenJiYanZhengShiBai, type 人机测试实例 } from '@/utils/人机验证'
 import { DaLuQuHao } from '@/utils/手机号'
+import { yanZhengMiMa } from '@/utils/输入验证'
 
 const ShouJiHaoZhengZe = /^1[3-9]\d{9}$/
 const YanZhengMaZhengZe = /^\d{6}$/
-const XinMiMaZhengZe = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/
 
 const bd = 使用认证表单仓库()
 const route = useRoute()
@@ -311,7 +311,8 @@ const queRenMiMaShangFu = computed(() => queRenXinMiMa.value.length > 0)
 
 const shouJiHaoHeFa = computed(() => ShouJiHaoZhengZe.test(shouJiHao.value.trim()))
 const yanZhengMaHeFa = computed(() => YanZhengMaZhengZe.test(yanZhengMa.value))
-const xinMiMaHeFa = computed(() => XinMiMaZhengZe.test(xinMiMa.value))
+const xinMiMaJieGuo = computed(() => yanZhengMiMa(xinMiMa.value))
+const xinMiMaHeFa = computed(() => xinMiMaJieGuo.value.heFa)
 const miMaYiZhi = computed(() => xinMiMa.value.length > 0 && xinMiMa.value === queRenXinMiMa.value)
 
 const keYiFaSong = computed(
@@ -328,7 +329,7 @@ const shouJiHaoTiShi = computed(() =>
 
 const miMaTiShi = computed(() => {
   if (!xinMiMaShiJiao.value && queRenXinMiMa.value.length === 0) return ''
-  if (!xinMiMaHeFa.value) return huoQuFanYi('renZheng', 'xinMiMaQiangDuBuZu')
+  if (!xinMiMaJieGuo.value.heFa) return xinMiMaJieGuo.value.xiaoXi ?? ''
   if (queRenXinMiMa.value.length > 0 && !miMaYiZhi.value) return huoQuFanYi('renZheng', 'miMaBuYiZhi')
   return ''
 })

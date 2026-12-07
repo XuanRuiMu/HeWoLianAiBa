@@ -33,7 +33,7 @@ export const fanYi = {
     yongHuMingTeShuZiFu: '用户名需为1到30个字符，且不能包含特殊符号。这名字写不进册子。',
     yongHuMingYiCunZai: '这名号已经有人占下了，换一个再来',
     miMaKong: '请输入密码',
-    miMaFuZaDuBuZu: '这密码太好猜了。至少八位，还得字母加数字',
+    miMaZiFuBuHeFa: '密码只能用数字、大小写英文字母和符号，最多72个字符',
     miMaBuYiZhi: '两次输入的新密码不一致',
     chongZhiMiMaTongYiTiShi: '验证码不正确，或该手机号还没有注册过，请检查后重新提交',
     chongZhiMiMaChengGong: '密码已重置，请用新密码登录',

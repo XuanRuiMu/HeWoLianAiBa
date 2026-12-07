@@ -93,11 +93,11 @@ describe('注册失败原因不再折叠成同一个错误码', () => {
     expect(手机号冲突).not.toBe(用户名冲突)
   })
 
-  it('手机号地区不符与密码强度不足是两条不同的码', () => {
+  it('手机号地区不符与密码字符合法性是两条不同的码', () => {
     const 地区 = jieXiZhuCeDaiMa('CAN_SHU_CUO_WU', 'SHOU_JI_HAO_DI_QU_BU_FU')
-    const 密码 = jieXiZhuCeDaiMa('CAN_SHU_CUO_WU', 'MI_MA_FU_ZA_DU_BU_ZU')
+    const 密码 = jieXiZhuCeDaiMa('CAN_SHU_CUO_WU', 'MI_MA_ZI_FU_BU_HE_FA')
     expect(地区).toBe(CuoWuDaiMa.AUTH_PHONE_NOT_ACCEPTED)
-    expect(密码).toBe(CuoWuDaiMa.AUTH_PASSWORD_WEAK)
+    expect(密码).toBe(CuoWuDaiMa.AUTH_PASSWORD_INVALID)
     expect(地区).not.toBe(密码)
   })
 
@@ -107,7 +107,7 @@ describe('注册失败原因不再折叠成同一个错误码', () => {
       CuoWuDaiMa.AUTH_VERIFICATION_CODE_EXPIRED,
       CuoWuDaiMa.AUTH_VERIFICATION_CODE_ATTEMPTS_EXCEEDED,
       CuoWuDaiMa.AUTH_PHONE_NOT_ACCEPTED,
-      CuoWuDaiMa.AUTH_PASSWORD_WEAK,
+      CuoWuDaiMa.AUTH_PASSWORD_INVALID,
       CuoWuDaiMa.AUTH_ACCOUNT_ALREADY_EXISTS,
       CuoWuDaiMa.AUTH_USERNAME_TAKEN,
     ] as const
@@ -165,12 +165,22 @@ describe('zhuCe 服务层返回可直接定位的原因', () => {
     expect(超限.ti_shi).toMatch(/重新获取|重新要一条|再要一条/)
   })
 
-  it('密码强度不足给出密码专用原因', async () => {
+  it('密码含非法字符给出密码专用原因', async () => {
     空库()
-    const 结果 = await zhuCe({ ...基础参数(), mi_ma: 'abc' })
+    const 结果 = await zhuCe({ ...基础参数(), mi_ma: '密码abc' })
     if (结果.cheng_gong) throw new Error('不应注册成功')
-    expect(结果.juTiYuanYin).toBe('MI_MA_FU_ZA_DU_BU_ZU')
-    expect(jieXiZhuCeDaiMa(结果.cuo_wu_ma, 结果.juTiYuanYin)).toBe(CuoWuDaiMa.AUTH_PASSWORD_WEAK)
+    expect(结果.juTiYuanYin).toBe('MI_MA_ZI_FU_BU_HE_FA')
+    expect(jieXiZhuCeDaiMa(结果.cuo_wu_ma, 结果.juTiYuanYin)).toBe(CuoWuDaiMa.AUTH_PASSWORD_INVALID)
+  })
+
+  it('三位纯数字与三位字母数字密码都不再被密码规则拦下', async () => {
+    yanZhengMaJieGuo.zhi = '错误'
+    空库()
+    for (const 密码 of ['123', 'Ab1', 'abc']) {
+      const 结果 = await zhuCe({ ...基础参数(), mi_ma: 密码 })
+      if (结果.cheng_gong) throw new Error('验证码错误时不应注册成功')
+      expect(结果.juTiYuanYin, 密码).toBe('YAN_ZHENG_MA_CUO_WU')
+    }
   })
 })
 
@@ -184,7 +194,7 @@ describe('注册相关错误码全部登记在注册表里', () => {
       'AUTH_ACCOUNT_ALREADY_EXISTS',
       'AUTH_USERNAME_TAKEN',
       'AUTH_USERNAME_INVALID',
-      'AUTH_PASSWORD_WEAK',
+      'AUTH_PASSWORD_INVALID',
       'AUTH_BIRTH_DATE_INVALID',
       'AUTH_AGREEMENT_REQUIRED',
       'DEPENDENCY_POSTGRES_UNAVAILABLE',

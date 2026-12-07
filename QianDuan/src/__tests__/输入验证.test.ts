@@ -76,6 +76,25 @@ describe('输入验证工具', () => {
     expect(yanZhengMiMa('Test123456').heFa).toBe(true)
   })
 
+  it('密码：不再要求长度与字母数字混装', () => {
+    for (const 密码 of ['Ab1', '123', '1', 'abc', '$$$', '!@#$%^&*()_+']) {
+      expect(yanZhengMiMa(密码).heFa, 密码).toBe(true)
+    }
+  })
+
+  it('密码：空格、中文、全角与表情一律拒绝', () => {
+    for (const 密码 of ['a b', ' 1 ', '密码', 'ａｂｃ', '😀', 'a	b']) {
+      const jieGuo = yanZhengMiMa(密码)
+      expect(jieGuo.heFa, 密码).toBe(false)
+      expect(jieGuo.xiaoXi).toBe(huoQuFanYi('renZheng', 'miMaZiFuBuHeFa'))
+    }
+  })
+
+  it('密码：最多 72 个字符', () => {
+    expect(yanZhengMiMa('a'.repeat(72)).heFa).toBe(true)
+    expect(yanZhengMiMa('a'.repeat(73)).heFa).toBe(false)
+  })
+
   it('密码：空字符串返回错误', () => {
     const jieGuo = yanZhengMiMa('')
     expect(jieGuo.heFa).toBe(false)

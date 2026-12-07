@@ -42,7 +42,6 @@ const 依赖桩 = {
     renJiYanZheng: { youXiaoMiao: 120000, zuiDaChangShi: 5 },
     xingWeiYanZheng: { youXiaoMiao: 600, shiBaiYuZhi: 3 },
     duanXinRiPeiE: { meiShouJiHaoMeiRi: 10, meiIPMeiRi: 30 },
-    miMa: { zuiXiaoChangDu: 8, biXuHanZiMuHeShuZi: true },
     yongHuMing: { 白名单: /^[\u4e00-\u9fa5A-Za-z0-9_-]{1,30}$/, teShuZiFu: /[!@#$%^&*]/ },
     shouJiHao: { zhengZe: /^\+\d{4,16}$/ },
     zhuCe: { zuiXiaoNianLing: 18 },
