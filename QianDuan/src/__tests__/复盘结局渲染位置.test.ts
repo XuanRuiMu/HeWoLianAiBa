@@ -14,11 +14,15 @@ const { 拉取复盘, 拉取消息, 拉取角色详情, 标记已读 } = vi.hois
   标记已读: vi.fn(async () => undefined),
 }))
 
-vi.mock('@/router/预取', () => ({
-  boFangYanShiGuoDu: vi.fn(() => 1),
-  jieShuGuoDu: vi.fn(),
-  guoDuZhuangTai: { value: { jieDuan: 'guanBi' } },
-}))
+vi.mock('@/router/预取', async () => {
+  const yuan = await vi.importActual<typeof import('@/router/预取')>('@/router/预取')
+  return {
+    ...yuan,
+    boFangYanShiGuoDu: vi.fn(() => 1),
+    jieShuGuoDu: vi.fn(),
+    guoDuZhuangTai: { value: { jieDuan: 'guanBi' } },
+  }
+})
 
 vi.mock('@/api/聊天', async () => {
   const yuan = await vi.importActual<typeof import('@/api/聊天')>('@/api/聊天')

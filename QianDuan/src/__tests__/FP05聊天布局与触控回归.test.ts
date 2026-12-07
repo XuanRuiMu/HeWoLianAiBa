@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 const 页面源 = readFileSync(resolve(__dirname, '../views/聊天页面.vue'), 'utf8')
 const 组件源 = readFileSync(resolve(__dirname, '../components/聊天/表情面板.vue'), 'utf8')
+const 结算源 = readFileSync(resolve(__dirname, '../components/结算层.vue'), 'utf8')
 
 function 取规则(选择器: string, 源: string = 页面源): string {
   const 转义 = 选择器.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -35,7 +36,7 @@ describe('FP05 聊天页网格轨道与弹层边界', () => {
 
   it('危机弹层和复盘弹层脱离网格，不用通用子序号选择器改布局', () => {
     expect(取规则('.wei-ji-tan-chuang')).toContain('position: fixed')
-    expect(取规则('.youxi-zhezhao')).toContain('position: fixed')
+    expect(取规则('.jiesuan-ceng', 结算源)).toContain('position: fixed')
     expect(页面源).not.toMatch(/\.liaotian-yemian\s*>\s*:nth-child/)
     expect(页面源).not.toMatch(/\.liaotian-yemian\s+[^,{]*:nth-child/)
   })

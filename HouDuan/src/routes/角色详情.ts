@@ -61,8 +61,13 @@ luYou.get(
         dang_an_zhuang_tai: {
           jie_guo_lei_xing: suoYouZhe.jie_ju_zhuang_tai,
           shi_fou_feng_cun: suoYouZhe.shi_fou_feng_cun,
-          you_xi_yi_jie_shu: suoYouZhe.shi_fou_feng_cun && !suoYouZhe.ke_ji_xu_liao_tian,
+          you_xi_yi_jie_shu: suoYouZhe.jie_guo_lei_xing_yuan !== 'jinxing_zhong',
           ke_ji_xu_liao_tian: suoYouZhe.ke_ji_xu_liao_tian,
+          jie_guo_lei_xing_yuan: suoYouZhe.jie_guo_lei_xing_yuan,
+          shi_fou_tong_guan: suoYouZhe.shi_fou_tong_guan,
+          jie_guo_wen_an: suoYouZhe.jie_guo_lei_xing_yuan === 'jinxing_zhong' ? '' : suoYouZhe.jie_guo_wen_an,
+          shi_fou_zha_xing: suoYouZhe.jie_guo_lei_xing_yuan === 'jinxing_zhong' ? false : suoYouZhe.shi_fou_zha_xing,
+          dang_an_id: suoYouZhe.dang_an_id,
         },
       })
     } catch (cuoWu) {

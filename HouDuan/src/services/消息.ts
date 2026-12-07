@@ -9,7 +9,7 @@ import { 执行落库后副作用 } from '../utils/落库后副作用'
 import { 转对外消息, shouKouXiaoXiYunYingZiDuan } from './消息出参收口'
 import { yanZhengUUID } from '../utils/验证'
 import { huoQuJiaoSeBianHao } from './公开编号'
-import { 解析结局类型, 解析结局文案 } from '../utils/结局'
+import { 解析结局类型, 解析结局文案, 是否通关结局, type 结局解析结果 } from '../utils/结局'
 import { 归一角色性别 } from '../utils/性别'
 import { debug日志, jiLuXiaoXiCaoZuo, jiLuSocketShiJian } from '../utils/debug日志'
 import { shengChengQianMingURL, huiShouWuYinYongMeiTi, qingLiWuYinYongMeiTiWenJian } from './媒体存储'
@@ -538,6 +538,10 @@ export interface 角色所有者信息 {
   ke_ji_xu_liao_tian: boolean
   jie_ju_zhuang_tai: string
   shi_fou_zha_xing: boolean
+  jie_guo_lei_xing_yuan: 结局解析结果
+  shi_fou_tong_guan: boolean
+  jie_guo_wen_an: string
+  dang_an_id: string | null
 }
 
 export async function 取角色所有者(
@@ -548,20 +552,28 @@ export async function 取角色所有者(
   }
 
   const jieGuo = await 数据库.query(
-    `SELECT "用户ID", "封存", "可继续聊天", "结局状态", "是否渣型", "性别", "结局文案" FROM "角色" WHERE "ID" = $1 LIMIT 1`,
+    `SELECT r."用户ID", r."封存", r."可继续聊天", r."结局状态", r."是否渣型", r."性别", r."结局文案",
+            d."ID" AS "档案ID"
+       FROM "角色" r
+       LEFT JOIN "游戏档案" d ON d."用户ID" = r."用户ID" AND d."角色ID" = r."ID"
+      WHERE r."ID" = $1
+      LIMIT 1`,
     [jiao_se_id],
   )
   if (jieGuo.rows.length === 0) return null
+  const 行 = jieGuo.rows[0]
+  const 结局类型 = 解析结局类型(行.结局状态, Boolean(行.封存))
+  const 结局文案 = 解析结局文案(结局类型, 归一角色性别(行.性别), 行.结局文案 ?? null)
   return {
-    yong_hu_id: jieGuo.rows[0].用户ID ? String(jieGuo.rows[0].用户ID) : null,
-    shi_fou_feng_cun: Boolean(jieGuo.rows[0].封存),
-    ke_ji_xu_liao_tian: Boolean(jieGuo.rows[0].可继续聊天),
-    jie_ju_zhuang_tai: 解析结局文案(
-      解析结局类型(jieGuo.rows[0].结局状态, Boolean(jieGuo.rows[0].封存)),
-      归一角色性别(jieGuo.rows[0].性别),
-      jieGuo.rows[0].结局文案 ?? null,
-    ),
-    shi_fou_zha_xing: Boolean(jieGuo.rows[0].是否渣型),
+    yong_hu_id: 行.用户ID ? String(行.用户ID) : null,
+    shi_fou_feng_cun: Boolean(行.封存),
+    ke_ji_xu_liao_tian: Boolean(行.可继续聊天),
+    jie_ju_zhuang_tai: 结局文案,
+    shi_fou_zha_xing: Boolean(行.是否渣型),
+    jie_guo_lei_xing_yuan: 结局类型,
+    shi_fou_tong_guan: 是否通关结局(结局类型),
+    jie_guo_wen_an: 结局文案,
+    dang_an_id: 行.档案ID ? String(行.档案ID) : null,
   }
 }
 

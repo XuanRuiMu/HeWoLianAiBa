@@ -380,6 +380,7 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian({ 角色ID: 'j-1' }))
     expect(仓库.youXiYiJieShu).toBe(true)
     expect(仓库.keJiXuLiaoTian).toBe(true)
+    expect(仓库.jieSuan?.jie_guo_lei_xing).toBe('jie_shu')
     expect(仓库.xiaoXiLieBiao.some((xiaoXi) => xiaoXi.lei_xing === 'xitong')).toBe(true)
   })
 
@@ -393,7 +394,7 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian({ 角色ID: 'j-2' }))
     expect(仓库.youXiYiJieShu).toBe(false)
     expect(仓库.keJiXuLiaoTian).toBe(false)
-    expect(仓库.youXiShiJian).toBe(null)
+    expect(仓库.jieSuan).toBe(null)
     expect(仓库.xiaoXiLieBiao).toHaveLength(0)
   })
 
@@ -407,6 +408,7 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian())
     expect(仓库.youXiYiJieShu).toBe(true)
     expect(仓库.keJiXuLiaoTian).toBe(true)
+    expect(仓库.jieSuan?.wen_an).toBe('本局结束')
   })
 })
 

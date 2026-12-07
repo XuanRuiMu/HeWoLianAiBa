@@ -3,7 +3,6 @@ import type { RouteLocationNormalized } from 'vue-router'
 import { fanYi, huoQuFanYi } from '@/config/翻译表'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 
-export const JingSuHaoMiao = 60
 export const GuoDuChaoShiHaoMiao = 8000
 export const GuoDuRuChangZuiDuanHaoMiao = 620
 export const GuoDuTuiChangHaoMiao = 420
@@ -114,6 +113,10 @@ const jiaoJieCun = new Map<string, YuQuJiaoJieJiLu>()
 
 export function tuiJinLuYouPiCi(): number {
   luYouPiCi += 1
+  return luYouPiCi
+}
+
+export function 取当前路由批次(): number {
   return luYouPiCi
 }
 
@@ -254,6 +257,8 @@ async function tuiChuDengDai(banBen: number, piCi: number, buPaiChaoShi = false)
   if (!buPaiChaoShi) anPaiChaoShiShangBao(banBen)
   await dengDaiJiuXu(banBen)
   qingChaoShiDingShiQi()
+  const 剩余可见 = 入场阶段起点 + GuoDuRuChangZuiDuanHaoMiao - Date.now()
+  if (剩余可见 > 0) await dengDaiHaoMiao(剩余可见)
   if (piCi !== luYouPiCi) return
   const dangQian = guoDuZhuangTai.value
   if (dangQian.banBen !== banBen || dangQian.jieDuan !== 'ruChang') return
@@ -287,22 +292,11 @@ export async function kaiShiLuYouYuQu(
   peiZhi: YuJiaZaiPeiZhi,
   to: RouteLocationNormalized,
 ): Promise<void> {
-  const renWuChengNuo = peiZhi.renWu.map((renWu) => faQiRenWu(renWu, to))
-  if (peiZhi.zuJian) renWuChengNuo.push(faQiRenWu(peiZhi.zuJian, to))
-  const quanBu = Promise.all(renWuChengNuo)
-  const yiJiuXu = await Promise.race([
-    quanBu.then(() => true),
-    dengDaiHaoMiao(JingSuHaoMiao).then(() => false),
-  ])
   const benCiPiCi = luYouPiCi
-  if (yiJiuXu || benCiPiCi !== luYouPiCi) {
-    if (guoDuZhuangTai.value.jieDuan !== 'guanBi') guoDuZhuangTai.value = guanBiZhuangTai()
-    return
-  }
-
   const banBen = ++guoDuBanBen
   记探针('入场起批', banBen, { 段: guoDuZhuangTai.value.jieDuan })
   入场阶段起点 = Date.now()
+  入场进度快照 = 0
   guoDuZhuangTai.value = {
     jieDuan: 'ruChang',
     wenAn: jieXiGuoDuWenAn(peiZhi.wenAn),
@@ -315,7 +309,27 @@ export async function kaiShiLuYouYuQu(
     chaoShi: false,
   }
 
-  void anJingHua(quanBu)
+  const renWuChengNuo = peiZhi.renWu.map((renWu) => faQiRenWu(renWu, to))
+  if (peiZhi.zuJian) renWuChengNuo.push(faQiRenWu(peiZhi.zuJian, to))
+  const quanBu = Promise.all(renWuChengNuo)
+  记探针('预取挂起', banBen, { 任务数: renWuChengNuo.length })
+  let 预取超时 = false
+  await Promise.race([
+    anJingHua(quanBu),
+    dengDaiHaoMiao(GuoDuChaoShiHaoMiao).then(() => {
+      预取超时 = true
+    }),
+  ])
+  记探针('预取完成', banBen, { 超时: 预取超时 })
+  if (预取超时) {
+    chuFaCuoWuShangBao({
+      leiBie: 'ziYuan',
+      cuoWu: new Error('luYouYuQuChaoShi'),
+      shiJianChuo: Date.now(),
+      fuJia: { laiYuan: 'luYouYuQu', 任务数: renWuChengNuo.length },
+    })
+  }
+  if (benCiPiCi !== luYouPiCi || guoDuZhuangTai.value.banBen !== banBen) return
   void tuiChuDengDai(banBen, benCiPiCi)
 }
 

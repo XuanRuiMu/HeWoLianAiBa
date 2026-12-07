@@ -1,9 +1,8 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type { RouteLocationNormalized } from 'vue-router'
 import {
+  GuoDuRuChangZuiDuanHaoMiao,
   GuoDuTuiChangHaoMiao,
-  GuoDuTuiChangShouWeiHaoMiao,
-  JingSuHaoMiao,
   guoDuZhuangTai,
   kaiShiLuYouYuQu,
   shangBaoJiuXu,
@@ -40,7 +39,7 @@ function 假路由(名字: string): RouteLocationNormalized {
 }
 
 async function 推进到退场(): Promise<void> {
-  for (let 步 = 0; 步 < 240; 步++) {
+  for (let 步 = 0; 步 < 400; 步++) {
     if (guoDuZhuangTai.value.jieDuan === 'tuiChang') return
     await vi.advanceTimersByTimeAsync(10)
   }
@@ -57,12 +56,11 @@ async function 跑一轮(次序: number, 项: { 名: string; 预取耗时: numbe
   const peiZhi: YuJiaZaiPeiZhi = { wenAn: 项.名, renWu: [() => renWu] }
   const yunXing = kaiShiLuYouYuQu(peiZhi, 假路由(项.名))
 
-  await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
-  expect(guoDuZhuangTai.value.jieDuan, '竞速失败后必须进入入场').toBe('ruChang')
+  expect(guoDuZhuangTai.value.jieDuan, '导航一开始就必须进入入场，不许竞速跳过').toBe('ruChang')
   const banBen = guoDuZhuangTai.value.banBen
   const ruChangQiDian = 取入场锚点()
 
-  await vi.advanceTimersByTimeAsync(项.预取耗时 - JingSuHaoMiao)
+  await vi.advanceTimersByTimeAsync(项.预取耗时)
   duiXian('wan')
   await yunXing
   const 预取完成 = Date.now()
@@ -77,9 +75,7 @@ async function 跑一轮(次序: number, 项: { 名: string; 预取耗时: numbe
 
   expect(退场开始, '退场必须晚于或等于就绪上报').toBeGreaterThanOrEqual(就绪上报)
   expect(退场开始, '退场必须晚于或等于预取完成').toBeGreaterThanOrEqual(预取完成)
-  expect(退场开始 - ruChangQiDian, '退场必须晚于或等于入场兜底').toBeGreaterThanOrEqual(
-    GuoDuTuiChangShouWeiHaoMiao,
-  )
+  expect(退场开始 - ruChangQiDian, '入场至少可见 620ms').toBeGreaterThanOrEqual(GuoDuRuChangZuiDuanHaoMiao)
   expect(退场时长, '退场时长必须是固定节奏').toBe(GuoDuTuiChangHaoMiao)
   expect(guoDuZhuangTai.value.jiuXu, '退场时目标页必须已上报就绪').toBe(true)
   expect(guoDuZhuangTai.value.chaoShi, '正常路径不得走超时兜底').toBe(false)
@@ -93,7 +89,7 @@ async function 跑一轮(次序: number, 项: { 名: string; 预取耗时: numbe
     退场时长,
   })
 
-  await vi.advanceTimersByTimeAsync(GuoDuTuiChangHaoMiao + GuoDuTuiChangShouWeiHaoMiao + 1)
+  await vi.advanceTimersByTimeAsync(GuoDuTuiChangHaoMiao + 200)
   expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
 }
 
@@ -110,20 +106,10 @@ afterEach(() => {
 })
 
 describe('FP-02 就绪门时序验证：连续五次切换', () => {
-  it('五次切换里退场都严格晚于预取完成与就绪上报，且退场时长恒为固定节奏', async () => {
+  it('五次切换里退场都晚于预取完成、就绪上报与 620ms 入场地板，退场时长恒为固定节奏', async () => {
     for (let 次序 = 0; 次序 < 轮次.length; 次序++) {
       await 跑一轮(次序 + 1, 轮次[次序])
     }
-
-    console.log(
-      '次序 | 路由 | 预取完成(ms) | 就绪上报(ms) | 退场开始(ms) | 退场时长(ms)\n' +
-        记录
-          .map(
-            (行) =>
-              `${行.次序} | ${行.路由} | ${行.预取完成} | ${行.就绪上报} | ${行.退场开始} | ${行.退场时长}`,
-          )
-          .join('\n'),
-    )
 
     expect(记录).toHaveLength(5)
     for (const 行 of 记录) {
@@ -133,13 +119,21 @@ describe('FP-02 就绪门时序验证：连续五次切换', () => {
     }
   })
 
-  it('不退场的短预取（预取 ≤ 60ms）仍然完全不显示过渡页', async () => {
-    tuiJinLuYouPiCi()
+  it('预取瞬间完成的跳转同样要上遮罩，且必须等目标页就绪并走完 620ms 入场地板', async () => {
     const yunXing = kaiShiLuYouYuQu(
       { wenAn: 'tongZhi', renWu: [() => Promise.resolve('kuai')] },
       假路由('tongZhi'),
     )
+    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
+    const banBen = guoDuZhuangTai.value.banBen
+    const 起点 = 取入场锚点()
     await yunXing
-    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+
+    await vi.advanceTimersByTimeAsync(GuoDuRuChangZuiDuanHaoMiao - 50)
+    expect(guoDuZhuangTai.value.jieDuan, '未到 620ms 不许退场').toBe('ruChang')
+
+    shangBaoJiuXu(banBen)
+    await 推进到退场()
+    expect(guoDuZhuangTai.value.tuiChangQiDian - 起点).toBeGreaterThanOrEqual(GuoDuRuChangZuiDuanHaoMiao)
   })
 })

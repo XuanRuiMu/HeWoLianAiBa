@@ -79,6 +79,61 @@ export interface HaoGanDuZengLiangJiLu {
   zong_fen_bian_hua: number
 }
 
+export interface JieSuanZhuangTai {
+  角色ID: string
+  jie_guo_lei_xing: string
+  wen_an: string
+  tong_guan: boolean
+  zha_xing: boolean
+  dang_an_id: string | null
+  ke_ji_xu_liao_tian: boolean
+}
+
+export function congJieJuShiJian(shiJian: {
+  角色ID?: string
+  lei_xing: string
+  xiao_xi: string
+  ke_ji_xu_liao_tian?: boolean
+  jie_guo_wen_an?: string
+  shi_fou_tong_guan?: boolean
+  shi_fou_zha_xing?: boolean
+  dang_an_id?: string | null
+}): JieSuanZhuangTai {
+  return {
+    角色ID: shiJian.角色ID ?? '',
+    jie_guo_lei_xing: shiJian.lei_xing,
+    wen_an: (shiJian.jie_guo_wen_an ?? '').trim() || shiJian.xiao_xi,
+    tong_guan: shiJian.shi_fou_tong_guan === true,
+    zha_xing: shiJian.shi_fou_zha_xing === true,
+    dang_an_id: shiJian.dang_an_id ?? null,
+    ke_ji_xu_liao_tian: shiJian.ke_ji_xu_liao_tian === true,
+  }
+}
+
+export function congDangAnZhuangTai(
+  角色ID: string,
+  zhuangTai: {
+    jie_guo_lei_xing_yuan: string
+    you_xi_yi_jie_shu: boolean
+    shi_fou_tong_guan: boolean
+    jie_guo_wen_an: string
+    shi_fou_zha_xing: boolean
+    dang_an_id: string | null
+    ke_ji_xu_liao_tian: boolean
+  },
+): JieSuanZhuangTai | null {
+  if (!zhuangTai.you_xi_yi_jie_shu) return null
+  return {
+    角色ID,
+    jie_guo_lei_xing: zhuangTai.jie_guo_lei_xing_yuan,
+    wen_an: zhuangTai.jie_guo_wen_an,
+    tong_guan: zhuangTai.shi_fou_tong_guan,
+    zha_xing: zhuangTai.shi_fou_zha_xing,
+    dang_an_id: zhuangTai.dang_an_id,
+    ke_ji_xu_liao_tian: zhuangTai.ke_ji_xu_liao_tian,
+  }
+}
+
 export const 使用聊天仓库 = defineStore('聊天', () => {
   const dangQianHuiHuaId = ref<string | null>(null)
   const xiaoXiLieBiao = ref<消息[]>([])
@@ -135,7 +190,8 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
   const jiaoSeXinXi = ref<角色 | null>(null)
   const socketLianJie = ref<Socket | null>(null)
   const lianJieZhong = ref(false)
-  const youXiShiJian = ref<{ lei_xing: string; xiao_xi: string } | null>(null)
+  const jieSuan = ref<JieSuanZhuangTai | null>(null)
+  let daiYongJieSuan: JieSuanZhuangTai | null = null
   const youXiYiJieShu = ref(false)
   const keJiXuLiaoTian = ref(false)
   const yiDuBuHuiZhuangTai = ref(false)
@@ -835,8 +891,16 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         lei_xing: string
         xiao_xi: string
         ke_ji_xu_liao_tian?: boolean
+        jie_guo_wen_an?: string
+        shi_fou_tong_guan?: boolean
+        shi_fou_zha_xing?: boolean
+        dang_an_id?: string | null
       }) => {
-        if (shuJu.角色ID && shuJu.角色ID !== dangQianHuiHuaId.value) return
+        const 结算 = congJieJuShiJian(shuJu)
+        if (shuJu.角色ID && shuJu.角色ID !== dangQianHuiHuaId.value) {
+          daiYongJieSuan = 结算
+          return
+        }
         const xiTongXiaoXi: 消息 = {
           id: shengChengBenDiId('xitong'),
           hui_hua_id: dangQianHuiHuaId.value || '',
@@ -854,7 +918,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         }
         jiaRuXiaoXi(xiTongXiaoXi)
         track('biaoBaiJieGuo', { jie_guo: shuJu.lei_xing })
-        youXiShiJian.value = shuJu
+        jieSuan.value = 结算
         youXiYiJieShu.value = true
         keJiXuLiaoTian.value = shuJu.ke_ji_xu_liao_tian === true
       },
@@ -1048,6 +1112,12 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         if (dang_an_zhuang_tai) {
           youXiYiJieShu.value = dang_an_zhuang_tai.you_xi_yi_jie_shu
           keJiXuLiaoTian.value = dang_an_zhuang_tai.ke_ji_xu_liao_tian
+          const 重建 = dang_an_zhuang_tai.you_xi_yi_jie_shu
+            ? congDangAnZhuangTai(huiHuaId, dang_an_zhuang_tai)
+            : null
+          const 待用 = daiYongJieSuan?.角色ID === huiHuaId ? daiYongJieSuan : null
+          jieSuan.value = 待用 ?? 重建
+          daiYongJieSuan = null
         }
       } catch (cuoWu: unknown) {
         if (benCi !== jiaZaiDaiCi) return
@@ -1765,6 +1835,11 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     }
   }
 
+  function qingKongJieSuan(): void {
+    jieSuan.value = null
+    daiYongJieSuan = null
+  }
+
   function qingKongZhuangTai() {
     jiaZaiDaiCi += 1
     持久化监控()
@@ -1775,7 +1850,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     zuiHouXuHao = 0
     qingKongLunCiZhuangTai()
     jiaoSeXinXi.value = null
-    youXiShiJian.value = null
+    jieSuan.value = null
     youXiYiJieShu.value = false
     keJiXuLiaoTian.value = false
     yiDuBuHuiZhuangTai.value = false
@@ -1807,7 +1882,8 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     zhengZaiShuRu,
     aiZhuangTai,
     jiaoSeXinXi,
-    youXiShiJian,
+    jieSuan,
+    qingKongJieSuan,
     youXiYiJieShu,
     keJiXuLiaoTian,
     socketLianJie,
