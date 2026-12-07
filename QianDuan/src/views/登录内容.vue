@@ -665,6 +665,7 @@ import {
 import 协议模态框 from '@/components/协议模态框.vue'
 import RequestError from '@/components/请求错误.vue'
 import { use前台错误 } from '@/composables/use前台错误'
+import { yanZhengMiMa } from '@/utils/输入验证'
 import ChuShengRiQiXuanZeQi from '@/components/认证/出生日期选择器.vue'
 import RenJiYanZheng from '@/components/认证/人机测试.vue'
 
@@ -1067,7 +1068,7 @@ function daiMaPanDuanZiDuan(
     case QianTaiDaiMa.AUTH_VERIFICATION_CODE_ATTEMPTS_EXCEEDED:
       if (dangQianMoShi === 'zhuCe') return 'zhuCeYanZhengMa'
       return null
-    case QianTaiDaiMa.AUTH_PASSWORD_WEAK:
+    case QianTaiDaiMa.AUTH_PASSWORD_INVALID:
       if (dangQianMoShi === 'zhuCe') return 'zhuCeMiMa'
       if (dangQianMoShi === 'feiDaLu') return 'feiDaLuMiMa'
       return 'dengLuMiMa'
@@ -1436,8 +1437,8 @@ async function zhiXingFeiDaLuZhuCe() {
       sheZhiBenDiYanZhengCuoWu(feiDaLuShouJiTiShi.value || huoQuFanYi('renZheng', 'shouJiHaoGeShiCuoWu'))
     } else if (!feiDaLuYongHuMingHeFa.value) {
       sheZhiBenDiYanZhengCuoWu(huoQuFanYi('renZheng', 'yongHuMingChangDuCuoWu'))
-    } else if (feiDaLuMiMa.value.length === 0) {
-      sheZhiBenDiYanZhengCuoWu(huoQuFanYi('renZheng', 'miMaKong'))
+    } else if (!yanZhengMiMa(feiDaLuMiMa.value).heFa) {
+      sheZhiBenDiYanZhengCuoWu(yanZhengMiMa(feiDaLuMiMa.value).xiaoXi ?? '', 'feiDaLuMiMa')
     } else if (feiDaLuZhouSui.value === null) {
       sheZhiBenDiYanZhengCuoWu(huoQuFanYi('renZheng', 'chuShengRiQiGeShiCuoWu'))
     } else {
@@ -1527,6 +1528,8 @@ const chuShengRiQiZhouSui = computed(() => jiSuanZhouSui(zhuCeChuShengRiQi.value
 const keYiFaSong = computed(
   () => zhuCeShouJiHeFa.value && daoJiShi.value === 0 && !faSongZhong.value,
 )
+const zhuCeMiMaJieGuo = computed(() => yanZhengMiMa(zhuCeMiMa.value))
+
 const keYiZhuCe = computed(
   () =>
     zhuCeShouJiHeFa.value &&
@@ -1880,8 +1883,8 @@ async function zhiXingZhuCe() {
       sheZhiBenDiYanZhengCuoWu(huoQuFanYi('renZheng', 'yongHuMingTeShuZiFu'), 'zhuCeYongHuMing')
     } else if (!zhuCeYongHuMingHeFa.value) {
       sheZhiBenDiYanZhengCuoWu(huoQuFanYi('renZheng', 'yongHuMingChangDuCuoWu'), 'zhuCeYongHuMing')
-    } else if (zhuCeMiMa.value.length === 0) {
-      sheZhiBenDiYanZhengCuoWu(huoQuFanYi('renZheng', 'miMaKong'), 'zhuCeMiMa')
+    } else if (!zhuCeMiMaJieGuo.value.heFa) {
+      sheZhiBenDiYanZhengCuoWu(zhuCeMiMaJieGuo.value.xiaoXi ?? '', 'zhuCeMiMa')
     } else if (chuShengRiQiZhouSui.value === null) {
       sheZhiBenDiYanZhengCuoWu(huoQuFanYi('renZheng', 'chuShengRiQiGeShiCuoWu'), 'zhuCeChuShengRiQi')
     } else if ((chuShengRiQiZhouSui.value ?? -1) < ZHU_CE_ZUI_XIAO_NIAN_LING) {

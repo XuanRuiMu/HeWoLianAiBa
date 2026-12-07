@@ -601,6 +601,7 @@ import KaiGuan from '@/components/表单/开关.vue'
 import QueRenDuiHuaKuang from '@/components/确认对话框.vue'
 import { QiPaoWenAn, QiPaoMingChengWenAn } from '@/config/气泡主题文案'
 import { CaoGaoJian, useCaoGao } from '@/composables/use草稿'
+import { yanZhengMiMa } from '@/utils/输入验证'
 
 const QianMingZuiDaZiFu = 500
 
@@ -1072,6 +1073,13 @@ async function baoCunMiMa() {
     miMaShiBai.value = true
     miMaTiShi.value = ''
     jieShouBenDiQingQiuCuoWu('miMa', huoQuFanYi('renZheng', 'miMaBuYiZhi'))
+    return
+  }
+  const xinMiMaJieGuo = yanZhengMiMa(xinMiMa.value)
+  if (!xinMiMaJieGuo.heFa) {
+    miMaShiBai.value = true
+    miMaTiShi.value = ''
+    jieShouBenDiQingQiuCuoWu('miMa', xinMiMaJieGuo.xiaoXi ?? '')
     return
   }
   miMaBaoCunZhong.value = true

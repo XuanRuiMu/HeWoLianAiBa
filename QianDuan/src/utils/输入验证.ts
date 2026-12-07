@@ -54,11 +54,17 @@ export function yanZhengLiaoTianNeiRong(zhi: unknown): YanZhengJieGuo {
   return { heFa: false, xiaoXi: huoQuFanYi('liaoTian', 'xiaoXiNeiRongWeiKong') }
 }
 
+const MiMaZuiDaChangDu = 72
+const MiMaZiFuZhengZe = /^[!-~]+$/
+
 export function yanZhengMiMa(zhi: unknown): YanZhengJieGuo {
-  if (typeof zhi === 'string' && zhi.length > 0) {
-    return { heFa: true }
+  if (typeof zhi !== 'string' || zhi.length === 0) {
+    return { heFa: false, xiaoXi: huoQuFanYi('renZheng', 'miMaKong') }
   }
-  return { heFa: false, xiaoXi: huoQuFanYi('renZheng', 'miMaKong') }
+  if (!MiMaZiFuZhengZe.test(zhi) || zhi.length > MiMaZuiDaChangDu) {
+    return { heFa: false, xiaoXi: huoQuFanYi('renZheng', 'miMaZiFuBuHeFa') }
+  }
+  return { heFa: true }
 }
 
 const NIAN_LING_ZUI_XIAO = 0

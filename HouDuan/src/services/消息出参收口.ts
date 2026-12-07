@@ -17,13 +17,34 @@ async function yunYingZiDuanKeDu(duFangYongHuId: string): Promise<boolean> {
   }
 }
 
-function mianYunYingZiDuan(xiao_xi: 消息信息): 消息信息 {
+export function mianYunYingZiDuan(xiao_xi: 消息信息): 消息信息 {
   const shouXie: 消息信息 = { ...xiao_xi }
   delete shouXie.neiRongYuanWen
   if (xiao_xi.yi_che_hui === true) {
     shouXie.nei_rong = xiao_xi.nei_rong || huoQuFanYi('liaoTian', 'duiFangCheHuiLeYiTiaoXiaoXi')
   }
   return shouXie
+}
+
+export function 转对外消息(
+  xiaoXi: 消息信息 | undefined,
+  jiaoSeId: string,
+  duiWaiHuiHuaId: string,
+): 消息信息 | undefined {
+  if (!xiaoXi) return xiaoXi
+  return mianYunYingZiDuan({
+    ...xiaoXi,
+    hui_hua_id: duiWaiHuiHuaId,
+    fa_song_zhe_id: xiaoXi.fa_song_zhe_id === jiaoSeId ? duiWaiHuiHuaId : xiaoXi.fa_song_zhe_id,
+  })
+}
+
+export function 转对外消息列表(
+  消息列表: 消息信息[],
+  jiaoSeId: string,
+  duiWaiHuiHuaId: string,
+): 消息信息[] {
+  return 消息列表.map((xiaoXi) => 转对外消息(xiaoXi, jiaoSeId, duiWaiHuiHuaId) as 消息信息)
 }
 
 export async function shouKouXiaoXiYunYingZiDuan(

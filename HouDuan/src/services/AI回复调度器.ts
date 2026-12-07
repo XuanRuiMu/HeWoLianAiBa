@@ -34,6 +34,7 @@ import {
 } from './AI输入准备'
 import { 按ID查用户 } from './认证'
 import { 撤回角色消息, 消息被撤回且未被看到 } from './消息'
+import { 转对外消息列表 } from './消息出参收口'
 import { huoQuHuoJieXiShiPinMiaoShu } from './视频理解'
 import { huoQuYinPinShiJianMiaoShu } from './语音理解'
 import {
@@ -509,24 +510,8 @@ export class AI回复调度器 {
     }
   }
 
-  private 转对外消息(消息列表: 消息信息[]): 消息信息[] {
-    return 消息列表.map((xiaoXi) => {
-      const duiWai: 消息信息 = {
-        ...xiaoXi,
-        hui_hua_id: this.对外角色ID,
-        fa_song_zhe_id: xiaoXi.fa_song_zhe_id === this.角色ID ? this.对外角色ID : xiaoXi.fa_song_zhe_id,
-      }
-      delete duiWai.neiRongYuanWen
-      delete (duiWai as unknown as { yuan_shi_nei_rong?: unknown }).yuan_shi_nei_rong
-      if (xiaoXi.yi_che_hui === true) {
-        duiWai.nei_rong = xiaoXi.nei_rong || huoQuFanYi('liaoTian', 'duiFangCheHuiLeYiTiaoXiaoXi')
-      }
-      return duiWai
-    })
-  }
-
   private 推送角色回复(消息列表: 消息信息[], 轮次?: LunCiShangXiaWen | null): void {
-    const 对外消息 = this.转对外消息(消息列表)
+    const 对外消息 = 转对外消息列表(消息列表, this.角色ID, this.对外角色ID)
     const 事件: AIHuiFuXiaoXiShiJian = {
       角色ID: this.对外角色ID,
       消息列表: 对外消息,
