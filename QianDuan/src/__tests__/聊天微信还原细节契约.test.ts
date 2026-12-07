@@ -175,18 +175,19 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(huoQuFanYi('liaoTian', 'shouQi')).toBe('收起')
     expect(输入栏源).toContain('<path d="M6 10.2 12 4.6l6 5.6" />')
     expect(输入栏源).toContain('<path d="M6 13.8l6 5.6 6-5.6" />')
-    // 需求5 变更：旧契约「展开键不可见也占位」作废——它正是用户圈出的那条空白的一部分。
-    // 新契约：不可见时不参与布局（display:none），可见时宽度由同一令牌给出，
-    // 且宽度不做过渡（宽度动画会在每一帧触发重排，才是真正的抖动源）。
     const 按钮 = 取规则(输入栏源, '.zhan-kai-anniu')
     expect(按钮).toContain('position: relative')
-    expect(按钮, '不可见时不占宽').toContain('display: none')
+    expect(按钮, '不可见时保留槽位').toContain('display: flex')
+    expect(按钮, '不可见时只隐藏视觉').toContain('visibility: hidden')
+    expect(按钮, '显隐不得切 display').not.toContain('display: none')
     expect(按钮).toContain('width: var(--shuru-zhan-kai-kuan-du)')
     expect(按钮).toContain('min-width: var(--shuru-zhan-kai-kuan-du)')
     expect(按钮).toContain('flex-shrink: 0')
     expect(按钮).not.toContain('position: absolute')
     expect(按钮, '显隐不动宽度').not.toContain('width 180ms')
-    expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian')).toContain('display: flex')
+    const 可见 = 取规则(输入栏源, '.zhan-kai-anniu.ke-jian')
+    expect(可见).toContain('visibility: visible')
+    expect(可见, '可见态不得再改 display').not.toContain('display')
     expect(输入栏源, '展开态由同一组路径旋转得出，不再换图标').not.toContain(
       '<path d="M6 4.6 12 10.2l6-5.6" />',
     )
@@ -200,9 +201,10 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(输入栏源).not.toContain('scaleY(-1)')
   })
 
-  it('默认单行最多三行自动增高，右端滚动条常态上色，展开由按钮手动控制', () => {
-    expect(取规则(输入区源, '.shuru-kuang')).toContain('min-height: var(--shuru-danxing-gao-du)')
-    expect(取规则(输入区源, '.shuru-kuang')).toContain('max-height: var(--shuru-danxing-zui-da-gao-du)')
+  it('未展开高度固定整两行，右端滚动条常态上色，展开由按钮手动控制', () => {
+    expect(取规则(输入区源, '.shuru-kuang')).toContain('height: var(--shuru-changtai-gao-du)')
+    expect(取规则(输入区源, '.shuru-kuang')).toContain('min-height: var(--shuru-changtai-gao-du)')
+    expect(取规则(输入区源, '.shuru-kuang')).toContain('max-height: var(--shuru-changtai-gao-du)')
     expect(取规则(输入区源, '.shuru-kuang')).toContain('overflow-y: auto')
     expect(取规则(输入区源, '.shuru-kuang')).not.toContain('padding-right')
     expect(输入区源, '输入框与全局滚动条皮肤只留一份').not.toContain('::-webkit-scrollbar')
@@ -221,11 +223,15 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(取规则(输入区源, '.shuru-kuang'), '滚动条常态占位').toContain(
       'scrollbar-gutter: stable',
     )
-    expect(取规则(输入区源, '.shuru-kuang.zhan-kai')).toContain('max-height: var(--shuru-zhan-kai-gao-du)')
+    const 展开规则 = 取规则(输入区源, '.shuru-kuang.zhan-kai')
+    expect(展开规则).toContain('height: auto')
+    expect(展开规则).toContain('max-height: var(--shuru-zhan-kai-gao-du)')
+    expect(展开规则, '展开只切高度，不得改宽度或字号').not.toMatch(/(?:^|[{;\s])(?:width|min-width|max-width|font-size|padding)\s*:/)
     const 浅色 = 按档解析全部('light', 声明块清单())
-    const 基础原值 = 浅色.get('--shuru-danxing-zui-da-gao-du') ?? ''
+    const 基础原值 = 浅色.get('--shuru-changtai-gao-du') ?? ''
     const 展开原值 = 浅色.get('--shuru-zhan-kai-gao-du') ?? ''
     expect(基础原值).toContain('var(--shuru-kuang-hangao)')
+    expect(基础原值, '未展开高度必须整两行').toContain('* 2')
     expect(基础原值).not.toBe(展开原值)
     expect(求几何算式(基础原值)).toBeGreaterThan(0)
     expect(展开原值).toContain('0.5')
@@ -238,7 +244,7 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
       expect(页).toContain(':ke-zhan-kai="zhanKaiKeJian"')
       expect(页).toContain('@qie-huan-zhan-kai="qieHuanZhanKaiDang"')
       expect(页).toContain('@nei-rong-bian-hua="shuRuQuDuoHang = $event"')
-      expect(页).toContain('qieHuanZhanKaiDang, danHangDang } = use输入区展开档')
+      expect(页).toContain('qieHuanZhanKaiDang } = use输入区展开档')
     }
   })
 
@@ -275,7 +281,8 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     const 判定 = 取函数(输入区源, 'function shiFouDuoHang')
     expect(判定).toContain('cao.scrollHeight')
     expect(判定).toContain('parseFloat(fengGe.lineHeight)')
-    expect(判定).toContain('danHangGao + 1')
+    expect(判定).toContain('danHangGao * 收起可见行数 + 1')
+    expect(输入区源).toContain('const 收起可见行数 = 2')
     expect(读('composables/use输入区展开档.ts')).toContain('!yiLai.duoHang?.value')
   })
 
@@ -322,7 +329,7 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(栏).toContain("emit('fa-song')")
     expect(栏).toContain("@click.stop=\"emit('dian-ji-geng-duo')\"")
     expect(栏).not.toContain('v-if="keFaSong"')
-    expect(取规则(输入栏源, '.fasong-anniu')).toContain('height: var(--shuru-danxing-gao-du)')
+    expect(取规则(输入栏源, '.fasong-anniu')).toContain('height: var(--shuru-kongzhi-gao-du)')
     expect(取规则(输入栏源, '.fasong-anniu')).toContain('line-height: 1')
     const 禁用规则 = 取规则(输入栏源, '.fasong-anniu:disabled')
     expect(禁用规则).toContain('filter: brightness(var(--fasong-anniu-jinyong-liang-du))')

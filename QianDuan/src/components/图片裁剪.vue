@@ -1097,7 +1097,7 @@ onBeforeUnmount(() => {
   --caijian-huatiao-tiao: var(--biankuang-zhongjian);
   --caijian-huatiao-tiao-gao: var(--jiange-4);
   --caijian-huatiao-tou: var(--jiange-zhong);
-  --caijian-shuru-gao: var(--shuru-danxing-gao-du);
+  --caijian-shuru-gao: var(--shuru-kongzhi-gao-du);
 
   position: fixed;
   inset: 0;

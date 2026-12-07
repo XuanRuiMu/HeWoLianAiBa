@@ -116,10 +116,10 @@ describe('文本输入框与语音待机框外高完全相等', () => {
     const 值 = 浅色.get('--shuru-tiao-zong-gao') ?? ''
     expect(值, '浅色档缺总高令牌').not.toBe('')
     expect(深色.get('--shuru-tiao-zong-gao'), '深浅两档总高不一致').toBe(值)
-    expect(值).toContain('var(--shuru-danxing-zui-da-gao-du)')
+    expect(值).toContain('var(--shuru-changtai-gao-du)')
     expect(值).toContain('var(--shuru-kuang-biankuang) * 2')
     expect(求几何(值)).toBeCloseTo(
-      求几何('var(--shuru-danxing-zui-da-gao-du)') + 求几何('var(--shuru-kuang-biankuang)') * 2,
+      求几何('var(--shuru-changtai-gao-du)') + 求几何('var(--shuru-kuang-biankuang)') * 2,
       6,
     )
   })
@@ -248,10 +248,10 @@ describe('文本输入框与语音待机框外高完全相等', () => {
       expect(文本外高, '文本态外高与令牌推导不一致').toBeCloseTo(令牌值, 6)
       expect(语音外高, '语音态外高与令牌推导不一致').toBeCloseTo(令牌值, 6)
       expect(文本外高).toBeCloseTo(语音外高, 6)
-      expect(令牌值).toBeCloseTo(36.2, 6)
+      expect(令牌值).toBeCloseTo(59.4, 6)
 
       const 边宽 = 求几何('var(--shuru-kuang-biankuang)')
-      const 单行内容高 = 求几何('var(--shuru-danxing-zui-da-gao-du)')
+      const 两行内容高 = 求几何('var(--shuru-changtai-gao-du)')
       const 语音按钮 = getComputedStyle(语音.find('.yuyin-zhunbei-an').element)
       expect(语音按钮.borderTopWidth, '语音按钮自身不再画边框').toBe('0px')
       expect(语音按钮.paddingTop, '语音按钮上下内缩与文本输入框同源').toBe(
@@ -263,12 +263,12 @@ describe('文本输入框与语音待机框外高完全相等', () => {
       expect(getComputedStyle(语音壳.element).borderRadius).toBe(
         getComputedStyle(文本壳.element).borderRadius,
       )
-      expect(令牌值 - 边宽 * 2, '外壳扣掉两侧边框后必须等于单行内容高').toBeCloseTo(单行内容高, 6)
+      expect(令牌值 - 边宽 * 2, '外壳扣掉两侧边框后必须等于两行内容高').toBeCloseTo(两行内容高, 6)
       const 字高 = 求几何('var(--shuru-kuang-zihao)')
-      expect(单行内容高).toBeGreaterThan(0)
+      expect(两行内容高).toBeGreaterThan(0)
       expect(字高).toBe(16)
-      expect(单行内容高).toBeCloseTo(
-        字高 * 求几何('var(--shuru-kuang-hangao)') + 求几何('var(--shuru-kuang-shang-xia-neidian)') * 2,
+      expect(两行内容高).toBeCloseTo(
+        字高 * 求几何('var(--shuru-kuang-hangao)') * 2 + 求几何('var(--shuru-kuang-shang-xia-neidian)') * 2,
         6,
       )
     } finally {
@@ -280,9 +280,9 @@ describe('文本输入框与语音待机框外高完全相等', () => {
 
   it('强断言能失败：任一侧改回裸高度或把边框吃进按钮，外高推导立刻不等', () => {
     const 原规则 = 取规则(输入栏源, '.yuyin-zhunbei-waike')
-    expect(外高(原规则)).toBeCloseTo(36.2, 6)
+    expect(外高(原规则)).toBeCloseTo(59.4, 6)
     const 旧写法 = 原规则
-      .replace('min-height: var(--shuru-tiao-zong-gao);', 'height: var(--shuru-danxing-gao-du);')
+      .replace('min-height: var(--shuru-tiao-zong-gao);', 'height: var(--shuru-kongzhi-gao-du);')
       .replace('border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);', 'border: none;')
     expect(旧写法, '反例构造失败：未替换到旧写法').not.toBe(原规则)
     expect(外高(旧写法), '旧写法（35px 无边框）必须推导出不同外高').toBe(35)

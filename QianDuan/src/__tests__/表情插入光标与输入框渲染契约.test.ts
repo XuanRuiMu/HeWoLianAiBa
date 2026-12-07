@@ -291,7 +291,7 @@ describe('FP-07 尺寸令牌与全端无遮挡', () => {
     const 编辑区 = 取规则(输入区源, '.shuru-kuang')
     expect(编辑区).toContain('overflow-y: auto')
     expect(编辑区).toContain('white-space: pre-wrap')
-    expect(编辑区).toContain('max-height: var(--shuru-danxing-zui-da-gao-du)')
+    expect(编辑区).toContain('height: var(--shuru-changtai-gao-du)')
   })
 })
 
