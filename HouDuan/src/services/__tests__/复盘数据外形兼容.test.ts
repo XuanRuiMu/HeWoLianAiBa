@@ -27,7 +27,17 @@ describe('复盘数据外形兼容', () => {
 })
 
 describe('复盘完成判据', () => {
-  const duan = [{ xu_hao: 1, nei_rong: '你好', xiao_xi_ids: ['m-1'], pi_zhu: { xu_hao: 1, ping_lun: '段评', xiao_xi_ids: ['m-1'] } }]
+  const duan = [{
+    xu_hao: 1,
+    nei_rong: '你好',
+    fa_song_zhe_lei_xing: 'yonghu' as const,
+    fa_song_zhe_ming: '用户',
+    shi_jian: '12:00',
+    shi_jian_chuo: null,
+    xiao_xi_ids: ['m-1'],
+    yuan_xu_hao: [1],
+    pi_zhu: { xu_hao: 1, ping_lun: '段评', xiao_xi_ids: ['m-1'] },
+  }]
 
   it('有正文、已完成、段评与句评都在才算完成', () => {
     expect(是否复盘已完成({

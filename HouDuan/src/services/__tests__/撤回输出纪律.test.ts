@@ -116,7 +116,8 @@ describe('撤回输出纪律（W3-G）', () => {
       prompt(promptText)
       return {
         neiRong: JSON.stringify({
-          pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '节奏挺自然', qing_gan: '中性' }],
+          ju_pi_zhu: [{ ju_xu_hao: 1, pi_zhu_nei_rong: '这句问得很自然', qing_gan: '中性' }],
+          duan_pi_zhu: [{ duan_xu_hao: 1, pi_zhu_nei_rong: '节奏挺自然', qing_gan: '中性' }],
           zong_jie: { dui_xiang_lei_xing: '正常', yong_hu_biao_xian: '主动直接', gai_jin_jian_yi: '保持就好' },
         }),
       }

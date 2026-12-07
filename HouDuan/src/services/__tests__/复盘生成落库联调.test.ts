@@ -112,7 +112,7 @@ describe('复盘生成落库：逐句与逐段两套点评', () => {
     expect((shuJu?.ju_pi_zhu as unknown[]).length).toBeGreaterThanOrEqual(1)
     expect((shuJu?.duan as unknown[]).length).toBeGreaterThanOrEqual(1)
 
-    const youXiaoIds = new Set(消息IDs)
+    const youXiaoIds = new Set<string>(消息IDs)
     for (const xiang of shuJu?.ju_pi_zhu as Array<{ xiao_xi_id: string; ping_lun: string }>) {
       expect(youXiaoIds.has(xiang.xiao_xi_id)).toBe(true)
       expect(xiang.ping_lun.length).toBeGreaterThan(0)

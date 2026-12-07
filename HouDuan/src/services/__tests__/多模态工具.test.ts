@@ -73,7 +73,7 @@ describe('网页搜索：免费通道优先与非法配置回落', () => {
 
   it('两个免费源都无结果时返回失败与提示，不再外发兜底请求', async () => {
     vi.stubEnv('SOU_SUO_GONG_JU', 'bing')
-    const diaoYong = vi.fn(async () => new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }))
+    const diaoYong = vi.fn<(shuRu: unknown, canShu?: unknown) => Promise<Response>>(async () => new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }))
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await souSuoWangYe({ query: '测试搜索' })
     expect(jieGuo.cheng_gong).toBe(false)
@@ -222,7 +222,7 @@ describe('ASR / TTS：免费通道为主，失败即明确失败', () => {
     vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', 'sk-测试-密钥-123')
     vi.stubEnv('GUI_JI_LIU_DONG_JI_CHU_URL', 'https://sf.test/v1')
     vi.stubEnv('GUI_JI_LIU_DONG_YU_YIN_MO_XING', 'ceshi-asr')
-    const diaoYong = vi.fn(async () => new Response('upstream error', { status: 503 }))
+    const diaoYong = vi.fn<(shuRu: unknown, canShu?: unknown) => Promise<Response>>(async () => new Response('upstream error', { status: 503 }))
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await shiBieYuYin({ wavZiJie: Buffer.from([1, 2, 3]) })
     expect(jieGuo.cheng_gong).toBe(false)
@@ -234,7 +234,7 @@ describe('ASR / TTS：免费通道为主，失败即明确失败', () => {
   it('TTS 免费通道失败时不再外发兜底请求，且不泄露密钥', async () => {
     vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', 'sk-测试-密钥-123')
     vi.stubEnv('GUI_JI_LIU_DONG_JI_CHU_URL', 'https://sf.test/v1')
-    const diaoYong = vi.fn(async () => new Response('upstream error', { status: 500 }))
+    const diaoYong = vi.fn<(shuRu: unknown, canShu?: unknown) => Promise<Response>>(async () => new Response('upstream error', { status: 500 }))
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await heChengYuYin({ text: '测试', durationMs: 1500 })
     expect(jieGuo.cheng_gong).toBe(false)

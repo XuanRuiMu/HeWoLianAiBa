@@ -79,7 +79,8 @@ function 造查询(角色行: Record<string, unknown>, 结局行: Record<string,
 function 造回复(zongJie: Record<string, unknown>) {
   调用模型.mockResolvedValueOnce({
     neiRong: JSON.stringify({
-      pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '这句太急了', qing_gan: '消极' }],
+      ju_pi_zhu: [{ ju_xu_hao: 3, pi_zhu_nei_rong: '这句太急了', qing_gan: '消极' }],
+      duan_pi_zhu: [{ duan_xu_hao: 1, pi_zhu_nei_rong: '这段推进得太快', qing_gan: '消极' }],
       zong_jie: zongJie,
     }),
   })

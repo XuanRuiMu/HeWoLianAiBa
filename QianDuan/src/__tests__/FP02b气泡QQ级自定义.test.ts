@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import QiPaoZhuTiXuanZeQi from '@/components/气泡主题选择器.vue'
 import QiPaoSheZhi from '@/views/气泡设置.vue'
@@ -202,7 +203,13 @@ describe('FP-02b 形状档位存储与变量注入', () => {
     setActivePinia(createPinia())
     const cang = 使用用户设置仓库()
     cang.shiYongQiPaoXingZhuang({ yuanJiaoDangWei: 'da', weiBaMoShi: 'da', miaoBianKaiQi: true, miaoBianYanSe: '#FF0000' })
-    const kuang = mount(QiPaoSheZhi, { attachTo: document.body })
+    const luYou = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/qi-pao-she-zhi', component: { template: '<div />' } }],
+    })
+    await luYou.push('/qi-pao-she-zhi')
+    await luYou.isReady()
+    const kuang = mount(QiPaoSheZhi, { global: { plugins: [luYou] }, attachTo: document.body })
     const mianBan = kuang.get('.liao-tian-mian-ban').element as HTMLElement
     expect(mianBan.style.getPropertyValue('--qipao-yuanjiao')).toBe(huoQuYuanJiaoDangZhi('da'))
     expect(mianBan.style.getPropertyValue('--qipao-weiba-kuan')).toBe(huoQuWeiBaChiCun('da').kuan)

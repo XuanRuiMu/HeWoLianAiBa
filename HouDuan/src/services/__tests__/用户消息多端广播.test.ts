@@ -50,7 +50,7 @@ const 幂等键 = '11111111-1111-4111-8111-111111111111'
 
 function 摆数据库(有冲突: boolean): void {
   数据库桩.query.mockImplementation(async (wenBen: string) => {
-    if (wenBen.includes('FROM "角色" WHERE "ID" = $1')) {
+    if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
       return { rows: [{ 用户ID: 'u-1', 封存: false, 可继续聊天: true }] }
     }
     if (wenBen.includes('FROM "消息" m LEFT JOIN') || wenBen.includes('FROM "消息" m LEFT JOIN mf')) {
@@ -144,7 +144,7 @@ describe('同账号多端：用户消息广播到账号房间', () => {
   it('落库失败不广播', async () => {
     摆数据库(true)
     数据库桩.query.mockImplementation(async (wenBen: string) => {
-      if (wenBen.includes('FROM "角色" WHERE "ID" = $1')) {
+      if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
         return { rows: [{ 用户ID: 'u-1', 封存: true, 可继续聊天: false }] }
       }
       return { rows: [] }
