@@ -402,6 +402,48 @@ export const 模型灰度策略: Record<string, 模型灰度策略> = {
   ]),
 }
 
+const 单次超时默认毫秒: Record<string, number> = {
+  XieShou: 30_000,
+  RenSheShenHe: 40_000,
+  AnQuanShenHe: 30_000,
+  QingGanFenXi: 60_000,
+  HaoGanDuPingPan: 60_000,
+  GuanJianShiJian: 60_000,
+  DaoYan: 90_000,
+  JunShiQiuZhu: 120_000,
+  FuPanShengCheng: 120_000,
+  JiYiZhaiYao: 150_000,
+}
+
+const 单次超时兜底毫秒 = 45_000
+const 单次超时下限毫秒 = 5_000
+const 单次超时上限毫秒 = 600_000
+const 重试余量默认毫秒 = 30_000
+const 重试余量上限毫秒 = 300_000
+
+function 读取时限毫秒(键名: string, 下限: number, 上限: number): number | null {
+  const 原值 = Number(process.env[键名])
+  if (!Number.isFinite(原值) || 原值 < 下限) return null
+  return Math.min(上限, Math.trunc(原值))
+}
+
+export function 读取单次超时毫秒(模型类型: string): number {
+  const 专用 = 读取时限毫秒(`AI_DAN_CI_CHAO_SHI_HAO_MIAO_${模型类型}`, 单次超时下限毫秒, 单次超时上限毫秒)
+  if (专用 !== null) return 专用
+  const 通用 = 读取时限毫秒('AI_DAN_CI_CHAO_SHI_HAO_MIAO', 单次超时下限毫秒, 单次超时上限毫秒)
+  if (通用 !== null) return 通用
+  return 单次超时默认毫秒[模型类型] ?? 单次超时兜底毫秒
+}
+
+export function 读取调用总预算毫秒(模型类型: string): number {
+  const 余量 = 读取时限毫秒('AI_CHONG_SHI_YU_LIANG_HAO_MIAO', 0, 重试余量上限毫秒) ?? 重试余量默认毫秒
+  return 读取单次超时毫秒(模型类型) + 余量
+}
+
+export function 读取最长调用预算毫秒(): number {
+  return Object.keys(AI配置.模型).reduce((zuiDa, 类型) => Math.max(zuiDa, 读取调用总预算毫秒(类型)), 0)
+}
+
 export type AI模型类型 = keyof typeof AI配置.模型
 
 export function yingYongHuiDuCanShu(

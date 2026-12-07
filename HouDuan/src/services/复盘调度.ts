@@ -147,7 +147,7 @@ export async function 恢复复盘任务(): Promise<void> {
       `SELECT "ID" FROM "游戏档案"
         WHERE COALESCE("结果类型", '') NOT IN ('', 'jinxing_zhong')
           AND COALESCE("复盘内容", '') = ''
-        ORDER BY "更新时间" DESC NULLS LAST
+        ORDER BY COALESCE("最后消息时间", "创建时间") DESC
         LIMIT 200`,
     )
     for (const hang of jieGuo.rows as Array<{ ID: string }>) {

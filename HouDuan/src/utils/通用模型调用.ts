@@ -1,5 +1,12 @@
 import OpenAI from 'openai'
-import { AI配置, huoQuMoRenMoXingMing, huoQuZuiJianMoXingMing } from '../config/AI配置'
+import {
+  AI配置,
+  huoQuMoRenMoXingMing,
+  huoQuZuiJianMoXingMing,
+  读取单次超时毫秒,
+  读取调用总预算毫秒,
+  读取最长调用预算毫秒,
+} from '../config/AI配置'
 import { 通用知识结束标记, 通用知识开始标记, 用户内容结束标记, 用户内容开始标记 } from '../config/通用知识库'
 import { peiZhi } from '../config'
 import { huoQuFanYi } from '../config/translations'
@@ -931,7 +938,7 @@ export function 获取通用模型调用(): OpenAI {
   实例 = new OpenAI({
     apiKey: api密钥,
     baseURL: 规范地址,
-    timeout: Math.max(chaoShiHaoMiao, 计算竞速总预算毫秒(模型池.length)),
+    timeout: Math.max(chaoShiHaoMiao, 计算竞速总预算毫秒(模型池.length), 读取最长调用预算毫秒()),
     maxRetries: 0,
     fetch: yiDingZhiFetch,
   })
@@ -1358,8 +1365,10 @@ export async function tiaoYongMoXing(
       throw new Error('[通用模型调用] 调用已取消，中止重试等待')
     }
   }
+  const 调用截止时刻 = kaiShiShiJian + 读取调用总预算毫秒(模型LeiXing)
   for (let changCi = 0; changCi <= 可重试最大次数; changCi++) {
     jianChaQuXiao()
+    if (Date.now() >= 调用截止时刻) break
     if (rongDuanShiFouKaiQi()) {
       if (长测自主恢复 && Date.now() - 自主恢复起点 < 自主恢复上限毫秒) {
         await dengDai(Math.min(RongDuanLengQueHaoMiao, 20_000))
@@ -1376,18 +1385,15 @@ export async function tiaoYongMoXing(
       const benCiChaoShi = (() => {
         if (竞速启用) {
           const 配置 = huoQuJingSuPeiZhi()
-          return 计算竞速总预算毫秒(模型池.length, 配置)
+          return Math.min(计算竞速总预算毫秒(模型池.length, 配置), Math.max(1, 调用截止时刻 - Date.now()))
         }
-        const yuan = Number(process.env['AI_DAN_CI_CHAO_SHI_HAO_MIAO'])
-        if (Number.isFinite(yuan) && yuan >= 5000) return Math.trunc(yuan)
-        return 模型LeiXing === 'XieShou' ? 20 * 1000 : 15 * 1000
+        return Math.min(读取单次超时毫秒(模型LeiXing), Math.max(1, 调用截止时刻 - Date.now()))
       })()
       const chaoShiKongZhi = new AbortController()
       const chaoShiDingShi = setTimeout(() => chaoShiKongZhi.abort(), benCiChaoShi)
-      const youXiaoXinHao = waiBuXinHao ?? chaoShiKongZhi.signal
-      if (waiBuXinHao) {
-        clearTimeout(chaoShiDingShi)
-      }
+      const youXiaoXinHao = waiBuXinHao
+        ? AbortSignal.any([waiBuXinHao, chaoShiKongZhi.signal])
+        : chaoShiKongZhi.signal
       释放额度 = await 占用并发额度(youXiaoXinHao)
       const duiLieChangDu = 当前模型并发排队数()
       if (duiLieChangDu > 0) {
@@ -1433,7 +1439,12 @@ export async function tiaoYongMoXing(
         try {
           zhongXinXiangYing = await keHuDuan.responses.create(
             body as unknown as OpenAI.Responses.ResponseCreateParamsNonStreaming,
-            { signal: waiBuXinHao ?? chongShiChaoShiKongZhi.signal, ...(竞速启用 ? { timeout: benCiChaoShi } : {}) } as unknown as Record<string, unknown>,
+            {
+              signal: waiBuXinHao
+                ? AbortSignal.any([waiBuXinHao, chongShiChaoShiKongZhi.signal])
+                : chongShiChaoShiKongZhi.signal,
+              ...(竞速启用 ? { timeout: benCiChaoShi } : {}),
+            } as unknown as Record<string, unknown>,
           )
         } finally {
           clearTimeout(chongShiDingShi)
