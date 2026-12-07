@@ -32,7 +32,6 @@ describe('复盘出参确定性过滤（对齐军师侧强度）', () => {
   it('复盘正文里的带分数后台表述被抹掉，正常说法保留', () => {
     const jieGuo = guoLvFuPanChuCan({
       fu_pan_nei_rong: '信任度现在是120分，说明还早。你们俩现在挺亲密的，可以继续约。',
-      fu_pan_shi_jian_xian: [],
       fu_pan_pi_zhu: [],
     })
     expect(jieGuo.fu_pan_nei_rong).not.toContain('120')
@@ -43,7 +42,6 @@ describe('复盘出参确定性过滤（对齐军师侧强度）', () => {
   it('点评里的分数被抹掉，情感标签不受影响', () => {
     const jieGuo = guoLvFuPanChuCan({
       fu_pan_nei_rong: '整体不错',
-      fu_pan_shi_jian_xian: [],
       fu_pan_pi_zhu: [
         { xu_hao: 1, ping_lun: '这条消息让亲密度涨了2分，很自然', qing_gan: '积极' },
       ],
@@ -57,7 +55,6 @@ describe('复盘出参确定性过滤（对齐军师侧强度）', () => {
   it('点评被过滤清空时整条丢弃，情感标签全为后台词时字段省略', () => {
     const jieGuo = guoLvFuPanChuCan({
       fu_pan_nei_rong: '整体不错',
-      fu_pan_shi_jian_xian: [],
       fu_pan_pi_zhu: [
         { xu_hao: 1, ping_lun: '好感度总分430分', qing_gan: '信任度120分' },
         { xu_hao: 2, ping_lun: '话题推进得很稳', qing_gan: '消极' },

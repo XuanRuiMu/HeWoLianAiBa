@@ -10,6 +10,7 @@ import { 抹去分段的证据段编号, 抹去证据段编号 } from '../utils/
 import {
   huoQuDangAnLieBiao,
   huoQu档案详情,
+  是否复盘已完成,
   shanChuDangAn,
   piLiangShanChuDangAn,
   chuangJianZhanJiFenLei,
@@ -24,7 +25,6 @@ import {
   type 档案列表项,
   type 档案详情,
   type 复盘批注,
-  type 复盘时间线条目,
   type 战绩最后消息,
 } from '../services/战绩'
 import { 复盘状态, guoLvFuPanChuCan } from '../services/复盘'
@@ -155,14 +155,6 @@ function guoLvMinGanZiDuanLieBiao(
   }))
 }
 
-interface QianDuan复盘时间线条目 {
-  shi_jian: string
-  shi_jian_miao_shu: string
-  yong_hu_xiao_xi?: string
-  ai_hui_fu?: string
-  ai_xin_li_huo_dong?: string
-}
-
 interface QianDuan复盘批注 {
   xu_hao: number
   ping_lun: string
@@ -173,9 +165,9 @@ interface QianDuan复盘批注 {
 interface QianDuan档案详情 extends QianDuan档案列表项 {
   dui_xiang_lei_xing?: string | null
   xing_ge?: string | null
-  fu_pan_shu_ju: QianDuan复盘时间线条目[] | null
   fu_pan_nei_rong?: string | null
   fu_pan_pi_zhu: QianDuan复盘批注[] | null
+  fu_pan_ju_pi_zhu: Array<{ xiao_xi_id: string; ping_lun: string; qing_gan?: string }>
   fu_pan_duan?: unknown[]
   fu_pan_fen_zu?: unknown[]
   fu_pan_zong_duan_shu?: number
@@ -184,19 +176,6 @@ interface QianDuan档案详情 extends QianDuan档案列表项 {
   legacy_pi_zhu?: QianDuan复盘批注[] | null
   legacy_pi_zhu_ke_ding_wei?: boolean
   jun_shi_zhi_dao_ji_lu: QianDuanJunShiZhiDaoJiLu[]
-}
-
-function guoLvFuPanShiJianXian(
-  fu_pan_shu_ju: 复盘时间线条目[] | null,
-): QianDuan复盘时间线条目[] | null {
-  if (!fu_pan_shu_ju) return null
-  return fu_pan_shu_ju.map((tiao_mu) => ({
-    shi_jian: tiao_mu.shi_jian,
-    shi_jian_miao_shu: tiao_mu.shi_jian_miao_shu,
-    yong_hu_xiao_xi: tiao_mu.yong_hu_xiao_xi,
-    ai_hui_fu: tiao_mu.ai_hui_fu,
-    ai_xin_li_huo_dong: tiao_mu.ai_xin_li_huo_dong,
-  }))
 }
 
 function shuangChongGuolv(wenBen: string): string {
@@ -228,7 +207,7 @@ export function guoLvMinGanZiDuanXiangQing(
   const fuPan = guoLvFuPanChuCan({
     fu_pan_nei_rong: dang_an.fu_pan_nei_rong ?? '',
     fu_pan_pi_zhu: dang_an.fu_pan_pi_zhu ?? [],
-    fu_pan_shi_jian_xian: dang_an.fu_pan_shu_ju ?? [],
+    fu_pan_ju_pi_zhu: dang_an.fu_pan_ju_pi_zhu,
     fu_pan_duan: dang_an.fu_pan_duan,
     fu_pan_fen_zu: dang_an.fu_pan_fen_zu,
     fu_pan_zong_duan_shu: dang_an.fu_pan_zong_duan_shu,
@@ -255,11 +234,11 @@ export function guoLvMinGanZiDuanXiangQing(
     category_id: dang_an.category_id,
     sort_order: dang_an.sort_order,
     zui_hou_liang_tiao: guoLvZuiHouLiangTiao(dang_an.zui_hou_liang_tiao),
-    fu_pan_shu_ju: guoLvFuPanShiJianXian(dang_an.fu_pan_shu_ju),
     dui_xiang_lei_xing: dang_an.dui_xiang_lei_xing ?? null,
     xing_ge: dang_an.xing_ge ?? null,
     fu_pan_nei_rong: dang_an.fu_pan_nei_rong === null || dang_an.fu_pan_nei_rong === undefined ? null : shuangChongGuolv(dang_an.fu_pan_nei_rong),
     fu_pan_pi_zhu: dang_an.fu_pan_pi_zhu === null || dang_an.fu_pan_pi_zhu === undefined ? null : guoLv复盘批注(dang_an.fu_pan_pi_zhu),
+    fu_pan_ju_pi_zhu: fuPan.fu_pan_ju_pi_zhu ?? [],
     fu_pan_duan: fuPan.fu_pan_duan,
     fu_pan_fen_zu: fuPan.fu_pan_fen_zu,
     fu_pan_zong_duan_shu: fuPan.fu_pan_zong_duan_shu,
@@ -615,14 +594,13 @@ luYou.get(
           dui_xiang_lei_xing: null,
           xing_ge: null,
           fu_pan_nei_rong: null,
-          fu_pan_shi_jian_xian: [],
-          fu_pan_pi_zhu: null,
+                fu_pan_pi_zhu: null,
+          fu_pan_ju_pi_zhu: [],
           fu_pan_duan: [],
           fu_pan_fen_zu: [],
           fu_pan_zong_duan_shu: 0,
           fu_pan_hai_you_geng_duo: false,
           jun_shi_zhi_dao_ji_lu: [],
-          jia_zai_zhong: false,
           fu_pan_zhuang_tai: 复盘状态.未生成,
         })
       }
@@ -632,8 +610,8 @@ luYou.get(
         dui_xiang_lei_xing: qianDuanDangAn.dui_xiang_lei_xing ?? null,
         xing_ge: qianDuanDangAn.xing_ge ?? null,
         fu_pan_nei_rong: qianDuanDangAn.fu_pan_nei_rong,
-        fu_pan_shi_jian_xian: qianDuanDangAn.fu_pan_shu_ju ?? [],
-        fu_pan_pi_zhu: qianDuanDangAn.fu_pan_pi_zhu,
+            fu_pan_pi_zhu: qianDuanDangAn.fu_pan_pi_zhu,
+        fu_pan_ju_pi_zhu: qianDuanDangAn.fu_pan_ju_pi_zhu,
         fu_pan_duan: qianDuanDangAn.fu_pan_duan ?? [],
         fu_pan_fen_zu: qianDuanDangAn.fu_pan_fen_zu ?? [],
         fu_pan_zong_duan_shu: qianDuanDangAn.fu_pan_zong_duan_shu ?? qianDuanDangAn.fu_pan_duan?.length ?? 0,
@@ -642,22 +620,28 @@ luYou.get(
         legacy_pi_zhu_ke_ding_wei: false,
         jun_shi_zhi_dao_ji_lu: junShiJiLu.map(zhuanHuanJunShiJiLu),
       }
-      if (dangAn.fu_pan_nei_rong) {
-        return chengGongXiangYing(xiangYing, { ...shuJu, jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.已完成 })
+      if (是否复盘已完成(dangAn)) {
+        return chengGongXiangYing(xiangYing, {
+          ...shuJu,
+          fu_pan_pi_zhu: qianDuanDangAn.fu_pan_pi_zhu,
+          fu_pan_zhuang_tai: 复盘状态.已完成,
+        })
       }
-      void 确保复盘生成(dangAnId).catch((cuoWu) => {
-        debug日志.error('战绩接口', '触发复盘生成失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
-      })
+      if (dangAn.fu_pan_zhuang_tai !== 复盘状态.无聊天记录) {
+        void 确保复盘生成(dangAnId).catch((cuoWu) => {
+          debug日志.error('战绩接口', '触发复盘生成失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+        })
+      }
       return chengGongXiangYing(xiangYing, {
         ...shuJu,
         fu_pan_nei_rong: null,
         fu_pan_pi_zhu: null,
+        fu_pan_ju_pi_zhu: [],
         fu_pan_duan: [],
         fu_pan_fen_zu: [],
         fu_pan_zong_duan_shu: 0,
         fu_pan_hai_you_geng_duo: false,
-        jia_zai_zhong: false,
-        fu_pan_zhuang_tai: 复盘状态.未生成,
+        fu_pan_zhuang_tai: dangAn.fu_pan_zhuang_tai ?? 复盘状态.未生成,
       })
     } catch (cuoWu) {
       debug日志.error('战绩接口', '获取复盘失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
