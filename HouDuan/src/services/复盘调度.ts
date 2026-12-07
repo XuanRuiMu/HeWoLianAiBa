@@ -33,8 +33,10 @@ function 读状态(复盘数据: unknown): string {
 
 async function 读档案(dangAnId: string): Promise<档案行 | null> {
   const jieGuo = await 数据库.query(
-    `SELECT "ID", "用户ID", "角色ID", "结果类型", "结局文案", "复盘内容", "复盘数据"
-       FROM "游戏档案" WHERE "ID" = $1 LIMIT 1`,
+    `SELECT d."ID", d."用户ID", d."角色ID", d."结果类型", d."复盘内容", d."复盘数据", j."结局文案"
+       FROM "游戏档案" d
+       LEFT JOIN "角色" j ON j."ID" = d."角色ID"
+      WHERE d."ID" = $1 LIMIT 1`,
     [dangAnId],
   )
   const hang = jieGuo.rows[0] as 档案行 | undefined
@@ -43,7 +45,7 @@ async function 读档案(dangAnId: string): Promise<档案行 | null> {
 
 async function 读结算版本(dangAn: 档案行): Promise<string> {
   const jieGuo = await 数据库.query(
-    `SELECT COUNT(*)::int AS "条数", COALESCE(MAX("时间")::text, '') AS "最新"
+    `SELECT COUNT(*)::int AS "条数", COALESCE(MAX("创建时间")::text, '') AS "最新"
        FROM "消息"
       WHERE "用户ID" = $1 AND "角色ID" = $2`,
     [dangAn.用户ID, dangAn.角色ID],
