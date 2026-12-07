@@ -102,6 +102,7 @@ function moXingFanHui(zongJie: Record<string, unknown>) {
   调用模型.mockImplementationOnce(async () => ({
     neiRong: JSON.stringify({
       pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '这条发得有点跳', qing_gan: '中性' }],
+      ju_pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '这句话有点意思', qing_gan: '中性' }],
       zong_jie: zongJie,
     }),
   }))

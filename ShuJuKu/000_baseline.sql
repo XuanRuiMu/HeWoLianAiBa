@@ -199,7 +199,7 @@ CREATE TABLE IF NOT EXISTS "游戏档案" (
     "消息总数" INTEGER DEFAULT 0,
     "是否秘籍通关" BOOLEAN DEFAULT FALSE,
     "秘籍前好感度" INTEGER,
-    "复盘数据" JSONB DEFAULT '[]'::jsonb,
+    "复盘数据" JSONB DEFAULT '{}'::jsonb,
     "复盘内容" TEXT,
     "创建时间" TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE ("用户ID", "角色ID")

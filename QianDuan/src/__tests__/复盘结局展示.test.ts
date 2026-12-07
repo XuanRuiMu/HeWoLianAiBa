@@ -16,7 +16,7 @@ import { huoQuFanYi } from '@/config/翻译表'
 import type { 消息 } from '@/types/类型定义'
 
 function xiangYing(fuGai: Partial<复盘响应> = {}): 复盘响应 {
-  return { fu_pan_nei_rong: null, fu_pan_shi_jian_xian: [], fu_pan_pi_zhu: [], jun_shi_zhi_dao_ji_lu: [], guan_jian_shi_jian: [], jia_zai_zhong: false, fu_pan_zhuang_tai: 复盘状态.已完成, ...fuGai }
+  return { fu_pan_nei_rong: null, fu_pan_pi_zhu: [], fu_pan_ju_pi_zhu: [], jun_shi_zhi_dao_ji_lu: [], guan_jian_shi_jian: [], fu_pan_zhuang_tai: 复盘状态.已完成, ...fuGai }
 }
 
 function chuangJian(lieBiao: 消息[] = []) {
@@ -25,7 +25,8 @@ function chuangJian(lieBiao: 消息[] = []) {
 
 async function jiaZai(fuPan: ReturnType<typeof chuangJian>, huiFu: Partial<复盘响应>) {
   拉取复盘.mockResolvedValueOnce(xiangYing(huiFu))
-  await fuPan.jiaZaiFuPanShuJu('d-1')
+  const shuJu = await fuPan.dengDaiFuPanWanCheng('d-1')
+  if (shuJu) fuPan.yingYongFuPanShuJu(shuJu)
 }
 
 const 小结 = [
@@ -110,5 +111,32 @@ describe('聊天页把结局放在显眼位置', () => {
     expect(yuan).toContain('.fupan-jieju-kuai')
     expect(yuan).toContain('.fupan-jieju-biaoqian')
     expect(yuan).toContain('.fupan-jieju-neirong')
+  })
+})
+
+describe('逐句与逐段点评都按 id 定位', () => {
+  it('句评挂在消息 id，段评挂在段内最后一条可见消息 id', async () => {
+    const fuPan = chuangJian([{ id: 'm-1' }, { id: 'm-2' }] as 消息[])
+    await jiaZai(fuPan, {
+      fu_pan_nei_rong: 小结,
+      fu_pan_ju_pi_zhu: [{ xiao_xi_id: 'm-1', ping_lun: '这句话有点急', qing_gan: '消极' }],
+      fu_pan_duan: [{ xu_hao: 1, nei_rong: '两句', xiao_xi_ids: ['m-1', 'm-2'], pi_zhu: { xu_hao: 1, ping_lun: '这一段的节奏没接住', xiao_xi_ids: ['m-1', 'm-2'], qing_gan: '中性' } }],
+    })
+
+    expect(fuPan.huoQuJuPiZhu('m-1')?.nei_rong).toBe('这句话有点急')
+    expect(fuPan.huoQuJuPiZhu('m-2')).toBeNull()
+    expect(fuPan.huoQuDuanPiZhu('m-2')?.nei_rong).toBe('这一段的节奏没接住')
+    expect(fuPan.huoQuDuanPiZhu('m-1')).toBeNull()
+  })
+
+  it('旧段评没有句评时仍能挂到段末，不会被当成句评', async () => {
+    const fuPan = chuangJian([{ id: 'm-1' }, { id: 'm-2' }] as 消息[])
+    await jiaZai(fuPan, {
+      fu_pan_nei_rong: 小结,
+      fu_pan_duan: [{ xu_hao: 1, nei_rong: '两句', xiao_xi_ids: ['m-1', 'm-2'], pi_zhu: { xu_hao: 1, ping_lun: '旧段评', xiao_xi_ids: ['m-1', 'm-2'] } }],
+    })
+
+    expect(fuPan.huoQuJuPiZhu('m-1')).toBeNull()
+    expect(fuPan.huoQuDuanPiZhu('m-2')?.nei_rong).toBe('旧段评')
   })
 })

@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import type { Router } from 'vue-router'
-import { huoQuFuPan, 复盘状态, type 复盘批注项, type 复盘响应, type 复盘段项 } from '@/api/聊天'
+import { huoQuFuPan, 复盘状态, type 复盘批注项, type 复盘句点评项, type 复盘响应, type 复盘段项 } from '@/api/聊天'
 import { huoQuFanYi } from '@/config/翻译表'
 import type { 消息 } from '@/types/类型定义'
 
@@ -17,47 +17,30 @@ export interface ZongJieFenKuai {
   jieJu: boolean
 }
 
+export type FuPanDengDaiZhuangTai = 'guanBi' | 'jianCha' | 'shengCheng'
+
 interface Use复盘依赖 {
   luYou: Pick<Router, 'push'>
   huoQuXiaoXiLieBiao: () => 消息[]
   qingKongZhuangTai: () => void
 }
 
+const FuPanChongShiHaoMiao = 3000
+const FuPanZuiDaDengDaiHaoMiao = 15 * 1000
+
 export function use复盘(yiLai: Use复盘依赖) {
   const fuPanMoShi = ref(false)
-  const fuPanPiZhu = ref<复盘批注项[] | null>(null)
   const fuPanZongJie = ref<string | null>(null)
-  const fuPanJiaZaiZhong = ref(false)
+  const fuPanDengDaiZhuangTai = ref<FuPanDengDaiZhuangTai>('guanBi')
   const fuPanWuLiaoTianJiLu = ref(false)
   const fuPanDangAnId = ref<string | null>(null)
   const fuPanDuiXiangLeiXing = ref<string | null>(null)
   const fuPanXingGe = ref<string | null>(null)
   const fuPanDuan = ref<复盘段项[]>([])
-  const fuPanFenZu = ref<复盘响应['fu_pan_fen_zu']>([])
+  const fuPanJuPiZhu = ref<复盘句点评项[]>([])
   const fuPanZongDuanShu = ref(0)
   const fuPanYouGengDuo = ref(false)
   let fuPanQingQiuId = 0
-
-  const piZhuMap = computed<Map<string, PiZhuXiang>>(() => {
-    const biao = new Map<string, PiZhuXiang>()
-    for (const duan of fuPanDuan.value) {
-      const zhi = duan.pi_zhu
-      if (!zhi || !Array.isArray(duan.xiao_xi_ids) || duan.xiao_xi_ids.length === 0) continue
-      const moWei = duan.xiao_xi_ids[duan.xiao_xi_ids.length - 1]
-      biao.set(moWei, { xu_hao: duan.xu_hao, nei_rong: zhi.ping_lun, qing_gan: zhi.qing_gan })
-    }
-    return biao
-  })
-
-  function huoQuPiZhuByXiaoXiId(xiaoXiId: string): PiZhuXiang | null {
-    return piZhuMap.value.get(xiaoXiId) ?? null
-  }
-
-  const xiaoXiDaoXuHaoMap = computed<Map<string, number>>(() => {
-    const biao = new Map<string, number>()
-    for (const [id, xiang] of piZhuMap.value) biao.set(id, xiang.xu_hao)
-    return biao
-  })
 
   function huoQuQingGanLeiXing(qingGan?: string): 'positive' | 'negative' | 'neutral' {
     if (!qingGan) return 'neutral'
@@ -65,6 +48,46 @@ export function use复盘(yiLai: Use复盘依赖) {
     if (zhi === 'positive' || zhi === '积极') return 'positive'
     if (zhi === 'negative' || zhi === '消极') return 'negative'
     return 'neutral'
+  }
+
+  const juPiZhuMap = computed<Map<string, PiZhuXiang>>(() => {
+    const biao = new Map<string, PiZhuXiang>()
+    for (const xiang of fuPanJuPiZhu.value) {
+      if (!xiang.xiao_xi_id || !xiang.ping_lun.trim()) continue
+      biao.set(xiang.xiao_xi_id, {
+        xu_hao: 0,
+        nei_rong: xiang.ping_lun,
+        ...(xiang.qing_gan ? { qing_gan: xiang.qing_gan } : {}),
+      })
+    }
+    return biao
+  })
+
+  const duanPiZhuMap = computed<Map<string, PiZhuXiang>>(() => {
+    const biao = new Map<string, PiZhuXiang>()
+    const keJian = new Set(yiLai.huoQuXiaoXiLieBiao().map((xiaoXi) => xiaoXi.id))
+    const zhuangRu = (xiang: 复盘批注项): void => {
+      const keJianIds = (xiang.xiao_xi_ids ?? []).filter((id) => keJian.has(id))
+      const mao = keJianIds.at(-1)
+      if (!mao || biao.has(mao)) return
+      biao.set(mao, {
+        xu_hao: xiang.xu_hao,
+        nei_rong: xiang.ping_lun,
+        ...(xiang.qing_gan ? { qing_gan: xiang.qing_gan } : {}),
+      })
+    }
+    for (const duan of fuPanDuan.value) {
+      if (duan.pi_zhu) zhuangRu(duan.pi_zhu)
+    }
+    return biao
+  })
+
+  function huoQuJuPiZhu(xiaoXiId: string): PiZhuXiang | null {
+    return juPiZhuMap.value.get(xiaoXiId) ?? null
+  }
+
+  function huoQuDuanPiZhu(xiaoXiId: string): PiZhuXiang | null {
+    return duanPiZhuMap.value.get(xiaoXiId) ?? null
   }
 
   const fuPanZongJieFenKuai = computed<ZongJieFenKuai[] | null>(() => {
@@ -162,92 +185,101 @@ export function use复盘(yiLai: Use复盘依赖) {
 
   function yingYongWuLiaoTianJiLu(): void {
     fuPanWuLiaoTianJiLu.value = true
-    fuPanPiZhu.value = null
+    fuPanDengDaiZhuangTai.value = 'guanBi'
     fuPanZongJie.value = null
-    fuPanJiaZaiZhong.value = false
   }
 
-  async function jiaZaiFuPanShuJu(dangAnId: string) {
+  function qingLiFuPanShuJu(): void {
+    fuPanDuiXiangLeiXing.value = null
+    fuPanXingGe.value = null
+    fuPanZongJie.value = null
+    fuPanDuan.value = []
+    fuPanJuPiZhu.value = []
+    fuPanZongDuanShu.value = 0
+    fuPanYouGengDuo.value = false
+  }
+
+  async function dengDaiFuPanWanCheng(dangAnId: string): Promise<复盘响应 | null> {
     const benCiId = ++fuPanQingQiuId
     fuPanDangAnId.value = dangAnId
     fuPanWuLiaoTianJiLu.value = false
-    fuPanJiaZaiZhong.value = true
-    fuPanDuiXiangLeiXing.value = null
-    fuPanXingGe.value = null
-    fuPanPiZhu.value = null
-    fuPanZongJie.value = null
-    fuPanDuan.value = []
-    fuPanFenZu.value = []
-    fuPanZongDuanShu.value = 0
-    fuPanYouGengDuo.value = false
-    try {
-      let shuJu = await huoQuFuPan(dangAnId)
-      let dengDai = 3000
-      const jieZhi = Date.now() + 10 * 60 * 1000
-      while (
-        fuPanQingQiuId === benCiId &&
-        shuJu.fu_pan_zhuang_tai !== 复盘状态.已完成 &&
-        Date.now() < jieZhi
-      ) {
-        await new Promise((jieJue) => setTimeout(jieJue, dengDai))
-        if (fuPanQingQiuId !== benCiId) return
+    fuPanDengDaiZhuangTai.value = 'jianCha'
+    qingLiFuPanShuJu()
+    let shuJu: 复盘响应 | null = null
+    let dengDai = FuPanChongShiHaoMiao
+    while (fuPanQingQiuId === benCiId) {
+      try {
         shuJu = await huoQuFuPan(dangAnId)
-        dengDai = Math.min(30000, Math.round(dengDai * 1.5))
+      } catch {
+        shuJu = null
       }
-      if (fuPanQingQiuId !== benCiId) return
-      fuPanDuan.value = Array.isArray(shuJu.fu_pan_duan) ? shuJu.fu_pan_duan : []
-      fuPanFenZu.value = Array.isArray(shuJu.fu_pan_fen_zu)
-        ? shuJu.fu_pan_fen_zu
-        : fuPanDuan.value.length > 0
-          ? [{ id: 'zu-1', fan_wei: { qi: 1, zhi: fuPanDuan.value.length }, duan_lie_biao: fuPanDuan.value, mo_ren_zhan_kai: true }]
-          : []
-      fuPanZongDuanShu.value = shuJu.fu_pan_zong_duan_shu ?? fuPanDuan.value.length
-      fuPanYouGengDuo.value = shuJu.fu_pan_hai_you_geng_duo === true
-      if (shuJu.fu_pan_zhuang_tai === 复盘状态.已完成 && shuJu.fu_pan_nei_rong) {
-        fuPanPiZhu.value = shuJu.fu_pan_pi_zhu
-        fuPanZongJie.value = shuJu.fu_pan_nei_rong
-        const kuoZhan = shuJu as 复盘响应 & { dui_xiang_lei_xing?: string | null; xing_ge?: string | null }
-        fuPanDuiXiangLeiXing.value = (kuoZhan.dui_xiang_lei_xing || '').trim() || null
-        fuPanXingGe.value = (kuoZhan.xing_ge || '').trim() || null
+      if (fuPanQingQiuId !== benCiId) return null
+      if (shuJu) {
+        if (shuJu.fu_pan_zhuang_tai === 复盘状态.无聊天记录) {
+          yingYongWuLiaoTianJiLu()
+          return null
+        }
+        if (shuJu.fu_pan_zhuang_tai === 复盘状态.已完成) return shuJu
       }
-    } catch {
-      yingYongWuLiaoTianJiLu()
-    } finally {
-      if (fuPanQingQiuId === benCiId) fuPanJiaZaiZhong.value = false
+      fuPanDengDaiZhuangTai.value = 'shengCheng'
+      await new Promise((jieJue) => setTimeout(jieJue, shuJu ? dengDai : FuPanChongShiHaoMiao))
+      if (fuPanQingQiuId !== benCiId) return null
+      dengDai = Math.min(FuPanZuiDaDengDaiHaoMiao, Math.round(dengDai * 1.5))
     }
+    return null
+  }
+
+  function yingYongFuPanShuJu(shuJu: 复盘响应): void {
+    fuPanWuLiaoTianJiLu.value = false
+    fuPanDuan.value = Array.isArray(shuJu.fu_pan_duan) ? shuJu.fu_pan_duan : []
+    fuPanJuPiZhu.value = Array.isArray(shuJu.fu_pan_ju_pi_zhu) ? shuJu.fu_pan_ju_pi_zhu : []
+    fuPanZongDuanShu.value = shuJu.fu_pan_zong_duan_shu ?? fuPanDuan.value.length
+    fuPanYouGengDuo.value = shuJu.fu_pan_hai_you_geng_duo === true
+    if (shuJu.fu_pan_zhuang_tai === 复盘状态.已完成 && shuJu.fu_pan_nei_rong) {
+      fuPanZongJie.value = shuJu.fu_pan_nei_rong
+      const kuoZhan = shuJu as 复盘响应 & { dui_xiang_lei_xing?: string | null; xing_ge?: string | null }
+      fuPanDuiXiangLeiXing.value = (kuoZhan.dui_xiang_lei_xing || '').trim() || null
+      fuPanXingGe.value = (kuoZhan.xing_ge || '').trim() || null
+    }
+  }
+
+  function jieShuFuPanDengDai(): void {
+    fuPanDengDaiZhuangTai.value = 'guanBi'
+  }
+
+  function zhongZhiFuPanDengDai(): void {
+    fuPanQingQiuId++
   }
 
   function tuiChuFuPan() {
     fuPanMoShi.value = false
-    fuPanDuiXiangLeiXing.value = null
-    fuPanXingGe.value = null
-    fuPanPiZhu.value = null
-    fuPanZongJie.value = null
-    fuPanJiaZaiZhong.value = false
+    fuPanDengDaiZhuangTai.value = 'guanBi'
     fuPanWuLiaoTianJiLu.value = false
     fuPanDangAnId.value = null
     fuPanQingQiuId++
+    qingLiFuPanShuJu()
     yiLai.qingKongZhuangTai()
     yiLai.luYou.push('/guo-wang-zhan-ji')
   }
 
   return {
     fuPanMoShi,
-    fuPanPiZhu,
     fuPanZongJie,
-    fuPanJiaZaiZhong,
+    fuPanDengDaiZhuangTai,
     fuPanWuLiaoTianJiLu,
     fuPanDangAnId,
-    xiaoXiDaoXuHaoMap,
-    piZhuMap,
-    huoQuPiZhuByXiaoXiId,
+    huoQuJuPiZhu,
+    huoQuDuanPiZhu,
     huoQuQingGanLeiXing,
     fuPanZongJieFenKuai,
     fuPanGuDingZiDuan,
     fuPanZhaXingTiShi,
     fuPanJieJuFenKuai,
     fuPanQiTaFenKuai,
-    jiaZaiFuPanShuJu,
+    dengDaiFuPanWanCheng,
+    yingYongFuPanShuJu,
+    jieShuFuPanDengDai,
+    zhongZhiFuPanDengDai,
     fuPanDuan,
     tuiChuFuPan,
   }

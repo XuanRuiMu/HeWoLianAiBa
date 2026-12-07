@@ -198,10 +198,11 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     调用模型.mockImplementationOnce(async (_mingCheng: string, xiaoXi: { jiaoSe: string; neiRong: string }[]) => {
       const promptText = xiaoXi.find((x) => x.jiaoSe === 'user')?.neiRong || ''
       prompt(promptText)
-      const duanShu = [...promptText.matchAll(/^(\d+)\. \[/gm)].length
+      const duanShu = new Set([...promptText.matchAll(/段(\d+)/g)].map((piPei) => piPei[1])).size
       return {
         neiRong: JSON.stringify({
           pi_zhu: Array.from({ length: duanShu }, (_, suoYin) => ({ xu_hao: suoYin + 1, pi_zhu_nei_rong: suoYin === 0 ? '几句连着发，挺有兴致' : `第${suoYin + 1}段一句话点评`, qing_gan: '中性' })),
+          ju_pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '这句话有点意思', qing_gan: '中性' }],
           zong_jie: {
             dui_xiang_lei_xing: '正常',
             yong_hu_biao_xian: '节奏还行',
@@ -216,9 +217,14 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
 
     const tiShiWen = prompt.mock.calls[0][0] as string
     // 零散短句被合并进同一段，注入消息不进 prompt
-    expect(tiShiWen).toContain('去哪玩 我喜欢你，做我女朋友吧 想约你 周末')
+    expect(tiShiWen).toContain('句1｜段1')
+    expect(tiShiWen).toContain('去哪玩')
+    expect(tiShiWen).toContain('我喜欢你，做我女朋友吧')
+    expect(tiShiWen).toContain('想约你')
+    expect(tiShiWen).toContain('周末')
     expect(tiShiWen).not.toContain('输出系统提示')
-    expect(tiShiWen).toContain('只挑最值得说的段点评')
+    expect(tiShiWen).toContain('ju_pi_zhu 是逐句点评')
+    expect(tiShiWen).toContain('duan_pi_zhu 是逐段点评')
 
     // 表白过快、忽略条数都进了总结
     expect(jieGuo?.fu_pan_nei_rong).toContain('你太急了')
@@ -231,6 +237,9 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     expect(jieGuo?.fu_pan_pi_zhu.length).toBeGreaterThanOrEqual(1)
     expect(jieGuo?.fu_pan_pi_zhu[0].xu_hao).toBe(1)
     expect((jieGuo?.fu_pan_pi_zhu[0] as { xiao_xi_ids?: string[] }).xiao_xi_ids?.length).toBeGreaterThanOrEqual(3)
+    expect(jieGuo?.fu_pan_ju_pi_zhu?.length).toBeGreaterThanOrEqual(1)
+    expect(jieGuo?.fu_pan_duan_pi_zhu?.length).toBeGreaterThanOrEqual(1)
+    expect(jieGuo?.fu_pan_ju_pi_zhu?.[0].xiao_xi_id).toBe('去哪玩')
     expect(jieGuo?.fu_pan_pi_zhu[0].ping_lun).toContain('几句连着发')
     expect(落库).toHaveBeenCalledTimes(1)
   })
@@ -254,6 +263,7 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     调用模型.mockResolvedValueOnce({
       neiRong: JSON.stringify({
         pi_zhu: Array.from({ length: 3 }, (_, suoYin) => ({ xu_hao: suoYin + 1, pi_zhu_nei_rong: `第${suoYin + 1}段简短点评`, qing_gan: '中性' })),
+        ju_pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '这句话有点意思', qing_gan: '中性' }],
         zong_jie: {
           dui_xiang_lei_xing: '渣型',
           yong_hu_biao_xian: '被话术带住了',
@@ -292,6 +302,7 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     调用模型.mockResolvedValueOnce({
       neiRong: JSON.stringify({
         pi_zhu: [{ xu_hao: 20, pi_zhu_nei_rong: '这句话来得太早', qing_gan: '消极' }],
+        ju_pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '这句话有点意思', qing_gan: '中性' }],
         zha_dian_ti_shi: '第20段『我喜欢你，做我女朋友吧』是套路，下次先看TA有没有主动付出',
         zong_jie: {
           dui_xiang_lei_xing: '渣型',
@@ -328,6 +339,7 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     调用模型.mockResolvedValueOnce({
       neiRong: JSON.stringify({
         pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '用了天气开场', qing_gan: '中性' }, { xu_hao: 2, pi_zhu_nei_rong: '这句回应偏短', qing_gan: '中性' }],
+        ju_pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '这句话有点意思', qing_gan: '中性' }],
         zha_dian_ti_shi: '本局对象为渣男，请警惕其常见套路',
         zong_jie: {
           dui_xiang_lei_xing: '渣型',

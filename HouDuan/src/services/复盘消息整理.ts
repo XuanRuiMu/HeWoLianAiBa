@@ -19,6 +19,12 @@ export interface FuPanPiZhuDingWei extends 复盘批注 {
   xiao_xi_ids?: string[]
 }
 
+export interface FuPanJuPiZhu {
+  xiao_xi_id: string
+  ping_lun: string
+  qing_gan?: string
+}
+
 export interface FuPanDuan {
   xu_hao: number
   nei_rong: string

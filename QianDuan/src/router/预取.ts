@@ -250,8 +250,8 @@ function anPaiChaoShiShangBao(banBen: number): void {
   )
 }
 
-async function tuiChuDengDai(banBen: number, piCi: number): Promise<void> {
-  anPaiChaoShiShangBao(banBen)
+async function tuiChuDengDai(banBen: number, piCi: number, buPaiChaoShi = false): Promise<void> {
+  if (!buPaiChaoShi) anPaiChaoShiShangBao(banBen)
   await dengDaiJiuXu(banBen)
   qingChaoShiDingShiQi()
   if (piCi !== luYouPiCi) return
@@ -319,7 +319,10 @@ export async function kaiShiLuYouYuQu(
   void tuiChuDengDai(banBen, benCiPiCi)
 }
 
-export function boFangYanShiGuoDu(moNiJiuXuHaoMiao = GuoDuRuChangZuiDuanHaoMiao): number {
+export function boFangYanShiGuoDu(
+  moNiJiuXuHaoMiao = GuoDuRuChangZuiDuanHaoMiao,
+  jiuXu?: Promise<unknown>,
+): number {
   const banBen = ++guoDuBanBen
   入场阶段起点 = Date.now()
   guoDuZhuangTai.value = {
@@ -332,6 +335,16 @@ export function boFangYanShiGuoDu(moNiJiuXuHaoMiao = GuoDuRuChangZuiDuanHaoMiao)
     dongJieJinDu: 0,
     jiuXu: false,
     chaoShi: false,
+  }
+  if (jiuXu) {
+    void Promise.resolve(jiuXu)
+      .catch(() => undefined)
+      .then(() => {
+        if (guoDuZhuangTai.value.banBen !== banBen) return
+        shangBaoJiuXu(banBen)
+      })
+    void tuiChuDengDai(banBen, luYouPiCi, true)
+    return banBen
   }
   void dengDaiHaoMiao(moNiJiuXuHaoMiao).then(() => {
     if (guoDuZhuangTai.value.banBen !== banBen) return
