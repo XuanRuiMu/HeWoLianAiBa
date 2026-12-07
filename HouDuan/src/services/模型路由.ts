@@ -8,19 +8,42 @@ function duQuHuanJing(ming: string): string {
   return (process.env[ming] || '').trim()
 }
 
+export const 官方成员后缀 = '@官方'
+
+function 官方直连配置(): { jiChu: string; miYao: string } | null {
+  const jiChu = (process.env.DEEPSEEK_OFFICIAL_BASE_URL || 'https://api.deepseek.com').trim().replace(/\/$/, '').replace(/\/v1$/, '')
+  const miYao = (process.env.DEEPSEEK_OFFICIAL_API_KEY || '').trim()
+  if (jiChu === '' || miYao === '') return null
+  return { jiChu, miYao }
+}
+
 function jieXiChi(qingDan: string, jiChu: string, miYao: string): ChiChengYuanPeiZhi[] {
   const jieGuo: ChiChengYuanPeiZhi[] = []
   for (const xiang of qingDan.split(',')) {
     const qingLi = xiang.trim()
     if (qingLi === '') continue
     const fen = qingLi.split('|')
-    const ming = (fen[0] || '').trim()
+    let ming = (fen[0] || '').trim()
     if (ming === '') continue
     const quanZhong = fen.length > 1 ? Number(fen[1]) : 1
+    let chengYuanJiChu = jiChu
+    let chengYuanMiYao = miYao
+    if (ming.endsWith(官方成员后缀)) {
+      ming = ming.slice(0, -官方成员后缀.length).trim()
+      const guanFang = 官方直连配置()
+      if (ming === '' || !guanFang) {
+        debug日志.warn('模型路由', '官方直连成员缺少模型名或官方密钥，已跳过', {
+          xiang_qing: { yuan_wen: qingLi, you_mi_yao: guanFang !== null },
+        })
+        continue
+      }
+      chengYuanJiChu = guanFang.jiChu
+      chengYuanMiYao = guanFang.miYao
+    }
     jieGuo.push({
       moXing: ming,
-      jiChu,
-      miYao,
+      jiChu: chengYuanJiChu,
+      miYao: chengYuanMiYao,
       quanZhong: Number.isFinite(quanZhong) && quanZhong > 0 ? quanZhong : 1,
     })
   }
