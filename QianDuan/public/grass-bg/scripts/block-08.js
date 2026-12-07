@@ -1864,7 +1864,7 @@ window.__camReady = true;
     // 的比例**跟随相机平移**，屏幕上与脚下草的位移即逐像素一致 —— 与早期 DOM 图层
     // 方案同口径（中心对齐的刚体补偿，四角残差当年用户已验收）。
     var WU_PARALLAX_K = 0;
-    var wuMesh = null;
+    var wuMesh = window.__wuDanLiMian && window.__wuDanLiMian.userData && window.__wuDanLiMian.userData.wuHaoYang ? window.__wuDanLiMian : null;
     // 引擎后处理链是 pmndrs ToneMappingEffect(ACES_FILMIC)：
     //   color *= exposure/0.6 → ACESInputMat → RRTAndODTFit → ACESOutputMat → saturate → 输出编码 sRGB
     // 原图是 sRGB 字节，直接当贴图会被 ACES 提亮（实测 +70~+80，颜色被改）。
@@ -1889,13 +1889,59 @@ window.__camReady = true;
       '    -0.0889632938, -0.0132236597, 1.1987732670) * x);',
       '}'
     ].join('\n');
+    var wuJianZaiTu = null, wuJianChaoShi = null;
+    var wuJianDai = 0;
+    function tongZhiJianMianDengDai(队列, ok) {
+      if (!队列) return;
+      for (var i = 0; i < 队列.length; i++) {
+        if (!队列[i]) continue;
+        try { 队列[i](ok); } catch (eQ) { window.__wuMeshErr = String(eQ && eQ.stack || eQ); }
+      }
+    }
+    function quChuJianMianDengDai() {
+      if (wuJianChaoShi) {
+        clearTimeout(wuJianChaoShi);
+        wuJianChaoShi = null;
+      }
+      var 队列 = wuJianZaiTu;
+      wuJianZaiTu = null;
+      return 队列;
+    }
+    function paiKongJianMian(ok, dai) {
+      if (dai !== undefined && dai !== wuJianDai) return;
+      tongZhiJianMianDengDai(quChuJianMianDengDai(), ok);
+    }
+    function zuoFeiWuMian() {
+      var mian = wuMesh;
+      wuMesh = null;
+      window.__wuMesh = null;
+      window.__wuDanLiMian = null;
+      if (!mian) return;
+      if (mian.parent) mian.parent.remove(mian);
+      shiFangWuMian(mian);
+    }
     function buildWuGroundMesh(cb) {
+      if (wuMesh) { qingChuChongFuWuMian(); if (cb) cb(true); return; }
+      if (wuJianZaiTu) { wuJianZaiTu.push(cb); return; }
       var T = window.__THREE;
       if (!T || !T.Mesh || !T.PlaneGeometry || !T.CanvasTexture || !T.MeshBasicMaterial) {
         if (cb) cb(false); return;
       }
+      wuJianZaiTu = [cb];
+      var dai = ++wuJianDai;
       var im = new Image();
+      wuJianChaoShi = setTimeout(function () {
+        if (dai !== wuJianDai) return;
+        wuJianDai += 1;
+        window.__wuMeshErr = '原图加载超时';
+        im.onload = null;
+        im.onerror = null;
+        try { im.src = ''; } catch (eZ) {}
+        zuoFeiWuMian();
+        tongZhiJianMianDengDai(quChuJianMianDengDai(), false);
+      }, 15000);
       im.onload = function () {
+        if (dai !== wuJianDai) return;
         try {
           var cv = document.createElement('canvas');
           cv.width = im.naturalWidth; cv.height = im.naturalHeight;
@@ -1931,14 +1977,22 @@ window.__camReady = true;
           wuMesh = new T.Mesh(new T.PlaneGeometry(1, 1, WU_SEG, WU_SEG), mat);
           wuMesh.frustumCulled = false;
           wuMesh.renderOrder = 1;
+          wuMesh.userData.wuHaoYang = true;
           window.__wuMesh = wuMesh;      // 测试精确取用，避免遍历猜错对象
-          if (cb) cb(true);
+          window.__wuDanLiMian = wuMesh;
+          paiKongJianMian(true, dai);
         } catch (e) {
           window.__wuMeshErr = String(e && e.stack || e);
-          if (cb) cb(false);
+          zuoFeiWuMian();
+          paiKongJianMian(false, dai);
         }
       };
-      im.onerror = function () { window.__wuMeshErr = '原图加载失败: ' + im.src; if (cb) cb(false); };
+      im.onerror = function () {
+        if (dai !== wuJianDai) return;
+        window.__wuMeshErr = '原图加载失败: ' + im.src;
+        zuoFeiWuMian();
+        paiKongJianMian(false, dai);
+      };
       im.src = './wu-2d.png';
     }
     // 把网格摆到地面上：**以屏幕网格为参数化**，对目标矩形内的每个网格点直接向地面打射线，
@@ -1953,7 +2007,31 @@ window.__camReady = true;
     // 射线采样（贵，每点一次 raycaster）与抬升量写入（便宜）分离：
     // 相机冻结时射线不变，调抬升场只需重跑 wuApplyLift，不必重新打射线。
     var wuRayData = null, wuRayN = -1;
-    function layoutWuGroundMesh(rect, imgW, imgH) {
+    function shiFangWuMian(mian, baoLiuTieTu) {
+      if (!mian) return;
+      try { if (mian.geometry) mian.geometry.dispose(); } catch (eA) {}
+      var cai = mian.material;
+      try {
+        if (cai) {
+          var tieTu = cai.map;
+          if (tieTu && !(baoLiuTieTu && baoLiuTieTu.map === tieTu)) tieTu.dispose();
+          cai.dispose();
+        }
+      } catch (eB) {}
+    }
+    function qingChuChongFuWuMian() {
+      var yiChu = [];
+      scene.traverse(function (o) {
+        if (o !== wuMesh && o.isMesh && o.userData && o.userData.wuHaoYang) yiChu.push(o);
+      });
+      for (var i = 0; i < yiChu.length; i++) {
+        var mian = yiChu[i];
+        if (mian.parent) mian.parent.remove(mian);
+        shiFangWuMian(mian, wuMesh && wuMesh.material);
+      }
+      return yiChu.length;
+    }
+    function layoutWuGroundMesh(rect) {
       if (!wuMesh) return false;
       var vw = eng.canvas.clientWidth || eng.sizes.width;
       var vh = eng.canvas.clientHeight || eng.sizes.height;
@@ -1988,7 +2066,9 @@ window.__camReady = true;
       if (miss > total * 0.02) return false;       // 地形尚未就绪，交给宿主重试
       // 挂进世界（与草同一空间）：视差让他和草一起动，深度缓冲判定前后
       var isl = E.world.islands.mainIsland;
-      (isl.group || scene).add(wuMesh);
+      var muBiao = isl.group || scene;
+      qingChuChongFuWuMian();
+      if (wuMesh.parent !== muBiao) muBiao.add(wuMesh);
       // 网格换位 ⇒ footprint 必须随 mesh 同步重算
       bareDone = false;
       try { makeBare(); } catch (eB) { window.__bareErr = String(eB && eB.stack || eB); }

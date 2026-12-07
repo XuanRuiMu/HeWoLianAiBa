@@ -8,6 +8,8 @@
     :jin-du="进度"
     :cuo-wu="错误"
     :chong-shi-ke-yong="可重试"
+    :jie-shu-biao-ti="fanYi.zaiRuLiaoTian.jieShuBiaoTi"
+    :jie-shu-tiao-jian="fanYi.zaiRuLiaoTian.jieShuTiaoJian"
     @fan-hui="fanHui"
     @zhong-shi="重试"
   />

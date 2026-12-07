@@ -1230,6 +1230,8 @@ export const fanYi = {
     jinDuBiaoQian: '聊天载入进度',
     fanHui: '返回',
     jiaZaiShiBai: '这段回忆没能载入，可以重试或返回战绩',
+    jieShuBiaoTi: '本游戏结束的条件为：',
+    jieShuTiaoJian: ['和对象在合适的时机表白或接受表白', '或是识别出渣型对象并说出互删'],
     quWeiYu: {
       puTong: [
         '正在打开手机...',
