@@ -69,9 +69,8 @@
               </button>
             </div>
 
-            <QieHuanMianBan :dang-qian="dangQianBiaoQianYe === 'tiJiao' ? 'yi' : 'er'">
-              <template #yi>
-                <div class="fankui-neirong" role="tabpanel">
+            <div ref="juanZhou" class="fankui-juanshou" data-testid="fankui-juanshou">
+              <div v-show="dangQianBiaoQianYe === 'tiJiao'" class="fankui-neirong" role="tabpanel">
               <div v-if="chengGongBianHao" class="fankui-chenggong" data-testid="fankui-chenggong">
                 <span class="chenggong-tubiao" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -378,9 +377,12 @@
               </template>
             </div>
 
-              </template>
-              <template #er>
-                <div class="fankui-neirong fankui-neirong--wode" role="tabpanel" data-testid="fankui-wode-liebiao">
+              <div
+                v-show="dangQianBiaoQianYe === 'woDe'"
+                class="fankui-neirong fankui-neirong--wode"
+                role="tabpanel"
+                data-testid="fankui-wode-liebiao"
+              >
               <div v-if="反馈仓库.woDeJiaZaiShiBai" class="wode-cuowu" role="alert">
                 <span>{{ huoQuFanYi('yiJianFanKui', 'woDeJiaZaiShiBai') }}</span>
                 <button type="button" class="fankui-cigongneng-an" @click="jiaZaiWoDeLieBiao(true)">
@@ -521,9 +523,8 @@
               <span v-else-if="反馈仓库.woDeLieBiao.length > 0" class="wode-meiyou-gengduo">
                 {{ huoQuFanYi('yiJianFanKui', 'woDeMeiYouGengDuo') }}
               </span>
-                </div>
-              </template>
-            </QieHuanMianBan>
+              </div>
+            </div>
           </template>
         </div>
       </div>
@@ -543,7 +544,6 @@ import type { FanKuiLeiBie, FanKuiXiaoXiLeiXing, WoDeFanKuiXiang } from '@/types
 import FanKuiZhuangTaiHuiZhang from './反馈状态徽章.vue'
 import XiaoXiXuanZeMianBan from './消息选择面板.vue'
 import BiaoQingXuanZeWangGe from './表情选择网格.vue'
-import QieHuanMianBan from '@/components/聊天/切换面板.vue'
 import ChangFangShuRuKuang from '@/components/表单/长方框输入框.vue'
 
 const 反馈仓库 = 使用反馈仓库()
@@ -570,6 +570,7 @@ const cheHuiQueRenId = ref<string | null>(null)
 const caoZuoCuoWu = ref<{ id: string; wenAn: string } | null>(null)
 
 const kuang = ref<HTMLElement | null>(null)
+const juanZhou = ref<HTMLElement | null>(null)
 const biaoTiBiaoShi = 'fankui-' + Math.random().toString(36).slice(2, 9)
 let xianQianJiaoDian: HTMLElement | null = null
 let xianQianYiChu: string | null = null
@@ -748,7 +749,7 @@ function qieHuanBiaoQian(jian: string): void {
 
 function qieHuanBiaoQianYe(ye: BiaoQianYe): void {
   dangQianBiaoQianYe.value = ye
-  if (kuang.value) kuang.value.scrollTop = 0
+  if (juanZhou.value) juanZhou.value.scrollTop = 0
   cheHuiQueRenId.value = null
   caoZuoCuoWu.value = null
   if (ye === 'woDe' && !反馈仓库.woDeJiaZaiZhong) {
@@ -947,6 +948,10 @@ watch(
   },
 )
 
+watch([dangQianBuZou, xuanZeMianBan], () => {
+  if (juanZhou.value) juanZhou.value.scrollTop = 0
+})
+
 watch(
   () => 用户仓库.dangQianYongHu?.id,
   () => {
@@ -978,8 +983,7 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: 560px;
   max-height: 86dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--jiange-12);
@@ -1094,7 +1098,19 @@ onBeforeUnmount(() => {
   outline-offset: var(--jujiao-huan-pian-yi);
 }
 
+.fankui-juanshou {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-12);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .fankui-neirong {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--jiange-12);
