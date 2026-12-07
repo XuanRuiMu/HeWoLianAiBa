@@ -2,8 +2,6 @@ import { debug日志 } from '../utils/debug日志'
 import { huoQuDuoMoTaiPeiZhi, huoQuGuiJiLiuDongMiYao } from '../config/多模态配置'
 import { tiQuZhengWen } from './多模态/正文提取'
 import { ocrShiBieBenDi } from './多模态/图片文字识别'
-import { jieZhiFuDu, kongBaiHuanJue } from './多模态/OCR守卫'
-import { guanFangAsr, guanFangKeYong, guanFangOcr, guanFangSouSuo, guanFangTts, guanFangZhuaQu, jiLuDouDiMingZhong } from './多模态/官方兜底'
 import type { ASRJieGuo, OCRJieGuo, TTSJieGuo, WangYeSouSuoJieGuo, WangYeSouSuoTiaoMu, ZhuaQuJieGuo } from './多模态/类型'
 
 export type { ASRJieGuo, OCRJieGuo, TTSJieGuo, WangYeSouSuoJieGuo, WangYeSouSuoTiaoMu, ZhuaQuJieGuo }
@@ -12,37 +10,14 @@ const RiZhiLeiXing = '多模态工具'
 const ZhengChangUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36'
 
 export async function zhuaQuWangYe(url: string): Promise<ZhuaQuJieGuo> {
-  const zhiJie = await tiQuZhengWen(url)
-  if (zhiJie.cheng_gong || zhiJie.juJue) return zhiJie
-  if (!guanFangKeYong()) return { ...zhiJie, ti_shi: `${zhiJie.ti_shi ?? '抓取失败'}；兜底通道未配置` }
-  jiLuDouDiMingZhong('抓取')
-  const guanFang = await guanFangZhuaQu(url)
-  if (guanFang.cheng_gong) return guanFang
-  return {
-    cheng_gong: false,
-    title: guanFang.title || zhiJie.title,
-    neiRong: '',
-    ti_shi: `直连失败：${zhiJie.ti_shi ?? '未知原因'}；兜底失败：${guanFang.ti_shi ?? '未知原因'}`,
-  }
+  return await tiQuZhengWen(url)
 }
 
 export async function ocrShiBieWenJian(canShu: { ziJie: Buffer; wenJianMing: string; mime: string }): Promise<OCRJieGuo> {
   const mime = (canShu.mime || '').split(';')[0].trim().toLowerCase()
   const wenJianMing = (canShu.wenJianMing || '').toLowerCase()
   if (mime === 'application/pdf' || (!mime && wenJianMing.endsWith('.pdf'))) {
-    if (!guanFangKeYong()) {
-      return { cheng_gong: false, yeShu: 0, wenBen: '', ti_shi: '扫描版 PDF 需要兜底 OCR，但兜底通道未配置' }
-    }
-    jiLuDouDiMingZhong('OCR（扫描版 PDF）')
-    const guanFang = await guanFangOcr(canShu)
-    if (!guanFang.cheng_gong) return guanFang
-    if (kongBaiHuanJue(canShu.ziJie, guanFang.wenBen, guanFang.yeShu)) {
-      debug日志.warn(RiZhiLeiXing, 'PDF OCR 空白页守卫拦截', { xiang_qing: { zi_shu: guanFang.wenBen.length, ye_shu: guanFang.yeShu } })
-      return { cheng_gong: false, yeShu: guanFang.yeShu, wenBen: '', ti_shi: '空白页守卫：PDF 返回文本疑似编造' }
-    }
-    const jie = jieZhiFuDu(guanFang.wenBen)
-    if (jie.beiJieZhi) debug日志.warn(RiZhiLeiXing, 'PDF OCR 复读守卫截断', { xiang_qing: { ye_shu: guanFang.yeShu } })
-    return { ...guanFang, wenBen: jie.wenBen.slice(0, 20000) }
+    return { cheng_gong: false, yeShu: 0, wenBen: '', ti_shi: '扫描版 PDF 暂不支持识别，请改用图片格式' }
   }
   return await ocrShiBieBenDi(canShu)
 }
@@ -146,20 +121,6 @@ async function souSuoBing(query: string, tiaoShu: number): Promise<WangYeSouSuoT
   }
 }
 
-function guiYiGuanFangSouSuoTiaoMu(xiang: Record<string, unknown>): WangYeSouSuoTiaoMu {
-  return {
-    title: String(xiang.title ?? ''),
-    url: String(xiang.url ?? ''),
-    snippet: String(xiang.snippet ?? ''),
-    summary: String(xiang.summary ?? ''),
-    content: String(xiang.content ?? ''),
-    site_name: xiang.site_name == null ? null : String(xiang.site_name),
-    date: xiang.date == null ? null : String(xiang.date),
-    authority: Number(xiang.authority ?? 0) || 0,
-    rerank_score: Number(xiang.rerank_score ?? 0) || 0,
-  }
-}
-
 export async function souSuoWangYe(canShu: {
   query: string
   tiaoShu?: number
@@ -177,17 +138,7 @@ export async function souSuoWangYe(canShu: {
   if (shouPi.length > 0) return { cheng_gong: true, tiaoMu: shouPi }
   const beiYong = await ciXuan(query, tiaoShu)
   if (beiYong.length > 0) return { cheng_gong: true, tiaoMu: beiYong }
-  if (!guanFangKeYong()) return { cheng_gong: false, tiaoMu: [], ti_shi: '免费搜索无结果，兜底通道未配置' }
-  jiLuDouDiMingZhong('搜索')
-  const guanFang = await guanFangSouSuo({
-    query,
-    tiaoShu,
-    xuYaoZhengWen: canShu.xuYaoZhengWen === true,
-    yuanShiWenTi: canShu.yuanShiWenTi,
-  })
-  const tiaoMu = guanFang.tiaoMu.map(guiYiGuanFangSouSuoTiaoMu)
-  if (guanFang.cheng_gong && tiaoMu.length > 0) return { cheng_gong: true, tiaoMu }
-  return { cheng_gong: false, tiaoMu: [], ti_shi: `免费搜索无结果；兜底失败：${guanFang.ti_shi ?? '无结果'}` }
+  return { cheng_gong: false, tiaoMu: [], ti_shi: '免费搜索无结果' }
 }
 
 interface ASRZhiJieJieGuo extends ASRJieGuo {
@@ -249,21 +200,7 @@ export async function shiBieYuYin(canShu: { wavZiJie: Buffer }): Promise<ASRJieG
     return zhiJie
   }
   if (zhiJie.juJue) return zhiJie
-  if (!guanFangKeYong()) return { ...zhiJie, ti_shi: `${zhiJie.ti_shi ?? '语音识别失败'}；兜底通道未配置` }
-  jiLuDouDiMingZhong('ASR')
-  const guanFang = await guanFangAsr(canShu.wavZiJie)
-  if (guanFang.cheng_gong) {
-    debug日志.info(RiZhiLeiXing, '语音识别成功', {
-      xiang_qing: { lai_yuan: 'deepseek-official', mo_xing: 'tools/asr', hao_miao: Date.now() - kaiShiHaoMiao, zi_shu: guanFang.wenBen.length },
-    })
-    return guanFang
-  }
-  return {
-    cheng_gong: false,
-    wenBen: '',
-    shiChangHaoMiao: null,
-    ti_shi: `免费通道失败：${zhiJie.ti_shi ?? '未知原因'}；兜底失败：${guanFang.ti_shi ?? '未知原因'}`,
-  }
+  return { cheng_gong: false, wenBen: '', shiChangHaoMiao: null, ti_shi: zhiJie.ti_shi ?? '语音识别失败' }
 }
 
 interface TTSZhiJieJieGuo extends TTSJieGuo {
@@ -333,30 +270,5 @@ export async function heChengYuYin(canShu: { text: string; yinSeId?: string; dur
     return zhiJie
   }
   if (zhiJie.juJue) return zhiJie
-  if (!guanFangKeYong()) return { ...zhiJie, ti_shi: `${zhiJie.ti_shi ?? '语音合成失败'}；兜底通道未配置` }
-  jiLuDouDiMingZhong('TTS')
-  const guanFang = await guanFangTts(canShu.text, canShu.yinSeId)
-  if (guanFang.cheng_gong) {
-    debug日志.info(RiZhiLeiXing, '语音合成成功', {
-      xiang_qing: {
-        lai_yuan: 'deepseek-official',
-        mo_xing: 'tools/tts',
-        hao_miao: Date.now() - kaiShiHaoMiao,
-        zi_shu: canShu.text.length,
-        zi_jie: guanFang.yinPin?.length ?? 0,
-      },
-    })
-    return {
-      ...guanFang,
-      shiChangHaoMiao:
-        typeof canShu.durationMs === 'number' && canShu.durationMs > 0 ? Math.round(canShu.durationMs) : guanFang.shiChangHaoMiao,
-    }
-  }
-  return {
-    cheng_gong: false,
-    yinPin: null,
-    mime: '',
-    shiChangHaoMiao: null,
-    ti_shi: `免费通道失败：${zhiJie.ti_shi ?? '未知原因'}；兜底失败：${guanFang.ti_shi ?? '未知原因'}`,
-  }
+  return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: zhiJie.ti_shi ?? '语音合成失败' }
 }

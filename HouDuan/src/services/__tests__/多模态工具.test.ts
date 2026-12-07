@@ -17,16 +17,6 @@ function 模拟Bing(html: string): void {
   )
 }
 
-function 启用兜底通道(): void {
-  vi.stubEnv('DEEPSEEK_OFFICIAL_API_KEY', 'ceshi-doudi-key')
-  vi.stubEnv('DEEPSEEK_OFFICIAL_BASE_URL', 'https://official.test')
-}
-
-function 关闭兜底通道(): void {
-  vi.stubEnv('DEEPSEEK_OFFICIAL_API_KEY', '')
-  vi.stubEnv('DEEPSEEK_OFFICIAL_BASE_URL', 'https://official.test')
-}
-
 function 启用本地OCR(): void {
   vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', 'sf-key')
   vi.stubEnv('GUI_JI_LIU_DONG_JI_CHU_URL', 'https://sf.test/v1')
@@ -52,16 +42,11 @@ function 模拟两路OCR(zhu: string | number, ci: string | number): MockInstanc
   return diaoYong as unknown as MockInstance
 }
 
-function 命中兜底日志(): boolean {
-  return 日志.warn.mock.calls.some((xiang) => xiang[0] === '多模态工具' && String(xiang[1]).includes('兜底通道命中'))
-}
-
 function 命中日志(piPei: string): boolean {
   return 日志.warn.mock.calls.some((xiang) => xiang[0] === '多模态工具' && String(xiang[1]).includes(piPei))
 }
 
 beforeEach(() => {
-  关闭兜底通道()
   日志 = {
     warn: vi.spyOn(debug日志, 'warn'),
     error: vi.spyOn(debug日志, 'error'),
@@ -75,7 +60,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('网页搜索：免费通道优先、非法配置回落与兜底', () => {
+describe('网页搜索：免费通道优先与非法配置回落', () => {
   it('SOU_SUO_GONG_JU 非法值统一退回 Bing', async () => {
     vi.stubEnv('SOU_SUO_GONG_JU', 'deepseek-已弃用')
     模拟Bing('<html><body><h2><a href="https://example.com/a">结果一</a></h2></body></html>')
@@ -86,32 +71,15 @@ describe('网页搜索：免费通道优先、非法配置回落与兜底', () =
     expect(url).toContain('cn.bing.com/search')
   })
 
-  it('两个免费源都无结果时走兜底搜索并记 warn', async () => {
+  it('两个免费源都无结果时返回失败与提示，不再外发兜底请求', async () => {
     vi.stubEnv('SOU_SUO_GONG_JU', 'bing')
-    启用兜底通道()
-    const diaoYong = vi.fn(async (url: string) => {
-      if (String(url).includes('/v1/tools/search')) {
-        return new Response(JSON.stringify({ results: [{ title: '兜底结果', url: 'https://example.com/b' }] }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
-      }
-      return new Response('<html><body>没有结果</body></html>', { status: 200, headers: { 'content-type': 'text/html' } })
-    })
+    const diaoYong = vi.fn(async () => new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }))
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await souSuoWangYe({ query: '测试搜索' })
-    expect(jieGuo.cheng_gong).toBe(true)
-    expect(jieGuo.tiaoMu[0].title).toBe('兜底结果')
-    expect(命中兜底日志()).toBe(true)
-  })
-
-  it('免费源与兜底都无结果时返回失败与提示', async () => {
-    vi.stubEnv('SOU_SUO_GONG_JU', 'bing')
-    启用兜底通道()
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } })))
-    const jieGuo = await souSuoWangYe({ query: '测试搜索' })
     expect(jieGuo.cheng_gong).toBe(false)
-    expect(jieGuo.ti_shi).toContain('兜底失败')
+    expect(jieGuo.ti_shi).toContain('免费搜索无结果')
+    const urlLie = diaoYong.mock.calls.map((xiang) => String(xiang[0]))
+    expect(urlLie.some((url) => url.includes('tools/search'))).toBe(false)
   })
 })
 
@@ -187,9 +155,8 @@ describe('OCR：主路、次选与交叉校验', () => {
     expect(命中日志('长度比守卫告警')).toBe(true)
   })
 
-  it('图片两路都失败时不走 DeepSeek 兜底', async () => {
+  it('图片两路都失败时不外发兜底请求', async () => {
     启用本地OCR()
-    启用兜底通道()
     const diaoYong = 模拟两路OCR(400, 400)
     const jieGuo = await ocrShiBieWenJian({ ziJie: readFileSync(OCR样本路径), wenJianMing: 'ocr.png', mime: 'image/png' })
     expect(jieGuo.cheng_gong).toBe(false)
@@ -219,99 +186,60 @@ describe('OCR：主路、次选与交叉校验', () => {
   )
 })
 
-describe('OCR：扫描版 PDF 走 DeepSeek 兜底', () => {
-  it('扫描 PDF 走兜底出字并记 warn', async () => {
-    启用兜底通道()
-    const diaoYong = vi.fn(async (url: string) => {
-      if (String(url).includes('/v1/tools/ocr')) {
-        return new Response(JSON.stringify({ page_count: 1, pages: [{ index: 0, text: '扫描文字' }] }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
-      }
-      return new Response('', { status: 404 })
-    })
+describe('OCR：扫描版 PDF 明确不支持', () => {
+  it('扫描 PDF 直接返回中文不支持提示，不外发请求', async () => {
+    const diaoYong = vi.fn()
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await ocrShiBieWenJian({ ziJie: Buffer.alloc(50000), wenJianMing: 'scan.pdf', mime: 'application/pdf' })
-    expect(jieGuo.cheng_gong).toBe(true)
-    expect(jieGuo.wenBen).toBe('扫描文字')
-    expect(命中兜底日志()).toBe(true)
-  })
-
-  it('PDF 空白页守卫拦截编造文本', async () => {
-    启用兜底通道()
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response(JSON.stringify({ page_count: 1, pages: [{ index: 0, text: 'Politik '.repeat(500) }] }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })),
-    )
-    const jieGuo = await ocrShiBieWenJian({ ziJie: Buffer.alloc(5000), wenJianMing: 'blank.pdf', mime: 'application/pdf' })
     expect(jieGuo.cheng_gong).toBe(false)
-    expect(jieGuo.ti_shi || '').toContain('空白页')
+    expect(jieGuo.ti_shi || '').toContain('不支持')
+    expect(diaoYong).not.toHaveBeenCalled()
   })
 })
 
-describe('ASR / TTS：免费通道优先与兜底语义', () => {
-  it('ASR 免费通道与兜底都没配置时直接失败并给出中文提示', async () => {
+describe('ASR / TTS：免费通道为主，失败即明确失败', () => {
+  it('ASR 免费通道未配置时直接失败并给出中文提示', async () => {
     vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', '')
-    关闭兜底通道()
     const diaoYong = vi.fn()
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await shiBieYuYin({ wavZiJie: Buffer.from([1, 2, 3]) })
     expect(jieGuo.cheng_gong).toBe(false)
-    expect(jieGuo.ti_shi || '').toContain('兜底通道未配置')
+    expect((jieGuo.ti_shi || '').trim().length).toBeGreaterThan(0)
     expect(diaoYong).not.toHaveBeenCalled()
   })
 
-  it('TTS 免费通道与兜底都没配置时直接失败并给出中文提示', async () => {
+  it('TTS 免费通道未配置时直接失败并给出中文提示', async () => {
     vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', '')
-    关闭兜底通道()
     const diaoYong = vi.fn()
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await heChengYuYin({ text: '测试' })
     expect(jieGuo.cheng_gong).toBe(false)
-    expect(jieGuo.ti_shi || '').toContain('兜底通道未配置')
+    expect((jieGuo.ti_shi || '').trim().length).toBeGreaterThan(0)
     expect(diaoYong).not.toHaveBeenCalled()
   })
 
-  it('ASR 免费通道失败时走兜底并记 warn，不泄露密钥', async () => {
+  it('ASR 免费通道失败时不再外发兜底请求，且不泄露密钥', async () => {
     vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', 'sk-测试-密钥-123')
     vi.stubEnv('GUI_JI_LIU_DONG_JI_CHU_URL', 'https://sf.test/v1')
     vi.stubEnv('GUI_JI_LIU_DONG_YU_YIN_MO_XING', 'ceshi-asr')
-    启用兜底通道()
-    const diaoYong = vi.fn(async (url: string) => {
-      if (String(url).includes('/v1/tools/asr')) {
-        return new Response(JSON.stringify({ text: '兜底语音', duration_ms: 1200 }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
-      }
-      return new Response('upstream error', { status: 503 })
-    })
+    const diaoYong = vi.fn(async () => new Response('upstream error', { status: 503 }))
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await shiBieYuYin({ wavZiJie: Buffer.from([1, 2, 3]) })
-    expect(jieGuo.cheng_gong).toBe(true)
-    expect(jieGuo.wenBen).toBe('兜底语音')
+    expect(jieGuo.cheng_gong).toBe(false)
     expect(JSON.stringify(jieGuo)).not.toContain('sk-测试-密钥-123')
-    expect(命中兜底日志()).toBe(true)
+    const urlLie = diaoYong.mock.calls.map((xiang) => String(xiang[0]))
+    expect(urlLie.some((url) => url.includes('tools/'))).toBe(false)
   })
 
-  it('TTS 免费通道失败时走兜底并记 warn，不泄露密钥', async () => {
+  it('TTS 免费通道失败时不再外发兜底请求，且不泄露密钥', async () => {
     vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', 'sk-测试-密钥-123')
     vi.stubEnv('GUI_JI_LIU_DONG_JI_CHU_URL', 'https://sf.test/v1')
-    启用兜底通道()
-    const diaoYong = vi.fn(async (url: string) => {
-      if (String(url).includes('/v1/tools/tts')) return new Response(Buffer.from('RIFF0000WAVE'), { status: 200 })
-      return new Response('upstream error', { status: 500 })
-    })
+    const diaoYong = vi.fn(async () => new Response('upstream error', { status: 500 }))
     vi.stubGlobal('fetch', diaoYong)
     const jieGuo = await heChengYuYin({ text: '测试', durationMs: 1500 })
-    expect(jieGuo.cheng_gong).toBe(true)
-    expect(jieGuo.yinPin?.toString()).toBe('RIFF0000WAVE')
-    expect(jieGuo.shiChangHaoMiao).toBe(1500)
+    expect(jieGuo.cheng_gong).toBe(false)
     expect(JSON.stringify(jieGuo)).not.toContain('sk-测试-密钥-123')
-    expect(命中兜底日志()).toBe(true)
+    const urlLie = diaoYong.mock.calls.map((xiang) => String(xiang[0]))
+    expect(urlLie.some((url) => url.includes('tools/'))).toBe(false)
   })
 })

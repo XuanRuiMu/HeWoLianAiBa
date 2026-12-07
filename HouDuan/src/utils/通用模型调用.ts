@@ -1198,6 +1198,16 @@ function shiFouJinZhiCeShiWaiHu(): boolean {
   return process.env.VITEST === 'true' && process.env.XU_KE_ZHEN_SHI_WAI_HU !== 'true'
 }
 
+const 推理余量Tokens = (() => {
+  const yuan = Number(process.env['AI_TUI_LI_YU_LIANG_TOKENS'])
+  if (!Number.isFinite(yuan) || yuan < 0) return 1024
+  return Math.min(16000, Math.trunc(yuan))
+})()
+
+export function 读取推理余量Tokens(): number {
+  return 推理余量Tokens
+}
+
 const MoXingBingFaShangXian = (() => {
   const yuan = Number(process.env['AI_MO_XING_BING_FA_SHANG_XIAN'])
   if (!Number.isFinite(yuan) || yuan < 1) return 2
@@ -1347,7 +1357,7 @@ export async function tiaoYongMoXing(
     body.reasoning = { effort: 'none' }
   }
   if (typeof canShu.最大Tokens === 'number' && canShu.最大Tokens > 0) {
-    body.max_output_tokens = canShu.最大Tokens
+    body.max_output_tokens = canShu.最大Tokens + 读取推理余量Tokens()
   }
   if (typeof canShu.wenDu === 'number') body.temperature = canShu.wenDu
   if (typeof canShu.top_p === 'number') body.top_p = canShu.top_p

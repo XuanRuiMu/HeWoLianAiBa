@@ -39,16 +39,6 @@ function 模拟抓取(statusCode: number, wenBen: string | Buffer = '', contentT
   qingQiuMoNi.mockImplementation(async () => 模拟响应(statusCode, wenBen, { 'content-type': contentType }))
 }
 
-function 启用兜底通道(): void {
-  vi.stubEnv('DEEPSEEK_OFFICIAL_API_KEY', 'ceshi-doudi-key')
-  vi.stubEnv('DEEPSEEK_OFFICIAL_BASE_URL', 'https://official.test')
-}
-
-function 关闭兜底通道(): void {
-  vi.stubEnv('DEEPSEEK_OFFICIAL_API_KEY', '')
-  vi.stubEnv('DEEPSEEK_OFFICIAL_BASE_URL', 'https://official.test')
-}
-
 function 命中日志(piPei: string): boolean {
   return 日志.warn.mock.calls.some((xiang) => xiang[0] === '多模态工具' && String(xiang[1]).includes(piPei))
 }
@@ -59,7 +49,6 @@ function 取请求头(diJi: number): Record<string, string> {
 }
 
 beforeEach(() => {
-  关闭兜底通道()
   qingQiuMoNi.mockReset()
   日志 = {
     warn: vi.spyOn(debug日志, 'warn'),
@@ -253,8 +242,7 @@ describe('SSRF 拦截', () => {
     expect(Array.isArray(quanBu.diZhi)).toBe(true)
   })
 
-  it('连接层 DNS 校验失败按拒绝处理，不送兜底', async () => {
-    启用兜底通道()
+  it('连接层 DNS 校验失败按拒绝处理，不外发请求', async () => {
     const guanFang = vi.fn()
     vi.stubGlobal('fetch', guanFang)
     qingQiuMoNi.mockRejectedValue(Object.assign(new Error('SSRF 拦截：域名解析到内网或保留地址'), { code: 'SSRF_JIN_ZHI' }))
@@ -392,39 +380,5 @@ describe('Jina 兜底：开关、熔断与限额', () => {
     expect(jieGuo.cheng_gong).toBe(false)
     expect(jieGuo.ti_shi || '').toContain('限额')
     expect(qingQiuMoNi.mock.calls.filter((xiang) => String(xiang[0]).includes('r.jina.ai'))).toHaveLength(20)
-  })
-})
-
-describe('DeepSeek 官方兜底衔接', () => {
-  it('DEEPSEEK_DOU_DI_QI_YONG=0 时直连失败也不发兜底请求', async () => {
-    启用兜底通道()
-    vi.stubEnv('DEEPSEEK_DOU_DI_QI_YONG', '0')
-    qingQiuMoNi.mockImplementation(async () => 模拟响应(500, '', { 'content-type': 'text/html' }))
-    const diaoYong = vi.fn()
-    vi.stubGlobal('fetch', diaoYong)
-    const jieGuo = await zhuaQuWangYe('https://example.com/page')
-    expect(jieGuo.cheng_gong).toBe(false)
-    expect(jieGuo.ti_shi || '').toContain('兜底已关闭')
-    expect(diaoYong).not.toHaveBeenCalled()
-  })
-
-  it('自建与 Jina 都失败时走官方兜底并记 warn', async () => {
-    启用兜底通道()
-    qingQiuMoNi.mockImplementation(async () => 模拟响应(500, '', { 'content-type': 'text/html' }))
-    const diaoYong = vi.fn(async (url: string) => {
-      if (String(url).includes('official.test')) {
-        return new Response(JSON.stringify({ title: '兜底标题', content: '兜底正文' }), {
-          status: 200,
-          headers: { 'content-type': 'application/json' },
-        })
-      }
-      return new Response('', { status: 404 })
-    })
-    vi.stubGlobal('fetch', diaoYong)
-    const jieGuo = await zhuaQuWangYe('https://example.com/page')
-    expect(jieGuo.cheng_gong).toBe(true)
-    expect(jieGuo.title).toBe('兜底标题')
-    expect(jieGuo.neiRong).toBe('兜底正文')
-    expect(命中日志('兜底通道命中：DeepSeek 官方抓取')).toBe(true)
   })
 })
