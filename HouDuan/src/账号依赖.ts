@@ -64,10 +64,6 @@ export function 创建账号依赖(): 认证依赖 {
         meiShouJiHaoMeiRi: peiZhi.duanXinRiPeiE.meiShouJiHaoMeiRi,
         meiIPMeiRi: peiZhi.duanXinRiPeiE.meiIPMeiRi,
       },
-      miMa: {
-        zuiXiaoChangDu: peiZhi.miMa.zuiXiaoChangDu,
-        biXuHanZiMuHeShuZi: peiZhi.miMa.biXuHanZiMuHeShuZi,
-      },
       yongHuMing: {
         白名单: peiZhi.yongHuMing.白名单,
         teShuZiFu: peiZhi.yongHuMing.teShuZiFu,

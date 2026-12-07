@@ -92,7 +92,7 @@ function 落盘(sha: string): string {
 
 function 摆库(状态: 库状态, 所有者 = 用户ID): void {
   数据库桩.query.mockImplementation(async (wenBen: string, canShu?: unknown[]) => {
-    if (wenBen.includes('FROM "角色" WHERE "ID" = $1')) {
+    if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
       return { rows: [{ 用户ID: 所有者, 封存: false, 可继续聊天: true, 结局状态: null, 是否渣型: false, 性别: null, 结局文案: null }] }
     }
     if (wenBen.includes('SELECT 1 FROM "媒体文件" WHERE "SHA256" = $1')) {

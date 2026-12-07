@@ -1390,6 +1390,7 @@ export async function tiaoYongMoXing(
       throw rongDuanCuoWu
     }
     let 释放额度: (() => void) | null = null
+    let chaoShiDingShi: ReturnType<typeof setTimeout> | null = null
     try {
       const 竞速启用 = (process.env['AI_JING_SU_QI_YONG'] || '').trim().toLowerCase() === 'true' && 模型池.length > 1
       const benCiChaoShi = (() => {
@@ -1400,7 +1401,7 @@ export async function tiaoYongMoXing(
         return Math.min(读取单次超时毫秒(模型LeiXing), Math.max(1, 调用截止时刻 - Date.now()))
       })()
       const chaoShiKongZhi = new AbortController()
-      const chaoShiDingShi = setTimeout(() => chaoShiKongZhi.abort(), benCiChaoShi)
+      chaoShiDingShi = setTimeout(() => chaoShiKongZhi.abort(), benCiChaoShi)
       const youXiaoXinHao = waiBuXinHao
         ? AbortSignal.any([waiBuXinHao, chaoShiKongZhi.signal])
         : chaoShiKongZhi.signal
@@ -1584,6 +1585,10 @@ export async function tiaoYongMoXing(
         await dengDai(tuiBiHaoMiao)
       }
     } finally {
+      if (chaoShiDingShi) {
+        clearTimeout(chaoShiDingShi)
+        chaoShiDingShi = null
+      }
       if (释放额度) {
         释放额度()
         释放额度 = null

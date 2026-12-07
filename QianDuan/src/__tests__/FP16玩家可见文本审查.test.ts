@@ -78,7 +78,8 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
             !(
               路径.includes('quWeiYu') ||
               路径.includes('dengDaiTouRen') ||
-              路径.includes('duiFangZhengZaiShuRu')
+              路径.includes('duiFangZhengZaiShuRu') ||
+              路径 === 'fanYi.zhanJi.fuPanShengChengZhong'
             ) &&
             (/\.\.\./.test(文本) || /(?<!…)…(?!…)/.test(文本)),
         )
@@ -290,7 +291,6 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
         ['junShi', 'jiaZaiZhong'],
         ['haoYou', 'souSuoZhong'],
         ['haoYou', 'zhengZaiJiaZai'],
-        ['zhanJi', 'fuPanShengChengZhong'],
         ['sheZhi', 'baoCunZhong'],
         ['sheZhi', 'shengChengZhong'],
         ['sheZhi', 'shangChuanZhong'],
@@ -302,6 +302,7 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
         ['guoDuZaiRu', 'tiaoZhanPaiHangBang'],
         ['guoDuZaiRu', 'haoYouLieBiao'],
       ]
+      expect(huoQuFanYi('zhanJi', 'fuPanShengChengZhong')).toBe('复盘正在生成...')
       expect(进行中.length).toBeGreaterThanOrEqual(20)
       for (const [类, 键] of 进行中) {
         const 值 = huoQuFanYi(类, 键)

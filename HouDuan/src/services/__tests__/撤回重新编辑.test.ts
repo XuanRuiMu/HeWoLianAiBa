@@ -208,7 +208,7 @@ describe('撤回用户消息按消息类型判定时限', () => {
   function mockCheHuiQuery(rows: Record<string, unknown>[]): void {
     数据库桩.query.mockReset()
     数据库桩.query.mockImplementation(async (wenBen: string) => {
-      if (wenBen.includes('FROM "角色" WHERE "ID" = $1')) {
+      if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
         return { rows: [{ 用户ID: 'u-1' }] }
       }
       if (wenBen.includes('FROM "消息" WHERE "ID" = $1')) {

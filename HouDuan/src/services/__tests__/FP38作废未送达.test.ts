@@ -68,7 +68,7 @@ function 摆数据库(场景: 场景): 执行记录 {
   const 记录: 执行记录 = { 硬删: 0, 软撤回: 0, 墓碑: 0 }
   const 行 = 场景.行 === undefined ? 造行() : 场景.行
   数据库桩.query.mockImplementation(async (wenBen: string) => {
-    if (wenBen.includes('FROM "角色" WHERE "ID" = $1')) {
+    if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
       return { rows: [{ 用户ID: 场景.所有者 ?? 'u-1' }] }
     }
     return { rows: [] }

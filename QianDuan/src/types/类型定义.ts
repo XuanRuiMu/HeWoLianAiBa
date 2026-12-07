@@ -358,7 +358,6 @@ export interface DangAnXiangQing {
   shi_fou_feng_cun: boolean
   liao_tian_tian_shu: number
   xiao_xi_zong_shu: number
-  fu_pan_shu_ju: FuPanTiaoMu[] | null
   fu_pan_nei_rong?: string | null
   chuang_jian_shi_jian: string
   zui_hou_xiao_xi_shi_jian: string | null
@@ -369,14 +368,6 @@ export interface DangAnXiangQing {
   category_id: string
   sort_order: number
   zui_hou_liang_tiao?: ZhanJiZuiHouXiaoXi[] | null
-}
-
-export interface FuPanTiaoMu {
-  shi_jian: string
-  shi_jian_miao_shu: string
-  yong_hu_xiao_xi: string
-  ai_hui_fu: string
-  ai_xin_li_huo_dong: string
 }
 
 export interface RenShe {

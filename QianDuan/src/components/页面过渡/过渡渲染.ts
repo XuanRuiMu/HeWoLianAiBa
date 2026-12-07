@@ -47,7 +47,7 @@ const 速率安全值 = 8
 const 速率微调阈值 = 0.04
 const 自然速率 = 1
 const 入场α每帧预算 = 0.03
-export const 未就绪封顶 = 0.999
+export const 未就绪封顶 = 1
 
 export interface 过渡诊断 {
   就绪: number

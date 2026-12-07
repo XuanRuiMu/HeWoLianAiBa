@@ -5,9 +5,11 @@ import { XiaoXiPeiZhi, huoQuCheHuiShiXianHaoMiao } from '../config/消息配置'
 import { 表情书类别, 类别到消息类型, YunXuXiaoXiLeiXing } from '../config/媒体配置'
 import { 表情短名最大长 } from '../config/表情包配置'
 import { huoQuIo } from '../socket/io'
+import { 执行落库后副作用 } from '../utils/落库后副作用'
+import { 转对外消息, shouKouXiaoXiYunYingZiDuan } from './消息出参收口'
 import { yanZhengUUID } from '../utils/验证'
 import { huoQuJiaoSeBianHao } from './公开编号'
-import { 解析结局类型, 解析结局文案 } from '../utils/结局'
+import { 解析结局类型, 解析结局文案, 是否通关结局, type 结局解析结果 } from '../utils/结局'
 import { 归一角色性别 } from '../utils/性别'
 import { debug日志, jiLuXiaoXiCaoZuo, jiLuSocketShiJian } from '../utils/debug日志'
 import { shengChengQianMingURL, huiShouWuYinYongMeiTi, qingLiWuYinYongMeiTiWenJian } from './媒体存储'
@@ -536,6 +538,10 @@ export interface 角色所有者信息 {
   ke_ji_xu_liao_tian: boolean
   jie_ju_zhuang_tai: string
   shi_fou_zha_xing: boolean
+  jie_guo_lei_xing_yuan: 结局解析结果
+  shi_fou_tong_guan: boolean
+  jie_guo_wen_an: string
+  dang_an_id: string | null
 }
 
 export async function 取角色所有者(
@@ -546,20 +552,28 @@ export async function 取角色所有者(
   }
 
   const jieGuo = await 数据库.query(
-    `SELECT "用户ID", "封存", "可继续聊天", "结局状态", "是否渣型", "性别", "结局文案" FROM "角色" WHERE "ID" = $1 LIMIT 1`,
+    `SELECT r."用户ID", r."封存", r."可继续聊天", r."结局状态", r."是否渣型", r."性别", r."结局文案",
+            d."ID" AS "档案ID"
+       FROM "角色" r
+       LEFT JOIN "游戏档案" d ON d."用户ID" = r."用户ID" AND d."角色ID" = r."ID"
+      WHERE r."ID" = $1
+      LIMIT 1`,
     [jiao_se_id],
   )
   if (jieGuo.rows.length === 0) return null
+  const 行 = jieGuo.rows[0]
+  const 结局类型 = 解析结局类型(行.结局状态, Boolean(行.封存))
+  const 结局文案 = 解析结局文案(结局类型, 归一角色性别(行.性别), 行.结局文案 ?? null)
   return {
-    yong_hu_id: jieGuo.rows[0].用户ID ? String(jieGuo.rows[0].用户ID) : null,
-    shi_fou_feng_cun: Boolean(jieGuo.rows[0].封存),
-    ke_ji_xu_liao_tian: Boolean(jieGuo.rows[0].可继续聊天),
-    jie_ju_zhuang_tai: 解析结局文案(
-      解析结局类型(jieGuo.rows[0].结局状态, Boolean(jieGuo.rows[0].封存)),
-      归一角色性别(jieGuo.rows[0].性别),
-      jieGuo.rows[0].结局文案 ?? null,
-    ),
-    shi_fou_zha_xing: Boolean(jieGuo.rows[0].是否渣型),
+    yong_hu_id: 行.用户ID ? String(行.用户ID) : null,
+    shi_fou_feng_cun: Boolean(行.封存),
+    ke_ji_xu_liao_tian: Boolean(行.可继续聊天),
+    jie_ju_zhuang_tai: 结局文案,
+    shi_fou_zha_xing: Boolean(行.是否渣型),
+    jie_guo_lei_xing_yuan: 结局类型,
+    shi_fou_tong_guan: 是否通关结局(结局类型),
+    jie_guo_wen_an: 结局文案,
+    dang_an_id: 行.档案ID ? String(行.档案ID) : null,
   }
 }
 
@@ -796,6 +810,41 @@ export async function 取消息列表(
   return { lie_biao: lieBiao, zong_shu: zongShu, hai_you_geng_duo: haiYouGengDuo }
 }
 
+export interface 用户消息事件 {
+  角色ID: string
+  消息列表: 消息信息[]
+}
+
+function 推送用户消息(
+  yong_hu_id: string,
+  jiao_se_id: string,
+  xiaoXi: 消息信息,
+): void {
+  执行落库后副作用(
+    '用户消息广播',
+    async () => {
+      const io = huoQuIo()
+      if (!io) {
+        debug日志.warn('消息服务', '用户消息广播跳过：Socket 未初始化', {
+          xiang_qing: { yong_hu_id, jiao_se_id, xiao_xi_id: xiaoXi.id },
+        })
+        return
+      }
+      const duiWaiHuiHuaId = await huoQuJiaoSeBianHao(jiao_se_id)
+      const duiWai = 转对外消息(
+        await shouKouXiaoXiYunYingZiDuan(xiaoXi, yong_hu_id),
+        jiao_se_id,
+        duiWaiHuiHuaId,
+      )
+      if (!duiWai) return
+      const 事件: 用户消息事件 = { 角色ID: duiWaiHuiHuaId, 消息列表: [duiWai] }
+      io.to(yong_hu_id).emit('用户消息', 事件)
+      jiLuSocketShiJian('用户消息', yong_hu_id, { jiao_se_id, xiao_xi_id: xiaoXi.id })
+    },
+    { yong_hu_id, jiao_se_id },
+  )
+}
+
 export async function 创建用户消息(
   canShu: 发消息参数,
 ): Promise<{ cheng_gong: boolean; xiao_xi?: 消息信息; ti_shi?: string; zhuang_tai_ma?: number }> {
@@ -872,6 +921,7 @@ export async function 创建用户消息(
   const miDengJian = qingLiMiDengJian(canShu.mi_deng_jian, canShu.yong_hu_id)
   const ZuiDaChongShiCiShu = 10
   let luo_ku_id: string | null = null
+  let xinZengChaRu = false
   let cuoWu: unknown = null
 
   for (let ciShu = 0; ciShu <= ZuiDaChongShiCiShu; ciShu++) {
@@ -958,6 +1008,7 @@ export async function 创建用户消息(
       await keHuDuan.query('COMMIT')
       keHuDuan.release()
       luo_ku_id = String(chaRu.rows[0].ID)
+      xinZengChaRu = true
       break
     } catch (yiChang) {
       cuoWu = yiChang
@@ -1010,6 +1061,7 @@ export async function 创建用户消息(
   )
   await 失效消息总数缓存(canShu.yong_hu_id, canShu.jiao_se_id)
   jiLuXiaoXiCaoZuo('用户消息发送', canShu.yong_hu_id, canShu.jiao_se_id, 'yonghu', { xiao_xi_id: xiaoXi.id })
+  if (xinZengChaRu) 推送用户消息(canShu.yong_hu_id, canShu.jiao_se_id, xiaoXi)
   return { cheng_gong: true, xiao_xi: xiaoXi }
 }
 

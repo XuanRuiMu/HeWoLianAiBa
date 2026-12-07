@@ -292,6 +292,7 @@ import { 使用用户仓库 } from '@/stores/用户'
 import { 使用会话标题仓库 } from '@/stores/会话标题'
 import { 使用好友仓库 } from '@/stores/好友'
 import { 使用用户设置仓库 } from '@/stores/用户设置'
+import { 标记页面就绪 } from '@/router/页面就绪'
 import {
   huoQuHaoYouXiaoXi,
   faSongHaoYouXiaoXi,
@@ -1105,13 +1106,13 @@ const {
 })
 
 const shuRuQuDuoHang = ref(false)
-const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang, danHangDang } = use输入区展开档({
+const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang } = use输入区展开档({
   shuRuNeiRong,
   youTuPianKuai: daiFaYouTuPian,
   duoHang: shuRuQuDuoHang,
 })
 
-const zhanKaiKeJian = computed(() => !danHangDang())
+const zhanKaiKeJian = computed(() => shuRuQuDuoHang.value)
 
 use气泡全选()
 
@@ -1421,6 +1422,7 @@ onMounted(async () => {
     /* 对方气泡偏好不可用时回退到自身AI气泡 */
   }
   await shuaXin(true)
+  标记页面就绪(route.path)
   lunXunDingShi.value = window.setInterval(() => {
     if (document.visibilityState !== 'visible') return
     void shuaXin()

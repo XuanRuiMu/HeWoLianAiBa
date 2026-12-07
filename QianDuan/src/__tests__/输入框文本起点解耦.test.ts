@@ -31,9 +31,7 @@ describe('输入框文本起点与尾部控件解耦', () => {
     expect(规则).toContain('top: var(--shuru-kuang-shang-xia-neidian)')
   })
 
-  // 需求5 变更：展开键不再「隐形占位」，不可收起时直接不参与布局，
-  // 把这条宽度还给文字；旧的 opacity/pointer-events 占位断言随之作废。
-  it('展开按钮改驻工具栏表情左侧，不可收起时不占宽', () => {
+  it('展开按钮改驻工具栏表情左侧，不可收起时只隐藏视觉、宽度继续占位', () => {
     expect(输入区源).not.toContain('zhan-kai-anniu')
     const 展开位 = 输入栏源.indexOf('class="zhan-kai-anniu"')
     const 表情位 = 输入栏源.indexOf('class="biaoqing-anniu"')
@@ -41,13 +39,16 @@ describe('输入框文本起点与尾部控件解耦', () => {
     expect(表情位).toBeGreaterThan(展开位)
     const 按钮 = 取规则(输入栏源, '.zhan-kai-anniu')
     expect(按钮).toContain('position: relative')
-    expect(按钮).toContain('display: none')
+    expect(按钮).toContain('display: flex')
+    expect(按钮).toContain('visibility: hidden')
     expect(按钮).toContain('width: var(--shuru-zhan-kai-kuan-du)')
     expect(按钮).toContain('min-width: var(--shuru-zhan-kai-kuan-du)')
     expect(按钮).toContain('flex-shrink: 0')
     expect(按钮).not.toContain('position: absolute')
+    expect(按钮, '显隐不得切 display，否则占宽随内容变化').not.toContain('display: none')
     const 可见 = 取规则(输入栏源, '.zhan-kai-anniu.ke-jian')
-    expect(可见).toContain('display: flex')
+    expect(可见).toContain('visibility: visible')
+    expect(可见, '可见态不得再改 display').not.toContain('display')
     expect(输入栏源).toContain('<path d="M6 13.8l6 5.6 6-5.6" />')
     expect(输入栏源).not.toContain('scaleY(-1)')
     expect(输入栏源).not.toContain('v-if="!zhanKai"')
@@ -186,7 +187,7 @@ describe('输入框文本起点与尾部控件解耦', () => {
       expect(页源).toContain('@qie-huan-zhan-kai="qieHuanZhanKaiDang"')
       expect(页源).toContain('use输入区展开档')
       expect(页源).toContain('duoHang: shuRuQuDuoHang')
-      expect(页源).toContain('const zhanKaiKeJian = computed(() => !danHangDang())')
+      expect(页源).toContain('const zhanKaiKeJian = computed(() => shuRuQuDuoHang.value)')
     }
     const 展开档源 = 读('composables/use输入区展开档.ts')
     expect(展开档源).toContain('shuRuKuangZhanKai.value = !shuRuKuangZhanKai.value')
@@ -194,7 +195,7 @@ describe('输入框文本起点与尾部控件解耦', () => {
   })
 
   it('输入框高度令牌未被挪用为热区，热区令牌保持原值', () => {
-    expect(令牌源).toContain('--shuru-danxing-gao-du: 35px;')
+    expect(令牌源).toContain('--shuru-kongzhi-gao-du: 35px;')
     expect(令牌源).toContain('--shuru-anniu-re-ku: 44px;')
     expect(令牌源).toContain('--shuru-kuang-zuo-you-neidian: 12px;')
   })

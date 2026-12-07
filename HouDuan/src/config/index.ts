@@ -208,11 +208,6 @@ xianLiu: {
     teShuZiFu: /[!@#$%^&*+=[\]{}|\\:;"'?~`<>()]/,
   },
 
-  miMa: {
-    zuiXiaoChangDu: parseInt(huoQuHuanJingBianLiang('MI_MA_ZUI_XIAO_CHANG_DU', '8'), 10),
-    biXuHanZiMuHeShuZi: huoQuHuanJingBianLiang('MI_MA_XU_ZI_MU_SHU_ZI', 'true') === 'true',
-  },
-
   shouJiHao: {
     zhengZe: /^\+\d{4,16}$/,
   },

@@ -59,6 +59,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { 标记页面就绪 } from '@/router/页面就绪'
 import { huoQuFanYi, type FanYiZiJian } from '@/config/翻译表'
 import {
   ShengYinBaiFenBi,
@@ -84,6 +86,7 @@ const ShengYinTongDaoJian: Record<ShengYinTongDao, FanYiZiJian<'sheZhi'>> = {
   shiPin: 'shengYinTongDaoShiPin',
 }
 
+const luYou = useRoute()
 const tongDaoPeiZhi = reactive<ShengYinPeiZhi>({ ...ShengYinTongDaoMoRen })
 const caoZuoCuoWu = ref<QianTaiCuoWu | null>(null)
 const shiTingYuanSu = ref<HTMLAudioElement | null>(null)
@@ -117,8 +120,8 @@ onMounted(() => {
   try {
     baoCunShengYinTongDao({ ...tongDaoPeiZhi })
     qingChuJiuShengYinJian()
-  } catch {
-    return
+  } finally {
+    标记页面就绪(luYou.path)
   }
 })
 

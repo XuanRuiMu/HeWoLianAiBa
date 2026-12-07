@@ -77,7 +77,8 @@ function 造查询(阶段: string, 总分: number, 是否渣型: boolean, 有效
 function 造回复() {
   调用模型.mockResolvedValueOnce({
     neiRong: JSON.stringify({
-      pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '第一段来得太急', qing_gan: '消极' }],
+      ju_pi_zhu: [{ ju_xu_hao: 1, pi_zhu_nei_rong: '这句开场有点敷衍', qing_gan: '消极' }],
+      duan_pi_zhu: [{ duan_xu_hao: 1, pi_zhu_nei_rong: '第一段来得太急', qing_gan: '消极' }],
       zha_dian_ti_shi: '对方这句话是套路，下次先看TA有没有主动付出',
       zong_jie: {
         对象类型是: '渣型',
@@ -148,7 +149,8 @@ describe('复盘=拍板第 15、16 条', () => {
     })
     调用模型.mockResolvedValueOnce({
       neiRong: JSON.stringify({
-        pi_zhu: [{ xu_hao: 20, pi_zhu_nei_rong: '这句话来得太急', qing_gan: '消极' }],
+        ju_pi_zhu: [{ ju_xu_hao: 20, pi_zhu_nei_rong: '这句话来得太急', qing_gan: '消极' }],
+        duan_pi_zhu: [{ duan_xu_hao: 1, pi_zhu_nei_rong: '这段节奏一路升温', qing_gan: '中性' }],
         zha_dian_ti_shi: '第20段『我喜欢你，做我女朋友吧』是套路，下次先看TA有没有主动付出',
         zong_jie: { jie_ju_lei_xing: '被渣型套路了', jie_ju_yuan_yin: '对方一直在诱导投入', dui_xiang_lei_xing: '渣型', yong_hu_biao_xian: '表白太早', gai_jin_jian_yi: '别再急着交心' },
       }),

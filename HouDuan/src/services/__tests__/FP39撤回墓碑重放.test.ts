@@ -45,7 +45,7 @@ interface 执行记录 {
 function 摆数据库(有墓碑: boolean): 执行记录 {
   const 记录: 执行记录 = { 插入消息: 0, 墓碑探针: 0 }
   数据库桩.query.mockImplementation(async (wenBen: string) => {
-    if (wenBen.includes('FROM "角色" WHERE "ID" = $1')) {
+    if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
       return { rows: [{ 用户ID: 'u-1', 封存: false, 可继续聊天: true }] }
     }
     if (wenBen.includes('FROM "消息" m LEFT JOIN')) {

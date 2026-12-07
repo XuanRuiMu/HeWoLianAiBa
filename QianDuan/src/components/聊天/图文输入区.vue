@@ -545,6 +545,8 @@ function jieGouXiangDeng(duan: BianJiQiDuan[]): boolean {
   return duan.every((xiang, xiaBiao) => xiang.kuaiId === props.kuaiLieBiao[xiaBiao].id)
 }
 
+const 收起可见行数 = 2
+
 function shiFouDuoHang(): boolean {
   const cao = bianJiQiRef.value
   if (!cao) return false
@@ -556,7 +558,7 @@ function shiFouDuoHang(): boolean {
   const shangNei = parseFloat(fengGe.paddingTop) || 0
   const xiaNei = parseFloat(fengGe.paddingBottom) || 0
   const neiRongGao = cao.scrollHeight - shangNei - xiaNei
-  return neiRongGao > danHangGao + 1
+  return neiRongGao > danHangGao * 收起可见行数 + 1
 }
 
 let duoHangZhen: number | null = null
@@ -918,8 +920,9 @@ defineExpose({
 .shuru-kuang {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: var(--shuru-danxing-gao-du);
-  max-height: var(--shuru-danxing-zui-da-gao-du);
+  height: var(--shuru-changtai-gao-du);
+  min-height: var(--shuru-changtai-gao-du);
+  max-height: var(--shuru-changtai-gao-du);
   padding: var(--shuru-kuang-shang-xia-neidian) var(--shuru-kuang-zuo-you-neidian);
   border: none;
   background: transparent;
@@ -958,6 +961,7 @@ defineExpose({
 }
 
 .shuru-kuang.zhan-kai {
+  height: auto;
   max-height: var(--shuru-zhan-kai-gao-du);
 }
 

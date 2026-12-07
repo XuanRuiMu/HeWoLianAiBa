@@ -380,6 +380,7 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian({ 角色ID: 'j-1' }))
     expect(仓库.youXiYiJieShu).toBe(true)
     expect(仓库.keJiXuLiaoTian).toBe(true)
+    expect(仓库.jieSuan?.jie_guo_lei_xing).toBe('jie_shu')
     expect(仓库.xiaoXiLieBiao.some((xiaoXi) => xiaoXi.lei_xing === 'xitong')).toBe(true)
   })
 
@@ -393,7 +394,7 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian({ 角色ID: 'j-2' }))
     expect(仓库.youXiYiJieShu).toBe(false)
     expect(仓库.keJiXuLiaoTian).toBe(false)
-    expect(仓库.youXiShiJian).toBe(null)
+    expect(仓库.jieSuan).toBe(null)
     expect(仓库.xiaoXiLieBiao).toHaveLength(0)
   })
 
@@ -407,6 +408,7 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian())
     expect(仓库.youXiYiJieShu).toBe(true)
     expect(仓库.keJiXuLiaoTian).toBe(true)
+    expect(仓库.jieSuan?.wen_an).toBe('本局结束')
   })
 })
 
@@ -442,7 +444,7 @@ describe('AI消息发送失败增量重拉', () => {
     }
   }
 
-  it('发送失败后按游标增量重拉，幂等合并不重复', async () => {
+  it('发送失败后重拉最新一页，幂等合并不重复', async () => {
     vi.mocked(huoQuXiaoXi).mockResolvedValueOnce({ lie_biao: [], zong_shu: 0 } as never)
     vi.mocked(faSongXiaoXiApi).mockRejectedValueOnce(new Error('请求超时'))
     vi.mocked(huoQuXiaoXi).mockResolvedValueOnce({
@@ -457,9 +459,11 @@ describe('AI消息发送失败增量重拉', () => {
     expect(huoQuXiaoXi).toHaveBeenCalledTimes(2)
     const zuiHouYiCi = vi.mocked(huoQuXiaoXi).mock.calls[1]
     expect(zuiHouYiCi[0]).toBe('j-1')
-    expect(zuiHouYiCi[3]?.id).toMatch(/^linshi-/)
-    expect(zuiHouYiCi[3]?.shi_jian_chuo).toEqual(expect.any(Number))
+    expect(zuiHouYiCi[1]).toBe(1)
+    expect(zuiHouYiCi[2]).toBe(20)
+    expect(zuiHouYiCi[3]).toBeUndefined()
     expect(仓库.xiaoXiLieBiao.filter((xiaoXi) => xiaoXi.id === 'a-1')).toHaveLength(1)
+    expect(仓库.xiaoXiLieBiao.filter((xiaoXi) => xiaoXi.nei_rong === '你好')).toHaveLength(1)
     expect(仓库.xiaoXiLieBiao.filter((xiaoXi) => xiaoXi.id === 'a-2')).toHaveLength(1)
     void 仓库.jiaZaiXiaoXi('j-1')
     expect(仓库.xiaoXiLieBiao.some((xiaoXi) => xiaoXi.id === 'a-1')).toBe(false)

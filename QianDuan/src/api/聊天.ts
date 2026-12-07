@@ -555,25 +555,27 @@ export async function queRenJiaoSe(
   return 响应.data.shu_ju
 }
 
+export interface 档案状态 {
+  jie_guo_lei_xing: string
+  shi_fou_feng_cun: boolean
+  you_xi_yi_jie_shu: boolean
+  ke_ji_xu_liao_tian: boolean
+  jie_guo_lei_xing_yuan: string
+  shi_fou_tong_guan: boolean
+  jie_guo_wen_an: string
+  shi_fou_zha_xing: boolean
+  dang_an_id: string | null
+}
+
 export async function huoQuJiaoSeXiangQing(jiaoSeId: string): Promise<{
   jiao_se: Jiaose
-  dang_an_zhuang_tai?: {
-    jie_guo_lei_xing: string
-    shi_fou_feng_cun: boolean
-    you_xi_yi_jie_shu: boolean
-    ke_ji_xu_liao_tian: boolean
-  } | null
+  dang_an_zhuang_tai?: 档案状态 | null
 }> {
   const 响应 = await http.get<{
     cheng_gong: boolean
     shu_ju: {
       jiao_se: Jiaose
-      dang_an_zhuang_tai?: {
-        jie_guo_lei_xing: string
-        shi_fou_feng_cun: boolean
-        you_xi_yi_jie_shu: boolean
-        ke_ji_xu_liao_tian: boolean
-      } | null
+      dang_an_zhuang_tai?: 档案状态 | null
     }
   }>(`/角色/详情/${jiaoSeId}`)
   return 响应.data.shu_ju
@@ -599,6 +601,12 @@ export interface 复盘批注项 {
   ping_lun: string
   qing_gan?: string
   xiao_xi_ids?: string[]
+}
+
+export interface 复盘句点评项 {
+  xiao_xi_id: string
+  ping_lun: string
+  qing_gan?: string
 }
 
 export interface 复盘段项 {
@@ -629,8 +637,8 @@ export type 复盘状态值 = (typeof 复盘状态)[keyof typeof 复盘状态]
 
 export interface 复盘响应 {
   fu_pan_nei_rong: string | null
-  fu_pan_shi_jian_xian: 复盘时间线条目[]
   fu_pan_pi_zhu: 复盘批注项[] | null
+  fu_pan_ju_pi_zhu?: 复盘句点评项[]
   fu_pan_duan?: 复盘段项[]
   fu_pan_fen_zu?: 复盘分组项[]
   fu_pan_zong_duan_shu?: number
@@ -638,16 +646,7 @@ export interface 复盘响应 {
   legacy_pi_zhu_ke_ding_wei?: boolean
   jun_shi_zhi_dao_ji_lu: 军师指导记录项[]
   guan_jian_shi_jian: 关键事件项[]
-  jia_zai_zhong: boolean
   fu_pan_zhuang_tai: 复盘状态值
-}
-
-export interface 复盘时间线条目 {
-  shi_jian: string
-  shi_jian_miao_shu: string
-  yong_hu_xiao_xi: string
-  ai_hui_fu: string
-  ai_xin_li_huo_dong: string
 }
 
 export interface DuoMoTaiPeiZhi {

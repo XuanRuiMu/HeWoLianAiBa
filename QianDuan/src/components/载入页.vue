@@ -29,6 +29,13 @@
             <p class="zairu-tishi">
               <span class="zairu-tishi-wen">{{ quWeiYu }}</span>
             </p>
+            <div
+              v-if="jieShuBiaoTi || (jieShuTiaoJian && jieShuTiaoJian.length)"
+              class="zairu-jieshu"
+            >
+              <p v-if="jieShuBiaoTi" class="zairu-jieshu-hang">{{ jieShuBiaoTi }}</p>
+              <p v-for="行 in jieShuTiaoJian" :key="行" class="zairu-jieshu-hang">{{ 行 }}</p>
+            </div>
           </div>
           <div v-if="cuoWu" class="zairu-cuowu-ceng" role="alert">
             <p class="zairu-cuowu">{{ cuoWu }}</p>
@@ -66,6 +73,8 @@ defineProps<{
   jinDu: number
   cuoWu?: string
   chongShiKeYong?: boolean
+  jieShuBiaoTi?: string
+  jieShuTiaoJian?: readonly string[]
 }>()
 
 const emit = defineEmits<{ fanHui: []; zhongShi: [] }>()
@@ -198,6 +207,25 @@ const jinDuBiaoQian = huoQuFanYi('zaiRuLiaoTian', 'jinDuBiaoQian')
   overflow: hidden;
   overflow-wrap: anywhere;
   line-height: calc(var(--jiange-zhong) + var(--jiange-2));
+}
+
+.zairu-jieshu {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-2);
+  padding-top: var(--jiange-zhong);
+  border-top: 1px solid var(--biankuang-yanse);
+  text-align: start;
+  flex: none;
+}
+
+.zairu-jieshu-hang {
+  margin: 0;
+  font-size: 13px;
+  line-height: calc(var(--jiange-zhong) + var(--jiange-2));
+  color: var(--wenben-ciuse);
+  overflow-wrap: anywhere;
 }
 
 .zairu-cuowu-ceng {

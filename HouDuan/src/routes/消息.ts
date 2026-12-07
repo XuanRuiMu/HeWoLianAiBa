@@ -17,6 +17,7 @@ import {
 } from '../services/消息'
 import type { 消息信息 } from '../services/消息'
 import {
+  转对外消息,
   shouKouXiaoXiYunYingZiDuan,
   shouKouXiaoXiLieBiaoYunYingZiDuan,
 } from '../services/消息出参收口'
@@ -105,24 +106,6 @@ function 推送用户撤回留痕(yongHuId: string, jiaoSeId: string, xiaoXiId: 
     lei_xing: '用户撤回',
     nei_rong: neiRong,
   }), { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId })
-}
-
-function zhuanDuiWaiXiaoXi(
-  xiaoXi: 消息信息 | undefined,
-  jiaoSeId: string,
-  duiWaiHuiHuaId: string,
-): 消息信息 | undefined {
-  if (!xiaoXi) return xiaoXi
-  const duiWai: 消息信息 = {
-    ...xiaoXi,
-    hui_hua_id: duiWaiHuiHuaId,
-    fa_song_zhe_id: xiaoXi.fa_song_zhe_id === jiaoSeId ? duiWaiHuiHuaId : xiaoXi.fa_song_zhe_id,
-  }
-  delete duiWai.neiRongYuanWen
-  if (xiaoXi.yi_che_hui === true) {
-    duiWai.nei_rong = xiaoXi.nei_rong || huoQuFanYi('liaoTian', 'duiFangCheHuiLeYiTiaoXiaoXi')
-  }
-  return duiWai
 }
 
 luYou.get(
@@ -246,7 +229,7 @@ luYou.get(
       const shouKouLieBiao = await shouKouXiaoXiLieBiaoYunYingZiDuan(jieGuo.lie_biao, yongHu.用户ID)
       return chengGongXiangYing(xiangYing, {
         lie_biao: shouKouLieBiao.map(
-          (xiaoXi) => zhuanDuiWaiXiaoXi(xiaoXi, jiaoSeId, duiWaiHuiHuaId) as 消息信息,
+          (xiaoXi) => 转对外消息(xiaoXi, jiaoSeId, duiWaiHuiHuaId) as 消息信息,
         ).filter((xiaoXi): xiaoXi is 消息信息 => xiaoXi !== undefined),
         zong_shu: jieGuo.zong_shu,
         hai_you_geng_duo: jieGuo.hai_you_geng_duo,
@@ -473,7 +456,7 @@ luYou.post(
             )
           }
           return chengGongXiangYing(xiangYing, {
-            ...zhuanDuiWaiXiaoXi(
+            ...转对外消息(
               await shouKouXiaoXiYunYingZiDuan(jieGuo.xiao_xi, yongHu.用户ID),
               jiaoSeId,
               duiWaiHuiHuaId,
@@ -554,12 +537,12 @@ luYou.post(
           if (!io) return
           io.to(yongHu.用户ID).emit('角色回复', {
             角色ID: duiWaiHuiHuaId,
-            消息列表: [zhuanDuiWaiXiaoXi(huiFuXiaoXi, jiaoSeId, duiWaiHuiHuaId) as 消息信息],
+            消息列表: [转对外消息(huiFuXiaoXi, jiaoSeId, duiWaiHuiHuaId) as 消息信息],
           })
         }, { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId })
 
         return chengGongXiangYing(xiangYing, {
-          ...zhuanDuiWaiXiaoXi(
+          ...转对外消息(
             await shouKouXiaoXiYunYingZiDuan(jieGuo.xiao_xi, yongHu.用户ID),
             jiaoSeId,
             duiWaiHuiHuaId,
@@ -585,7 +568,7 @@ luYou.post(
       }
       return chengGongXiangYing(
         xiangYing,
-        zhuanDuiWaiXiaoXi(
+        转对外消息(
           await shouKouXiaoXiYunYingZiDuan(jieGuo.xiao_xi, yongHu.用户ID),
           jiaoSeId,
           duiWaiHuiHuaId,
@@ -632,7 +615,7 @@ luYou.put(
       推送用户撤回留痕(yongHu.用户ID, jiaoSeId, xiaoXiId)
       return chengGongXiangYing(
         xiangYing,
-        zhuanDuiWaiXiaoXi(
+        转对外消息(
           await shouKouXiaoXiYunYingZiDuan(jieGuo.xiao_xi, yongHu.用户ID),
           jiaoSeId,
           await huoQuJiaoSeBianHao(jiaoSeId),

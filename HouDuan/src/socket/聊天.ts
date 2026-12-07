@@ -237,6 +237,9 @@ export function 初始化聊天Socket(io: Server): void {
 
     jiLuSocketShiJian('Socket连接', 用户ID, { socket_id: socket.id, shi_jian: 'liao_tian' })
 
+    socket.join(用户ID)
+    void 按身份同步管理房间(socket, 用户ID)
+
     socket.on('加入聊天', async (角色ID: unknown) => {
       try {
         const keXing = await jianCeSocketXianLiu(用户ID)
@@ -260,9 +263,6 @@ export function 初始化聊天Socket(io: Server): void {
           socket.emit('错误', huoQuFanYi('tongYong', 'weiShouQuan'))
           return
         }
-
-        socket.join(用户ID)
-        await 按身份同步管理房间(socket, 用户ID)
 
         const jiuJiLu = socketTiaoDuQiMap.get(socket.id)
         if (jiuJiLu && jiuJiLu.角色ID !== 角色ID字符串) {

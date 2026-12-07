@@ -125,6 +125,7 @@ describe('空聊天复盘拦截', () => {
     调用模型.mockResolvedValueOnce({
       neiRong: JSON.stringify({
         pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '开场很自然', qing_gan: '积极' }],
+        ju_pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '这句话有点意思', qing_gan: '中性' }],
         zong_jie: {
           dui_xiang_lei_xing: '正常',
           yong_hu_biao_xian: '节奏稳',

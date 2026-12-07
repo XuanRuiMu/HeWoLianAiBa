@@ -2,7 +2,14 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { duQuLingPai } from '@/utils/令牌存储'
 import { jiaZaiShiBaiLuYou, zhuCeLuYouCuoWuChuLi } from './错误处理'
-import { anJingHua, cunYuQuJiaoJie, kaiShiLuYouYuQu, tuiJinLuYouPiCi } from './预取'
+import {
+  anJingHua,
+  cunYuQuJiaoJie,
+  kaiShiLuYouYuQu,
+  tuiJinLuYouPiCi,
+  zhongZhiYuQu,
+  取当前路由批次,
+} from './预取'
 
 const jiaZaiGuoWangZhanJi = () => import('@/views/过往战绩.vue')
 const jiaZaiTongZhiYe = () => import('@/views/通知页面.vue')
@@ -63,7 +70,7 @@ const luYou: RouteRecordRaw[] = [
         path: 'chat/:huiHuaId',
         name: 'liaoTian',
         component: () => import('@/views/聊天页面.vue'),
-        meta: { xuYaoDengLu: true },
+        meta: { xuYaoDengLu: true, shouYeJiuXu: true },
       },
       {
         path: 'tian-jia-wei-xin',
@@ -184,19 +191,19 @@ const luYou: RouteRecordRaw[] = [
         path: 'hao-you/:haoYouId',
         name: 'haoYouLiaoTian',
         component: () => import('@/views/好友聊天.vue'),
-        meta: { xuYaoDengLu: true },
+        meta: { xuYaoDengLu: true, shouYeJiuXu: true },
       },
       {
         path: 'qi-pao-she-zhi',
         name: 'qiPaoSheZhi',
         component: () => import('@/views/气泡设置.vue'),
-        meta: { xuYaoDengLu: true },
+        meta: { xuYaoDengLu: true, shouYeJiuXu: true },
       },
       {
         path: 'sheng-yin',
         name: 'shengYin',
         component: () => import('@/views/声音设置.vue'),
-        meta: { xuYaoDengLu: true },
+        meta: { xuYaoDengLu: true, shouYeJiuXu: true },
       },
     ],
   },
@@ -232,17 +239,28 @@ function huoQuLingPai(): string | null {
   return duQuLingPai()
 }
 
-router.beforeEach(async (to, _from) => {
-  tuiJinLuYouPiCi()
+let 最近导航批 = 0
+
+router.beforeEach(async (to, from) => {
+  最近导航批 = tuiJinLuYouPiCi()
   const youLingPai = Boolean(huoQuLingPai())
   if (to.meta.xuYaoDengLu && !youLingPai) {
     return { name: 'dengLu', replace: true }
   }
-  const yuJiaZai = to.meta.yuJiaZai
-  if (yuJiaZai && youLingPai && _from.matched.length > 0) {
-    await kaiShiLuYouYuQu(yuJiaZai, to)
-  }
+  if (!youLingPai) return
+  if (from.matched.length === 0) return
+  if (to.path === from.path) return
+  if (to.name === 'dengLu' || to.name === 'wangJiMiMa' || to.name === 'ziLiaoSheZhi') return
+  await kaiShiLuYouYuQu(to.meta.yuJiaZai ?? { renWu: [] }, to)
 })
+
+if (typeof router.afterEach === 'function') {
+  router.afterEach((_to, _from, shiBai) => {
+    if (!shiBai) return
+    if (最近导航批 !== 取当前路由批次()) return
+    zhongZhiYuQu()
+  })
+}
 
 zhuCeLuYouCuoWuChuLi(router)
 

@@ -12,6 +12,7 @@
   --ceng-rili: 2050;
   --ceng-shouquan: 2100;
   --ceng-yu-lan: 2500;
+  --ceng-jiesuan: 2600;
   --ceng-tiaoshi-riji: 3000;
   --ceng-tiaoshi-mianban: 3100;
   --ceng-duanwang: 4000;
@@ -83,10 +84,10 @@
   --juxing-shuru-biankuang: 2px;
   --shuru-anniu-re-ku: 44px;
   --wai-guan-re-ku: 44px;
-  --shuru-danxing-gao-du: 35px;
-  --shuru-tubiao-chicun: var(--shuru-danxing-gao-du);
-  --shuru-danxing-zui-da-gao-du: calc(var(--shuru-kuang-zihao) * var(--shuru-kuang-hangao) + var(--shuru-kuang-shang-xia-neidian) * 2);
-  --shuru-tiao-zong-gao: calc(var(--shuru-danxing-zui-da-gao-du) + var(--shuru-kuang-biankuang) * 2);
+  --shuru-kongzhi-gao-du: 35px;
+  --shuru-tubiao-chicun: var(--shuru-kongzhi-gao-du);
+  --shuru-changtai-gao-du: calc(var(--shuru-kuang-zihao) * var(--shuru-kuang-hangao) * 2 + var(--shuru-kuang-shang-xia-neidian) * 2);
+  --shuru-tiao-zong-gao: calc(var(--shuru-changtai-gao-du) + var(--shuru-kuang-biankuang) * 2);
   --luyin-qipao-kuan: 162px;
   --luyin-qipao-gao: 71px;
   --luyin-qipao-yuanjiao: 10px;
@@ -103,6 +104,7 @@
   --shuru-zhan-kai-tubiao: 18px;
   --shuru-fasong-neidian: calc(var(--jiange-12) + var(--jiange-2));
   --shuru-shou-ji-cao-kuan-du: 60px;
+  --shuru-zhaikuan-fasong-kuan: 52px;
   --shuru-biaoqing-chicun: 1.2em;
   
   --xiaoxi-tu-pingmian-chicun: 120px;
