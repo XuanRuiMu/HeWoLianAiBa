@@ -7,7 +7,6 @@ import {
   GuoDuRuChangZuiDuanHaoMiao,
   GuoDuTuiChangHaoMiao,
   GuoDuTuiChangShouWeiHaoMiao,
-  JingSuHaoMiao,
   anJingHua,
   boFangYanShiGuoDu,
   cunYuQuJiaoJie,
@@ -74,50 +73,49 @@ afterEach(() => {
 })
 
 describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', () => {
-  it('导出常量：竞速 60ms、超时上报 8000ms、固定退场 420ms、入场兜底与收尾都是 120ms，入场不再有总时长', () => {
-    expect(JingSuHaoMiao).toBe(60)
+  it('导出常量：超时上报 8000ms、入场可见地板 620ms、固定退场 420ms、收尾 120ms，入场不再有总时长', () => {
     expect(GuoDuChaoShiHaoMiao).toBe(8000)
     expect(GuoDuRuChangZuiDuanHaoMiao).toBe(620)
     expect(GuoDuTuiChangHaoMiao).toBe(420)
     expect(GuoDuChaoShiTuiChangHaoMiao).toBe(900)
     expect(GuoDuTuiChangShouWeiHaoMiao).toBe(120)
-    expect(JingSuHaoMiao).toBeLessThan(GuoDuTuiChangShouWeiHaoMiao)
+    expect(GuoDuTuiChangShouWeiHaoMiao).toBeLessThan(GuoDuRuChangZuiDuanHaoMiao)
     expect(GuoDuTuiChangShouWeiHaoMiao).toBeLessThan(GuoDuTuiChangHaoMiao)
     expect(GuoDuChaoShiHaoMiao, '八秒超时必须晚于固定退场').toBeGreaterThan(GuoDuChaoShiTuiChangHaoMiao)
   })
 
-  it('幂等命中：任务在竞速窗口内全部完成，状态保持 guanBi 且文案为空', async () => {
+  it('预取瞬间完成也必须上遮罩：状态进入 ruChang，文案走翻译表', async () => {
     const peiZhi: YuJiaZaiPeiZhi = {
       wenAn: 'guoWangZhanJi',
       renWu: [() => Promise.resolve('a'), () => Promise.resolve('b')],
     }
     await kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))
-    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
-    expect(guoDuZhuangTai.value.wenAn).toBe('')
-    expect(guoDuZhuangTai.value.ruChangQiDian).toBe(0)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
+    expect(guoDuZhuangTai.value.wenAn).toBe(huoQuFanYi('guoDuZaiRu', 'guoWangZhanJi'))
     expect(chuFaCuoWuShangBao).not.toHaveBeenCalled()
+    zhongZhiYuQu()
   })
 
-  it('竞速临界：任务恰好在窗口内完成也不显示过渡', async () => {
-    const peiZhi: YuJiaZaiPeiZhi = {
-      wenAn: 'guoWangZhanJi',
-      renWu: [() => new Promise((jieJue) => setTimeout(() => jieJue('man'), JingSuHaoMiao - 10))],
-    }
-    const yunXing = kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+  it('慢预取期间一直保持 ruChang，预取完成后仍等就绪', async () => {
+    const { renWu, yunXing } = 启动慢预取()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
+    expect(guoDuZhuangTai.value.jiuXu).toBe(false)
+    renWu.duiXian('wan')
     await yunXing
-    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    expect(guoDuZhuangTai.value.jieDuan, '没有就绪就不许退场').toBe('ruChang')
+    zhongZhiYuQu()
   })
 
   it('竞速超时 → ruChang：banBen 递增、文案走翻译表、起点为当前时间、退场与就绪字段归零', async () => {
     const qianBanBen = guoDuZhuangTai.value.banBen
     const { renWu, yunXing } = 启动慢预取()
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
     expect(guoDuZhuangTai.value.banBen).toBe(qianBanBen + 1)
     expect(guoDuZhuangTai.value.wenAn).toBe(huoQuFanYi('guoDuZaiRu', 'guoWangZhanJi'))
     expect(guoDuZhuangTai.value.ruChangQiDian, '落锚前 ruChangQiDian 必须为 0').toBe(0)
-    expect(取入场锚点(), '未落锚时入场钟按阶段起点走').toBe(Date.now())
+    expect(Math.abs(取入场锚点() - Date.now()), '未落锚时入场钟按阶段起点走').toBeLessThanOrEqual(2)
     expect(guoDuZhuangTai.value.tuiChangQiDian).toBe(0)
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(0)
     expect(guoDuZhuangTai.value.dongJieJinDu).toBe(0)
@@ -131,7 +129,7 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
 
   it('任务全部完成但目标页未上报就绪 → 一直停在 ruChang，绝不进入退场', async () => {
     const { renWu, yunXing } = 启动慢预取()
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     await vi.advanceTimersByTimeAsync(600)
     renWu.duiXian('wan')
     await yunXing
@@ -147,9 +145,9 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     zhongZhiYuQu()
   })
 
-  it('就绪即退场，不再等入场兜底，冻结进度取落位那一刻的真实值', async () => {
+  it('就绪后立即退场，但入场必须至少可见 620ms，冻结进度取落位那一刻的真实值', async () => {
     const { renWu, yunXing } = 启动慢预取()
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     renWu.duiXian('wan')
     await yunXing
 
@@ -158,15 +156,17 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     shangBaoJiuXu(banBen)
     expect(guoDuZhuangTai.value.jiuXu).toBe(true)
 
-    await vi.advanceTimersByTimeAsync(1)
-    expect(guoDuZhuangTai.value.jieDuan, '目标页一就绪立即退场，不设最短停留').toBe('tuiChang')
+    await vi.advanceTimersByTimeAsync(GuoDuRuChangZuiDuanHaoMiao - 100)
+    expect(guoDuZhuangTai.value.jieDuan, '不到 620ms 不许走退场').toBe('ruChang')
+    await vi.advanceTimersByTimeAsync(120)
+    expect(guoDuZhuangTai.value.jieDuan, '地板一到立即退场').toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
     expect(guoDuZhuangTai.value.dongJieJinDu, '冻结进度必须取落位那一刻的真实进度，不许再按墙钟折算').toBe(0.42)
   })
 
   it('就绪晚于入场兜底 → 立即退场，冻结进度封顶 1，退场时长仍为固定值', async () => {
     const { renWu, yunXing } = 启动慢预取()
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     await vi.advanceTimersByTimeAsync(600)
     renWu.duiXian('wan')
     await yunXing
@@ -174,18 +174,18 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     await vi.advanceTimersByTimeAsync(2000)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
-    记入场进度(0.999)
+    记入场进度(1)
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
     await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
-    expect(guoDuZhuangTai.value.dongJieJinDu, '就绪前的真实进度封顶在 0.999，进 不许提前到 1').toBe(0.999)
+    expect(guoDuZhuangTai.value.dongJieJinDu, '冻结进度取上报告时的真实值').toBe(1)
     expect(guoDuZhuangTai.value.chaoShi).toBe(false)
   })
 
   it('过期的就绪上报与错版本的就绪上报都不被采纳', async () => {
     const { renWu, yunXing } = 启动慢预取()
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     const banBen = guoDuZhuangTai.value.banBen
 
     shangBaoJiuXu(banBen + 1)
@@ -205,10 +205,11 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
       renWu: [() => new Promise(() => undefined)],
     }
     const yunXing = kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(GuoDuChaoShiHaoMiao + 1)
     await yunXing
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
-    expect(chuFaCuoWuShangBao).not.toHaveBeenCalled()
+    expect(chuFaCuoWuShangBao, '预取悬挂必须上报超时').toHaveBeenCalled()
+    expect(chuFaCuoWuShangBao.mock.calls[0][0]).toMatchObject({ fuJia: { laiYuan: 'luYouYuQu' } })
 
     await vi.advanceTimersByTimeAsync(GuoDuChaoShiHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan, '超时不许强退').toBe('ruChang')
@@ -216,23 +217,23 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jiuXu).toBe(false)
     expect(guoDuZhuangTai.value.tuiChangQiDian).toBe(0)
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(0)
-    expect(chuFaCuoWuShangBao).toHaveBeenCalledTimes(1)
-    expect(chuFaCuoWuShangBao.mock.calls[0][0]).toMatchObject({
-      leiBie: 'ziYuan',
-      fuJia: { laiYuan: 'guoDuJiuXu' },
-    })
+    expect(
+      chuFaCuoWuShangBao.mock.calls.filter(
+        ([can]) => can?.fuJia?.laiYuan === 'guoDuJiuXu',
+      ).length,
+      '就绪超时只上报一次',
+    ).toBe(1)
 
     await vi.advanceTimersByTimeAsync(GuoDuChaoShiHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan, '超时之后仍然不许强退').toBe('ruChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(0)
-    expect(chuFaCuoWuShangBao).toHaveBeenCalledTimes(1)
 
-    记入场进度(0.999)
+    记入场进度(1)
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
     await vi.advanceTimersByTimeAsync(3)
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
-    expect(guoDuZhuangTai.value.dongJieJinDu, '超时后进同样封顶在 0.999').toBe(0.999)
+    expect(guoDuZhuangTai.value.dongJieJinDu, '超时后同样按铺满进度冻结').toBe(1)
     expect(guoDuZhuangTai.value.chaoShi).toBe(true)
   })
 
@@ -244,7 +245,7 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
       zuJian: () => zuJian.chengNuo,
     }
     const yunXing = kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
     zuJian.duiXian(undefined)
@@ -252,29 +253,31 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
 
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
-    await vi.advanceTimersByTimeAsync(1)
-    expect(guoDuZhuangTai.value.jieDuan, '就绪即退场，不设最短停留').toBe('tuiChang')
+    await vi.advanceTimersByTimeAsync(GuoDuRuChangZuiDuanHaoMiao + 1)
+    expect(guoDuZhuangTai.value.jieDuan, '就绪且过了入场地板才退场').toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
   })
 
-  it('任一任务失败不拦截导航，只上报错误并保持 guanBi', async () => {
+  it('任一任务失败不拦截导航：错误上报，遮罩留在入场等目标页就绪', async () => {
     const peiZhi: YuJiaZaiPeiZhi = {
       wenAn: 'guoWangZhanJi',
       renWu: [() => Promise.reject(new Error('wangLuoDuanKai')), () => Promise.resolve('hao')],
     }
     await expect(kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))).resolves.toBeUndefined()
-    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
     expect(chuFaCuoWuShangBao).toHaveBeenCalledTimes(1)
     expect(chuFaCuoWuShangBao.mock.calls[0][0]).toMatchObject({
       leiBie: 'chengNuo',
       fuJia: { laiYuan: 'luYouYuQu' },
     })
+    zhongZhiYuQu()
   })
 
-  it('等待期间批次推进后，旧过渡不再写回退场态、不残留', async () => {
+  it('等待期间批次推进后，旧过渡不再写回新批次的状态', async () => {
     const { renWu, yunXing } = 启动慢预取()
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
+    const 旧批 = guoDuZhuangTai.value.banBen
 
     tuiJinLuYouPiCi()
     const xin = kaiShiLuYouYuQu(
@@ -282,18 +285,20 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
       假路由('tongZhi'),
     )
     await xin
-    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
+    expect(guoDuZhuangTai.value.banBen).toBeGreaterThan(旧批)
 
     renWu.duiXian('wan')
     await vi.advanceTimersByTimeAsync(GuoDuChaoShiHaoMiao)
     await yunXing
-    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
-    expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(0)
+    expect(guoDuZhuangTai.value.banBen).toBeGreaterThan(旧批)
+    expect(guoDuZhuangTai.value.jiuXu).toBe(false)
+    zhongZhiYuQu()
   })
 
   it('zhongZhiYuQu 立即把过渡收敛到 guanBi 并推进批次，旧任务后续完成也不再写回', async () => {
     const { renWu, yunXing } = 启动慢预取()
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
     zhongZhiYuQu()
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
@@ -306,7 +311,7 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
 
   it('jieShuGuoDu 仅按 banBen 精确关闭，错误版本号不会误关', async () => {
     const { renWu, yunXing } = 启动慢预取()
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     const banBen = guoDuZhuangTai.value.banBen
     jieShuGuoDu(banBen + 1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('ruChang')
@@ -321,7 +326,7 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
 
   it('退场后兜底定时器按 tuiChangShiChang + 120 毫秒关闭过渡，快进后回到 guanBi', async () => {
     const { renWu, yunXing } = 启动慢预取('tongZhi')
-    await vi.advanceTimersByTimeAsync(JingSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(1)
     renWu.duiXian('wan')
     await yunXing
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
@@ -350,6 +355,7 @@ describe('FP-6 路由预取竞速与「就绪上报驱动」过渡状态机', ()
     expect(guoDuZhuangTai.value.jiuXu).toBe(false)
     await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jiuXu).toBe(true)
+    await vi.advanceTimersByTimeAsync(GuoDuRuChangZuiDuanHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan).toBe('tuiChang')
     expect(guoDuZhuangTai.value.tuiChangShiChang).toBe(GuoDuTuiChangHaoMiao)
     expect(guoDuZhuangTai.value.dongJieJinDu).toBe(0.3)
@@ -633,7 +639,7 @@ describe('FP-6 路由接入契约', () => {
       /if \(to\.meta\.xuYaoDengLu && !youLingPai\)[\s\S]*?return \{ name: 'dengLu', replace: true \}/,
     )
     expect(yuan).toMatch(
-      /if \(yuJiaZai && youLingPai && _from\.matched\.length > 0\)[\s\S]*?await kaiShiLuYouYuQu\(yuJiaZai, to\)/,
+      /if \(from\.matched\.length === 0\) return[\s\S]*?await kaiShiLuYouYuQu\(to\.meta\.yuJiaZai \?\? \{ renWu: \[\] \}, to\)/,
     )
   })
 

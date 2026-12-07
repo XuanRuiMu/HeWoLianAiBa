@@ -6,6 +6,7 @@
     role="status"
     aria-live="polite"
   >
+    <div class="guodu-di" :style="{ background: 底色, opacity: 底透明 }"></div>
     <canvas ref="huabu" class="guodu-huabu"></canvas>
     <p v-if="zhuangTai.chaoShi" class="guodu-chaoshi">{{ zhuangTai.wenAn }}</p>
     <span class="guodu-pingmuwai">{{ zhuangTai.wenAn }}</span>
@@ -26,10 +27,15 @@ import {
   dengDaiHaoMiao,
   GuoDuTuiChangShouWeiHaoMiao,
 } from '@/router/预取'
+import { 开始等待页面就绪 } from '@/router/页面就绪'
 import { 使用主题仓库, 浅色值 } from '@/stores/主题'
 import { 建渲染器, 取配色, 本批落位, 预热过渡素材, type 渲染器 } from '@/components/页面过渡/过渡渲染'
 
-const XinJieDianShangXianHaoMiao = 1600
+const XinJieDianShangXianHaoMiao = 4000
+const ZiTiDengDaiShangXianHaoMiao = 1500
+const TuPianDengDaiShangXianHaoMiao = 2500
+const GuoChangDengDaiShangXianHaoMiao = 700
+const ShuJuJiuXuTiShiHaoMiao = 8000
 
 const huabu = ref<HTMLCanvasElement | null>(null)
 const zhuangTai = guoDuZhuangTai
@@ -38,6 +44,8 @@ const 主题仓库 = 使用主题仓库()
 const shiQianSe = computed(() => 主题仓库.dangQianZhuti === 浅色值)
 
 const 当前进 = ref(0)
+const 底色 = computed(() => 取配色(shiQianSe.value).底)
+const 底透明 = ref(1)
 let ranran: 渲染器 | null = null
 let bangDingHuabu: HTMLCanvasElement | null = null
 let zhen: number | null = null
@@ -67,6 +75,7 @@ function huiZhi(): void {
   const peiSe = 取配色(shiQianSe.value)
   if (zhuang.jieDuan === 'ruChang') {
     退场锚点批 = -1
+    底透明.value = 1
     if (zhuang.ruChangQiDian <= 0) {
       const 到点 = Date.now() - 取入场阶段起点() >= GuoDuTuiChangShouWeiHaoMiao
       if (到点 || 本批落位()) {
@@ -85,6 +94,7 @@ function huiZhi(): void {
   }
   const shiChang = Math.max(1, zhuang.tuiChangShiChang)
   const tuiJinDu = Math.min(1, Math.max(0, (Date.now() - zhuang.tuiChangQiDian) / shiChang))
+  底透明.value = 1 - tuiJinDu
   ranran.画(zhuang.dongJieJinDu, tuiJinDu, peiSe, zhuang.banBen)
   if (tuiJinDu >= 1) jieShuGuoDu(zhuang.banBen)
 }
@@ -126,7 +136,7 @@ function qiDong(): void {
   kaiXunHuan()
 }
 
-function quRongQi(): HTMLElement {
+function 取页面容器(): HTMLElement {
   return (document.querySelector('.app-zhuti') as HTMLElement | null) ?? document.body
 }
 
@@ -136,22 +146,93 @@ function dengDaiYiZhen(): Promise<void> {
   })
 }
 
-async function dengDaiXinJieDian(jiuJieDian: Set<Element>): Promise<boolean> {
+async function dengDaiXinJieDian(jiuJieDian: Set<Element>): Promise<void> {
   const qiDian = Date.now()
-  while (Date.now() - qiDian < XinJieDianShangXianHaoMiao) {
+  let yiTiShi = false
+  for (;;) {
     await dengDaiYiZhen()
-    const dangQian = Array.from(quRongQi().children)
-    if (dangQian.some((jieDian) => !jiuJieDian.has(jieDian))) return true
+    const dangQian = Array.from(取页面容器().children)
+    if (dangQian.some((jieDian) => !jiuJieDian.has(jieDian))) return
+    if (!yiTiShi && Date.now() - qiDian >= XinJieDianShangXianHaoMiao) {
+      yiTiShi = true
+      if (import.meta.env.DEV) console.warn('[过渡就绪] 目标页节点迟迟未挂载，继续等待')
+    }
   }
-  if (import.meta.env.DEV) console.warn('[过渡就绪] 未观测到目标页新节点，按超时上报')
-  return false
+}
+
+async function dengDaiGuoChang(jieDian: Element): Promise<void> {
+  const 元素 = jieDian as HTMLElement
+  const 样式 = getComputedStyle(元素)
+  const 时长 = Number.parseFloat(样式.transitionDuration) || 0
+  if (时长 <= 0) return
+  await Promise.race([
+    new Promise<void>((jieJue) => {
+      const ting = (): void => {
+        元素.removeEventListener('transitionend', ting)
+        jieJue()
+      }
+      元素.addEventListener('transitionend', ting, { once: true })
+    }),
+    dengDaiHaoMiao(GuoChangDengDaiShangXianHaoMiao),
+  ])
+}
+
+async function dengDaiZiTi(): Promise<void> {
+  const 字体 = document.fonts
+  if (!字体 || typeof 字体.ready?.then !== 'function') return
+  await Promise.race([字体.ready.then(() => undefined), dengDaiHaoMiao(ZiTiDengDaiShangXianHaoMiao)])
+}
+
+async function dengDaiShouPingTuPian(): Promise<void> {
+  const 容器 = 取页面容器()
+  const 视口高 = window.innerHeight || 800
+  const 候选 = Array.from(容器.querySelectorAll('img')).filter((tu) => {
+    const 框 = tu.getBoundingClientRect()
+    if (框.width === 0 || 框.height === 0) return false
+    return 框.top < 视口高 && 框.bottom > 0
+  })
+  const 等待 = 候选.map((tu) => {
+    if (tu.complete) return Promise.resolve()
+    return Promise.race([
+      new Promise<void>((jieJue) => {
+        const ting = (): void => {
+          tu.removeEventListener('load', ting)
+          tu.removeEventListener('error', ting)
+          jieJue()
+        }
+        tu.addEventListener('load', ting, { once: true })
+        tu.addEventListener('error', ting, { once: true })
+      }),
+      dengDaiHaoMiao(TuPianDengDaiShangXianHaoMiao),
+    ])
+  })
+  await Promise.all(等待)
+}
+
+async function dengDaiShouYeShuJu(): Promise<void> {
+  const 目 = luYouQi.currentRoute.value
+  if (!目.meta?.shouYeJiuXu) return
+  const 提时 = setTimeout(() => {
+    if (import.meta.env.DEV) console.warn('[过渡就绪] 首屏数据超过 8 秒仍未就绪', 目.path)
+  }, ShuJuJiuXuTiShiHaoMiao)
+  try {
+    await 开始等待页面就绪(目.path)
+  } finally {
+    clearTimeout(提时)
+  }
 }
 
 async function ceJiuXu(banBen: number, tongLuJing: boolean): Promise<void> {
-  const jiuJieDian = new Set<Element>(Array.from(quRongQi().children))
+  const jiuJieDian = new Set<Element>(Array.from(取页面容器().children))
   try {
     await nextTick()
     if (!tongLuJing) await dengDaiXinJieDian(jiuJieDian)
+    const 新节点 = Array.from(取页面容器().children).filter((jieDian) => !jiuJieDian.has(jieDian))
+    if (!tongLuJing && 新节点[0]) await dengDaiGuoChang(新节点[0])
+    await dengDaiZiTi()
+    await dengDaiShouPingTuPian()
+    await dengDaiShouYeShuJu()
+    await dengDaiYiZhen()
     await dengDaiYiZhen()
   } catch (cuoWu: unknown) {
     if (import.meta.env.DEV) console.warn('[过渡就绪] 首帧探测失败', cuoWu)
@@ -225,6 +306,12 @@ onBeforeUnmount(() => {
 
 .guodu-tuichang {
   pointer-events: none;
+}
+
+.guodu-di {
+  position: absolute;
+  inset: 0;
+  display: block;
 }
 
 .guodu-huabu {

@@ -555,25 +555,27 @@ export async function queRenJiaoSe(
   return 响应.data.shu_ju
 }
 
+export interface 档案状态 {
+  jie_guo_lei_xing: string
+  shi_fou_feng_cun: boolean
+  you_xi_yi_jie_shu: boolean
+  ke_ji_xu_liao_tian: boolean
+  jie_guo_lei_xing_yuan: string
+  shi_fou_tong_guan: boolean
+  jie_guo_wen_an: string
+  shi_fou_zha_xing: boolean
+  dang_an_id: string | null
+}
+
 export async function huoQuJiaoSeXiangQing(jiaoSeId: string): Promise<{
   jiao_se: Jiaose
-  dang_an_zhuang_tai?: {
-    jie_guo_lei_xing: string
-    shi_fou_feng_cun: boolean
-    you_xi_yi_jie_shu: boolean
-    ke_ji_xu_liao_tian: boolean
-  } | null
+  dang_an_zhuang_tai?: 档案状态 | null
 }> {
   const 响应 = await http.get<{
     cheng_gong: boolean
     shu_ju: {
       jiao_se: Jiaose
-      dang_an_zhuang_tai?: {
-        jie_guo_lei_xing: string
-        shi_fou_feng_cun: boolean
-        you_xi_yi_jie_shu: boolean
-        ke_ji_xu_liao_tian: boolean
-      } | null
+      dang_an_zhuang_tai?: 档案状态 | null
     }
   }>(`/角色/详情/${jiaoSeId}`)
   return 响应.data.shu_ju

@@ -68,7 +68,7 @@ describe('FP-18 冷启落锚：入场进度在「本批真的有一帧」之后�
     const 渲染 = 读源('components/页面过渡/过渡渲染.ts')
     expect(渲染).toContain('export function 取覆盖进(')
     expect(渲染).toContain('function 取入场进度(页面就绪: boolean, banBen: number): number')
-    expect(渲染, '就绪前不许提前到 1').toContain('export const 未就绪封顶 = 0.999')
+    expect(渲染, '入场必须能铺到 1，遮罩才可能全不透明').toContain('export const 未就绪封顶 = 1')
     expect(渲染, '入场不再有总时长字段').not.toContain('入场总时长')
     const 预取 = 读源('router/预取.ts')
     expect(预取).toContain('export function 首帧落锚')

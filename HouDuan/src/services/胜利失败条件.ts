@@ -17,7 +17,7 @@ import {
   zhanShiLiShiWenBen,
   zhanShiXiaoXiZhengWen } from './对话渲染'
 import { debug日志, jiLuYouXiJieJu, jiLuSocketShiJian } from '../utils/debug日志'
-import { 是否通关结局, 渲染被删原因, 渲染结局文案, 随机结局趣味文案 } from '../utils/结局'
+import { 是否通关结局, 渲染被删原因, 渲染结局文案, 随机结局趣味文案, 解析结局类型 } from '../utils/结局'
 import { 归一角色性别, type 角色性别 } from '../utils/性别'
 import { 判早表白 } from './复盘消息整理'
 import { yanZhengUUID } from '../utils/验证'
@@ -414,7 +414,9 @@ function tuiSongYouXiShiJian(
       xiao_xi: jie_guo.zhuang_tai_wen_ben,
       ke_ji_xu_liao_tian: jie_guo.ke_ji_xu_liao_tian,
       jie_guo_wen_an: jie_guo.jie_guo_wen_an,
-      shi_fou_tong_guan: jie_guo.shi_fou_tong_guan })
+      shi_fou_tong_guan: jie_guo.shi_fou_tong_guan,
+      shi_fou_zha_xing: jie_guo.shi_fou_zha_xing,
+      dang_an_id: jie_guo.dang_an_id })
     jiLuSocketShiJian('游戏事件', yong_hu_id, {
       jiao_se_id,
       jie_guo_lei_xing: jie_guo.jie_guo_lei_xing,
@@ -504,6 +506,15 @@ export async function chuLiYouXiJieShu(
 
   jiLuYouXiJieJu(yong_hu_id, jiao_se_id, jie_guo_lei_xing)
 
+  const yuanZhuangTai = await 数据库.query(
+    `SELECT "结局状态", "封存" FROM "角色" WHERE "ID" = $1 LIMIT 1`,
+    [jiao_se_id],
+  )
+  const yuanJieJu = 解析结局类型(
+    yuanZhuangTai.rows[0]?.结局状态,
+    Boolean(yuanZhuangTai.rows[0]?.封存),
+  )
+
   type ZhiXing = (文本: string, 参数?: unknown[]) => Promise<{ rows: Array<Record<string, unknown>>; rowCount?: number | null }>
   const jieRuZhiXing: ZhiXing = (文本, 参数) => 数据库.query(文本, 参数)
   let jieJuXieRuChengGong = false
@@ -589,14 +600,24 @@ export async function chuLiYouXiJieShu(
     }
   }
 
+  const jieSuanChaXun = await 数据库.query(
+    `SELECT r."是否渣型", d."ID" AS "档案ID"
+       FROM "角色" r
+       LEFT JOIN "游戏档案" d ON d."用户ID" = r."用户ID" AND d."角色ID" = r."ID"
+      WHERE r."ID" = $1
+      LIMIT 1`,
+    [jiao_se_id],
+  )
   const jieGuo: YouXiJieShuJieGuo = {
     jie_guo_lei_xing: jie_guo_lei_xing,
     zhuang_tai_wen_ben: 渲染结局文案(jie_guo_lei_xing, xingBie),
     jie_guo_wen_an: jieGuoWenAn,
     shi_fou_tong_guan: 是否通关结局(jie_guo_lei_xing),
-    ke_ji_xu_liao_tian: keJiXuLiaoTian }
+    ke_ji_xu_liao_tian: keJiXuLiaoTian,
+    shi_fou_zha_xing: Boolean(jieSuanChaXun.rows[0]?.是否渣型),
+    dang_an_id: jieSuanChaXun.rows[0]?.档案ID ? String(jieSuanChaXun.rows[0].档案ID) : null }
 
-  if (jieJuXieRuChengGong) {
+  if (jieJuXieRuChengGong || yuanJieJu !== jie_guo_lei_xing) {
     tuiSongYouXiShiJian(yong_hu_id, jiao_se_id, jieGuo)
     void yiBuChuFaFuPanShengCheng(yong_hu_id, jiao_se_id)
     void jieSuanTiaoZhanDuiJu(yong_hu_id, jiao_se_id, jie_guo_lei_xing)

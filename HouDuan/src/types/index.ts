@@ -366,6 +366,8 @@ export interface YouXiJieShuJieGuo {
   jie_guo_wen_an: string
   shi_fou_tong_guan: boolean
   ke_ji_xu_liao_tian: boolean
+  shi_fou_zha_xing: boolean
+  dang_an_id: string | null
 }
 
 export interface BiaoBaiJianCeJieGuo {

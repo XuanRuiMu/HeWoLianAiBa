@@ -444,39 +444,14 @@
       </Transition>
     </Teleport>
 
-    <Teleport to="body">
-      <Transition name="zhezhao-xianshi">
-        <div
-          v-if="youXiShiJianZhanKai"
-          class="youxi-zhezhao"
-          @click.self="youXiShiJianZhanKai = false"
-        >
-          <div class="youxi-tanchuang" :class="youXiShiJianLeiXing">
-            <div class="youxi-tubiao">
-              {{ youXiShiJianLeiXing === 'shengli' ? '🎉' : '💔' }}
-            </div>
-            <h2 class="youxi-biaoti">
-              {{
-                youXiShiJianLeiXing === 'shengli'
-                  ? huoQuFanYi('liaoTian', 'gongXiTongGuan')
-                  : huoQuFanYi('liaoTian', 'gongLueShiBai')
-              }}
-            </h2>
-            <p class="youxi-miaoshu">
-              {{ youXiShiJianNeiRong }}
-            </p>
-            <div class="youxi-anniu-zu">
-              <button class="youxi-anniu fanhui" @click="fanhuiShouYe">
-                {{ huoQuFanYi('liaoTian', 'fanHuiShouYe') }}
-              </button>
-              <button class="youxi-anniu chakan" @click="chakanZhanJi">
-                {{ huoQuFanYi('liaoTian', 'chaKanZhanJi') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+    <JieSuanCeng
+      v-if="聊天仓库.jieSuan"
+      :jie-suan="聊天仓库.jieSuan"
+      :bo-dong-hua="结算播动画"
+      @qu-fu-pan="quFuPan"
+      @qu-zhan-ji="quZhanJi"
+      @hui-shou-ye="huiShouYe"
+    />
 
     <XiaoXiCaoZuoCaiDan
       :kai-qi="caiDanZhengDaKai"
@@ -561,6 +536,8 @@ import { queDingMiDengJian } from '@/utils/发件箱'
 import type { BiaoQingXiang } from '@/api/表情'
 import type { 消息, DuoMeiTiLeiXing } from '@/types/类型定义'
 import JunShiZhiDao from '@/components/军师指导.vue'
+import JieSuanCeng from '@/components/结算层.vue'
+import { 标记页面就绪 } from '@/router/页面就绪'
 import GuanLiJianKong from '@/components/管理员监控.vue'
 import DuoMeiTiShouQuanDanChuang from '@/components/多媒体授权弹窗.vue'
 import TuWenShuRuQu from '@/components/聊天/图文输入区.vue'
@@ -638,9 +615,7 @@ const caoGaoYiHuiFu = ref(false)
 const faSongZhong = ref(false)
 const daiFaTouDiZhong = ref(false)
 const junShiZhanKai = ref(false)
-const youXiShiJianZhanKai = ref(false)
-const youXiShiJianLeiXing = ref<'shengli' | 'shibai'>('shengli')
-const youXiShiJianNeiRong = ref('')
+const 结算播动画 = ref(false)
 const mianBanJiaGou = ref<{ $el?: HTMLElement } | null>(null)
 const shuRuKuangRef = ref<{ juJiaoMoWei?: () => void; huoQuYuansu?: () => HTMLElement | null } | null>(null)
 const xiaoxiQuYuRef = computed(() => mianBanJiaGou.value?.$el ?? null)
@@ -1377,18 +1352,30 @@ watch(
 )
 
 watch(
-  () => 聊天仓库.youXiShiJian,
-  (shiJian) => {
-    if (!shiJian) return
-    const jieSuanShiJian = shiJian as {
-      xiao_xi: string
-      jie_guo_wen_an?: string
-      shi_fou_tong_guan?: boolean
+  () => 聊天仓库.jieSuan,
+  (jieSuan) => {
+    if (!jieSuan) {
+      结算播动画.value = false
+      return
     }
-    youXiShiJianLeiXing.value = jieSuanShiJian.shi_fou_tong_guan === true ? 'shengli' : 'shibai'
-    youXiShiJianNeiRong.value = jieSuanShiJian.jie_guo_wen_an?.trim() || shiJian.xiao_xi
-    youXiShiJianZhanKai.value = true
+    const 键 = `结算已展开:${jieSuan.角色ID}`
+    let 已展开过: boolean
+    let 已确认: boolean
+    try {
+      已展开过 = sessionStorage.getItem(键) === '1'
+      已确认 = sessionStorage.getItem(`结算已确认:${jieSuan.角色ID}`) === '1'
+      sessionStorage.setItem(键, '1')
+    } catch {
+      已展开过 = false
+      已确认 = false
+    }
+    if (已确认 || fuPanMoShi.value) {
+      聊天仓库.qingKongJieSuan()
+      return
+    }
+    结算播动画.value = !已展开过
   },
+  { immediate: true },
 )
 
 function chuLiShuRuBianHua() {
@@ -1510,16 +1497,38 @@ function chuLiGunDong() {
   }
 }
 
-function fanhuiShouYe() {
-  youXiShiJianZhanKai.value = false
-  聊天仓库.qingKongZhuangTai()
-  router.push('/')
+function 标记结算已确认(): void {
+  const 结算 = 聊天仓库.jieSuan
+  if (!结算) return
+  try {
+    sessionStorage.setItem(`结算已确认:${结算.角色ID}`, '1')
+  } catch {
+    return
+  }
 }
 
+function quFuPan(): void {
+  标记结算已确认()
+  const 结算 = 聊天仓库.jieSuan
+  if (!结算) return
+  const 目标 = 结算.dang_an_id
+    ? `/chat/${结算.角色ID}?fuPan=1&dangAnId=${encodeURIComponent(结算.dang_an_id)}`
+    : '/guo-wang-zhan-ji'
+  聊天仓库.qingKongJieSuan()
+  void router.push(目标)
+}
 
-function chakanZhanJi() {
-  youXiShiJianZhanKai.value = false
-  router.push('/guo-wang-zhan-ji')
+function quZhanJi(): void {
+  标记结算已确认()
+  聊天仓库.qingKongJieSuan()
+  void router.push('/guo-wang-zhan-ji')
+}
+
+function huiShouYe(): void {
+  标记结算已确认()
+  聊天仓库.qingKongJieSuan()
+  聊天仓库.qingKongZhuangTai()
+  void router.push('/')
 }
 
 function junShiZhanKaiJianTingQi() {
@@ -1542,19 +1551,24 @@ function qingLiUIMianBan() {
   tingZhiYinPinBoFang()
 }
 
+async function jinRuFuPan(huiHuaId: string, dangAnId: string): Promise<void> {
+  fuPanMoShi.value = true
+  fuPanDangAnId.value = dangAnId
+  聊天仓库.meiYeTiaoShu = 999
+  await 聊天仓库.jiaZaiXiaoXi(huiHuaId)
+  chongZhiXuNiChuangKou()
+  gunDongDaoDiBu()
+  void jiaZaiFuPanShuJu(dangAnId)
+}
+
 async function chuShiHuaLiaoTian() {
   const huiHuaId = route.params.huiHuaId as string
   if (!huiHuaId) return
   const queryFuPan = route.query.fuPan
   const queryDangAnId = route.query.dangAnId
   if (queryFuPan === '1' && typeof queryDangAnId === 'string' && queryDangAnId) {
-    fuPanMoShi.value = true
-    fuPanDangAnId.value = queryDangAnId
-    聊天仓库.meiYeTiaoShu = 999
-    await 聊天仓库.jiaZaiXiaoXi(huiHuaId)
-    chongZhiXuNiChuangKou()
-    gunDongDaoDiBu()
-    void jiaZaiFuPanShuJu(queryDangAnId)
+    await jinRuFuPan(huiHuaId, queryDangAnId)
+    标记页面就绪(route.path)
     return
   }
   fuPanMoShi.value = false
@@ -1564,7 +1578,24 @@ async function chuShiHuaLiaoTian() {
   chongZhiXuNiChuangKou()
   聊天仓库.lianJieSocket(huiHuaId)
   gunDongDaoDiBu()
+  标记页面就绪(route.path)
 }
+
+watch(
+  () => route.fullPath,
+  async () => {
+    const huiHuaId = route.params.huiHuaId as string
+    const queryDangAnId = route.query.dangAnId
+    if (!huiHuaId || route.query.fuPan !== '1') return
+    if (typeof queryDangAnId !== 'string' || !queryDangAnId) return
+    if (fuPanMoShi.value && fuPanDangAnId.value === queryDangAnId) return
+    await jinRuFuPan(huiHuaId, queryDangAnId)
+  },
+)
+
+onDeactivated(() => {
+  聊天仓库.qingKongJieSuan()
+})
 
 onMounted(async () => {
   void 设置仓库.jiaZai()
@@ -1814,75 +1845,6 @@ onBeforeUnmount(() => {
   .wei-ji-nei {
     max-width: 100%;
   }
-}
-
-.youxi-zhezhao {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--zhezhao-beijing);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: calc(var(--ceng-yu-lan) - 1);
-  padding: var(--jiange-da);
-}
-
-.youxi-tanchuang {
-  width: 100%;
-  max-width: 300px;
-  padding: var(--jiange-da) calc(var(--jiange-zhong) + var(--jiange-4));
-  background: var(--tanchuang-beijing);
-  border-radius: 12px;
-  text-align: center;
-  box-shadow: var(--tanchuang-yinying);
-  border: 0.5px solid var(--tanchuang-biankuang);
-}
-
-.youxi-tubiao {
-  font-size: 48px;
-  margin-bottom: var(--jiange-12);
-}
-
-.youxi-biaoti {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--tanchuang-biaoti);
-  margin-bottom: var(--jiange-xiao);
-}
-
-.youxi-miaoshu {
-  font-size: 14px;
-  color: var(--wenben-ciuse);
-  margin-bottom: calc(var(--jiange-zhong) + var(--jiange-4));
-  line-height: 1.5;
-}
-
-.youxi-anniu-zu {
-  display: flex;
-  gap: var(--jiange-12);
-}
-
-.youxi-anniu {
-  flex: 1;
-  padding: var(--jiange-10);
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  border: none;
-  cursor: pointer;
-}
-
-.youxi-anniu.fanhui {
-  background: var(--tanchuang-fanhui-beijing);
-  color: var(--wenben-zhuse);
-}
-
-.youxi-anniu.chakan {
-  background: var(--zhuse);
-  color: var(--fasong-anniu-wenben);
 }
 
 .youce-huadong-enter-active {
