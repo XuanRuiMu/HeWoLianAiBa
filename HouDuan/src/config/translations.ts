@@ -306,7 +306,6 @@ export const fanYi = {
     guoZaoBiaoBaiYuanYin: '用户过早表白',
     duiXiangLeiXingZha: '渣型',
     duiXiangLeiXingZhengChang: '正常',
-    fuPanWeiJieSuan: '这局还没结算，打完才能看复盘',
     huLueXiaoXiTiShi: '已忽略{0}条无效消息（提示词注入或无意义内容），未纳入分析。',
   },
   jieJu: {

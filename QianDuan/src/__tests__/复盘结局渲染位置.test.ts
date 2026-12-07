@@ -14,6 +14,12 @@ const { 拉取复盘, 拉取消息, 拉取角色详情, 标记已读 } = vi.hois
   标记已读: vi.fn(async () => undefined),
 }))
 
+vi.mock('@/router/预取', () => ({
+  boFangYanShiGuoDu: vi.fn(() => 1),
+  jieShuGuoDu: vi.fn(),
+  guoDuZhuangTai: { value: { jieDuan: 'guanBi' } },
+}))
+
 vi.mock('@/api/聊天', async () => {
   const yuan = await vi.importActual<typeof import('@/api/聊天')>('@/api/聊天')
   return {
@@ -39,11 +45,10 @@ const 小结 = [
 function zaoFuPanXiangYing(fuGai: Record<string, unknown> = {}) {
   return {
     fu_pan_nei_rong: null,
-    fu_pan_shi_jian_xian: [],
     fu_pan_pi_zhu: null,
+    fu_pan_ju_pi_zhu: [],
     jun_shi_zhi_dao_ji_lu: [],
     guan_jian_shi_jian: [],
-    jia_zai_zhong: false,
     fu_pan_zhuang_tai: 复盘状态.已完成,
     ...fuGai,
   }

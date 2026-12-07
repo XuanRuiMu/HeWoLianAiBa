@@ -1,5 +1,19 @@
 <template>
   <div class="liaotian-yemian" data-chat-scope="true">
+    <div
+      v-if="fuPanMoShi && fuPanDengDaiZhuangTai !== 'guanBi'"
+      class="fupan-dengdai-men"
+      data-testid="fu-pan-deng-dai-men"
+      role="status"
+      aria-live="polite"
+    >
+      <p class="fupan-dengdai-wen">
+        {{ huoQuFanYi('zhanJi', 'fuPanShengChengZhong') }}
+      </p>
+      <button type="button" class="fupan-dengdai-tuichu" @click="tuiChuFuPanAnQuan">
+        {{ huoQuFanYi('zhanJi', 'tuiChuFuPan') }}
+      </button>
+    </div>
     <div class="liaotian-dingbu">
       <TiShiDai :cuo-wu="fuPanMoShi ? null : 聊天仓库.cuoWuXinXi" :zeng-liang="fuPanMoShi ? null : 聊天仓库.haoGanDuZengLiangBiaoQian" />
       <div v-if="!fuPanWuLiaoTianJiLu && 聊天仓库.jiaoSeQianTaiCuoWu">
@@ -196,36 +210,34 @@
                 />
               </template>
             </XiaoXiHang>
-            <template
-              v-for="piZhuXiang in [huoQuPiZhuByXiaoXiId(xiaoXi.ke_hu_duan_id || xiaoXi.id)]"
-              :key="'pizhu-' + (piZhuXiang?.xu_hao ?? '')"
-            >
-              <div
-                v-if="
-                  fuPanMoShi &&
-                  !fuPanWuLiaoTianJiLu &&
-                  piZhuXiang &&
-                  !xiaoXi.yi_che_hui &&
-                  xiaoXi.lei_xing !== 'xitong'
-                "
-                class="fupan-pizhu-xiangmu"
-                data-testid="fu-pan-pi-zhu"
-                :class="{
-                  'yonghu-pizhu': xiaoXi.fa_song_zhe_lei_xing === 'yonghu',
-                  'jiaose-pizhu': xiaoXi.fa_song_zhe_lei_xing === 'jiaose',
-                  'pizhu-positive': huoQuQingGanLeiXing(piZhuXiang.qing_gan) === 'positive',
-                  'pizhu-negative': huoQuQingGanLeiXing(piZhuXiang.qing_gan) === 'negative',
-                  'pizhu-neutral': huoQuQingGanLeiXing(piZhuXiang.qing_gan) === 'neutral',
-                }"
-              >
-                <div class="fupan-pizhu-qipao">
-                  <span class="fupan-pizhu-biaoqian">{{
-                    huoQuFanYi('zhanJi', 'fuPanPiZhuBiaoQian')
-                  }}</span>
-                  <span class="fupan-pizhu-neirong">{{ piZhuXiang.nei_rong }}</span>
-                </div>
-              </div>
-            </template>
+            <FuPanDianPing
+              v-if="
+                fuPanMoShi &&
+                !fuPanWuLiaoTianJiLu &&
+                !xiaoXi.yi_che_hui &&
+                xiaoXi.lei_xing !== 'xitong' &&
+                huoQuJuPiZhu(xiaoXi.id)
+              "
+              :key="'ju-pizhu-' + xiaoXi.id"
+              :xiang="huoQuJuPiZhu(xiaoXi.id)!"
+              :fa-song-zhe-lei-xing="xiaoXi.fa_song_zhe_lei_xing"
+              :qing-gan-lei-xing="huoQuQingGanLeiXing(huoQuJuPiZhu(xiaoXi.id)?.qing_gan)"
+              lei-xing="ju"
+            />
+            <FuPanDianPing
+              v-if="
+                fuPanMoShi &&
+                !fuPanWuLiaoTianJiLu &&
+                !xiaoXi.yi_che_hui &&
+                xiaoXi.lei_xing !== 'xitong' &&
+                huoQuDuanPiZhu(xiaoXi.id)
+              "
+              :key="'duan-pizhu-' + xiaoXi.id"
+              :xiang="huoQuDuanPiZhu(xiaoXi.id)!"
+              :fa-song-zhe-lei-xing="xiaoXi.fa_song_zhe_lei_xing"
+              :qing-gan-lei-xing="huoQuQingGanLeiXing(huoQuDuanPiZhu(xiaoXi.id)?.qing_gan)"
+              lei-xing="duan"
+            />
           </template>
         </template>
       </TransitionGroup>
@@ -237,12 +249,6 @@
       >
         <div class="fupan-jiazai-tishi fupan-wu-liao-tian-ji-lu-tishi">
           {{ huoQuFanYi('zhanJi', 'fuPanWuLiaoTianJiLu') }}
-        </div>
-      </div>
-      <div v-else-if="fuPanMoShi && fuPanJiaZaiZhong" class="fupan-jiazai-qu" data-testid="fu-pan-jia-zai-zhong">
-        <div class="fupan-jiazai-tishi">
-          <span class="fupan-jiazai-zhuanquan" />
-          <span>{{ huoQuFanYi('zhanJi', 'fuPanShengChengZhong') }}</span>
         </div>
       </div>
       <div
@@ -325,7 +331,7 @@
 
     <footer class="shuru-quyu weixin-shuru">
       <div v-if="fuPanMoShi" class="fupan-dibu-lan">
-        <button class="fupan-tuichu-anniu" @click="tuiChuFuPan">
+        <button class="fupan-tuichu-anniu" @click="tuiChuFuPanAnQuan">
           {{ huoQuFanYi('zhanJi', 'tuiChuFuPan') }}
         </button>
       </div>
@@ -579,6 +585,7 @@ import WenJianQiPao from '@/components/聊天/文件气泡.vue'
 import ShiJianTiao from '@/components/聊天/时间条.vue'
 import LiaoTianMianBan from '@/components/聊天/聊天面板.vue'
 import XiaoXiHang from '@/components/聊天/消息行.vue'
+import FuPanDianPing from '@/components/聊天/复盘点评.vue'
 import XiaoXiGuJia from '@/components/聊天/消息骨架.vue'
 import ShuRuGongJuLan from '@/components/聊天/输入工具栏.vue'
 import GengDuoMianBan from '@/components/聊天/更多面板.vue'
@@ -589,6 +596,7 @@ import RequestError from '@/components/请求错误.vue'
 import { chongQianMeiTiURL, fanYiWenBen as fanYiWenBenApi, shangChuanMeiTi, zhuanXieYuYin } from '@/api/聊天'
 import { shiShiPinXiaoXi, baoCunMeiTiXiaoXi } from '@/utils/多模态'
 import { use复盘 } from '@/composables/use复盘'
+import { boFangYanShiGuoDu, guoDuZhuangTai, jieShuGuoDu } from '@/router/预取'
 import { 读取键盘高 } from '@/composables/use键盘高度'
 import { use手机版 } from '@/composables/use手机版'
 import { fuZhiWenBen, use长按菜单, type CaiDanXiaoXi } from '@/composables/use长按菜单'
@@ -1033,7 +1041,9 @@ function chuLiTuoFang(shiJian: DragEvent): void {
 const {
   fuPanMoShi,
   fuPanDangAnId,
-  huoQuPiZhuByXiaoXiId,
+  fuPanDengDaiZhuangTai,
+  huoQuJuPiZhu,
+  huoQuDuanPiZhu,
   huoQuQingGanLeiXing,
   fuPanZongJie,
   fuPanZongJieFenKuai,
@@ -1041,9 +1051,11 @@ const {
   fuPanZhaXingTiShi,
   fuPanJieJuFenKuai,
   fuPanQiTaFenKuai,
-  fuPanJiaZaiZhong,
   fuPanWuLiaoTianJiLu,
-  jiaZaiFuPanShuJu,
+  dengDaiFuPanWanCheng,
+  yingYongFuPanShuJu,
+  jieShuFuPanDengDai,
+  zhongZhiFuPanDengDai,
   tuiChuFuPan,
 } = use复盘({
   luYou: router,
@@ -1542,6 +1554,59 @@ function qingLiUIMianBan() {
   tingZhiYinPinBoFang()
 }
 
+let fuPanGuoDuBanBen: number | null = null
+
+function dengDaiXiaYiZhen(): Promise<void> {
+  if (typeof requestAnimationFrame !== 'function') return Promise.resolve()
+  return new Promise((jieJue) => requestAnimationFrame(() => jieJue()))
+}
+
+async function dengDaiGuoDuGuanBi(banBen: number): Promise<void> {
+  const jieZhi = Date.now() + 10000
+  while (Date.now() < jieZhi) {
+    if (guoDuZhuangTai.value.jieDuan === 'guanBi') return
+    await dengDaiXiaYiZhen()
+  }
+  jieShuGuoDu(banBen)
+}
+
+async function qiDongFuPanJiaZai(huiHuaId: string, dangAnId: string): Promise<void> {
+  const shuJu = await dengDaiFuPanWanCheng(dangAnId)
+  if (!shuJu) return
+  const zhunBeiHao = (async () => {
+    await 聊天仓库.jiaZaiXiaoXi(huiHuaId)
+    yingYongFuPanShuJu(shuJu)
+    await nextTick()
+    await dengDaiXiaYiZhen()
+    await dengDaiXiaYiZhen()
+    if (document.fonts) await document.fonts.ready
+  })()
+  fuPanGuoDuBanBen = boFangYanShiGuoDu(undefined, zhunBeiHao)
+  try {
+    await Promise.race([
+      zhunBeiHao,
+      new Promise((jieJue) => setTimeout(jieJue, 15000)),
+    ])
+    await dengDaiGuoDuGuanBi(fuPanGuoDuBanBen)
+  } finally {
+    jieShuFuPanDengDai()
+    if (fuPanGuoDuBanBen !== null) {
+      jieShuGuoDu(fuPanGuoDuBanBen)
+      fuPanGuoDuBanBen = null
+    }
+    chongZhiXuNiChuangKou()
+    gunDongDaoDiBu()
+  }
+}
+
+function tuiChuFuPanAnQuan(): void {
+  if (fuPanGuoDuBanBen !== null) {
+    jieShuGuoDu(fuPanGuoDuBanBen)
+    fuPanGuoDuBanBen = null
+  }
+  tuiChuFuPan()
+}
+
 async function chuShiHuaLiaoTian() {
   const huiHuaId = route.params.huiHuaId as string
   if (!huiHuaId) return
@@ -1551,10 +1616,7 @@ async function chuShiHuaLiaoTian() {
     fuPanMoShi.value = true
     fuPanDangAnId.value = queryDangAnId
     聊天仓库.meiYeTiaoShu = 999
-    await 聊天仓库.jiaZaiXiaoXi(huiHuaId)
-    chongZhiXuNiChuangKou()
-    gunDongDaoDiBu()
-    void jiaZaiFuPanShuJu(queryDangAnId)
+    await qiDongFuPanJiaZai(huiHuaId, queryDangAnId)
     return
   }
   fuPanMoShi.value = false
@@ -1591,6 +1653,11 @@ onActivated(async () => {
 onDeactivated(() => {
   tingZhiCheHuiFanZhuan()
   qingLiUIMianBan()
+  zhongZhiFuPanDengDai()
+  if (fuPanGuoDuBanBen !== null) {
+    jieShuGuoDu(fuPanGuoDuBanBen)
+    fuPanGuoDuBanBen = null
+  }
 })
 
 onBeforeUnmount(() => {
@@ -1605,6 +1672,11 @@ onBeforeUnmount(() => {
   }
   tingZhiCheHuiFanZhuan()
   qingLiUIMianBan()
+  zhongZhiFuPanDengDai()
+  if (fuPanGuoDuBanBen !== null) {
+    jieShuGuoDu(fuPanGuoDuBanBen)
+    fuPanGuoDuBanBen = null
+  }
   聊天仓库.qingKongZhuangTai()
 })
 </script>
@@ -1920,76 +1992,35 @@ onBeforeUnmount(() => {
   transform: translateY(6px);
 }
 
-.fupan-pizhu-xiangmu {
-  display: flex;
-  margin-bottom: var(--jiange-12);
-  margin-top: calc(var(--jiange-xiao) * -1);
-  padding: 0 calc(var(--jiange-da) * 2 + var(--jiange-2));
-}
 
-.fupan-pizhu-xiangmu.yonghu-pizhu {
-  justify-content: flex-end;
-}
-
-.fupan-pizhu-xiangmu.jiaose-pizhu {
-  justify-content: flex-start;
-}
-
-.fupan-pizhu-qipao {
-  max-width: min(calc(100% - 126px), 520px);
-  padding: var(--jiange-xiao) var(--jiange-12);
-  border-radius: 8px;
-  background: rgba(108, 92, 231, 0.12);
-  border: 1px solid rgba(108, 92, 231, 0.25);
-  border-left-width: 3px;
-  font-size: 13px;
-  line-height: 1.5;
-  word-break: break-word;
+.fupan-dengdai-men {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
   display: flex;
   flex-direction: column;
-  gap: var(--jiange-4);
+  align-items: center;
+  justify-content: center;
+  gap: var(--jiange-zhong);
+  padding: calc(var(--jiange-da) + env(safe-area-inset-top, 0px)) var(--jiange-zhong)
+    calc(var(--jiange-da) + env(safe-area-inset-bottom, 0px));
+  background: var(--liaotian-beijing);
 }
 
-.fupan-pizhu-xiangmu.pizhu-positive .fupan-pizhu-qipao {
-  background: rgba(76, 175, 80, 0.1);
-  border-color: rgba(76, 175, 80, 0.3);
-  border-left-color: #4caf50;
-}
-
-.fupan-pizhu-xiangmu.pizhu-positive .fupan-pizhu-biaoqian {
-  color: #4caf50;
-}
-
-.fupan-pizhu-xiangmu.pizhu-negative .fupan-pizhu-qipao {
-  background: rgba(244, 67, 54, 0.1);
-  border-color: rgba(244, 67, 54, 0.3);
-  border-left-color: #f44336;
-}
-
-.fupan-pizhu-xiangmu.pizhu-negative .fupan-pizhu-biaoqian {
-  color: #f44336;
-}
-
-.fupan-pizhu-xiangmu.pizhu-neutral .fupan-pizhu-qipao {
-  background: rgba(158, 158, 158, 0.1);
-  border-color: rgba(158, 158, 158, 0.3);
-  border-left-color: #9e9e9e;
-}
-
-.fupan-pizhu-xiangmu.pizhu-neutral .fupan-pizhu-biaoqian {
-  color: #757575;
-}
-
-.fupan-pizhu-biaoqian {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--yanse-zhanji, #6c5ce7);
-  flex-shrink: 0;
-}
-
-.fupan-pizhu-neirong {
+.fupan-dengdai-wen {
+  margin: 0;
   color: var(--wenben-zhuse);
-  white-space: pre-wrap;
+  font-size: var(--ziti-zhong);
+  line-height: 1.6;
+}
+
+.fupan-dengdai-tuichu {
+  padding: var(--jiange-xiao) var(--jiange-zhong);
+  border: 1px solid var(--biankuang-yanse);
+  border-radius: var(--yuanjiao-zhong);
+  background: transparent;
+  color: var(--wenben-tishi);
+  font-size: 13px;
 }
 
 .fupan-jiazai-qu {
@@ -2012,17 +2043,6 @@ onBeforeUnmount(() => {
 .fupan-wu-liao-tian-ji-lu-tishi {
   text-align: center;
   line-height: 1.5;
-}
-
-.fupan-jiazai-zhuanquan {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--wenben-tishi);
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: fasong-xuanzhuan 1s linear infinite;
-  opacity: 0.6;
 }
 
 .fupan-zongjie-qu {
@@ -2208,9 +2228,4 @@ onBeforeUnmount(() => {
 }
 
 
-@media (max-width: 480px) {
-  .fupan-pizhu-qipao {
-    max-width: min(calc(100% - 120px), 420px);
-  }
-}
 </style>

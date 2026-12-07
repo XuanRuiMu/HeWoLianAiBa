@@ -12,24 +12,8 @@ import type { YouXiJieGuoLeiXing } from '../types'
 import { 解析结局类型, 解析结局文案 } from '../utils/结局'
 import { 归一角色性别 } from '../utils/性别'
 import { huoQuJunShiJiLuLieBiao, type 军师记录项 } from './军师缓存'
-import type { FuPanDuan, FuPanDuanFenZu, FuPanPiZhuDingWei } from './复盘消息整理'
+import type { FuPanDuan, FuPanDuanFenZu, FuPanJuPiZhu, FuPanPiZhuDingWei } from './复盘消息整理'
 import { zhongXinQianMingMeiTiURL } from './媒体存储'
-
-export interface 复盘时间线条目 {
-  shi_jian: string
-  shi_jian_miao_shu: string
-  yong_hu_xiao_xi?: string
-  ai_hui_fu?: string
-  ai_xin_li_huo_dong?: string
-  hao_gan_du_bian_hua?: {
-    xin_ren_bian_hua: number
-    qin_mi_bian_hua: number
-    qu_wei_bian_hua: number
-    guan_huai_bian_hua: number
-    zong_fen_bian_hua: number
-    guan_xi_jie_duan?: string
-  }
-}
 
 export interface 复盘批注 {
   xu_hao: number
@@ -72,9 +56,10 @@ export interface 档案列表项 {
 export interface 档案详情 extends 档案列表项 {
   dui_xiang_lei_xing?: string
   xing_ge?: string
-  fu_pan_shu_ju: 复盘时间线条目[] | null
   fu_pan_nei_rong?: string | null
   fu_pan_pi_zhu: 复盘批注[] | null
+  fu_pan_ju_pi_zhu: FuPanJuPiZhu[]
+  fu_pan_duan_pi_zhu: FuPanPiZhuDingWei[]
   fu_pan_duan?: FuPanDuan[]
   fu_pan_fen_zu?: FuPanDuanFenZu[]
   fu_pan_zong_duan_shu?: number
@@ -864,6 +849,70 @@ export async function huoQuDangAnLieBiao(
   })
 }
 
+export function 解析复盘数据对象(zhi: unknown): Record<string, unknown> | null {
+  if (zhi === null || zhi === undefined) return null
+  let jieXi: unknown = zhi
+  if (typeof jieXi === 'string') {
+    try {
+      jieXi = JSON.parse(jieXi)
+    } catch {
+      return null
+    }
+  }
+  if (Array.isArray(jieXi)) {
+    const heBing: Record<string, unknown> = {}
+    const shiKong = (zhi: unknown): boolean =>
+      zhi === null ||
+      zhi === undefined ||
+      zhi === '' ||
+      (Array.isArray(zhi) && zhi.length === 0) ||
+      (typeof zhi === 'object' && !Array.isArray(zhi) && Object.keys(zhi).length === 0)
+    for (const xiang of jieXi) {
+      if (!xiang || typeof xiang !== 'object' || Array.isArray(xiang)) continue
+      for (const [jian, zhi] of Object.entries(xiang)) {
+        const yuanYou = heBing[jian]
+        if (
+          !(jian in heBing) ||
+          (Array.isArray(yuanYou) && Array.isArray(zhi)
+            ? zhi.length >= yuanYou.length
+            : shiKong(yuanYou) || !shiKong(zhi))
+        ) {
+          heBing[jian] = zhi
+        }
+      }
+    }
+    return Object.keys(heBing).length > 0 ? heBing : null
+  }
+  if (typeof jieXi !== 'object') return null
+  return jieXi as Record<string, unknown>
+}
+
+export function 复盘数据是否完整(
+  fuPanNeiRong: string | null | undefined,
+  shuJu: Record<string, unknown> | null,
+): boolean {
+  if (!fuPanNeiRong) return false
+  const zhuangTai = typeof shuJu?.zhuang_tai === 'string' ? shuJu.zhuang_tai : ''
+  if (zhuangTai && zhuangTai !== 'yi_wan_cheng') return false
+  const duan = Array.isArray(shuJu?.duan) ? (shuJu.duan as FuPanDuan[]) : []
+  if (duan.length === 0) return false
+  const juPiZhu = Array.isArray(shuJu?.ju_pi_zhu) ? shuJu.ju_pi_zhu : []
+  return juPiZhu.length > 0 && duan.some((xiang) => Boolean(xiang && xiang.pi_zhu))
+}
+
+export function 是否复盘已完成(dangAn: {
+  fu_pan_nei_rong?: string | null
+  fu_pan_zhuang_tai?: string | null
+  fu_pan_duan?: FuPanDuan[]
+  fu_pan_ju_pi_zhu?: FuPanJuPiZhu[]
+}): boolean {
+  return 复盘数据是否完整(dangAn.fu_pan_nei_rong, {
+    zhuang_tai: dangAn.fu_pan_zhuang_tai ?? '',
+    duan: dangAn.fu_pan_duan ?? [],
+    ju_pi_zhu: dangAn.fu_pan_ju_pi_zhu ?? [],
+  })
+}
+
 export async function huoQu档案详情(
   yong_hu_id: string,
   dang_an_id: string,
@@ -891,9 +940,10 @@ export async function huoQu档案详情(
   const chuangJianShiJian = String(shuJuHang.创建时间 || new Date().toISOString())
   const youXiJieShu = jieGuoLeiXingYuan !== 'jinxing_zhong'
 
-  let fuPanShuJu: 复盘时间线条目[] | null = null
   let fuPanPiZhu: 复盘批注[] | null = null
   let fuPanDuan: FuPanDuan[] = []
+  let fuPanJuPiZhu: FuPanJuPiZhu[] = []
+  let fuPanDuanPiZhu: FuPanPiZhuDingWei[] = []
   let fuPanFenZu: FuPanDuanFenZu[] = []
   let fuPanZongDuanShu = 0
   let fuPanHaiYouGengDuo = false
@@ -902,29 +952,28 @@ export async function huoQu档案详情(
   let fuPanXingGe = ''
   let legacyPiZhu: FuPanPiZhuDingWei[] | null = null
   let legacyPiZhuKeDingWei: boolean | undefined
-  if (shuJuHang.复盘数据) {
-    try {
-      const jieXi = typeof shuJuHang.复盘数据 === 'string' ? JSON.parse(shuJuHang.复盘数据) : shuJuHang.复盘数据
-      if (Array.isArray(jieXi)) fuPanShuJu = jieXi
-      else if (jieXi && typeof jieXi === 'object') {
-        if (Array.isArray(jieXi.duan)) fuPanDuan = jieXi.duan
-        if (Array.isArray(jieXi.fen_zu)) fuPanFenZu = jieXi.fen_zu
-        if (Number.isInteger(jieXi.zong_duan_shu)) fuPanZongDuanShu = Math.max(0, jieXi.zong_duan_shu)
-        fuPanHaiYouGengDuo = jieXi.hai_you_geng_duo === true
-        if (typeof jieXi.zhuang_tai === 'string') fuPanZhuangTai = jieXi.zhuang_tai
-        if (typeof jieXi.dui_xiang_lei_xing === 'string') fuPanDuiXiangLeiXing = jieXi.dui_xiang_lei_xing
-        if (typeof jieXi.xing_ge === 'string') fuPanXingGe = jieXi.xing_ge
-        if (Array.isArray(jieXi.legacy_pi_zhu)) legacyPiZhu = jieXi.legacy_pi_zhu
-        if (typeof jieXi.legacy_pi_zhu_ke_ding_wei === 'boolean') legacyPiZhuKeDingWei = jieXi.legacy_pi_zhu_ke_ding_wei
-        if (Array.isArray(jieXi.pi_zhu)) {
-          fuPanPiZhu = jieXi.pi_zhu.filter((item: FuPanPiZhuDingWei) => item && Number.isInteger(item.xu_hao) && item.xu_hao > 0 && typeof item.ping_lun === 'string' && item.ping_lun.trim())
-        }
-      }
-    } catch {
-      fuPanShuJu = null
-      fuPanPiZhu = null
-      fuPanDuan = []
-      fuPanFenZu = []
+  const fuPanShuJuDuiXiang = 解析复盘数据对象(shuJuHang.复盘数据)
+  if (fuPanShuJuDuiXiang) {
+    const jieXi = fuPanShuJuDuiXiang
+    if (Array.isArray(jieXi.duan)) fuPanDuan = jieXi.duan
+    if (Array.isArray(jieXi.fen_zu)) fuPanFenZu = jieXi.fen_zu
+    if (Number.isInteger(jieXi.zong_duan_shu)) fuPanZongDuanShu = Math.max(0, Number(jieXi.zong_duan_shu))
+    fuPanHaiYouGengDuo = jieXi.hai_you_geng_duo === true
+    if (typeof jieXi.zhuang_tai === 'string') fuPanZhuangTai = jieXi.zhuang_tai
+    if (typeof jieXi.dui_xiang_lei_xing === 'string') fuPanDuiXiangLeiXing = jieXi.dui_xiang_lei_xing
+    if (typeof jieXi.xing_ge === 'string') fuPanXingGe = jieXi.xing_ge
+    if (Array.isArray(jieXi.legacy_pi_zhu)) legacyPiZhu = jieXi.legacy_pi_zhu as FuPanPiZhuDingWei[]
+    if (typeof jieXi.legacy_pi_zhu_ke_ding_wei === 'boolean') legacyPiZhuKeDingWei = jieXi.legacy_pi_zhu_ke_ding_wei
+    if (Array.isArray(jieXi.pi_zhu)) {
+      fuPanPiZhu = jieXi.pi_zhu.filter((item: FuPanPiZhuDingWei) => item && Number.isInteger(item.xu_hao) && item.xu_hao > 0 && typeof item.ping_lun === 'string' && item.ping_lun.trim())
+    }
+    if (Array.isArray(jieXi.ju_pi_zhu)) {
+      fuPanJuPiZhu = jieXi.ju_pi_zhu.filter((item: FuPanJuPiZhu) => item && typeof item.xiao_xi_id === 'string' && item.xiao_xi_id && typeof item.ping_lun === 'string' && item.ping_lun.trim())
+    }
+    fuPanDuanPiZhu = fuPanDuan.flatMap((duan) => duan.pi_zhu ? [duan.pi_zhu] : [])
+    if (!fuPanPiZhu || fuPanPiZhu.length === 0) fuPanPiZhu = fuPanDuanPiZhu.length > 0 ? fuPanDuanPiZhu : null
+    if (fuPanDuanPiZhu.length === 0 && Array.isArray(jieXi.duan_pi_zhu)) {
+      fuPanDuanPiZhu = jieXi.duan_pi_zhu.filter((item: FuPanPiZhuDingWei) => item && Number.isInteger(item.xu_hao) && item.xu_hao > 0 && typeof item.ping_lun === 'string' && item.ping_lun.trim())
     }
   }
 
@@ -957,9 +1006,10 @@ export async function huoQu档案详情(
     guan_xi_jie_duan: String(shuJuHang.关系阶段 || ''),
     liao_tian_tian_shu: Number(shuJuHang.聊天天数 || 0),
     xiao_xi_zong_shu: Number(shuJuHang.消息总数 || 0),
-    fu_pan_shu_ju: fuPanShuJu,
     fu_pan_nei_rong: shuJuHang.复盘内容 ? String(shuJuHang.复盘内容) : null,
     fu_pan_pi_zhu: fuPanPiZhu,
+    fu_pan_ju_pi_zhu: fuPanJuPiZhu,
+    fu_pan_duan_pi_zhu: fuPanDuanPiZhu,
     fu_pan_duan: fuPanDuan,
     fu_pan_fen_zu: fuPanFenZu,
     fu_pan_zong_duan_shu: fuPanZongDuanShu,
@@ -993,31 +1043,40 @@ export async function huoQu档案详情(
 export async function gengXinFuPanNeiRong(
   dang_an_id: string,
   fu_pan_nei_rong: string,
-  fu_pan_pi_zhu: 复盘批注[],
+  _fu_pan_pi_zhu: 复盘批注[],
   fu_pan_xiang_qing?: {
-    duan?: unknown[]
-    fen_zu?: unknown[]
+    duan?: FuPanDuan[]
+    fen_zu?: FuPanDuanFenZu[]
     zong_duan_shu?: number
     hai_you_geng_duo?: boolean
+    ju_pi_zhu?: FuPanJuPiZhu[]
+    duan_pi_zhu?: FuPanPiZhuDingWei[]
     zhuang_tai?: string
     dui_xiang_lei_xing?: string
     xing_ge?: string
+    legacy_pi_zhu?: FuPanPiZhuDingWei[]
+    legacy_pi_zhu_ke_ding_wei?: boolean
+    sheng_cheng_ci_shu?: number
   },
 ): Promise<void> {
   const shuJu = {
-    pi_zhu: fu_pan_pi_zhu,
     duan: fu_pan_xiang_qing?.duan ?? [],
     fen_zu: fu_pan_xiang_qing?.fen_zu ?? [],
     zong_duan_shu: fu_pan_xiang_qing?.zong_duan_shu ?? 0,
     hai_you_geng_duo: fu_pan_xiang_qing?.hai_you_geng_duo ?? false,
+    ju_pi_zhu: fu_pan_xiang_qing?.ju_pi_zhu ?? [],
     ...(fu_pan_xiang_qing?.zhuang_tai ? { zhuang_tai: fu_pan_xiang_qing.zhuang_tai } : {}),
     ...(fu_pan_xiang_qing?.dui_xiang_lei_xing ? { dui_xiang_lei_xing: fu_pan_xiang_qing.dui_xiang_lei_xing } : {}),
     ...(fu_pan_xiang_qing?.xing_ge ? { xing_ge: fu_pan_xiang_qing.xing_ge } : {}),
+    ...(fu_pan_xiang_qing?.legacy_pi_zhu ? { legacy_pi_zhu: fu_pan_xiang_qing.legacy_pi_zhu } : {}),
+    ...(typeof fu_pan_xiang_qing?.legacy_pi_zhu_ke_ding_wei === 'boolean' ? { legacy_pi_zhu_ke_ding_wei: fu_pan_xiang_qing.legacy_pi_zhu_ke_ding_wei } : {}),
+    ...(typeof fu_pan_xiang_qing?.sheng_cheng_ci_shu === 'number' ? { sheng_cheng_ci_shu: fu_pan_xiang_qing.sheng_cheng_ci_shu } : {}),
+    shu_ju_ban_ben: 2,
   }
   await 数据库.query(
     `UPDATE "游戏档案"
         SET "复盘内容" = $1,
-            "复盘数据" = COALESCE("复盘数据", '{}'::jsonb) || $2::jsonb
+            "复盘数据" = $2::jsonb
       WHERE "ID" = $3`,
     [fu_pan_nei_rong, JSON.stringify(shuJu), dang_an_id],
   )

@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS "游戏档案" (
     "关系阶段" VARCHAR(20) DEFAULT 'lengDan',
     "聊天天数" INTEGER DEFAULT 0,
     "消息总数" INTEGER DEFAULT 0,
-    "复盘数据" JSONB DEFAULT '[]'::jsonb,
+    "复盘数据" JSONB DEFAULT '{}'::jsonb,
     "复盘内容" TEXT,
     "创建时间" TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE ("用户ID", "角色ID")
