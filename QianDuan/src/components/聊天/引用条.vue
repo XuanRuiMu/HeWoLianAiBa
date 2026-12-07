@@ -49,7 +49,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', chuLiAnJian))
 
 .yinyong-tiao {
   box-sizing: border-box;
-  flex-basis: 100%;
+  flex: none;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: var(--yinyong-guanbi-neidian);

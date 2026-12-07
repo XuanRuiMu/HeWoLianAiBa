@@ -1,105 +1,123 @@
 <template>
   <div class="shuru-rongqi" :class="{ 'lu-yin-dai-ji': luYinDaiJi }">
     <slot name="yin-yong" />
-    <button
-      type="button"
-      class="yuyin-anniu"
-      :class="{ huoyue: luYinHuoyue }"
-      :title="luYinBiaoTi"
-      :aria-label="luYinBiaoTi"
-      :aria-pressed="luYinHuoyue"
-      @click="emit('dian-ji-lu-yin')"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-        <line x1="12" y1="19" x2="12" y2="23" />
-        <line x1="8" y1="23" x2="16" y2="23" />
-      </svg>
-    </button>
-    <div class="shuru-zhuti-qu" :class="{ 'yin-cang': luYinDaiJi }">
-      <slot />
-    </div>
-    <div class="yuyin-zhunbei-waike" :class="{ 'xian-shi': luYinDaiJi }">
+    <div class="shuru-cao-kong-hang">
       <button
         type="button"
-        class="yuyin-zhunbei-an"
+        class="yuyin-anniu"
+        :class="{ huoyue: luYinHuoyue }"
+        :title="luYinBiaoTi"
+        :aria-label="luYinBiaoTi"
         :aria-pressed="luYinHuoyue"
-        @pointerdown="chuLiAnXia"
-        @pointermove="chuLiYiDong"
-        @pointerup="chuLiSongKai"
-        @pointercancel="chuLiQuXiao"
+        @click="emit('dian-ji-lu-yin')"
       >
-        {{ 待机按钮文案 }}
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <line x1="12" y1="19" x2="12" y2="23" />
+          <line x1="8" y1="23" x2="16" y2="23" />
+        </svg>
       </button>
-    </div>
-    <button
-      ref="zhanKaiAnRef"
-      type="button"
-      class="zhan-kai-anniu"
-      :class="{ 'ke-jian': 可收起 }"
-      :aria-label="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
-      :aria-hidden="!可收起"
-      :tabindex="可收起 ? 0 : -1"
-      :title="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
-      data-testid="zhan-kai-anniu"
-      @pointerdown.prevent
-      @click="emit('qie-huan-zhan-kai')"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        class="zhan-kai-tubiao"
-      >
-        <g class="zhan-kai-hua" :class="{ 'zhan-kai-hua--shou': zhanKai }">
-          <path d="M6 10.2 12 4.6l6 5.6" />
-        </g>
-        <g class="zhan-kai-hua" :class="{ 'zhan-kai-hua--shou': zhanKai }">
-          <path d="M6 13.8l6 5.6 6-5.6" />
-        </g>
-      </svg>
-    </button>
-    <button
-      type="button"
-      class="biaoqing-anniu"
-      :class="{ huoyue: biaoQingHuoyue }"
-      :title="biaoQingBiaoTi"
-      :aria-label="biaoQingBiaoTi"
-      :aria-expanded="biaoQingHuoyue"
-      @pointerdown.prevent
-      @click="emit('dian-ji-biao-qing')"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-        <line x1="9" y1="9" x2="9.01" y2="9" />
-        <line x1="15" y1="9" x2="15.01" y2="9" />
-      </svg>
-    </button>
-    <button
-      v-if="!shiShouJi"
-      type="button"
-      class="fasong-anniu"
-      :disabled="!keFaSong"
-      @click="emit('fa-song')"
-    >
-      {{ faSongWenZi }}
-    </button>
-    <div v-if="shiShouJi" class="shou-ji-cao-wei">
+      <div class="shuru-zhuti-qu" :class="{ 'yin-cang': luYinDaiJi }">
+        <slot />
+      </div>
+      <div class="yuyin-zhunbei-waike" :class="{ 'xian-shi': luYinDaiJi }">
+        <button
+          type="button"
+          class="yuyin-zhunbei-an"
+          :aria-pressed="luYinHuoyue"
+          @pointerdown="chuLiAnXia"
+          @pointermove="chuLiYiDong"
+          @pointerup="chuLiSongKai"
+          @pointercancel="chuLiQuXiao"
+        >
+          {{ 待机按钮文案 }}
+        </button>
+      </div>
       <button
-        v-if="youNeiRong"
+        ref="zhanKaiAnRef"
         type="button"
-        class="fasong-anniu shou-ji-fasong-anniu"
+        class="zhan-kai-anniu"
+        :class="{ 'ke-jian': 可收起 }"
+        :aria-label="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
+        :aria-hidden="!可收起"
+        :tabindex="可收起 ? 0 : -1"
+        :title="zhanKai ? shouQiBiaoTi : zhanKaiBiaoTi"
+        data-testid="zhan-kai-anniu"
+        @pointerdown.prevent
+        @click="emit('qie-huan-zhan-kai')"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          class="zhan-kai-tubiao"
+        >
+          <g class="zhan-kai-hua" :class="{ 'zhan-kai-hua--shou': zhanKai }">
+            <path d="M6 10.2 12 4.6l6 5.6" />
+          </g>
+          <g class="zhan-kai-hua" :class="{ 'zhan-kai-hua--shou': zhanKai }">
+            <path d="M6 13.8l6 5.6 6-5.6" />
+          </g>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="biaoqing-anniu"
+        :class="{ huoyue: biaoQingHuoyue }"
+        :title="biaoQingBiaoTi"
+        :aria-label="biaoQingBiaoTi"
+        :aria-expanded="biaoQingHuoyue"
+        @pointerdown.prevent
+        @click="emit('dian-ji-biao-qing')"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+          <line x1="9" y1="9" x2="9.01" y2="9" />
+          <line x1="15" y1="9" x2="15.01" y2="9" />
+        </svg>
+      </button>
+      <button
+        v-if="!shiShouJi"
+        type="button"
+        class="fasong-anniu"
         :disabled="!keFaSong"
         @click="emit('fa-song')"
       >
         {{ faSongWenZi }}
       </button>
+      <div v-if="shiShouJi" class="shou-ji-cao-wei">
+        <button
+          v-if="youNeiRong"
+          type="button"
+          class="fasong-anniu shou-ji-fasong-anniu"
+          :disabled="!keFaSong"
+          @click="emit('fa-song')"
+        >
+          {{ faSongWenZi }}
+        </button>
+        <button
+          v-else
+          type="button"
+          class="gengduo-plus-anniu"
+          :class="{ huoyue: gengDuoHuoyue }"
+          :title="gengDuoBiaoTi"
+          :aria-label="gengDuoBiaoTi"
+          :aria-expanded="gengDuoHuoyue"
+          @pointerdown.prevent
+          @click.stop="emit('dian-ji-geng-duo')"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+      </div>
       <button
         v-else
         type="button"
@@ -117,22 +135,6 @@
         </svg>
       </button>
     </div>
-    <button
-      v-else
-      type="button"
-      class="gengduo-plus-anniu"
-      :class="{ huoyue: gengDuoHuoyue }"
-      :title="gengDuoBiaoTi"
-      :aria-label="gengDuoBiaoTi"
-      :aria-expanded="gengDuoHuoyue"
-      @pointerdown.prevent
-      @click.stop="emit('dian-ji-geng-duo')"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <line x1="12" y1="5" x2="12" y2="19" />
-        <line x1="5" y1="12" x2="19" y2="12" />
-      </svg>
-    </button>
   </div>
 </template>
 
@@ -272,15 +274,17 @@ function chuLiQuXiao(): void {
 <style scoped>
 .shuru-rongqi {
   display: flex;
-  align-items: flex-end;
-  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--jiange-xiao);
 }
 
-@media (max-width: 360px) {
-  .shuru-rongqi {
-    gap: var(--jiange-4);
-  }
+.shuru-cao-kong-hang {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: nowrap;
+  gap: var(--jiange-xiao);
+  min-width: 0;
 }
 
 .yuyin-anniu,
@@ -327,10 +331,11 @@ function chuLiQuXiao(): void {
 
 .zhan-kai-anniu {
   position: relative;
-  display: none;
+  display: flex;
+  visibility: hidden;
   width: var(--shuru-zhan-kai-kuan-du);
   min-width: var(--shuru-zhan-kai-kuan-du);
-  height: calc(var(--shuru-tiao-zong-gao) - var(--shuru-kuang-biankuang) * 2);
+  height: var(--shuru-kongzhi-gao-du);
   align-items: center;
   justify-content: center;
   background: transparent;
@@ -355,7 +360,7 @@ function chuLiQuXiao(): void {
 }
 
 .zhan-kai-anniu.ke-jian {
-  display: flex;
+  visibility: visible;
 }
 
 .zhan-kai-anniu.ke-jian:hover {
@@ -461,7 +466,7 @@ function chuLiQuXiao(): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--shuru-danxing-gao-du);
+  height: var(--shuru-kongzhi-gao-du);
   padding: 0 var(--shuru-fasong-neidian);
   border: none;
   min-width: var(--shuru-anniu-re-ku);
@@ -500,4 +505,19 @@ function chuLiQuXiao(): void {
   filter: brightness(var(--fasong-anniu-jinyong-liang-du));
 }
 
+.shuru-rongqi.lu-yin-dai-ji .zhan-kai-anniu {
+  display: none;
+}
+
+@media (max-width: 360px) {
+  .shuru-rongqi,
+  .shuru-cao-kong-hang {
+    gap: var(--jiange-4);
+  }
+
+  .shou-ji-cao-wei {
+    width: var(--shuru-zhaikuan-fasong-kuan);
+    min-width: var(--shuru-zhaikuan-fasong-kuan);
+  }
+}
 </style>

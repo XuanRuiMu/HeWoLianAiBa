@@ -987,13 +987,13 @@ watch(
 )
 
 const shuRuQuDuoHang = ref(false)
-const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang, danHangDang } = use输入区展开档({
+const { shuRuKuangZhanKai, shouQiZhanKaiDang, qieHuanZhanKaiDang } = use输入区展开档({
   shuRuNeiRong,
   youTuPianKuai: daiFaYouTuPian,
   duoHang: shuRuQuDuoHang,
 })
 
-const zhanKaiKeJian = computed(() => !danHangDang())
+const zhanKaiKeJian = computed(() => shuRuQuDuoHang.value)
 
 use气泡全选()
 
