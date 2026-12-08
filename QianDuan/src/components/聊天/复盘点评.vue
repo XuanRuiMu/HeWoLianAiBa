@@ -1,32 +1,43 @@
 <template>
   <div
     class="fupan-pizhu-xiangmu"
-    :class="{
-      'yonghu-pizhu': faSongZheLeiXing === 'yonghu',
-      'jiaose-pizhu': faSongZheLeiXing === 'jiaose',
-      'pizhu-positive': qingGanLeiXing === 'positive',
-      'pizhu-negative': qingGanLeiXing === 'negative',
-      'pizhu-neutral': qingGanLeiXing === 'neutral',
-    }"
+    :class="[
+      {
+        'yonghu-pizhu': faSongZheLeiXing === 'yonghu',
+        'jiaose-pizhu': faSongZheLeiXing === 'jiaose',
+        'pizhu-positive': qingGanLeiXing === 'positive',
+        'pizhu-negative': qingGanLeiXing === 'negative',
+        'pizhu-neutral': qingGanLeiXing === 'neutral',
+      },
+      leiXing === 'duan' ? 'pizhu-duan-ji' : 'pizhu-ju-ji',
+    ]"
     :data-testid="`fu-pan-${leiXing}-pi-zhu`"
   >
     <div class="fupan-pizhu-qipao">
-      <span class="fupan-pizhu-biaoqian">{{ huoQuFanYi('zhanJi', 'fuPanPiZhuBiaoQian') }}</span>
+      <span class="fupan-pizhu-biaoqian">{{ biaoQian }}</span>
       <span class="fupan-pizhu-neirong">{{ xiang.nei_rong }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import type { PiZhuXiang } from '@/composables/use复盘'
 
-defineProps<{
+const props = defineProps<{
   xiang: PiZhuXiang
   faSongZheLeiXing: string
   qingGanLeiXing: 'positive' | 'negative' | 'neutral'
   leiXing: 'ju' | 'duan'
 }>()
+
+const biaoQian = computed(() =>
+  huoQuFanYi(
+    'zhanJi',
+    props.leiXing === 'duan' ? 'fuPanDuanPiZhuBiaoQian' : 'fuPanJuPiZhuBiaoQian',
+  ),
+)
 </script>
 
 <style scoped>
@@ -58,6 +69,41 @@ defineProps<{
   display: flex;
   flex-direction: column;
   gap: var(--jiange-4);
+}
+
+.fupan-pizhu-xiangmu.pizhu-ju-ji {
+  margin-top: calc(var(--jiange-4) * -1);
+  margin-bottom: var(--jiange-xiao);
+}
+
+.fupan-pizhu-xiangmu.pizhu-ju-ji .fupan-pizhu-qipao {
+  border-left-width: 2px;
+  border-style: dashed;
+  font-size: 12.5px;
+  opacity: 0.92;
+}
+
+.fupan-pizhu-xiangmu.pizhu-ju-ji .fupan-pizhu-biaoqian {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.fupan-pizhu-xiangmu.pizhu-duan-ji {
+  margin-top: var(--jiange-4);
+  margin-bottom: var(--jiange-zhong);
+}
+
+.fupan-pizhu-xiangmu.pizhu-duan-ji .fupan-pizhu-qipao {
+  border-left-width: 4px;
+  border-style: solid;
+  box-shadow: 0 1px 10px rgba(108, 92, 231, 0.16);
+}
+
+.fupan-pizhu-xiangmu.pizhu-duan-ji .fupan-pizhu-biaoqian {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
 .fupan-pizhu-xiangmu.pizhu-positive .fupan-pizhu-qipao {

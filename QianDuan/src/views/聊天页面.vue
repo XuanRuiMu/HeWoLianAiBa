@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="liaotian-yemian" data-chat-scope="true">
     <div
       v-if="fuPanMoShi && fuPanDengDaiZhuangTai !== 'guanBi'"
@@ -1642,6 +1642,17 @@ async function chuShiHuaLiaoTian() {
   gunDongDaoDiBu()
   标记页面就绪(route.path)
 }
+
+watch(
+  () => route.params.huiHuaId,
+  async (xinHuiHua, jiuHuiHua) => {
+    if (!xinHuiHua || xinHuiHua === jiuHuiHua) return
+    if (!yiTongGuoMountedChuShiHua) return
+    if (fuPanMoShi.value && route.query.fuPan === '1') return
+    聊天仓库.qingKongJieSuan()
+    await chuShiHuaLiaoTian()
+  },
+)
 
 watch(
   () => route.fullPath,

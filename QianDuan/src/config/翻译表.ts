@@ -620,6 +620,8 @@ export const fanYi = {
     tuiChuFuPan: '退出复盘',
     fuPanZongJie: '复盘总结',
     fuPanPiZhuBiaoQian: '批注',
+    fuPanJuPiZhuBiaoQian: '句评',
+    fuPanDuanPiZhuBiaoQian: '段评',
     duiXiangLeiXing: '对象类型',
     yongHuBiaoXian: '用户表现',
     guanJianZhuanZheDian: '关键转折点',

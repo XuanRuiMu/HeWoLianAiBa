@@ -26,16 +26,39 @@ describe('首屏数据就绪门', () => {
     expect(乙到).toBe(true)
   })
 
-  it('没有登记的路径标记就绪是空操作，不会卡住别人', async () => {
-    标记页面就绪('/lu-jing-mei-you-deng-dai')
-    const 等 = 开始等待页面就绪('/lu-jing-mei-you-deng-dai')
-    撤销页面就绪('/lu-jing-mei-you-deng-dai')
+  it('标记先于等待到达时仍放行，不会把遮罩永久卡在入场态', async () => {
+    const 批起点 = Date.now() - 5
+    标记页面就绪('/xian-biao-ji-hou-deng-dai')
     let 到 = false
-    void 等.then(() => {
+    void 开始等待页面就绪('/xian-biao-ji-hou-deng-dai', 批起点).then(() => {
+      到 = true
+    })
+    await Promise.resolve()
+    expect(到).toBe(true)
+    撤销页面就绪('/xian-biao-ji-hou-deng-dai')
+  })
+
+  it('上一批的旧标记不得放行新一批，撤销后必须重新标记', async () => {
+    const 旧批起点 = Date.now()
+    标记页面就绪('/jiu-biao-ji')
+    const 新批起点 = 旧批起点 + 1
+    let 到 = false
+    void 开始等待页面就绪('/jiu-biao-ji', 新批起点).then(() => {
       到 = true
     })
     await Promise.resolve()
     expect(到).toBe(false)
+    标记页面就绪('/jiu-biao-ji')
+    await Promise.resolve()
+    expect(到).toBe(true)
+    撤销页面就绪('/jiu-biao-ji')
+    let 撤销后到 = false
+    void 开始等待页面就绪('/jiu-biao-ji', Date.now() + 10).then(() => {
+      撤销后到 = true
+    })
+    await Promise.resolve()
+    expect(撤销后到).toBe(false)
+    撤销页面就绪('/jiu-biao-ji')
   })
 
   it('需要首屏数据的路由都声明了 shouYeJiuXu，且对应页面在加载完成后标记就绪', () => {

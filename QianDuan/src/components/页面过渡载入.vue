@@ -216,7 +216,7 @@ async function dengDaiShouYeShuJu(): Promise<void> {
     if (import.meta.env.DEV) console.warn('[过渡就绪] 首屏数据超过 8 秒仍未就绪', 目.path)
   }, ShuJuJiuXuTiShiHaoMiao)
   try {
-    await 开始等待页面就绪(目.path)
+    await 开始等待页面就绪(目.path, 取入场阶段起点())
   } finally {
     clearTimeout(提时)
   }

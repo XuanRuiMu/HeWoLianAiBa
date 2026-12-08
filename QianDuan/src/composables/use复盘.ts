@@ -90,7 +90,7 @@ export function use复盘(yiLai: Use复盘依赖) {
     return duanPiZhuMap.value.get(xiaoXiId) ?? null
   }
 
-  const fuPanZongJieFenKuai = computed<ZongJieFenKuai[] | null>(() => {
+  const yuanShiZongJieFenKuai = computed<ZongJieFenKuai[] | null>(() => {
     if (!fuPanZongJie.value) return null
     const wenBen = fuPanZongJie.value.trim()
     if (!wenBen) return null
@@ -160,23 +160,45 @@ export function use复盘(yiLai: Use复盘依赖) {
     return jieGuo.length > 0 ? jieGuo : null
   })
 
-  const fuPanGuDingZiDuan = computed<Array<{ biaoTi: string; neiRong: string }>>(() => {
-    const jieGuo: Array<{ biaoTi: string; neiRong: string }> = []
+  const 结构字段标题 = computed<Map<string, string>>(() => {
+    const ji = new Map<string, string>()
     if (fuPanDuiXiangLeiXing.value) {
-      jieGuo.push({ biaoTi: huoQuFanYi('zhanJi', 'duiXiangLeiXing'), neiRong: fuPanDuiXiangLeiXing.value })
+      ji.set(huoQuFanYi('zhanJi', 'duiXiangLeiXing'), fuPanDuiXiangLeiXing.value)
     }
     if (fuPanXingGe.value) {
-      jieGuo.push({ biaoTi: huoQuFanYi('guanLiJianKong', 'xingGe'), neiRong: fuPanXingGe.value })
+      ji.set(huoQuFanYi('guanLiJianKong', 'xingGe'), fuPanXingGe.value)
     }
-    return jieGuo
+    return ji
   })
+
+  const fuPanZhaXingTiShi = computed<string>(() => {
+    const kuai = (yuanShiZongJieFenKuai.value ?? []).find((xiang) => xiang.jingGao)
+    if (!kuai) return ''
+    const yiYou = (fuPanDuiXiangLeiXing.value ?? '').trim()
+    const sheng = yiYou ? kuai.neiRong.replace(yiYou, '').replace(/^[：:、，,。；;\s—\-]+/, '').trim() : kuai.neiRong
+    return sheng.length >= 2 ? kuai.neiRong : ''
+  })
+
+  const fuPanZongJieFenKuai = computed<ZongJieFenKuai[] | null>(() => {
+    const yuan = yuanShiZongJieFenKuai.value
+    if (!yuan) return null
+    const yiCaiYong = 结构字段标题.value
+    const caiYongZha = Boolean(fuPanZhaXingTiShi.value)
+    const sheng = yuan.filter((kuai) => {
+      const jieGouZhi = yiCaiYong.get(kuai.biaoTi)?.trim()
+      if (jieGouZhi && kuai.neiRong.trim() === jieGouZhi) return false
+      if (kuai.jingGao && caiYongZha) return false
+      return true
+    })
+    return sheng.length > 0 ? sheng : null
+  })
+
+  const fuPanGuDingZiDuan = computed<Array<{ biaoTi: string; neiRong: string }>>(() =>
+    Array.from(结构字段标题.value, ([biaoTi, neiRong]) => ({ biaoTi, neiRong })),
+  )
 
   const fuPanJieJuFenKuai = computed<ZongJieFenKuai[]>(() =>
     (fuPanZongJieFenKuai.value ?? []).filter((fenKuai) => fenKuai.jieJu),
-  )
-
-  const fuPanZhaXingTiShi = computed<string>(() =>
-    (fuPanZongJieFenKuai.value ?? []).find((fenKuai) => fenKuai.jingGao)?.neiRong ?? '',
   )
 
   const fuPanQiTaFenKuai = computed<ZongJieFenKuai[]>(() =>
