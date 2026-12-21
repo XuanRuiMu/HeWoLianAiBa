@@ -9,7 +9,7 @@ import { 构建量化语体描述 } from '../config/去AI味配置'
 import { shiXueShengShenFen } from '../config/角色配置'
 import { gouJianYuTaiCeng } from './语态层'
 import { 构建通用知识层, 检索通用知识, type 通用知识检索结果 } from './通用知识检索'
-import { BiaoQingBaoYunXing, 表情包替代规则, 表情替代规则, BiaoQingYiTuWenAn } from '../config/表情包配置'
+import { BiaoQingBaoYunXing, 表情包替代规则, 表情替代规则, BiaoQingYiTuWenAn, BiaoQingYiZhiWenAn } from '../config/表情包配置'
 import { 构建行为判定说明, 构建当前阶段说明, 关系阶段顺序, type 关系阶段名 } from '../config/阶段感知评分'
 import * as YuYanGongNeng from '../config/语言与时区'
 import * as RiChengGongNeng from './角色日程'
@@ -127,7 +127,10 @@ function biaoQingTiShiKaiGuanKai(): boolean {
   return BiaoQingBaoYunXing.daKai
 }
 
-export function gouJianDiYiCeng(geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai()): string {
+export function gouJianDiYiCeng(
+  geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
+  输出形态: '纯文本' | '合并JSON' = '纯文本',
+): string {
   const 表情开 = biaoQingTiShiKaiGuanKai()
   return [
     '【你现在的状态】',
@@ -138,7 +141,9 @@ export function gouJianDiYiCeng(geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiG
     '别用圆括号写动作和心理，想说什么直接说。',
     ...(表情开 ? 表情替代规则 : []),
     ...(表情开 && geiBiaoQingBaoTiShi ? 表情包替代规则 : []),
-    '只输出你要发的消息文字，不解释、不分析、不 JSON。',
+    输出形态 === '合并JSON'
+      ? '「回复」里只写你要发给对方的消息本身：不解释、不分析、不写“回复”两个字，也不在消息里提 JSON 或字段名。'
+      : '只输出你要发的消息文字，不解释、不分析、不 JSON。',
     '对方问你什么，就答什么：有就说有，冷就说冷。对方问你一件具体的事（在忙啥、在哪、多大、叫什么），第一句就在回答这件事，别先反问「是在叫我吗」「你是谁」。',
     '对方说了一大段话，别回头挑他前后矛盾、别评价他这话前后不一致、别反问「这不矛盾吗」。你只管接你接得住的那一点——往下说，或者岔开，不当评委。',
     '别把每条都写成共情在前、反问在后、再来一句总结的三段式；别用排比、对仗，也别冒出智慧、时代、人生这种大词；别每条都用语气词开头。情绪用字眼表达，不靠一串感叹号和波浪号。',
@@ -928,7 +933,6 @@ export function gouJianDirectorPrompt(
   zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi),
   geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
 ): string {
-  const benLunJianGe = gouJianBenLunJianGeTiShi(shuRu.dui_hua_li_shi, shuRu.benLunJiaoDianId)
   return [
     gouJianGongXiangQianZhui(shuRu),
     构建通用知识层(zhiShi),
@@ -940,6 +944,24 @@ export function gouJianDirectorPrompt(
     '【现在轮到你】你是这场恋爱聊天的导演。上面那个就是你的演员，根据 TA 的人设和刚才聊的内容，给 TA 写一张小纸条，告诉 TA 怎么回。',
     '这张纸条必须是 JSON，不要多说别的。',
     '',
+    ...构建导演判断规则层(shuRu, chenMo),
+    '',
+    '【输出格式】',
+    '必须是合法 JSON，不要任何额外内容：',
+    '{',
+    ...构建导演字段清单层(shuRu, geiBiaoQingBaoTiShi),
+    '}',
+    '',
+    ...构建导演字段说明层(shuRu, geiBiaoQingBaoTiShi),
+  ].join('\n')
+}
+
+export function 构建导演判断规则层(
+  shuRu: AIYinQingShuRu,
+  chenMo?: { dengJi?: number; shangLunYiBuHui?: boolean; zaiMang?: boolean },
+): string[] {
+  const benLunJianGe = gouJianBenLunJianGeTiShi(shuRu.dui_hua_li_shi, shuRu.benLunJiaoDianId)
+  return [
     '【你要的效果】',
     '根据这个人和目前的关系看这次聊天；日常消息可以只是日常消息，不必有隐含的恋爱意图。',
     '',
@@ -1014,10 +1036,14 @@ export function gouJianDirectorPrompt(
     '从最近几轮对话里提炼出现在正在谈的具体对象，填进「当前话题实体」数组：作品名、影视剧名、节目名、角色名、真实人名、地名、组织名等。',
     '只收当前这轮对话实际在聊的实体，3 到 8 个；最近确实没在聊任何具体作品、人物、地点时，就给空数组 []。',
     '这些实体后面会用来约束写手：回应里提到的作品和角色必须来自这个清单，所以宁可少收，也不要把只是顺口提过一次的东西塞进去。',
-    '',
-    '【输出格式】',
-    '必须是合法 JSON，不要任何额外内容：',
-    '{',
+  ]
+}
+
+export function 构建导演字段清单层(
+  shuRu: AIYinQingShuRu,
+  geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
+): string[] {
+  return [
     '  "用户意图": "string",',
     '  "情感分析": "string",',
     '  "这条里要接住的点": "string",',
@@ -1041,8 +1067,14 @@ export function gouJianDirectorPrompt(
     ...(biaoQingTiShiKaiGuanKai() && geiBiaoQingBaoTiShi
       ? ['  "是否主动表白": boolean,', '  "biao_qing_yi_tu": "string或null"']
       : ['  "是否主动表白": boolean']),
-    '}',
-    '',
+  ]
+}
+
+export function 构建导演字段说明层(
+  shuRu: AIYinQingShuRu,
+  geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
+): string[] {
+  return [
     '【要求换语言】',
     '只有对方在这条消息里明确要求换一种语言时才填，填那门语言的代码：中文 zh、英文 en、日文 ja、韩文 ko、法文 fr、德文 de、西班牙文 es、葡萄牙文 pt、俄文 ru。',
     '判断只看"要求"：对方说「咱们说中文吧」「may I speak English」「以后用英文聊」「switch to Chinese」这类才算。',
@@ -1114,7 +1146,116 @@ export function gouJianDirectorPrompt(
           '输出时再加一个字段："qing_gan_nong_du"：0-100 的整数，表示此刻情绪浓度。日常平铺直叙给 20-40；明显开心、撒娇、想人、被戳中给 60-85；极度兴奋、感动、委屈爆发给 90-100。这个值会用于决定这轮能不能多发图。',
         ]
       : []),
+  ]
+}
+
+export function 构建合并分工层(): string {
+  return [
+    '【这一轮只有一次输出：先定决策，再写正文】',
+    '下面这些判断要点是导演的部分，正文是本人的部分。你要按顺序做完，顺序不能颠倒：',
+    '1. 先当导演：把这一轮的决策字段一个个定下来——是否回复、回复条数、回复策略、这条里要接住的点、时间情绪、心情、关系变化、冲突事件、是否主动表白、要不要换语言、当前话题实体、需要回想、表情底色。',
+    '2. 再当本人：用这个人的口气，把刚定下的决策写成正文。',
+    '四条硬规矩：',
+    '· 先定后写：决策字段一旦定下就是本轮已经成立的事实，写正文时不许回头改。',
+    '· 决策要具体：回复策略要说清这一轮接住对方哪个点、用什么态度接、要带出什么信息（要不要追问、要不要说自己这边的什么事）。写成「只给一个短反应」「笑一下」「不展开」「一句带过」「不超过六个字」这类，都是在给自己偷懒找理由——这样写就重写策略，改到能照着说出一两句完整的话为止。',
+    '· 正文服从决策：说不回就交空数组；说几条就写几条；接住的点、回复策略、渣动作要用具体的句子演出来，不许把策略里的词原样搬进正文，也不许只给一个空壳反应。',
+    '· 写到一半发现决策不合适，改正文的说法，不改决策字段；宁可正文朴素一点，也不要让两者对不上。',
   ].join('\n')
+}
+
+export function 构建合并输出格式层(
+  shuRu: AIYinQingShuRu,
+  geiBiaoQingBaoTiShi: boolean = biaoQingTiShiKaiGuanKai(),
+): string[] {
+  return [
+    '【输出格式】',
+    '只输出一个 JSON 对象，不要任何额外内容、不要解释、不要 Markdown 代码块。字段顺序就是先策略、后正文：',
+    '{',
+    '  "策略": {',
+    ...构建导演字段清单层(shuRu, geiBiaoQingBaoTiShi).map((hang) => `  ${hang}`),
+    '  },',
+    '  "回复": ["第一条消息", "第二条消息"]',
+    '}',
+    '',
+    '说明：',
+    '· 「策略」里的字段和取值与上面导演要的纸条完全一致，同名字段、同取值，一个都不改。',
+    '· 「回复」是这一轮真正要发出去的消息，一条消息一个数组元素，顺序就是发送顺序，元素个数与「回复条数」一致；消息里不要带「第几条」「对方：」这类标记。',
+    '· 「回复」的分量要够：策略里说要接住的点、要带出的信息，正文里必须真的出现，别用一句「哈哈」「那也行」把整轮糊过去。',
+    '· 想发表情包时，单独放一个元素，写成候选里给出的那个标记；没有候选就一个标记都别写。',
+    '· 「是否回复」为 false 时，「回复」给空数组 []。',
+    ...(geiBiaoQingBaoTiShi
+      ? ['· 表情底色（biao_qing_yi_tu）写在「策略」里，不要写进「回复」的文字里；情绪浓度 qing_gan_nong_du 也在「策略」里。']
+      : []),
+    '',
+    '【落笔前最后三件事】',
+    '1. 条数按对话的节奏定，1 条或 2 条：对方抛了两层意思（情绪 + 事情）、或者你除了回应还想说点自己这边的，就分两条；一句话能说完就一条。',
+    '2. 每条 8 到 20 个字，是完整的一两句话；对方说得深、情绪上来时可以写到 30 字。',
+    '3. 正文是"演"不是"总结"：策略里定下要接的点、要说的信息，正文要用具体的话说出来，不许只回「哈哈」「那也行」「笑死我了」这种空壳反应。',
+  ]
+}
+
+export interface 合并提示选项 {
+  沉默?: { dengJi?: number; shangLunYiBuHui?: boolean; zaiMang?: boolean }
+  表情候选块?: string
+  禁止发图?: boolean
+}
+
+export function 构建合并提示块(
+  shuRu: AIYinQingShuRu,
+  zhiShi: 通用知识检索结果 = 检索通用知识(shuRu.yong_hu_xin_xiao_xi),
+  选项: 合并提示选项 = {},
+): Writer提示块 {
+  const 表情候选 = (选项.表情候选块 || '').trim()
+  const 给候选 = 表情候选 !== ''
+  const 表情层 = 给候选 ? 表情候选 : 选项.禁止发图 === true ? BiaoQingYiZhiWenAn : ''
+  const yuTaiCeng = gouJianYuTaiCeng(
+    shuRu,
+    Math.random,
+    zhiShi.命中 || Boolean(shuRu.bi_da_shi_shi) ? '接内容' : undefined,
+  )
+
+  const jiaoSeMing = (shuRu.jiao_se.wei_xin_ming || '').trim()
+  const 身份行 = jiaoSeMing
+    ? `完全代入下面这个角色（${jiaoSeMing}）：这一次你先按导演的口径定下决策字段，再用这个人的口气把要发的消息写出来。像微信里真实的两个人在聊天，自然口语化，允许短句、留白和真实停顿。`
+    : '完全代入下面这个角色：这一次你先按导演的口径定下决策字段，再用这个人的口气把要发的消息写出来。像微信里真实的两个人在聊天，自然口语化，允许短句、留白和真实停顿。'
+
+  const xiTong = [
+    gouJianShenFenBaoHuCeng(),
+    身份行,
+    gouJianGongXiangQianZhui(shuRu),
+    构建通用知识层(zhiShi),
+    ...(shuRu.lianWangSouSuo ? [shuRu.lianWangSouSuo] : []),
+    gouJianDiYiCeng(给候选, '合并JSON'),
+    gouJianYuYanCeng(shuRu, undefined),
+    gouJianDiLiuCeng(shuRu, shuRu.shi_fou_di_yi_lun),
+    gouJianDiSiCeng(shuRu.hao_gan_du),
+    构建冲突形态层(shuRu),
+    构建普通生气形态层(shuRu),
+    构建回想提示层(shuRu),
+    构建必答事实层(shuRu.bi_da_shi_shi),
+    ChengNuoDuiXian.需要现实拦截(shuRu.dui_hua_li_shi, shuRu.yong_hu_xin_xiao_xi, shuRu.weiDuiXianChengNuo)
+      ? ChengNuoDuiXian.构建现实拦截注入()
+      : '',
+    gouJianJingXiangTiShi(shuRu),
+    表情层,
+    yuTaiCeng,
+    gouJianZuiJinShuoHuaCeng(shuRu),
+    构建生成纠正层(shuRu.shengChengJiuCuo),
+    gouJianBuDeTuiShuoWeiHuiFuTieShi(),
+    gouJianZhaoHuiYeWanTiShi(),
+  ]
+    .filter((ceng) => ceng.trim() !== '')
+    .join('\n\n')
+
+  const yongHu = [
+    gouJianDiWuCeng(shuRu),
+    构建合并分工层(),
+    ...构建导演判断规则层(shuRu, 选项.沉默),
+    ...构建导演字段说明层(shuRu, 给候选),
+    ...构建合并输出格式层(shuRu, 给候选),
+  ].join('\n\n')
+
+  return { xiTong, yongHu }
 }
 
 export function gouJianQingGanFenXiPrompt(

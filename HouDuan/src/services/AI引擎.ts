@@ -8,6 +8,8 @@ import { huoQuIo } from '../socket/io'
 import { 发出角色事件即发 } from '../socket/事件出口'
 import { shengChengDirectorCeLue } from './Director'
 import { shengChengWriterHuiFu } from './Writer'
+import { shengChengHeBingHuiFu, 判敷衍正文, 判断合并路由 } from './合并生成'
+import { 读取合并两跳配置 } from '../config/AI配置'
 import { jianChaAiWei, panDuanShiFouCaiYang, panDuanShiFouMoXingChouJian, guoLvAiWeiXiaoXi, jianChaTaoHua, panDuanTaoHuaCaiYang, jianChaPaiBi, 检查出戏 } from '../config/去AI味配置'
 import { gouJianJiaoSeShangXiaWen, type 参数上下文 } from '../config/AI参数策略'
 import { 检索通用知识, 提取必答事实 } from './通用知识检索'
@@ -18,6 +20,7 @@ import type {
   AIYinQingShuRu,
   BiDaShiShi,
   DirectorCeLue,
+  WriterJieGuo,
 } from '../types'
 
 
@@ -52,6 +55,28 @@ function hanWeiJinCi(wenBen: string): boolean {
 
 function shiBiaoQingBaoTiao(mu: string): boolean {
   return /^\s*\[表情包[:：][^\]]+\]\s*$/.test(String(mu || ''))
+}
+
+type 本轮路径 = '合并' | '两跳' | '回退两跳'
+
+function 取最近角色开头(liShi: AIYinQingShuRu['dui_hua_li_shi']): string[] {
+  return liShi
+    .filter((xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'jiaose')
+    .slice(-6)
+    .map((xiaoXi) => (xiaoXi.nei_rong || '').replace(/\s+/g, '').slice(0, 6))
+    .filter((kaiTou) => kaiTou.length >= 3)
+}
+
+function 取开头片段(lieBiao: string[]): string | null {
+  const wenBen = lieBiao
+    .map((tiao) => qingXiBiaoQingBaoCanPian(tiao).replace(/\s+/g, ''))
+    .find((tiao) => tiao.length >= 6)
+  return wenBen ? wenBen.slice(0, 6) : null
+}
+
+function 是否开头重复(lieBiao: string[], zuiJinKaiTou: string[]): boolean {
+  const kaiTou = 取开头片段(lieBiao)
+  return Boolean(kaiTou) && zuiJinKaiTou.includes(kaiTou as string)
 }
 
 export function qieGeXiaoXi(xiaoXiLieBiao: string[], tiaoShu: number): string[] {
@@ -213,8 +238,12 @@ export async function yunXingAIYinQing(
   }
 
   let ceLue: DirectorCeLue | undefined
+  let directorSiKao: string | undefined
+  let writerJieGuo: WriterJieGuo | undefined
   let jiang_ji_mo_shi = false
   let cuoWuXinXi: string | undefined
+  let benLunLuJing: 本轮路径 = '两跳'
+  let yiHuiTuiCiShu = 0
 
   const shangXiaWen: 参数上下文 = {
     jiaoSe: gouJianJiaoSeShangXiaWen(shuRu.jiao_se),
@@ -226,30 +255,13 @@ export async function yunXingAIYinQing(
       : undefined,
   }
 
-  const directorJieGuo = await shengChengDirectorCeLue(benLunShuRu, shangXiaWen, waiBuXinHao, zhiShi)
-  const directorSiKao = directorJieGuo.si_kao || undefined
-  if (directorJieGuo.cheng_gong) {
-    ceLue = directorJieGuo.ce_lue
-  } else if (directorJieGuo.cuo_wu === 'XIAN_LIU_429') {
-    if (biDaShiShi) {
-      return {
-        xiao_xi_lie_biao: [biDaShiShi.wen_an],
-        shi_fou_hui_fu: true,
-        shi_fou_che_hui: false,
-        jiang_ji_mo_shi: false,
-        yong_hu_id: shuRu.yong_hu_id,
-      }
-    }
-    return {
-      xiao_xi_lie_biao: [],
-      shi_fou_hui_fu: false,
-      shi_fou_che_hui: false,
-      jiang_ji_mo_shi: false,
-      cuo_wu_xin_xi: huoQuFanYi('AI', 'aiXianLiuQingShaoHou'),
-      cuo_wu_ma: 'XIAN_LIU_429',
-      yong_hu_id: shuRu.yong_hu_id,
-    }
-  } else if (directorJieGuo.cuo_wu === 'YU_E_BU_ZU_402') {
+  const huiYingDengJi = benLunShuRu.huiYingDengJi ?? 2
+  const zuiJinJiaoSeKaiTou = 取最近角色开头(benLunShuRu.dui_hua_li_shi)
+  const 合并配置 = 读取合并两跳配置()
+  const 合并路由 = 判断合并路由(benLunShuRu.jiao_se_id, 合并配置)
+  const 允许回退 = () => 合并配置.yunXuHuiTui && yiHuiTuiCiShu < 合并配置.回退最多次数
+
+  const 额度早退 = (cuoWuMa: 'XIAN_LIU_429' | 'YU_E_BU_ZU_402'): AIYinQingShuChu => {
     if (biDaShiShi) {
       return {
         xiao_xi_lie_biao: [biDaShiShi.wen_an],
@@ -263,26 +275,102 @@ export async function yunXingAIYinQing(
       shi_fou_hui_fu: false,
       shi_fou_che_hui: false,
       jiang_ji_mo_shi: false,
-      cuo_wu_xin_xi: huoQuFanYi('AI', 'aiYuEBuZuQingLianXiRenGong'),
-      cuo_wu_ma: 'YU_E_BU_ZU_402',
+      cuo_wu_xin_xi:
+        cuoWuMa === 'XIAN_LIU_429'
+          ? huoQuFanYi('AI', 'aiXianLiuQingShaoHou')
+          : huoQuFanYi('AI', 'aiYuEBuZuQingLianXiRenGong'),
+      cuo_wu_ma: cuoWuMa,
     }
-  } else {
-    jiang_ji_mo_shi = true
-    cuoWuXinXi = huoQuFanYi('AI', 'DirectorDiaoYongShiBai')
-    debug日志.error('AI引擎', 'Director调用失败，降级为单代理模式', { xiang_qing: { cuo_wu: String(directorJieGuo.cuo_wu) } })
   }
 
-  const huiYingDengJi = benLunShuRu.huiYingDengJi ?? 2
-  if (ceLue && !ceLue.shi_fou_hui_fu && !biDaShiShi && huiYingDengJi <= 1) {
+  if (合并路由.zou) {
+    benLunLuJing = '合并'
+    const 合并结果 = await shengChengHeBingHuiFu(
+      benLunShuRu,
+      { dengJi: huiYingDengJi },
+      shangXiaWen,
+      waiBuXinHao,
+      zhiShi,
+      benLunShuRu.zuiJinDuanMing,
+    )
+    if (合并结果.chengGong && 合并结果.ceLue) {
+      ceLue = 合并结果.ceLue
+      directorSiKao = 合并结果.si_kao
+      writerJieGuo = {
+        xiao_xi_lie_biao: 合并结果.正文,
+        yuan_wen: 合并结果.yuan_wen,
+        si_kao: 合并结果.si_kao,
+        fa_tu_jue_ce: 合并结果.faTuJueCe,
+      }
+      const 出戏命中 = 出戏条数(writerJieGuo.xiao_xi_lie_biao) > 0
+      const 开头重复 =
+        ceLue.shi_fou_hui_fu !== false && 是否开头重复(writerJieGuo.xiao_xi_lie_biao, zuiJinJiaoSeKaiTou)
+      const 敷衍正文 =
+        ceLue.shi_fou_hui_fu !== false && 判敷衍正文(writerJieGuo.xiao_xi_lie_biao, benLunShuRu.yong_hu_xin_xiao_xi)
+      if ((出戏命中 || 开头重复 || 敷衍正文) && 允许回退()) {
+        debug日志.warn('AI引擎', '合并正文触发既有质量闸门，回退老两跳重跑本轮', {
+          xiang_qing: {
+            jiao_se_id: shuRu.jiao_se_id,
+            yong_hu_id: shuRu.yong_hu_id,
+            闸门: 出戏命中 ? '出戏' : 开头重复 ? '开头复读' : '正文敷衍',
+            ming_zhong: 出戏命中
+              ? 出戏命中词(writerJieGuo.xiao_xi_lie_biao)
+              : 取开头片段(writerJieGuo.xiao_xi_lie_biao),
+            正文: writerJieGuo.xiao_xi_lie_biao.join(' / ').slice(0, 80),
+            耗时毫秒: 合并结果.耗时毫秒,
+          },
+        })
+        yiHuiTuiCiShu += 1
+        benLunLuJing = '回退两跳'
+        ceLue = undefined
+        directorSiKao = undefined
+        writerJieGuo = undefined
+      }
+    } else if (合并结果.cuoWuMa) {
+      return 额度早退(合并结果.cuoWuMa)
+    } else if (允许回退()) {
+      debug日志.warn('AI引擎', '合并单跳不可用，回退老两跳', {
+        xiang_qing: {
+          jiao_se_id: shuRu.jiao_se_id,
+          yong_hu_id: shuRu.yong_hu_id,
+          原因: 合并结果.cuoWu ?? '未知',
+          耗时毫秒: 合并结果.耗时毫秒,
+        },
+      })
+      yiHuiTuiCiShu += 1
+      benLunLuJing = '回退两跳'
+    } else {
+      jiang_ji_mo_shi = true
+      cuoWuXinXi = huoQuFanYi('AI', 'WriterDiaoYongShiBai')
+    }
+  }
+
+  if (!writerJieGuo && !jiang_ji_mo_shi) {
+    const directorJieGuo = await shengChengDirectorCeLue(benLunShuRu, shangXiaWen, waiBuXinHao, zhiShi)
+    directorSiKao = directorJieGuo.si_kao || undefined
+    if (directorJieGuo.cheng_gong) {
+      ceLue = directorJieGuo.ce_lue
+    } else if (directorJieGuo.cuo_wu === 'XIAN_LIU_429' || directorJieGuo.cuo_wu === 'YU_E_BU_ZU_402') {
+      return 额度早退(directorJieGuo.cuo_wu)
+    } else {
+      jiang_ji_mo_shi = true
+      cuoWuXinXi = huoQuFanYi('AI', 'DirectorDiaoYongShiBai')
+      debug日志.error('AI引擎', 'Director调用失败，降级为单代理模式', {
+        xiang_qing: { cuo_wu: String(directorJieGuo.cuo_wu) },
+      })
+    }
+  }
+
+  if (ceLue && !ceLue.shi_fou_hui_fu && !biDaShiShi && huiYingDengJi <= 1 && !writerJieGuo) {
     return {
       xiao_xi_lie_biao: [],
       shi_fou_hui_fu: false,
       shi_fou_che_hui: ceLue.shi_fou_che_hui,
-jiang_ji_mo_shi,
-        si_kao: directorSiKao ? { director: directorSiKao } : undefined,
-        ce_lue: ceLue,
-      }
+      jiang_ji_mo_shi,
+      si_kao: directorSiKao ? { director: directorSiKao } : undefined,
+      ce_lue: ceLue,
     }
+  }
 
   try {
     if (waiBuXinHao?.aborted) {
@@ -294,12 +382,12 @@ jiang_ji_mo_shi,
         ce_lue: ceLue,
       }
     }
-    const zuiJinJiaoSeKaiTou = benLunShuRu.dui_hua_li_shi
-      .filter((xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'jiaose')
-      .slice(-6)
-      .map((xiaoXi) => (xiaoXi.nei_rong || '').replace(/\s+/g, '').slice(0, 6))
-      .filter((kaiTou) => kaiTou.length >= 3)
-    let writerJieGuo = await shengChengWriterHuiFu(benLunShuRu, ceLue, shangXiaWen, waiBuXinHao, zhiShi, benLunShuRu.zuiJinDuanMing)
+    if (!writerJieGuo) {
+      if (jiang_ji_mo_shi && !cuoWuXinXi) {
+        cuoWuXinXi = huoQuFanYi('AI', 'WriterDiaoYongShiBai')
+      }
+      writerJieGuo = await shengChengWriterHuiFu(benLunShuRu, ceLue, shangXiaWen, waiBuXinHao, zhiShi, benLunShuRu.zuiJinDuanMing)
+    }
     if (出戏条数(writerJieGuo.xiao_xi_lie_biao) > 0) {
       debug日志.warn('AI引擎', 'Writer 出戏（自称AI、程序、模型或复述设定），整条重生成一次', {
         xiang_qing: { jiao_se_id: shuRu.jiao_se_id, ming_zhong: 出戏命中词(writerJieGuo.xiao_xi_lie_biao) },
@@ -317,16 +405,7 @@ jiang_ji_mo_shi,
       )
       if (出戏重生成.xiao_xi_lie_biao.length > 0) writerJieGuo = 出戏重生成
     }
-    const huiFuKaiTou = (lieBiao: string[]): string | null => {
-      const wenBen = lieBiao
-        .map((tiao) => qingXiBiaoQingBaoCanPian(tiao).replace(/\s+/g, ''))
-        .find((tiao) => tiao.length >= 6)
-      return wenBen ? wenBen.slice(0, 6) : null
-    }
-    const shiFouKaiTouZhongFu = (lieBiao: string[]): boolean => {
-      const kaiTou = huiFuKaiTou(lieBiao)
-      return Boolean(kaiTou) && zuiJinJiaoSeKaiTou.includes(kaiTou as string)
-    }
+
     if (ceLue && ceLue.need_recall === true) {
       try {
         const { huiXiangLiShiYuanWen, gouJianHuiXiangTiShiWenBen } = await import('./历史回想')
@@ -359,7 +438,7 @@ jiang_ji_mo_shi,
         })
       }
     }
-    if (ceLue?.shi_fou_hui_fu !== false && zuiJinJiaoSeKaiTou.length > 0 && shiFouKaiTouZhongFu(writerJieGuo.xiao_xi_lie_biao)) {
+    if (ceLue?.shi_fou_hui_fu !== false && zuiJinJiaoSeKaiTou.length > 0 && 是否开头重复(writerJieGuo.xiao_xi_lie_biao, zuiJinJiaoSeKaiTou)) {
       debug日志.warn('AI引擎', 'Writer 开头与近几条角色消息重复，带事实重生成一次', {
         xiang_qing: { jiao_se_id: shuRu.jiao_se_id, zui_jin_kai_tou: zuiJinJiaoSeKaiTou.slice(-3) },
       })
@@ -376,7 +455,7 @@ jiang_ji_mo_shi,
         benLunShuRu.zuiJinDuanMing,
       )
       if (chongShuJieGuo.xiao_xi_lie_biao.length > 0) {
-        const haiShiZhongFu = shiFouKaiTouZhongFu(chongShuJieGuo.xiao_xi_lie_biao)
+        const haiShiZhongFu = 是否开头重复(chongShuJieGuo.xiao_xi_lie_biao, zuiJinJiaoSeKaiTou)
         writerJieGuo = chongShuJieGuo
         debug日志[haiShiZhongFu ? 'warn' : 'debug']('AI引擎', '重复开头重试完成', {
           xiang_qing: { jiao_se_id: shuRu.jiao_se_id, 重试后仍重复: haiShiZhongFu, 重试后输出: writerJieGuo.yuan_wen },
@@ -558,6 +637,9 @@ cuo_wu_xin_xi: huoQuFanYi('AI', 'ShenHeWeiGui'),
     const zuiHouYuanWen = xiaoXiLieBiao.join('\n')
     debug日志.debug('AI引擎', '最终发送文本及触发链路', {
       xiang_qing: {
+        路径: benLunLuJing,
+        回退次数: yiHuiTuiCiShu,
+        灰度原因: 合并路由.原因,
         消息条数: xiaoXiLieBiao.length,
         是否回复: ceLue?.shi_fou_hui_fu ?? true,
         Director策略: ceLue?.hui_fu_ce_lue ?? null,

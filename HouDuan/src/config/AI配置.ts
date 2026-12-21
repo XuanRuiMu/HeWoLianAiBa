@@ -105,6 +105,15 @@ export const AI配置 = {
         : { wenDu: 写手温度 }),
     } as MoXingCanShu,
 
+    HeBing: {
+      模型: huoQuMoRenMoXingMing(),
+      top_p: 0.95,
+      最大Tokens: 32000,
+      思考模式: 'enabled',
+      思考强度: 'max',
+      响应格式: { type: 'json_object' },
+    } as MoXingCanShu,
+
     QingGanFenXi: {
       模型: huoQuMoRenMoXingMing(),
       wenDu: 0.2,
@@ -344,6 +353,67 @@ interface 模型灰度策略 {
   fenZu: 模型灰度分组[]
 }
 
+export interface 合并两跳配置 {
+  qiYong: boolean
+  huiDuBiLi: number
+  huiDuJiaoSe: readonly string[]
+  yunXuHuiTui: boolean
+  回退最多次数: number
+}
+
+const 合并默认回退最多次数 = 1
+
+function 读开关(键名: string, moRen: boolean): boolean {
+  const 原值 = (process.env[键名] || '').trim().toLowerCase()
+  if (原值 === '') return moRen
+  return 原值 === '1' || 原值 === 'true' || 原值 === 'yes' || 原值 === 'on'
+}
+
+export function 读取合并两跳配置(): 合并两跳配置 {
+  const 比例原 = (process.env['HE_BING_LIANG_TIAO_HUI_DU_BI_LI'] || '').trim()
+  const 比例 = 比例原 === '' ? 100 : Math.max(0, Math.min(100, Number(比例原) || 0))
+  const 名单 = (process.env['HE_BING_LIANG_TIAO_HUI_DU_JIAO_SE'] || '')
+    .split(/[,，\s]+/)
+    .map((xiang) => xiang.trim())
+    .filter((xiang) => xiang !== '')
+  const 次数原 = Number(process.env['HE_BING_LIANG_TIAO_ZUI_DA_HUI_TUI_CI_SHU'])
+  return {
+    qiYong: 读开关('HE_BING_LIANG_TIAO_QI_YONG', true),
+    huiDuBiLi: 比例,
+    huiDuJiaoSe: 名单,
+    yunXuHuiTui: 读开关('HE_BING_LIANG_TIAO_YUN_XU_HUI_TUI', true),
+    回退最多次数: Number.isInteger(次数原) && 次数原 >= 0 ? 次数原 : 合并默认回退最多次数,
+  }
+}
+
+export function 角色分桶(jiaoSeId: string): number {
+  const 种子 = typeof jiaoSeId === 'string' ? jiaoSeId.trim() : ''
+  if (种子 === '') return 0
+  let 哈希 = 2166136261
+  for (let 位 = 0; 位 < 种子.length; 位 += 1) {
+    哈希 ^= 种子.charCodeAt(位)
+    哈希 = Math.imul(哈希, 16777619) >>> 0
+  }
+  哈希 ^= 哈希 >>> 16
+  哈希 = Math.imul(哈希, 0x7feb352d) >>> 0
+  哈希 ^= 哈希 >>> 15
+  哈希 = Math.imul(哈希, 0x846ca68b) >>> 0
+  哈希 ^= 哈希 >>> 16
+  return (哈希 >>> 0) % 100
+}
+
+export function 是否走合并两跳(
+  jiaoSeId: string,
+  配置: 合并两跳配置 = 读取合并两跳配置(),
+): boolean {
+  if (!配置.qiYong) return false
+  const 种子 = typeof jiaoSeId === 'string' ? jiaoSeId.trim() : ''
+  if (种子 !== '' && 配置.huiDuJiaoSe.includes(种子)) return true
+  if (配置.huiDuBiLi >= 100) return true
+  if (配置.huiDuBiLi <= 0) return false
+  return 角色分桶(种子) < 配置.huiDuBiLi
+}
+
 function duQuHuiDu(模型类型: string, moRenFenZu: 模型灰度分组[]): 模型灰度策略 {
   const kaiGuan = (process.env[`HUI_DU_${模型类型.toUpperCase()}_QI_YONG`] || '').trim().toLowerCase()
   const qiYong = kaiGuan === '1' || kaiGuan === 'true' || kaiGuan === 'yes' || kaiGuan === 'on'
@@ -392,6 +462,7 @@ const 模型灰度策略: Record<string, 模型灰度策略> = {
 }
 
 const 单次超时默认毫秒: Record<string, number> = {
+  HeBing: 90_000,
   XieShou: 30_000,
   RenSheShenHe: 40_000,
   AnQuanShenHe: 30_000,
