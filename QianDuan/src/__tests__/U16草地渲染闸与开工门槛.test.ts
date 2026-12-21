@@ -6,6 +6,7 @@ import { nextTick } from 'vue'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import 根组件 from '@/根组件.vue'
+import { guoDuZhuangTai } from '@/router/预取'
 
 const 项目根 = resolve(__dirname, '../..')
 
@@ -139,12 +140,48 @@ describe('U16 草地开工门槛与过渡同步', () => {
     包装.unmount()
   })
 
-  it('卸载时清掉过渡轮询定时器', async () => {
+  it('过渡起止由路由过渡状态事件驱动，不手动轮询也能即时播报', async () => {
+    const { 内部, 子窗口, 包装 } = await 建现场()
+    const 盖 = 建盖层()
+    内部.caoDiShouCiGuoDuJieShu = true
+    盖.style.display = 'block'
+    guoDuZhuangTai.value = { ...guoDuZhuangTai.value, jieDuan: 'puMo', banBen: 7 }
+    await nextTick()
+    await nextTick()
+    expect(取发送(子窗口, 'grass-transition').map((甲) => (甲[0] as { active: boolean }).active)).toEqual([true])
+    盖.style.display = 'none'
+    guoDuZhuangTai.value = { ...guoDuZhuangTai.value, jieDuan: 'guanBi' }
+    await nextTick()
+    await nextTick()
+    expect(取发送(子窗口, 'grass-transition').map((甲) => (甲[0] as { active: boolean }).active)).toEqual([true, false])
+    包装.unmount()
+  })
+
+  it('首屏开工由精确定时器触发，兜底轮询不抢跑也不拖后', async () => {
+    vi.useFakeTimers()
+    const 时钟 = { 值: 0 }
+    vi.spyOn(performance, 'now').mockImplementation(() => 时钟.值)
+    const { 内部, 子窗口, 包装 } = await 建现场()
+    expect(取发送(子窗口, 'grass-go')).toHaveLength(0)
+    vi.advanceTimersByTime(5000)
+    expect(取发送(子窗口, 'grass-go')).toHaveLength(0)
+    时钟.值 = 6000
+    vi.advanceTimersByTime(999)
+    expect(取发送(子窗口, 'grass-go')).toHaveLength(0)
+    vi.advanceTimersByTime(1)
+    expect(取发送(子窗口, 'grass-go')).toHaveLength(1)
+    expect(内部.caoDiYiKaiGong).toBe(true)
+    包装.unmount()
+  })
+
+  it('卸载时清掉过渡轮询与首屏定时器', async () => {
     vi.spyOn(performance, 'now').mockReturnValue(10)
     const { 内部, 包装 } = await 建现场()
     expect(内部.caoDiGuoDuDingShiQi).not.toBeNull()
+    expect(内部.caoDiShouCiDingShiQi).not.toBeNull()
     包装.unmount()
     expect(内部.caoDiGuoDuDingShiQi).toBeNull()
+    expect(内部.caoDiShouCiDingShiQi).toBeNull()
   })
 
   it('背景重载时复位开工标记，新文档可以重新收到 grass-go', async () => {
@@ -231,44 +268,130 @@ describe('U16 草地引擎注入门槛', () => {
   })
 })
 
-describe('U16 草地渲染闸过渡抑制自愈', () => {
-  it('过渡抑制超过上限后自动放开，不会永久空白', () => {
+function 装渲染闸(时钟: { 值: number }, 期: { needsHistoryReset: boolean } | null = null) {
+  const 监听 = new Map<string, Array<(事: unknown) => void>>()
+  const 假窗: Record<string, unknown> = {
+    location: { search: '' },
+    performance: { now: () => 时钟.值 },
+    addEventListener: (类: string, 函: (事: unknown) => void) => {
+      const 列 = 监听.get(类) ?? []
+      列.push(函)
+      监听.set(类, 列)
+    },
+  }
+  假窗.window = 假窗
+  if (期) 假窗.__experience = { engine: { getPostProcessing: () => ({ getTAAPass: () => 期 }) } }
+  const 源 = 读('public/grass-bg/scripts/block-11.js')
+  new Function('window', 'document', 'URLSearchParams', 'performance', 'setTimeout', 'setInterval', 源)(
+    假窗,
+    { createElement: () => ({}) },
+    URLSearchParams,
+    假窗.performance as { now: () => number },
+    () => 0,
+    () => 0,
+  )
+  const 闸 = 假窗.__caoDiYuBianYi as {
+    jian: (根: unknown, 机: unknown) => boolean
+    过渡中: boolean
+    放行间隔毫秒: number
+    放行帧数: number
+    跳过帧数: number
+    历史重置次数: number
+  }
+  const 广播 = (主动: boolean) =>
+    (监听.get('message') ?? []).forEach((函) => 函({ data: { type: 'grass-transition', active: 主动 } }))
+  return { 闸, 广播 }
+}
+
+describe('U16 草地渲染闸过渡降频与解冻自愈', () => {
+  it('过渡期按时间预算降频放行：既不是整段冻结，也不按满帧抢 GPU', () => {
     const 时钟 = { 值: 100000 }
-    const 监听 = new Map<string, Array<(事: unknown) => void>>()
-    const 假窗: Record<string, unknown> = {
-      location: { search: '' },
-      performance: { now: () => 时钟.值 },
-      addEventListener: (类: string, 函: (事: unknown) => void) => {
-        const 列 = 监听.get(类) ?? []
-        列.push(函)
-        监听.set(类, 列)
-      },
-    }
-    假窗.window = 假窗
-    const 源 = 读('public/grass-bg/scripts/block-11.js')
-    new Function('window', 'document', 'URLSearchParams', 'performance', 'setTimeout', 'setInterval', 源)(
-      假窗,
-      { createElement: () => ({}) },
-      URLSearchParams,
-      假窗.performance as { now: () => number },
-      () => 0,
-      () => 0,
-    )
-    const 闸 = 假窗.__caoDiYuBianYi as { jian: (根: unknown, 机: unknown) => boolean; 过渡中: boolean }
+    const { 闸, 广播 } = 装渲染闸(时钟)
     expect(闸.过渡中).toBe(false)
+    expect(闸.jian({}, null)).toBe(false)
+    expect(闸.跳过帧数).toBe(0)
     时钟.值 = 200000
-    void 闸.jian({}, null)
-    ;(监听.get('message') ?? []).forEach((函) => 函({ data: { type: 'grass-transition', active: true } }))
+    广播(true)
     expect(闸.过渡中).toBe(true)
-    时钟.值 = 201000
+    expect(闸.放行间隔毫秒).toBeGreaterThanOrEqual(12)
+    expect(闸.放行间隔毫秒).toBeLessThanOrEqual(24)
+    expect(闸.jian({}, null)).toBe(false)
+    时钟.值 = 200010
     expect(闸.jian({}, null)).toBe(true)
+    时钟.值 = 200020
+    expect(闸.jian({}, null)).toBe(false)
+    时钟.值 = 200039
+    expect(闸.jian({}, null)).toBe(true)
+    时钟.值 = 200060
+    expect(闸.jian({}, null)).toBe(false)
+    expect(闸.放行帧数).toBe(3)
+    expect(闸.跳过帧数).toBe(2)
+    广播(false)
+    expect(闸.过渡中).toBe(false)
+    时钟.值 = 200061
+    expect(闸.jian({}, null)).toBe(false)
+  })
+
+  it('慢帧页面退化成隔帧放行，引擎占用不超过一半', () => {
+    const 时钟 = { 值: 100000 }
+    const { 闸, 广播 } = 装渲染闸(时钟)
+    时钟.值 = 200000
+    广播(true)
+    expect(闸.jian({}, null)).toBe(false)
+    时钟.值 = 200030
+    expect(闸.jian({}, null)).toBe(true)
+    时钟.值 = 200060
+    expect(闸.jian({}, null)).toBe(false)
+    时钟.值 = 200090
+    expect(闸.jian({}, null)).toBe(true)
+    时钟.值 = 200120
+    expect(闸.jian({}, null)).toBe(false)
+    expect(闸.放行帧数).toBe(3)
+    expect(闸.跳过帧数).toBe(2)
+  })
+
+  it('过渡抑制超过上限自动放开并重置时域历史，不会永久空白也不留残影', () => {
+    const 时钟 = { 值: 100000 }
+    const 期 = { needsHistoryReset: false }
+    const { 闸, 广播 } = 装渲染闸(时钟, 期)
+    时钟.值 = 200000
+    广播(true)
     时钟.值 = 206500
     expect(闸.jian({}, null)).toBe(false)
     expect(闸.过渡中).toBe(false)
+    expect(闸.历史重置次数).toBe(1)
+    expect(期.needsHistoryReset).toBe(true)
+  })
+
+  it('收到解冻消息即刻重置 TAA 历史，不等下一次渲染', () => {
+    const 时钟 = { 值: 100000 }
+    const 期 = { needsHistoryReset: false }
+    const { 闸, 广播 } = 装渲染闸(时钟, 期)
+    时钟.值 = 200000
+    广播(true)
+    expect(期.needsHistoryReset).toBe(false)
+    时钟.值 = 200500
+    广播(false)
+    expect(闸.历史重置次数).toBe(1)
+    expect(期.needsHistoryReset).toBe(true)
+    expect(闸.过渡中).toBe(false)
+  })
+
+  it('引擎尚未就绪时解冻不抛错，也不虚报重置次数', () => {
+    const 时钟 = { 值: 100000 }
+    const { 闸, 广播 } = 装渲染闸(时钟, null)
+    广播(true)
+    expect(() => 广播(false)).not.toThrow()
+    expect(闸.历史重置次数).toBe(0)
   })
 
   it('渲染闸补丁脚本幂等且自检钩子存在', async () => {
     const 包文 = 读('public/grass-bg/references/-assets-index-G3tB3Owe-purple.patched.js')
     expect(包文.split('window.__caoDiYuBianYi&&window.__caoDiYuBianYi.jian(E,W)').length - 1).toBe(1)
+    const 闸源 = 读('public/grass-bg/scripts/block-11.js')
+    expect(闸源.split('needsHistoryReset').length - 1).toBeGreaterThanOrEqual(1)
+    expect(闸源).toContain('caoDiJiangPin')
+    expect(闸源).toContain('放行间隔毫秒')
+    expect(闸源).toContain('重置时域历史')
   })
 })

@@ -80,7 +80,7 @@
 
 <script setup lang="ts">
 import { 前端日志 } from '@/utils/前端日志'
-import { onMounted, onBeforeUnmount, computed, ref, watch } from 'vue'
+import { onMounted, onBeforeUnmount, computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import QuanJuCaiDan from '@/components/全局菜单.vue'
 import JieSuanCeng from '@/components/结算层.vue'
@@ -94,6 +94,7 @@ import { 使用聊天仓库 } from '@/stores/聊天'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 import { gouJianCaoDiDiZhi, shiFouCaoDiDiaoShi } from '@/utils/CaoDiBeiJing'
 import { caoDiPeiZhi } from '@/config/站点配置'
+import { guoDuZhuangTai } from '@/router/预取'
 import { 读取键盘高, use键盘高度 } from '@/composables/use键盘高度'
 import { huoQuFanYi } from '@/config/翻译表'
 import { 解析性别 } from '@/utils/性别'
@@ -280,6 +281,7 @@ function chaXunBeiJingYuShui(): void {
 }
 
 function quCaoDiGuoDuJinXing(): boolean {
+  if (guoDuZhuangTai.value.jieDuan !== 'guanBi') return true
   if (typeof document === 'undefined') return false
   const fuGai = document.querySelector('.guodu-fugai') as HTMLElement | null
   if (!fuGai) return false
@@ -298,6 +300,7 @@ function faCaoDiGuoDu(zhuangTai: boolean): void {
 
 let caoDiGuoDuShangCi = false
 let caoDiGuoDuDingShiQi: ReturnType<typeof setInterval> | null = null
+let caoDiShouCiDingShiQi: ReturnType<typeof setTimeout> | null = null
 let caoDiShouCiGuoDuJieShu = false
 let caoDiYiKaiGong = false
 
@@ -324,6 +327,15 @@ function tongBuCaoDiGuoDu(): void {
   }
   faCaoDiKaiGong()
 }
+
+watch(
+  () => guoDuZhuangTai.value.jieDuan !== 'guanBi',
+  () => {
+    tongBuCaoDiGuoDu()
+    void nextTick(() => tongBuCaoDiGuoDu())
+  },
+  { flush: 'post' },
+)
 
 function beiJingYiJiaZai() {
   beiJingShiBai.value = false
@@ -769,7 +781,8 @@ onMounted(() => {
   window.addEventListener('touchcancel', chuLiChuMoJieShu, { passive: true })
   document.addEventListener('visibilitychange', chuLiYeMianKeJian)
   window.addEventListener('message', chuLiBeiJingXiaoXi)
-  caoDiGuoDuDingShiQi = setInterval(tongBuCaoDiGuoDu, 120)
+  caoDiShouCiDingShiQi = setTimeout(tongBuCaoDiGuoDu, caoDiPeiZhi.caoDiShouCiYanChiHaoMiao)
+  caoDiGuoDuDingShiQi = setInterval(tongBuCaoDiGuoDu, 5000)
   void qiDongBeiJingJiaZai()
 })
 
@@ -788,6 +801,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('message', chuLiBeiJingXiaoXi)
   qingLiBeiJingDengDai()
   qingLiBeiJingChongShiDengDai()
+  if (caoDiShouCiDingShiQi !== null) {
+    clearTimeout(caoDiShouCiDingShiQi)
+    caoDiShouCiDingShiQi = null
+  }
   if (caoDiGuoDuDingShiQi !== null) {
     clearInterval(caoDiGuoDuDingShiQi)
     caoDiGuoDuDingShiQi = null
