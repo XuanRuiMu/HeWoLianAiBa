@@ -132,18 +132,6 @@ const 账本: { 键: string; 理由: string }[] = [
     理由: '消息骨架屏闪烁循环，加载态装饰',
   },
   {
-    键: 'components/结算层.vue :: animation: jiesuan-po-1 0.62s var(--quxian-biao-zhun) forwards',
-    理由: '结算三层墨环爆破的第一环，三段序列 620/540/480ms 由动画编排决定，归 U6',
-  },
-  {
-    键: 'components/结算层.vue :: animation: jiesuan-po-2 0.54s var(--quxian-biao-zhun) forwards',
-    理由: '同结算墨环第一环，归 U6',
-  },
-  {
-    键: 'components/结算层.vue :: animation: jiesuan-po-3 0.48s var(--quxian-biao-zhun) forwards',
-    理由: '同结算墨环第一环，归 U6',
-  },
-  {
     键: 'components/结算层.vue :: animation: jiesuan-ka-ru 0.28s var(--quxian-tan-chu) both',
     理由: '结算卡片入场，归 U6',
   },

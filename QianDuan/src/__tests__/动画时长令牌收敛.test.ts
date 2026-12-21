@@ -113,16 +113,24 @@ describe('动画时长令牌收敛', () => {
     )
   })
 
-  it('U6 结算墨径不进令牌定义，靠运行时注入 + 140vmax 兜底，并在 FP20 幻影账本里登记', () => {
+  it('U6 结算层不做运行时墨径注入，遮罩淡入只走 --dongxiao-man', () => {
     const 令牌源 = 读('styles/设计令牌.css')
-    expect(令牌源, '--jiesuan-mo-jing 一旦定义，结算层的 140vmax 兜底就成了死代码').not.toContain(
-      '--jiesuan-mo-jing:',
+    expect(令牌源, '墨迹已删除，不许留 --jiesuan-mo-jing 这类死变量').not.toContain(
+      '--jiesuan-mo-jing',
     )
     const 结算源 = 读('components/结算层.vue')
-    expect(结算源, '结算层丢失兜底').toContain('var(--jiesuan-mo-jing, 140vmax)')
-    expect(结算源, '结算层不再按实测注入').toContain("'--jiesuan-mo-jing': `${墨径.value}px`")
+    expect(结算源, '结算层仍有墨径注入').not.toContain('--jiesuan-mo-jing')
+    expect(结算源, '结算层仍有墨迹节点').not.toContain('jiesuan-mo')
+    expect(结算源, '遮罩淡入必须走 260ms 令牌').toMatch(
+      /animation: jiesuan-zhezhao-ru var\(--dongxiao-man\)/,
+    )
     const 账本 = 读('__tests__/FP20令牌消费者.test.ts')
-    expect(账本, '--jiesuan-mo-jing 未在 FP20 幻影账本登记').toContain("令牌: '--jiesuan-mo-jing'")
+    expect(账本, 'FP20 幻影账本还留着已删除的 --jiesuan-mo-jing').not.toContain(
+      "'--jiesuan-mo-jing'",
+    )
+    expect(读('__tests__/全站裸时长守卫.test.ts'), '裸时长账本还留着已删除的墨环关键帧').not.toContain(
+      'jiesuan-po-',
+    )
   })
 
   it('门禁自证：裸时长反例必须判红，令牌写法放行', () => {

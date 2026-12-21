@@ -114,6 +114,14 @@ const 幻影登记: { 令牌: string; 理由: string }[] = [
     理由: 'global.css lizi-kuosan 关键帧引用，全库无定义亦无运行时注入（已登记待裁决，非本单清理对象）',
   },
   { 令牌: '--lizi-y', 理由: '同 --lizi-x，关键帧引用但全库无定义' },
+  {
+    令牌: '--renzheng-ye-xu',
+    理由: '登录内容.vue 把当前页序（0/1/2）以 :style 运行时注入滑轨，CSS 侧只做 var() 读取，令牌无需静态定义',
+  },
+  {
+    令牌: '--renzheng-ye-gao',
+    理由: '登录内容.vue 把当前页表单实测自然高以 :style 运行时注入滑轨，高度与位移同缓动插值，令牌无需静态定义',
+  },
   { 令牌: '--qipao-duiFang-beiJing', 理由: '气泡主题.ts 自定义气泡配色对象运行时注入' },
   { 令牌: '--qipao-duiFang-wenBen', 理由: '同 --qipao-duiFang-beiJing，运行时注入' },
   { 令牌: '--qipao-ziJi-beiJing', 理由: '同 --qipao-duiFang-beiJing，运行时注入' },
@@ -141,11 +149,6 @@ const 幻影登记: { 令牌: string; 理由: string }[] = [
    {
     令牌: '--wai-guan-meng-ceng',
     理由: '账号与安全.vue 外观上传遮罩层按用户自定义透明度 style 运行时注入，CSS 只消费',
-  },
-  {
-    令牌: '--jiesuan-mo-jing',
-    理由:
-      '结算层.vue 按实测视口把墨径像素以 style 运行时注入，CSS 侧只有 var(--jiesuan-mo-jing, 140vmax) 一个消费口；登记定义会与这条兜底同值，反而让兜底变死代码',
   },
  {
     令牌: '--x',

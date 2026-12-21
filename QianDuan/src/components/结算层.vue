@@ -4,18 +4,9 @@
     <div
       v-if="当前结算"
       class="jiesuan-ceng"
-      :class="{ 'jiesuan-ceng--pu': 已铺墨, 'jiesuan-ceng--tan': 已展开 }"
-      :style="层样式"
       data-testid="jie-suan-ceng"
     >
-      <div class="jiesuan-mo" aria-hidden="true">
-        <i
-          v-for="序 in 3"
-          :key="序"
-          :class="'jiesuan-mo-dian jiesuan-mo-dian--' + 序"
-          :style="{ background: 墨色 }"
-        />
-      </div>
+      <div class="jiesuan-zhezhao" aria-hidden="true" />
       <div
         v-if="已展开"
         class="jiesuan-ka"
@@ -41,7 +32,7 @@
         </div>
         <div class="jiesuan-anniu-zu">
           <button
-            ref="zhuAnniu"
+            ref="主按钮"
             type="button"
             class="jiesuan-anniu jiesuan-anniu--zhu"
             data-testid="jie-suan-qu-fupan"
@@ -73,10 +64,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
-import { 取配色 } from '@/components/页面过渡/过渡渲染'
-import { 使用主题仓库, 浅色值 } from '@/stores/主题'
 import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 import type { JieSuanZhuangTai } from '@/stores/聊天'
 
@@ -86,55 +75,30 @@ const 发出 = defineEmits<{
   (shiJian: 'qu-fu-pan' | 'qu-zhan-ji' | 'hui-shou-ye'): void
 }>()
 
-const 墨色 = computed(() => 取配色(使用主题仓库().dangQianZhuti === 浅色值).带)
-const 墨径 = ref(0)
-const 层样式 = computed(() => ({
-  background: 已展开.value ? 'var(--zhezhao-beijing)' : 'transparent',
-  '--jiesuan-mo-jing': `${墨径.value}px`,
-}))
-const 已铺墨 = ref(false)
 const 已展开 = ref(false)
 const 主按钮 = ref<HTMLButtonElement | null>(null)
 let 定时: ReturnType<typeof setTimeout> | null = null
-let 定时二: ReturnType<typeof setTimeout> | null = null
 
-const 铺墨毫秒 = 16
-const 停留毫秒 = 980
-const 墨径倍率 = 1.06
+const 压暗毫秒 = 260
+const 弹窗进场毫秒 = Math.round(压暗毫秒 * 0.6)
 
 function 清理(): void {
   if (定时 !== null) clearTimeout(定时)
-  if (定时二 !== null) clearTimeout(定时二)
   定时 = null
-  定时二 = null
-}
-
-function 量墨径(): void {
-  if (typeof window === 'undefined') return
-  const 宽 = window.innerWidth || 0
-  const 高 = window.innerHeight || 0
-  if (宽 <= 0 || 高 <= 0) return
-  墨径.value = Math.ceil(Math.hypot(宽, 高) * 墨径倍率)
 }
 
 function 启幕(): void {
   清理()
-  量墨径()
   if (!props.boDongHua || jianShaoDongXiaoGuo()) {
-    已铺墨.value = false
     已展开.value = true
     void nextTick(() => 主按钮.value?.focus())
     return
   }
-  已铺墨.value = false
   已展开.value = false
   定时 = setTimeout(() => {
-    已铺墨.value = true
-  }, 铺墨毫秒)
-  定时二 = setTimeout(() => {
     已展开.value = true
     void nextTick(() => 主按钮.value?.focus())
-  }, 停留毫秒)
+  }, 弹窗进场毫秒)
 }
 
 function faChu(shiJian: 'qu-fu-pan' | 'qu-zhan-ji' | 'hui-shou-ye'): void {
@@ -168,7 +132,6 @@ watch(
 
 function 离场收尾(): void {
   清理()
-  已铺墨.value = false
   已展开.value = false
 }
 
@@ -195,84 +158,22 @@ onBeforeUnmount(清理)
   display: grid;
   place-items: center;
   padding: var(--jiange-zhong);
-  transition: background var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
   overflow: hidden;
 }
 
-.jiesuan-mo {
+.jiesuan-zhezhao {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  transition: opacity var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
+  background: rgba(0, 0, 0, 0.66);
+  animation: jiesuan-zhezhao-ru var(--dongxiao-man) var(--quxian-biao-zhun) both;
 }
 
-.jiesuan-ceng--tan .jiesuan-mo {
-  opacity: 0;
-}
-
-.jiesuan-mo-dian {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(var(--jiesuan-mo-jing, 140vmax) * var(--mo-bei-shu, 1));
-  height: calc(var(--jiesuan-mo-jing, 140vmax) * var(--mo-bei-shu, 1));
-  border-radius: 46% 54% 58% 42%;
-  transform: translate(-50%, -50%) scale(0);
-  will-change: transform;
-}
-
-.jiesuan-mo-dian--1 {
-  --mo-bei-shu: 1;
-}
-
-.jiesuan-mo-dian--2 {
-  --mo-bei-shu: 0.78;
-  top: 58%;
-  left: 43%;
-}
-
-.jiesuan-mo-dian--3 {
-  --mo-bei-shu: 0.56;
-  top: 44%;
-  left: 57%;
-}
-
-.jiesuan-ceng--pu .jiesuan-mo-dian--1 {
-  animation: jiesuan-po-1 0.62s var(--quxian-biao-zhun) forwards;
-}
-
-.jiesuan-ceng--pu .jiesuan-mo-dian--2 {
-  animation: jiesuan-po-2 0.54s var(--quxian-biao-zhun) forwards;
-}
-
-.jiesuan-ceng--pu .jiesuan-mo-dian--3 {
-  animation: jiesuan-po-3 0.48s var(--quxian-biao-zhun) forwards;
-}
-
-@keyframes jiesuan-po-1 {
+@keyframes jiesuan-zhezhao-ru {
   from {
-    transform: translate(-50%, -50%) scale(0) rotate(0deg);
+    opacity: 0;
   }
   to {
-    transform: translate(-50%, -50%) scale(1) rotate(12deg);
-  }
-}
-
-@keyframes jiesuan-po-2 {
-  from {
-    transform: translate(-50%, -50%) scale(0) rotate(0deg);
-  }
-  to {
-    transform: translate(-50%, -50%) scale(1) rotate(-9deg);
-  }
-}
-
-@keyframes jiesuan-po-3 {
-  from {
-    transform: translate(-50%, -50%) scale(0) rotate(0deg);
-  }
-  to {
-    transform: translate(-50%, -50%) scale(1) rotate(6deg);
+    opacity: 1;
   }
 }
 
@@ -401,9 +302,8 @@ onBeforeUnmount(清理)
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jiesuan-mo-dian {
-    animation: none !important;
-    transform: translate(-50%, -50%) scale(1);
+  .jiesuan-zhezhao {
+    animation: none;
   }
 
   .jiesuan-ka {

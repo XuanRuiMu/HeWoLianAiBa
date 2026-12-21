@@ -235,11 +235,17 @@ describe('刷新后重建', () => {
 })
 
 describe('结算层挂在应用根', () => {
-  it('结算层用视口对角线墨点铺满，不再有同色补底', () => {
+  it('结算层没有墨迹层，背景由半透明黑遮罩压暗当前页面', () => {
     const 层 = 读源('components/结算层.vue')
-    expect(层).toContain('--jiesuan-mo-jing')
-    expect(层).toContain('Math.hypot')
-    expect(层).not.toContain('已盖严')
+    expect(层).not.toContain('jiesuan-mo')
+    expect(层).not.toContain('--jiesuan-mo-jing')
+    expect(层).not.toContain('Math.hypot')
+    expect(层).not.toContain('已铺墨')
+    expect(层).not.toContain('墨径')
+    expect(层).toContain('class="jiesuan-zhezhao"')
+    expect(层).toMatch(/\.jiesuan-zhezhao \{[^}]*background: rgba\(0, 0, 0, 0\.66\)/)
+    expect(层, '遮罩不许加模糊，性能与观感都不需要').not.toContain('backdrop-filter')
+    expect(层).not.toContain('blur(')
   })
 
   it('根组件渲染结算层并接三个去路，聊天页不再自持结算层', () => {
@@ -273,7 +279,7 @@ describe('结算层挂在应用根', () => {
   })
 })
 
-describe('墨迹覆盖与减少动效', () => {
+describe('压暗遮罩与减少动效', () => {
   const 结算: JieSuanZhuangTai = {
     角色ID: 当前会话,
     jie_guo_lei_xing: 'shi_bai_fang_qi_tiao_zhan',
@@ -290,17 +296,17 @@ describe('墨迹覆盖与减少动效', () => {
       global: { stubs: { teleport: true } },
     })
 
-  it('墨点直径取视口对角线，铺满响应与底色无关', async () => {
+  it('DOM 里只剩遮罩与卡片，遮罩淡入 260ms，层上不再注入墨径变量', async () => {
     const 壳 = 挂(false)
     await nextTick()
-    const 层 = 壳.get('.jiesuan-ceng')
-    const 径 = String(层.attributes('style') || '')
-    expect(径).toContain('--jiesuan-mo-jing')
-    const 像素 = Number(/-jiesuan-mo-jing:\s*(\d+)px/.exec(径)?.[1])
-    expect(像素).toBeGreaterThanOrEqual(
-      Math.ceil(Math.hypot(window.innerWidth, window.innerHeight)),
-    )
-    expect(层.attributes('style')).not.toContain('rgb(10, 10, 12)')
+    expect(壳.find('.jiesuan-mo').exists()).toBe(false)
+    expect(壳.findAll('.jiesuan-mo-dian')).toHaveLength(0)
+    expect(壳.find('.jiesuan-zhezhao').exists()).toBe(true)
+    expect(壳.get('.jiesuan-ceng').attributes('style'), '结算层不再写内联样式').toBeUndefined()
+    const 层 = 读源('components/结算层.vue')
+    expect(层).toMatch(/animation: jiesuan-zhezhao-ru var\(--dongxiao-man\) var\(--quxian-biao-zhun\)/)
+    expect(读源('styles/动画令牌.css')).toContain('--dongxiao-man: 260ms')
+    expect(层).toContain('const 压暗毫秒 = 260')
     壳.unmount()
   })
 
@@ -314,7 +320,19 @@ describe('墨迹覆盖与减少动效', () => {
     expect(层).toContain('.jiesuan-li-chang-leave-to {')
   })
 
-  it('减少动效偏好下不铺墨，直接展开卡片', async () => {
+  it('弹窗出现即把焦点交给主按钮，键盘用户不必先 Tab 进层', async () => {
+    const 壳 = mount(结算层, {
+      props: { jieSuan: 结算, boDongHua: false },
+      global: { stubs: { teleport: true } },
+      attachTo: document.body,
+    })
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement?.getAttribute('data-testid')).toBe('jie-suan-qu-fupan')
+    壳.unmount()
+  })
+
+  it('减少动效偏好下不延迟弹窗，卡片随遮罩一起出现', async () => {
     const 原 = window.matchMedia
     window.matchMedia = ((查询: string) => ({
       matches: 查询.includes('prefers-reduced-motion'),
@@ -337,16 +355,17 @@ describe('墨迹覆盖与减少动效', () => {
     }
   })
 
-  it('有动画时才先铺墨、980ms 后出卡片', async () => {
+  it('遮罩淡入到约 60% 时弹窗才进场，不再等遮罩盖严', async () => {
+    const 源 = 读源('components/结算层.vue')
+    expect(源).toContain('const 弹窗进场毫秒 = Math.round(压暗毫秒 * 0.6)')
     vi.useFakeTimers()
     try {
       const 壳 = 挂(true)
       await nextTick()
-      expect(壳.get('.jiesuan-ceng').classes()).not.toContain('jiesuan-ceng--pu')
-      await vi.advanceTimersByTimeAsync(30)
-      expect(壳.get('.jiesuan-ceng').classes()).toContain('jiesuan-ceng--pu')
       expect(壳.find('[data-testid="jie-suan-tan-chuang"]').exists()).toBe(false)
-      await vi.advanceTimersByTimeAsync(1000)
+      await vi.advanceTimersByTimeAsync(100)
+      expect(壳.find('[data-testid="jie-suan-tan-chuang"]').exists()).toBe(false)
+      await vi.advanceTimersByTimeAsync(60)
       expect(壳.find('[data-testid="jie-suan-tan-chuang"]').exists()).toBe(true)
       壳.unmount()
     } finally {
