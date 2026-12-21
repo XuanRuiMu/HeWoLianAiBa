@@ -146,6 +146,7 @@ vi.mock('../胜利失败条件', () => ({
   chuLiYouXiJieShu: vi.fn(),
   触发消息已全部撤回: vi.fn(async () => false),
   结算暂存神经病: vi.fn(async () => null),
+  计数结局判定: vi.fn(async () => 1),
 }))
 vi.mock('../对话摘要', () => ({
   duQuTongBuZhaiYao: vi.fn(() => ''),
@@ -173,6 +174,7 @@ import { AI回复调度器 } from '../AI回复调度器'
 import { yunXingAIYinQing } from '../AI引擎'
 import { 保存角色XiaoXi } from '../AI输入准备'
 import { debug日志 } from '../../utils/debug日志'
+import { 计数结局判定 } from '../胜利失败条件'
 
 const 公开编号 = 'JS3240C0103E80AE41'
 const 用户ID = '11111111-1111-4111-8111-111111111111'
@@ -391,7 +393,7 @@ describe('调度器不拿内部 UUID 顶替公开编号', () => {
 })
 
 describe('判定异常按无结局放行', () => {
-  it('判定抛错时照常发出回复并记 error', async () => {
+  it('判定抛错时照常发出回复，并打 warn、计入异常计数', async () => {
     const { 调度器, 发射列表 } = 造调度器()
     判定桩.jianCe.mockRejectedValue(new Error('判定服务抖动'))
 
@@ -399,7 +401,22 @@ describe('判定异常按无结局放行', () => {
     await 直到(() => 推送文案(发射列表).length === 1)
 
     expect(推送文案(发射列表)).toEqual(['先去洗个澡'])
-    const 错误 = vi.mocked(debug日志.error).mock.calls.filter(([leiXing]) => leiXing === 'AI调度器')
-    expect(错误.some(([, wenBen]) => String(wenBen).includes('结局判定'))).toBe(true)
+    const 告警 = vi.mocked(debug日志.warn).mock.calls.filter(([leiXing]) => leiXing === 'AI调度器')
+    const 判定告警 = 告警.find(([, wenBen]) => String(wenBen).includes('结局判定'))
+    expect(判定告警).toBeTruthy()
+    expect(String(判定告警?.[2]?.xiang_qing?.fen_lei)).toBe('判定异常')
+    expect(vi.mocked(计数结局判定)).toHaveBeenCalledWith('异常')
+  })
+
+  it('判定超时时按"判定超时"归类，不混进异常', async () => {
+    const { 调度器, 发射列表 } = 造调度器()
+    判定桩.jianCe.mockRejectedValue(new Error('结局判定超时'))
+
+    await 调度器.处理用户消息('m-1')
+    await 直到(() => 推送文案(发射列表).length === 1)
+
+    const 告警 = vi.mocked(debug日志.warn).mock.calls.filter(([leiXing]) => leiXing === 'AI调度器')
+    const 判定告警 = 告警.find(([, wenBen]) => String(wenBen).includes('结局判定'))
+    expect(String(判定告警?.[2]?.xiang_qing?.fen_lei)).toBe('判定超时')
   })
 })

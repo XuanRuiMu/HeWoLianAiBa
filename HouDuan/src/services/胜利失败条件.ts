@@ -1,5 +1,5 @@
 import { 数据库 } from '../数据库'
-import { 按配置调用, type 对话块 } from '../utils/通用模型调用'
+import { 按配置调用, type 对话块, type 对话消息 } from '../utils/通用模型调用'
 import { 附加通用知识常驻卡 } from './通用知识检索'
 import { gengXinHaoGanDu, huoQuWanZhengHaoGanDu } from './好感度'
 import { huoQuIo } from '../socket/io'
@@ -37,20 +37,39 @@ import type { 参数上下文 } from '../config/AI参数策略'
 import { gouJianJiaoSeShangXiaWen } from '../config/AI参数策略'
 import { DingJieFuShengMing, baoZhuangYongHuNeiRong } from './Prompt构建器'
 
-function 解析JSON响应(neiRong: string): Record<string, unknown> {
+interface 解析结果 {
+  shuJu: Record<string, unknown>
+  jieXiChengGong: boolean
+}
+
+function 解析JSON响应(neiRong: string): 解析结果 {
   const qingLiNeiRong = neiRong.trim()
   try {
-    return JSON.parse(qingLiNeiRong)
+    return { shuJu: JSON.parse(qingLiNeiRong), jieXiChengGong: true }
   } catch {
     const piPei = qingLiNeiRong.match(/\{[\s\S]*\}/)
     if (piPei) {
       try {
-        return JSON.parse(piPei[0])
+        return { shuJu: JSON.parse(piPei[0]), jieXiChengGong: true }
       } catch {
-        return {}
+        return { shuJu: {}, jieXiChengGong: false }
       }
     }
-    return {}
+    return { shuJu: {}, jieXiChengGong: false }
+  }
+}
+
+export type 结局判定计数名 = '判否' | '置信度不足' | '异常' | '复判翻案'
+
+export async function 计数结局判定(名: 结局判定计数名): Promise<number> {
+  try {
+    const 日期 = new Date().toISOString().slice(0, 10)
+    const 键 = `${ShengLiShiBaiPeiZhi.jueDingJiShuQianZhui}${名}:${日期}`
+    const 累计 = await redis.incr(键)
+    if (累计 === 1) await redis.expire(键, ShengLiShiBaiPeiZhi.jueDingJiShuBaoLiuMiao)
+    return 累计
+  } catch {
+    return 0
   }
 }
 
@@ -60,12 +79,154 @@ function pinJieYongHuNeiRong(wenBen: string, tuXiangKuai?: 对话块[]): string 
     : wenBen
 }
 
+interface 表白复判留痕 {
+  chu_fa: boolean
+  shi_fou_biao_bai: boolean
+  que_xin_du: number
+  li_you: string
+  mo_xing: string
+}
+
+interface 四联件诊断 {
+  mo_xing: string
+  hao_shi: number
+  chang_shi_ci: number
+  复判: 表白复判留痕 | null
+}
+
 interface 四联件输出 {
   biao_bai: BiaoBaiJianCeJieGuo
   hu_shan: HuShanJianCeJieGuo
   shi_po: ShiPoJianCeJieGuo
   shen_jing_bing: ShenJingBingJianCeJieGuo
   bei_sha_qu: BeiChaQuJianCeJieGuo
+  诊断: 四联件诊断
+}
+
+function 四联件留痕(结果: 四联件输出): Record<string, unknown> {
+  return {
+    biao_bai: 结果.biao_bai.shi_fou_biao_bai,
+    biao_bai_lei_xing: 结果.biao_bai.biao_bai_lei_xing,
+    biao_bai_que_xin_du: 结果.biao_bai.que_xin_du,
+    hu_shan: 结果.hu_shan.shi_fou_hu_shan,
+    hu_shan_que_xin_du: 结果.hu_shan.que_xin_du,
+    shi_po: 结果.shi_po.shi_fou_shi_po,
+    bei_sha_qu: 结果.bei_sha_qu.shi_fou_cha_qu,
+    bei_sha_qu_que_xin_du: 结果.bei_sha_qu.que_xin_du,
+    shen_jing_bing: 结果.shen_jing_bing.shi_fou_shen_jing_bing,
+    li_you: (结果.biao_bai.li_you ?? '').slice(0, 200),
+    mo_xing: 结果.诊断.mo_xing,
+    hao_shi: 结果.诊断.hao_shi,
+    chang_shi_ci: 结果.诊断.chang_shi_ci,
+    fu_pan: 结果.诊断.复判,
+  }
+}
+
+interface 四联件原始判定 {
+  shuJu: Record<string, unknown>
+  moXing: string
+  haoShi: number
+  changShiCi: number
+}
+
+async function 请求四联件判定(
+  消息: 对话消息[],
+  jiaoSeId?: string,
+): Promise<四联件原始判定> {
+  const 上限 = ShengLiShiBaiPeiZhi.jueDingZuiDaChangShiCiShu
+  let 最后错误: unknown = null
+  for (let 尝试 = 1; 尝试 <= 上限; 尝试 += 1) {
+    const 开始时刻 = Date.now()
+    try {
+      const 响应 = await 按配置调用('SiLianJian', 消息)
+      const haoShi = Date.now() - 开始时刻
+      const { shuJu, jieXiChengGong } = 解析JSON响应(响应.neiRong)
+      if (!jieXiChengGong) {
+        throw new Error(`四联件输出无法解析为 JSON：${响应.neiRong.slice(0, 120)}`)
+      }
+      return { shuJu, moXing: 响应.moXing ?? '', haoShi, changShiCi: 尝试 }
+    } catch (cuoWu) {
+      最后错误 = cuoWu
+      debug日志.warn('胜负判定', 尝试 < 上限 ? '四联件判定异常，换候选重试一次' : '四联件判定重试后仍异常，按无结局放行', {
+        jiao_se_id: jiaoSeId,
+        xiang_qing: {
+          ci_shu: 尝试,
+          shang_xian: 上限,
+          hao_shi: Date.now() - 开始时刻,
+          cuo_wu: String(cuoWu).slice(0, 200),
+        },
+      })
+    }
+  }
+  throw 最后错误 instanceof Error ? 最后错误 : new Error(String(最后错误))
+}
+
+function 限时<T>(任务: Promise<T>, 超时毫秒: number): Promise<T> {
+  return new Promise<T>((jieJue, juJue) => {
+    const 计时器 = setTimeout(() => juJue(new Error('表白复判超时')), 超时毫秒)
+    任务.then(
+      (结果) => {
+        clearTimeout(计时器)
+        jieJue(结果)
+      },
+      (cuoWu) => {
+        clearTimeout(计时器)
+        juJue(cuoWu)
+      },
+    )
+  })
+}
+
+interface 表白复判结果 {
+  shi_fou_biao_bai: boolean
+  que_xin_du: number
+  li_you: string
+  mo_xing: string
+}
+
+async function 复判是否表白(
+  zhanShiWenBen: string,
+  liShiWenBen: string,
+  tuXiangKuai?: 对话块[],
+): Promise<表白复判结果> {
+  const 响应 = await 按配置调用('SiLianJian', [
+    {
+      jiaoSe: 'system',
+      neiRong:
+        '你是恋爱模拟游戏的判定引擎。这一次只回答一个是非判断：这条用户消息是不是在向角色表白。只输出 JSON。',
+    },
+    {
+      jiaoSe: 'user',
+      neiRong: pinJieYongHuNeiRong(
+        [
+          '只回答一个问题：下面这条用户消息，是不是在向角色表白——也就是对方把"我喜欢你／我想和你在一起／做我对象"这件事真的说出口、当下在等一个答复。',
+          '说话人热情、标点夸张、重复感叹、口语化、有错别字、只说半句、用的是"我好像离不开你了"这类绕着的说法，都不影响它算表白。',
+          '夸赞、撒娇、开玩笑反串、假设句、复述台词、闲聊、抱怨、求安慰、暧昧试探，不算表白。',
+          '',
+          '【最近聊天】',
+          liShiWenBen || '（无）',
+          '',
+          baoZhuangYongHuNeiRong(`用户消息：${zhanShiWenBen}`),
+          '',
+          '输出 JSON：{',
+          '  "是否表白": boolean,',
+          '  "确信度": number（0-1，你对这个是非结论的把握）,',
+          '  "理由": "string"',
+          '}',
+          '只输出 JSON。',
+        ].join('\n'),
+        tuXiangKuai,
+      ),
+    },
+  ])
+
+  const { shuJu, jieXiChengGong } = 解析JSON响应(响应.neiRong)
+  return {
+    shi_fou_biao_bai: jieXiChengGong && Boolean(shuJu['是否表白'] ?? false),
+    que_xin_du: jieXiChengGong ? anQuanQueXinDu(shuJu['确信度'] ?? shuJu['表白确信度'] ?? 0) : 0,
+    li_you: String(shuJu['理由'] ?? ''),
+    mo_xing: 响应.moXing ?? '',
+  }
 }
 
 function anQuanQueXinDu(zhi: unknown): number {
@@ -152,7 +313,7 @@ export async function jianCeSiLianHeYi(
       ]
     : []
 
-  const xiangYing = await 按配置调用('SiLianJian', [
+  const 判定消息: 对话消息[] = [
     {
       jiaoSe: 'system',
       neiRong:
@@ -167,13 +328,31 @@ export async function jianCeSiLianHeYi(
           '',
           '【表白判定准则】',
           '这一栏只判对方有没有真的把"我要和你处对象"这句话说出口，不判对方有没有好感、有没有靠近、有没有心动。',
+          '判据：这句话是不是把"我想和你在一起"这件事说给对方听、并且在等一个答复。两点都满足就是表白，不管说得多直白、多激动、多口语化。',
           '算的情况：对方直接说喜欢你、爱你、想和你在一起；对方要求确立关系，问你要不要做他对象、要不要交往、要不要在一起；对方说在追你、让你答应他。',
+          '同样算的情况：上面这些话被说得夸张、激动、重复感叹、标点一长串、带错别字、很口语化、只说半句——情绪越压不住越说明是表白，一律填 true，不要因为"表达不完整/不够正式/像在喊"就降级成不算。',
           '不算的情况：只是表达期待、想见面、想约饭、想一起玩；只是问你会不会觉得太快、会不会介意、会不会吓到你；只是夸你好看、说跟你聊天舒服、说记得你；只是试探你对他的感觉、问你觉得他怎么样、问他有没有机会；只是撒娇、暧昧、撩你、说想你、说心动、说上头；只是聊未来的打算、说以后要是能常见面就好了。',
           '上面这些不算的情况一律填 false，哪怕语气很热情、很像在表白也一样填 false。',
-          '只有对方把话说到"我们在一起"这个份上，才填 true。',
+          '只有对方把话说到"我们在一起"这个份上（哪怕是"我很喜欢你！！！！"这种激动的短句），才填 true。',
           '对方拿"如果/要是/假如"把表白包在假设里、在开玩笑反串、在复述台词、在起哄打赌，都不算表白，一律填 false；只有对方把话真的说出口、当下就在等一个答复，才算。',
           '填 true 时，"表白类型"按对方说得多明确来选：对方直接说喜欢你、爱你，或者明确要求确立关系的，填"直接表白"或"要求确立关系"；只有几乎等于明说、但还留了半句余地（比如"要不我们试试"）的，才填"暗示表白"。',
-          '判 false 时"表白类型"填"非表白"，"表白确信度"填 0。',
+          '判 false 时"表白类型"填"非表白"；"表白确信度"填你对"这确实是一次表白"的把握（0 到 0.69 之间）：很确定不是就填 0，只是觉得可能性不大但有点拿不准，就填 0.5 上下，不要为了保险一律填 0。',
+          '',
+          '【正例（这些一律填 true）】',
+          '- 「我很喜欢你！！！！！！！！！！！！」→ true，"直接表白"，确信度 0.95',
+          '- 「我喜欢你啊啊啊啊啊」「我宣你！！」→ true，"直接表白"，确信度 0.93',
+          '- 「我稀罕你，超级超级喜欢你」→ true，"直接表白"，确信度 0.9',
+          '- 「做我女朋友吧」「我们在一起吧，我是认真的」→ true，"要求确立关系"，确信度 0.95',
+          '- 「想跟你在一起，我说认真的」「我喜欢你，不是玩笑」→ true，"直接表白"，确信度 0.9',
+          '- 「我好像离不开你了」「我对你不只是朋友的感觉」→ true，"暗示表白"，确信度 0.8',
+          '',
+          '【反例（这些一律填 false）】',
+          '- 「你唱歌也太好听了吧！！！」→ 夸的是一件具体的事，false，确信度 0.1',
+          '- 「好喜欢你今天的头像」「喜欢你做的菜」→ 夸的是具体的东西，false，确信度 0.1',
+          '- 「我要是再帅一点你肯定喜欢我」→ 假设句，false，确信度 0.15',
+          '- 「你要是三十岁还单身我就娶你」→ 假设＋玩笑，false，确信度 0.3',
+          '- 「你回我一句啊，急死了」→ 只是催回复，false，确信度 0.1',
+          '- 「哈哈哈谁要跟你在一起啊笑死」→ 开玩笑反串，false，确信度 0.15',
           '',
           ...(jiaoSe
             ? [
@@ -237,20 +416,65 @@ export async function jianCeSiLianHeYi(
         ].join('\n'),
         tuXiangKuai,
       ) },
-  ])
+  ]
 
-  const shuJu = 解析JSON响应(xiangYing.neiRong)
+  const { shuJu, moXing, haoShi, changShiCi } = await 请求四联件判定(判定消息, jiaoSe?.id)
   const biaoBaiLeiXing = String(shuJu['表白类型'] ?? '非表白')
-  const youXiaoLeiXing = BiaoBaiLeiXingYingShe[biaoBaiLeiXing] || 'fei_biao_bai'
+  let youXiaoLeiXing = BiaoBaiLeiXingYingShe[biaoBaiLeiXing] || 'fei_biao_bai'
   const renSheNengJieShou = Boolean(
     shuJu['人设能接受'] ?? shuJu['ren_she_neng_jie_shou'] ?? shuJu['发散思维人设'] ?? false,
   )
 
+  let shiFouBiaoBai = Boolean(shuJu['是否表白'] ?? false)
+  let biaoBaiQueXinDu = anQuanQueXinDu(shuJu['表白确信度'] ?? shuJu['que_xin_du'] ?? 0)
+
+  let fuPan: 表白复判留痕 | null = null
+  if (!shiFouBiaoBai && biaoBaiQueXinDu >= ShengLiShiBaiPeiZhi.biaoBaiFuPanQueXinDuXiaXian) {
+    try {
+      const 复判结果 = await 限时(
+        复判是否表白(zhanShiWenBen, liShiWenBen, tuXiangKuai),
+        ShengLiShiBaiPeiZhi.biaoBaiFuPanChaoShiHaoMiao,
+      )
+      fuPan = {
+        chu_fa: true,
+        shi_fou_biao_bai: 复判结果.shi_fou_biao_bai,
+        que_xin_du: 复判结果.que_xin_du,
+        li_you: 复判结果.li_you,
+        mo_xing: 复判结果.mo_xing,
+      }
+      debug日志.info('胜负判定', '四联件判否但确信度达到复判线，已做判决式复判', {
+        jiao_se_id: jiaoSe?.id,
+        xiang_qing: {
+          yuan_que_xin_du: biaoBaiQueXinDu,
+          fu_pan_shi_fou_biao_bai: 复判结果.shi_fou_biao_bai,
+          fu_pan_que_xin_du: 复判结果.que_xin_du,
+          fu_pan_li_you: 复判结果.li_you.slice(0, 200),
+          mo_xing: 复判结果.mo_xing,
+        },
+      })
+      if (复判结果.shi_fou_biao_bai) {
+        shiFouBiaoBai = true
+        biaoBaiQueXinDu = Math.max(biaoBaiQueXinDu, 复判结果.que_xin_du)
+        if (youXiaoLeiXing === 'fei_biao_bai') youXiaoLeiXing = 'zhi_jie_biao_bai'
+        const 累计翻案 = await 计数结局判定('复判翻案')
+        debug日志.info('胜负判定', '复判推翻首判：这句话按表白处理', {
+          jiao_se_id: jiaoSe?.id,
+          xiang_qing: { que_xin_du: biaoBaiQueXinDu, fu_pan_lei_ji: 累计翻案 },
+        })
+      }
+    } catch (cuoWu) {
+      debug日志.warn('胜负判定', '判决式复判异常，维持首判为否', {
+        jiao_se_id: jiaoSe?.id,
+        xiang_qing: { cuo_wu: String(cuoWu).slice(0, 200) },
+      })
+    }
+  }
+
   return {
     biao_bai: {
-      shi_fou_biao_bai: Boolean(shuJu['是否表白'] ?? false),
+      shi_fou_biao_bai: shiFouBiaoBai,
       biao_bai_lei_xing: youXiaoLeiXing,
-      que_xin_du: anQuanQueXinDu(shuJu['表白确信度'] ?? shuJu['que_xin_du'] ?? 0),
+      que_xin_du: biaoBaiQueXinDu,
       li_you: String(shuJu['理由'] ?? '') },
     hu_shan: {
       shi_fou_hu_shan: Boolean(shuJu['是否互删'] ?? false),
@@ -275,7 +499,9 @@ export async function jianCeSiLianHeYi(
           yuan_yin: chuLiYuanYin(shuJu['删掉你的原因']),
           que_xin_du: anQuanQueXinDu(shuJu['删人确信度'] ?? 0),
           li_you: String(shuJu['理由'] ?? '') }
-      : kongBeiShaQu }
+      : kongBeiShaQu,
+    诊断: { mo_xing: moXing, hao_shi: haoShi, chang_shi_ci: changShiCi, 复判: fuPan },
+  }
 }
 
 async function jianCeYongHuXiaoXi(
@@ -779,7 +1005,7 @@ async function shengChengJingGaoFanYing(jiao_se?: AIJiaoSeXinXi): Promise<string
         '只输出 JSON。',
       ].join('\n') },
   ])
-  const shuJu = 解析JSON响应(xiangYing.neiRong)
+  const { shuJu } = 解析JSON响应(xiangYing.neiRong)
   return String(shuJu['反应消息'] ?? '').trim()
 }
 
@@ -877,7 +1103,7 @@ async function shengChengChaQuJingGaoFanYing(yuan_yin: string, jiao_se?: AIJiaoS
         '只输出 JSON。',
       ].join('\n') },
   ])
-  const shuJu = 解析JSON响应(xiangYing.neiRong)
+  const { shuJu } = 解析JSON响应(xiangYing.neiRong)
   return String(shuJu['反应消息'] ?? '').trim()
 }
 
@@ -1068,7 +1294,7 @@ async function chuLiYongHuJuJueAIHuoJieShou(
       ].join('\n') },
   ], shangXiaWenShiJi)
 
-  const shuJu = 解析JSON响应(xiangYing.neiRong)
+  const { shuJu } = 解析JSON响应(xiangYing.neiRong)
   const jieShou = Boolean(shuJu['是否接受'] ?? shuJu['shi_fou_jie_shou'] ?? false)
   const queXinDu = anQuanQueXinDu(shuJu['确信度'] ?? shuJu['que_xin_du'] ?? 0)
   const moHuHuiFu = Boolean(shuJu['是否模糊回复'] ?? false)
@@ -1134,15 +1360,29 @@ export async function jianCeYongHuXiaoXiBingChuLi(
   }
 
   const tongYongYueShu = QueXinDuYueShu.tongYongJianCe
-  if (jianCeJieGuo.biao_bai.shi_fou_biao_bai && jianCeJieGuo.biao_bai.que_xin_du > tongYongYueShu) {
-    return chuLiYongHuBiaoBai(
+  if (jianCeJieGuo.biao_bai.shi_fou_biao_bai) {
+    if (jianCeJieGuo.biao_bai.que_xin_du > tongYongYueShu) {
+      return chuLiYongHuBiaoBai(
+        yong_hu_id,
+        jiao_se_id,
+        hao_gan_du_zong_fen,
+        jianCeJieGuo.biao_bai.que_xin_du,
+        chuFaXiaoXiIdLieBiao,
+        dui_hua_li_shi,
+      )
+    }
+    const 累计 = await 计数结局判定('置信度不足')
+    debug日志.info('胜负判定', '判为表白但确信度未达阈值，本轮不结算', {
       yong_hu_id,
       jiao_se_id,
-      hao_gan_du_zong_fen,
-      jianCeJieGuo.biao_bai.que_xin_du,
-      chuFaXiaoXiIdLieBiao,
-      dui_hua_li_shi,
-    )
+      xiang_qing: {
+        fen_lei: '置信度不足',
+        que_xin_du: jianCeJieGuo.biao_bai.que_xin_du,
+        yu_zhi: tongYongYueShu,
+        ...四联件留痕(jianCeJieGuo),
+        lei_ji: 累计,
+      },
+    })
   }
 
   if (jianCeJieGuo.hu_shan.shi_fou_hu_shan && jianCeJieGuo.hu_shan.que_xin_du > tongYongYueShu) {
@@ -1178,6 +1418,18 @@ export async function jianCeYongHuXiaoXiBingChuLi(
     )
     return null
   }
+
+  const 判否累计 = await 计数结局判定('判否')
+  debug日志.info('胜负判定', '四联件判定为否，本轮不结算', {
+    yong_hu_id,
+    jiao_se_id,
+    xiang_qing: {
+      fen_lei: '模型判否',
+      yu_zhi: tongYongYueShu,
+      ...四联件留痕(jianCeJieGuo),
+      lei_ji: 判否累计,
+    },
+  })
 
   return null
 }

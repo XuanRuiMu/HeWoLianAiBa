@@ -50,6 +50,7 @@ import {
   chuLiAIJieShouBiaoBai,
   chuLiYouXiJieShu,
   结算暂存神经病,
+  计数结局判定,
 } from './胜利失败条件'
 import { jiaoSeShiFouBeiDuoShe } from './夺舍'
 import { XiaoXiPeiZhi } from '../config/消息配置'
@@ -123,6 +124,14 @@ function 决议判定闸(闸: 结局判定闸 | null, 结果: 判定闸结论): 
   if (!闸 || 闸.状态 !== '待定') return
   闸.状态 = 结果
   闸.决议(结果)
+}
+
+async function 取判定异常累计(): Promise<number> {
+  try {
+    return await 计数结局判定('异常')
+  } catch {
+    return 0
+  }
 }
 
 function 带超时<T>(任务: Promise<T>, 超时毫秒: number): Promise<T> {
@@ -768,12 +777,19 @@ export class AI回复调度器 {
           结局判定超时毫秒,
         )
       } catch (cuoWu) {
-        debug日志.error('AI调度器', '结局判定超时或异常，按无结局放行本轮回复', {
+        const 错误文本 = String(cuoWu)
+        const 超时 = 错误文本.includes('结局判定超时')
+        const 累计异常 = await 取判定异常累计()
+        debug日志.warn('AI调度器', '结局判定超时或异常，按无结局放行本轮回复', {
+          yong_hu_id: this.用户ID,
+          jiao_se_id: this.角色ID,
           xiang_qing: {
+            fen_lei: 超时 ? '判定超时' : '判定异常',
             yong_hu_id: this.用户ID,
             jiao_se_id: this.角色ID,
             lun_ci: this.当前处理ID,
-            cuo_wu: String(cuoWu).slice(0, 200),
+            cuo_wu: 错误文本.slice(0, 200),
+            yi_chang_lei_ji: 累计异常,
           },
         })
         决议判定闸(判定闸, '放行')

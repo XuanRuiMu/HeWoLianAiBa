@@ -6,6 +6,12 @@ function duQuQueXinDu(ming: string, moRen: number): number {
   return Math.max(0, Math.min(1, yuan))
 }
 
+function duQuHaoMiao(ming: string, moRen: number): number {
+  const yuan = Number(process.env[ming])
+  if (!Number.isFinite(yuan) || yuan <= 0) return moRen
+  return Math.round(yuan)
+}
+
 export const QueXinDuYueShu = {
   get shenJingBing(): number {
     return duQuQueXinDu('SHEN_JING_BING_QUE_XIN_DU_YUE_SHU', 0.7)
@@ -41,6 +47,15 @@ export const ShengLiShiBaiPeiZhi = {
   get biaoBaiHuiFuQueXinDuYueShu(): number {
     return QueXinDuYueShu.biaoBaiHuiFu
   },
+  get biaoBaiFuPanQueXinDuXiaXian(): number {
+    return duQuQueXinDu('BIAO_BAI_FU_PAN_QUE_XIN_DU_XIA_XIAN', 0.5)
+  },
+  get biaoBaiFuPanChaoShiHaoMiao(): number {
+    return duQuHaoMiao('BIAO_BAI_FU_PAN_CHAO_SHI_HAO_MIAO', 8000)
+  },
+  jueDingZuiDaChangShiCiShu: 2,
+  jueDingJiShuQianZhui: 'jue_ding_ji_shu:',
+  jueDingJiShuBaoLiuMiao: 7 * 24 * 60 * 60,
   biaoBaiPanDuanLiShiTiaoShu: 10,
   jianCeLiShiTiaoShu: 10,
   biaoBaiHaoGanDuYuZhi: 800,

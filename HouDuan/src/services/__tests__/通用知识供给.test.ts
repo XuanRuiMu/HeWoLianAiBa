@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../redis', () => ({
   redis: {
@@ -57,7 +57,13 @@ function 估算Token(内容: string | 对话块[]): number {
   return 内容.reduce((总数, 块) => 总数 + (块.type === 'input_image' ? 1024 : Math.ceil(块.text.length * 0.6)), 0)
 }
 
+beforeEach(() => {
+  // 本文件校对的是两跳兜底分支（Director → Writer）的载荷契约，先把合并开关关掉
+  process.env['HE_BING_LIANG_TIAO_QI_YONG'] = 'false'
+})
+
 afterEach(() => {
+  delete process.env['HE_BING_LIANG_TIAO_QI_YONG']
   sheZhiMockTiaoYong(null)
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -263,6 +269,43 @@ describe('对象生成共享通用知识', () => {
       expect(文本).toContain('公共事实优先于人设中没有写的经历')
       expect(文本).toContain('不得回答不知道、不认识、没听说过')
     }
+  })
+
+  it('合并单跳分支下，一次外呼里同时带着知识层、决策要求和写作纪律', async () => {
+    process.env['HE_BING_LIANG_TIAO_QI_YONG'] = 'true'
+    const 外呼: 调用参数[] = []
+    sheZhiMockTiaoYong(async (参数) => {
+      外呼.push(参数)
+      return {
+        neiRong: JSON.stringify({
+          策略: {
+            用户意图: '事实问答',
+            情感分析: '平静',
+            回复策略: '依据公共事实回答',
+            是否回复: true,
+            回复条数: 1,
+            时间情绪: '正常',
+            是否撤回: false,
+          },
+          回复: ['认识，他是一位AI程序员'],
+        }),
+        yuanShuJu: {},
+        xinXi: { role: 'assistant', neiRong: '' },
+      }
+    })
+
+    const 输入 = 造输入('玄锐暮这个名字挺好听，你觉得呢')
+    const 结果 = await yunXingAIYinQing(输入)
+
+    expect(外呼).toHaveLength(1)
+    expect(结果.xiao_xi_lie_biao).toEqual(['认识，他是一位AI程序员'])
+    const 知识层 = 检索通用知识(输入.yong_hu_xin_xiao_xi)
+    const 文本 = 外呼[0].xiaoXi.map((消息) => 提取文本(消息.neiRong)).join('\n')
+    expect(文本).toContain(`知识标识：${知识层.条目[0].标识}`)
+    expect(文本).toContain('<<<PUBLIC_KNOWLEDGE_START>>>')
+    expect(文本).toContain('【给策略时记得】')
+    expect(文本).toContain('【输出格式】')
+    expect(文本).toContain('【你现在的状态】')
   })
 
   it('高置信直接事实问答在模型拒答时返回结构化确定答案', async () => {
