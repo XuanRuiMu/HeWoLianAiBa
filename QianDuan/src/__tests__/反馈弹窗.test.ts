@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
@@ -218,5 +220,20 @@ describe('反馈弹窗', () => {
     expect(wrapper.find('[data-testid="fankui-chenggong"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="fankui-chenggong"]').text()).toContain('abcd1234')
     wrapper.unmount()
+  })
+
+  it('弹窗高度由一条可过渡的数值驱动，滚动条槽恒定', () => {
+    const 源 = readFileSync(resolve(__dirname, '../components/意见反馈/反馈弹窗.vue'), 'utf8')
+    const yangShi = /<style[^>]*>([\s\S]*?)<\/style>/.exec(源)?.[1] ?? ''
+    expect(yangShi, '高度必须走同一条缓动曲线').toContain(
+      'height var(--dongxiao-man) var(--quxian-biao-zhun)',
+    )
+    expect(yangShi, '滚动条槽不能随高度跳').toContain('scrollbar-gutter: stable')
+    expect(源, '高度写成数值，不写 auto').toContain('框.style.height = 写值')
+    expect(源, '目标高 = 固定部分 + 内容自然高，并按 max-height 钳制').toContain(
+      'Math.min(框套高 + 内容自然高.value, 取弹窗上限高(框))',
+    )
+    expect(源, '我的反馈还在加载时不收缩').toContain('我的反馈骨架中.value ? 框.offsetHeight : 0')
+    expect(源, '不许用 v-show 或 display 硬切高度').not.toContain('fankui-kuang--gao')
   })
 })

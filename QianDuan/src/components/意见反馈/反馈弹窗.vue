@@ -72,8 +72,10 @@
             <div ref="juanZhou" class="fankui-juanshou" data-testid="fankui-juanshou">
               <component
                 :is="横滑切换过渡"
+                高度="外层"
                 :键="页签键"
                 :方向="页签方向"
+                @页高="内容自然高 = $event"
                 @切换完成="页签切换完成"
               >
               <div v-if="dangQianBiaoQianYe === 'tiJiao'" class="fankui-neirong" role="tabpanel">
@@ -121,7 +123,7 @@
                   </span>
                 </div>
 
-                <component :is="横滑切换过渡" :键="步骤键" :方向="步骤方向">
+                <component :is="横滑切换过渡" 高度="外层" :键="步骤键" :方向="步骤方向">
                 <div v-if="xuanZeMianBan === 'xiaoXi'" class="fankui-mianban-kuai">
                   <XiaoXiXuanZeMianBan :mo-ren-yu-yin-gu-lv="yiXuanFenLei === 'yuYin'" @fan-hui="关闭步骤面板" />
                 </div>
@@ -391,7 +393,7 @@
                 role="tabpanel"
                 data-testid="fankui-wode-liebiao"
               >
-              <component :is="横滑切换过渡" 过渡="淡化" :键="我的反馈状态键">
+              <component :is="横滑切换过渡" 高度="外层" 过渡="淡化" :键="我的反馈状态键">
               <div v-if="反馈仓库.woDeJiaZaiShiBai" class="wode-cuowu" role="alert">
                 <span>{{ huoQuFanYi('yiJianFanKui', 'woDeJiaZaiShiBai') }}</span>
                 <button type="button" class="fankui-cigongneng-an" @click="jiaZaiWoDeLieBiao(true)">
@@ -602,6 +604,46 @@ const juanZhou = ref<HTMLElement | null>(null)
 const biaoTiBiaoShi = 'fankui-' + Math.random().toString(36).slice(2, 9)
 let xianQianJiaoDian: HTMLElement | null = null
 let xianQianYiChu: string | null = null
+
+const 内容自然高 = ref(0)
+const 我的反馈骨架中 = computed(
+  () =>
+    dangQianBiaoQianYe.value === 'woDe' &&
+    反馈仓库.woDeJiaZaiZhong &&
+    反馈仓库.woDeLieBiao.length === 0,
+)
+let 窗口尺寸监听 = false
+
+function 取弹窗上限高(框: HTMLElement): number {
+  const 值 = Number.parseFloat(getComputedStyle(框).maxHeight)
+  return Number.isFinite(值) && 值 > 0 ? 值 : Number.POSITIVE_INFINITY
+}
+
+function 刷新弹窗高(): void {
+  const 框 = kuang.value
+  const 卷 = juanZhou.value
+  if (!框) return
+  if (!卷 || 内容自然高.value <= 0) {
+    框.style.removeProperty('height')
+    return
+  }
+  if (框.offsetHeight <= 0) return
+  const 框套高 = 框.offsetHeight - 卷.clientHeight
+  const 目标 = Math.min(框套高 + 内容自然高.value, 取弹窗上限高(框))
+  const 收缩后高 = Math.max(目标, 我的反馈骨架中.value ? 框.offsetHeight : 0)
+  const 写值 = `${Math.round(收缩后高 * 10) / 10}px`
+  if (框.style.height !== 写值) 框.style.height = 写值
+}
+
+function 停止弹窗测高(): void {
+  if (窗口尺寸监听) {
+    window.removeEventListener('resize', 刷新弹窗高)
+    窗口尺寸监听 = false
+  }
+}
+
+watch(内容自然高, 刷新弹窗高, { flush: 'post' })
+watch(我的反馈骨架中, 刷新弹窗高, { flush: 'post' })
 
 const manYiDuXuanXiang = [1, 2, 3, 4, 5]
 const manYiDuSeLie = ['#e5484d', '#ef8a3c', '#d8b83a', '#7cc069', '#2f9e56']
@@ -1013,11 +1055,19 @@ watch(
       xuanZeMianBan.value = 'wu'
       cheHuiQueRenId.value = null
       caoZuoCuoWu.value = null
+      内容自然高.value = 0
       jinRu()
+      void nextTick(刷新弹窗高)
+      if (!窗口尺寸监听) {
+        window.addEventListener('resize', 刷新弹窗高)
+        窗口尺寸监听 = true
+      }
     } else if (!zhi && jiuZhi) {
       xuanZeMianBan.value = 'wu'
       cheHuiQueRenId.value = null
       caoZuoCuoWu.value = null
+      内容自然高.value = 0
+      停止弹窗测高()
       liKai()
     }
   },
@@ -1039,6 +1089,7 @@ watch(
 
 onBeforeUnmount(() => {
   document.body.style.overflow = xianQianYiChu || ''
+  停止弹窗测高()
 })
 </script>
 
@@ -1204,6 +1255,7 @@ onBeforeUnmount(() => {
   gap: var(--jiange-12);
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .fankui-neirong {
@@ -1998,7 +2050,9 @@ onBeforeUnmount(() => {
 }
 
 .fankui-kuang {
-  transition: transform var(--dongxiao-man) var(--quxian-tan-chu);
+  transition:
+    transform var(--dongxiao-man) var(--quxian-tan-chu),
+    height var(--dongxiao-man) var(--quxian-biao-zhun);
 }
 
 @media (max-width: 639px) {

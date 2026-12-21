@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import 横滑切换过渡 from '@/components/横滑切换过渡.vue'
@@ -31,6 +31,36 @@ function 取样式(): string {
   return (匹配 as RegExpMatchArray)[1]
 }
 
+interface 可控观察 {
+  触发: () => void
+  断开: boolean
+}
+
+let 观察们: 可控观察[] = []
+
+class 可控ResizeObserver {
+  private 项: 可控观察 | null = null
+
+  constructor(private 回调: ResizeObserverCallback) {}
+
+  observe(): void {
+    this.项 = { 断开: false, 触发: () => this.回调([], this as unknown as ResizeObserver) }
+    观察们.push(this.项)
+  }
+
+  unobserve(): void {}
+
+  disconnect(): void {
+    if (this.项) this.项.断开 = true
+  }
+}
+
+function 触发测量(): void {
+  for (const 项 of 观察们) if (!项.断开) 项.触发()
+}
+
+let 页高 = 320
+
 function 挂载(方向?: '前进' | '后退', 额外: Record<string, unknown> = {}) {
   return mount(横滑切换过渡, {
     props: { 键: '第一页', ...(方向 ? { 方向 } : {}), ...额外 },
@@ -50,6 +80,25 @@ async function 切换(方向?: '前进' | '后退', 额外: Record<string, unkno
 }
 
 describe('横滑切换过渡', () => {
+  let 原页高: PropertyDescriptor | undefined
+
+  beforeEach(() => {
+    原页高 = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')
+    页高 = 320
+    观察们 = []
+    vi.stubGlobal('ResizeObserver', 可控ResizeObserver)
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get: () => 页高,
+    })
+  })
+
+  afterEach(() => {
+    if (原页高) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', 原页高)
+    观察们 = []
+    vi.unstubAllGlobals()
+  })
+
   it('默认方向为前进：进入页挂前进类名，后退类名一个都不出现', async () => {
     const html = await 切换()
     expect(html).toMatch(/heng-hua-qian-jin-enter-(active|from)/)
@@ -99,26 +148,45 @@ describe('横滑切换过渡', () => {
     expect(jieMian).toContain('transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun)')
   })
 
-  it('切换开始时把容器高度锁到旧页高度，页面不跳动', async () => {
-    const 原描述 = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-      configurable: true,
-      get: () => 320,
-    })
-    try {
-      const zuJian = 挂载()
-      await nextTick()
-      await zuJian.setProps({ 键: '第二页' })
-      await nextTick()
-      const rong = zuJian.element as HTMLElement
-      expect(rong.style.height).toBe('320px')
-      expect(取块(取样式(), '.heng-hua-guo-du'), '高度过渡要落在组件样式里').toContain(
-        'height var(--dongxiao-man) var(--quxian-biao-zhun)',
-      )
-      zuJian.unmount()
-    } finally {
-      if (原描述) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', 原描述)
-    }
+  it('自适应模式：容器高度始终是一条数值，挂载即写入，不出现 auto', async () => {
+    const zuJian = 挂载()
+    await nextTick()
+    const rong = zuJian.element as HTMLElement
+    expect(rong.dataset.gaoDu).toBe('自适应')
+    expect(rong.style.height).toBe('320px')
+    expect(取块(取样式(), '.heng-hua-guo-du'), '高度过渡要落在组件样式里').toContain(
+      'height var(--dongxiao-man) var(--quxian-biao-zhun)',
+    )
+    zuJian.unmount()
+  })
+
+  it('自适应模式：切换完成后内容再变高变矮，容器继续纠高，不清回 auto', async () => {
+    const zuJian = 挂载()
+    await nextTick()
+    const rong = zuJian.element as HTMLElement
+    页高 = 640
+    await zuJian.setProps({ 键: '第二页' })
+    await nextTick()
+    触发测量()
+    await nextTick()
+    expect(rong.style.height, '切换后要长到新页高度').toBe('640px')
+    页高 = 480
+    触发测量()
+    await nextTick()
+    expect(rong.style.height, '落定后仍然纠高，不许钉死在旧值').toBe('480px')
+    expect(rong.style.height, '任何时刻都不是 auto').not.toBe('')
+    zuJian.unmount()
+  })
+
+  it('自适应模式把当前页自然高以 页高 事件抛出，外层可据此决定高度', async () => {
+    const zuJian = 挂载()
+    await nextTick()
+    expect(zuJian.emitted('页高')?.at(-1)).toEqual([320])
+    页高 = 520
+    触发测量()
+    await nextTick()
+    expect(zuJian.emitted('页高')?.at(-1)).toEqual([520])
+    zuJian.unmount()
   })
 
   it('反馈弹窗两个页签与步骤切换都走本组件，页面不再用 v-show 硬切', () => {
@@ -127,6 +195,8 @@ describe('横滑切换过渡', () => {
     expect(接入, '页签、步骤、我的反馈状态三层各接一次').toHaveLength(3)
     expect(弹窗).toContain(':键="页签键"')
     expect(弹窗).toContain(':键="步骤键"')
+    expect([...弹窗.matchAll(/高度="外层"/g)], '三处都把高度交给弹窗').toHaveLength(3)
+    expect(弹窗).toContain('@页高="内容自然高 = $event"')
     expect(弹窗).not.toMatch(/v-show="dangQianBiaoQianYe/)
     expect(弹窗).toContain('dangQianBiaoQianYe.value = ye')
   })
@@ -154,7 +224,7 @@ describe('横滑切换过渡', () => {
     expect(全部块.some((匹配) => 匹配[2].includes('position: absolute'))).toBe(true)
   })
 
-  it('反馈弹窗的加载态↔列表态走同一套淡化过渡，高度由组件统一过渡', () => {
+  it('反馈弹窗的加载态↔列表态走同一套淡化过渡，高度交给弹窗统一过渡', () => {
     const 弹窗 = readFileSync(resolve(__dirname, '../components/意见反馈/反馈弹窗.vue'), 'utf8')
     expect(弹窗).toContain('过渡="淡化"')
     expect(弹窗).toContain(':键="我的反馈状态键"')
@@ -162,34 +232,44 @@ describe('横滑切换过渡', () => {
     expect(弹窗).not.toContain('fankui-zhuangtai')
   })
 
-  it('撑满模式给整页级使用：根元素占满、锁高与高度过渡全部让位', async () => {
-    const 原描述 = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 320 })
-    try {
-      const zuJian = 挂载(undefined, { 撑满: true })
-      await nextTick()
-      expect(zuJian.classes()).toContain('heng-hua-guo-du--cheng-man')
-      await zuJian.setProps({ 键: '第二页' })
-      await nextTick()
-      expect((zuJian.element as HTMLElement).style.height).toBe('')
-      zuJian.unmount()
-    } finally {
-      if (原描述) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', 原描述)
-    }
+  it('撑满模式给整页级使用：根元素占满，组件不写内联高度', async () => {
+    const zuJian = 挂载(undefined, { 高度: '撑满' })
+    await nextTick()
+    expect(zuJian.classes()).toContain('heng-hua-guo-du--cheng-man')
+    expect(zuJian.attributes('data-gao-du')).toBe('撑满')
+    await zuJian.setProps({ 键: '第二页' })
+    await nextTick()
+    触发测量()
+    await nextTick()
+    expect((zuJian.element as HTMLElement).style.height).toBe('')
+    expect(zuJian.emitted('页高')).toBeUndefined()
+    zuJian.unmount()
     expect(取块(取样式(), '.heng-hua-guo-du--cheng-man')).toContain('height: 100%')
   })
 
-  it('新页更高时容器直接长到目标高度，不把入场内容裁在旧的矮框里', () => {
-    expect(源码, '入场高必须取旧高与新页自然高的较大者').toContain('Math.max(旧高, 新高)')
-    expect(源码, '过渡期只跟随变高，避免中途缩回去裁掉入场内容').toContain('if (高 > 当前高() + 1) 动画到(高)')
-    expect(源码, '收尾时再从锁定高度平滑收到新页自然高').toContain('动画到(自然高)')
+  it('外层模式：高度由外层容器决定，组件只报告自然高、绝不写内联高度', async () => {
+    页高 = 700
+    const zuJian = 挂载(undefined, { 高度: '外层' })
+    await nextTick()
+    const rong = zuJian.element as HTMLElement
+    expect(rong.dataset.gaoDu).toBe('外层')
+    expect(rong.style.height).toBe('')
+    expect(zuJian.emitted('页高')?.at(-1)).toEqual([700])
+    页高 = 400
+    await zuJian.setProps({ 键: '第二页' })
+    await nextTick()
+    触发测量()
+    await nextTick()
+    expect(rong.style.height, '外层模式下组件不许插手高度').toBe('')
+    expect(zuJian.emitted('页高')?.at(-1), '自然高要跟着新页走').toEqual([400])
+    zuJian.unmount()
   })
 
-  it('收尾先从锁定高度平滑收到新页自然高，再清内联高，不在切完瞬间跳高', () => {
-    const 收尾段 = 源码.slice(源码.indexOf('function 收尾('), 源码.indexOf('watch('))
-    const 动画位 = 收尾段.indexOf('动画到(自然高)')
-    expect(动画位, '收尾缺少收缩动画').toBeGreaterThan(-1)
-    expect(收尾段.indexOf('已完成 = true', 动画位), '先动画后落定').toBeGreaterThan(动画位)
+  it('高度所有权只有一处：组件内没有钉旧高、瞬时清 auto 这类 JS 补丁', () => {
+    expect(源码, '不许再用内联 transition 关闭/恢复来打补丁').not.toContain('style.transition')
+    expect(源码, '不许把高度清成 auto').not.toContain('清空高度')
+    expect(源码, '不许再把旧高与新页高取最大后钉住').not.toContain('Math.max(旧高')
+    expect(源码, '不许再用 已完成 早退掐断纠高').not.toContain('已完成')
   })
 
   it('组件不写死任何玩家可见文案', () => {
