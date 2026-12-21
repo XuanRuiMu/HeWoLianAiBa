@@ -61,17 +61,14 @@
           />
           <div
             class="biaodan-xingwei"
-            :class="moShi === 'dengLu' ? 'denglu-moshi' : 'zhuce-moshi'"
+            :class="[
+              moShi === 'dengLu' ? 'denglu-moshi' : 'zhuce-moshi',
+              { 'ye-gao-jiu-xu': yeGaoJiuXu },
+            ]"
+            :style="{ '--renzheng-ye-xu': yeXu, '--renzheng-ye-gao': yeGao === null ? 'auto' : yeGao + 'px' }"
           >
-            <div
-              class="biaodan-moshi-pane denglu-moshi-pane"
-              :class="{ 'shi-fu-yong': moShi === 'dengLu' }"
-              :inert="moShi !== 'dengLu'"
-            >
-              <Transition :name="qieHuanDongHua" @before-leave="biaoJiLiChangBiaoDan">
+            <div class="biaodan-moshi-pane denglu-moshi-pane" :inert="moShi !== 'dengLu'">
           <form
-            v-if="moShi === 'dengLu'"
-            key="dengLu"
             class="denglu-biaodan"
             data-form-mode="dengLu"
             :aria-hidden="moShi !== 'dengLu' ? 'true' : undefined"
@@ -225,17 +222,9 @@
                 }}
               </button>
           </form>
-              </Transition>
             </div>
-            <div
-              class="biaodan-moshi-pane zhuce-moshi-pane"
-              :class="{ 'shi-fu-yong': moShi !== 'dengLu' }"
-              :inert="moShi === 'dengLu'"
-            >
-              <Transition :name="qieHuanDongHua" @before-leave="biaoJiLiChangBiaoDan">
+            <div class="biaodan-moshi-pane zhuce-moshi-pane" :inert="moShi !== 'zhuCe'">
           <form
-            v-if="moShi === 'zhuCe'"
-            key="zhuCe"
             class="zhuce-biaodan"
             data-form-mode="zhuCe"
             :aria-hidden="moShi !== 'zhuCe' ? 'true' : undefined"
@@ -442,14 +431,14 @@
               </button>
 
           </form>
-          </Transition>
-
-          <Transition :name="qieHuanDongHua" @before-leave="biaoJiLiChangBiaoDan">
+            </div>
+            <div class="biaodan-moshi-pane feidalu-moshi-pane" :inert="moShi !== 'feiDaLu'">
           <form
-            v-if="moShi === 'feiDaLu'"
-            key="feiDaLu"
             class="zhuce-biaodan fei-daLu-biaodan"
             data-form-mode="feiDaLu"
+            :aria-hidden="moShi !== 'feiDaLu' ? 'true' : undefined"
+            :inert="moShi !== 'feiDaLu' ? true : undefined"
+            :tabindex="moShi !== 'feiDaLu' ? '-1' : undefined"
             @submit.prevent="zhiXingFeiDaLuZhuCe"
           >
               <h2 class="fei-daLu-biao-ti">{{ huoQuFanYi('ui', 'feiDaLuZhuCeBiaoTi') }}</h2>
@@ -593,8 +582,7 @@
                 {{ huoQuFanYi('ui', 'fanHuiDaLuZhuCe') }}
               </button>
           </form>
-          </Transition>
-          </div>
+            </div>
           </div>
           </div>
           <div
@@ -684,8 +672,20 @@ const HuoQuXiangGang = '852'
 const FeiDaLuPaiChuQuHao = [DaLuQuHao]
 const dengLuTuiChangZhong = inject<Ref<boolean>>('dengLuTuiChangZhong', ref(false))
 const moShi = ref<MoShiLeiXing>(bd.moShi)
-const qieHuanFangXiang = ref<'you' | 'zuo'>('you')
-const qieHuanDongHua = computed(() => `biaodan-qiehuan-${qieHuanFangXiang.value}`)
+const YeXuBiao: Record<MoShiLeiXing, number> = { dengLu: 0, zhuCe: 1, feiDaLu: 2 }
+const yeXu = computed(() => YeXuBiao[moShi.value])
+const YeBiaoDanXuanZe: Record<MoShiLeiXing, string> = {
+  dengLu: 'form[data-form-mode="dengLu"]',
+  zhuCe: 'form[data-form-mode="zhuCe"]',
+  feiDaLu: 'form[data-form-mode="feiDaLu"]',
+}
+const yeGao = ref<number | null>(null)
+const yeGaoJiuXu = ref(false)
+const YeShouGeShuRuKuang: Record<MoShiLeiXing, string> = {
+  dengLu: '#denglu-shoujihao',
+  zhuCe: '#zhuce-shoujihao',
+  feiDaLu: '#feidalu-shoujihao',
+}
 
 const 副标题词键 = [
   'dengLuFuBiaoTiCi1',
@@ -722,6 +722,12 @@ watch(moShi, (xinMoShi) => {
   emit('gengXinMoShi', 存储模式)
   fuMoShi.value = 存储模式
 })
+
+watch(
+  moShi,
+  (xinMoShi) => tongBuYeGao(xinMoShi),
+  { flush: 'pre' },
+)
 
 const dengLuShouJiHao = computed({
   get: () => bd.dengLuShouJiHao,
@@ -880,6 +886,29 @@ const fuDongZiDongYingShe: Record<FuDongZiDuanMing, Ref<boolean>> = {
   zhuCeMiMa: zhuCeMiMaZiDong,
 }
 
+const 掩码重绘时刻 = new WeakMap<HTMLInputElement, number>()
+
+function 强制重绘MiMa掩码(yuanSu: HTMLInputElement | null): void {
+  if (!yuanSu || yuanSu.type !== 'password' || yuanSu.value === '') return
+  const xianZai = Date.now()
+  const shangCi = 掩码重绘时刻.get(yuanSu)
+  if (shangCi !== undefined && xianZai - shangCi < 200) return
+  掩码重绘时刻.set(yuanSu, xianZai)
+  const youJiaoDian = document.activeElement === yuanSu
+  const xuanQuQi = youJiaoDian ? yuanSu.selectionStart : null
+  const xuanQuZhong = youJiaoDian ? yuanSu.selectionEnd : null
+  yuanSu.type = 'text'
+  yuanSu.type = 'password'
+  if (!youJiaoDian) return
+  yuanSu.focus({ preventScroll: true })
+  if (xuanQuQi === null || xuanQuZhong === null) return
+  try {
+    yuanSu.setSelectionRange(xuanQuQi, xuanQuZhong)
+  } catch {
+    return
+  }
+}
+
 function tongBuShiJiZhi(shijian: Event, ziDuanMing: FuDongZiDuanMing) {
   const shuRuKuang = shijian.target as HTMLInputElement | null
   if (!shuRuKuang) return
@@ -906,6 +935,7 @@ function chuLiZiDongTianChong(shijian: Event, ziDuanMing: FuDongZiDuanMing) {
   if (muBiao.value !== shiJiZhi) {
     muBiao.value = shiJiZhi
   }
+  强制重绘MiMa掩码(shuRuKuang)
 }
 
 function tongBuSuoYouHuiTian(baoLiuDangQianKongZhi = false) {
@@ -936,10 +966,15 @@ function tongBuSuoYouHuiTian(baoLiuDangQianKongZhi = false) {
     }
     if (muBiao.value !== shiJiZhi) muBiao.value = shiJiZhi
     ziDongBiaoZhi.value = shiJiZhi.length > 0
+    let shiZiDongTianChong: boolean
     try {
-      if (yuanSu.matches(':-webkit-autofill')) ziDongBiaoZhi.value = true
+      shiZiDongTianChong = yuanSu.matches(':-webkit-autofill')
     } catch {
-      continue
+      shiZiDongTianChong = false
+    }
+    if (shiZiDongTianChong) {
+      ziDongBiaoZhi.value = true
+      强制重绘MiMa掩码(yuanSu)
     }
   }
 }
@@ -1263,10 +1298,49 @@ watch(zhuCeYongHuMing, (val) => (bd.zhuCeYongHuMing = val))
 watch(zhuCeMiMa, (val) => (bd.zhuCeMiMa = val))
 watch(zhuCeChuShengRiQi, (val) => (bd.zhuCeChuShengRiQi = val))
 
-function biaoJiLiChangBiaoDan(yuanSu: Element) {
-  yuanSu.setAttribute('aria-hidden', 'true')
-  yuanSu.setAttribute('inert', '')
-  yuanSu.setAttribute('tabindex', '-1')
+function liangYeZiRanGao(xinMoShi: MoShiLeiXing): number {
+  const biaoDan = biaodanRongqi.value?.querySelector(
+    YeBiaoDanXuanZe[xinMoShi],
+  ) as HTMLElement | null
+  if (!biaoDan) return 0
+  return +biaoDan.getBoundingClientRect().height.toFixed(1)
+}
+
+let yeGaoHuiFuId: number | null = null
+
+function sheYeGao(gao: number, dongHua: boolean): void {
+  if (gao <= 0) return
+  if (yeGao.value !== null && Math.abs(gao - yeGao.value) < 0.5) return
+  if (!dongHua) {
+    if (yeGaoHuiFuId !== null) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(yeGaoHuiFuId)
+      yeGaoHuiFuId = null
+    }
+    yeGaoJiuXu.value = false
+  }
+  yeGao.value = gao
+  if (dongHua || typeof requestAnimationFrame !== 'function') {
+    if (dongHua) yeGaoJiuXu.value = true
+    return
+  }
+  yeGaoHuiFuId = requestAnimationFrame(() => {
+    yeGaoHuiFuId = requestAnimationFrame(() => {
+      yeGaoHuiFuId = null
+      yeGaoJiuXu.value = true
+    })
+  })
+}
+
+function tongBuYeGao(xinMoShi: MoShiLeiXing, dongHua = true): void {
+  sheYeGao(liangYeZiRanGao(xinMoShi), dongHua)
+}
+
+function luoDaoYeShouGeShuRuKuang(xinMoShi: MoShiLeiXing): void {
+  const yuanSu = biaodanRongqi.value?.querySelector(
+    YeShouGeShuRuKuang[xinMoShi],
+  ) as HTMLInputElement | null
+  if (!yuanSu || yuanSu.disabled) return
+  yuanSu.focus({ preventScroll: true })
 }
 
 function qieHuanMoShi(xinMoShi: MoShiLeiXing) {
@@ -1280,7 +1354,6 @@ function qieHuanMoShi(xinMoShi: MoShiLeiXing) {
     feiDaLuZhuCeZhong.value = false
   }
   qingLiQianTai()
-  qieHuanFangXiang.value = xinMoShi === 'dengLu' ? 'zuo' : 'you'
   const dangQianJiaoDian = document.activeElement as HTMLElement | null
   if (
     dangQianJiaoDian &&
@@ -1292,7 +1365,9 @@ function qieHuanMoShi(xinMoShi: MoShiLeiXing) {
   }
   const gundongQu = biaodanRongqi.value?.querySelector('.biaodan-gundong') as HTMLElement | null
   if (gundongQu) gundongQu.scrollTop = 0
+  tongBuYeGao(xinMoShi)
   moShi.value = xinMoShi
+  void nextTick(() => luoDaoYeShouGeShuRuKuang(xinMoShi))
 }
 
 onMounted(() => {
@@ -1317,8 +1392,12 @@ onMounted(() => {
     }
   })
   qiDongHuiTianLunXun()
+  tongBuYeGao(moShi.value, false)
   if (typeof ResizeObserver === 'function') {
-    gundongGuangChaQi = new ResizeObserver(() => gengXinHuaKuai())
+    gundongGuangChaQi = new ResizeObserver(() => {
+      gengXinHuaKuai()
+      tongBuYeGao(moShi.value, false)
+    })
     const xingweiYuanSu = gundongRongQi.value?.querySelector('.biaodan-xingwei') ?? null
     if (gundongRongQi.value) gundongGuangChaQi.observe(gundongRongQi.value)
     if (xingweiYuanSu) gundongGuangChaQi.observe(xingweiYuanSu)
@@ -1977,7 +2056,6 @@ async function zhiXingZhuCe() {
   position: relative;
   max-height: 100%;
   overflow: hidden;
-  transition: height var(--dongxiao-te-man) var(--quxian-biao-zhun);
 }
 
 .biaodan-rongqi::before {
@@ -2247,23 +2325,26 @@ async function zhiXingZhuCe() {
 }
 
 .biaodan-xingwei {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, 100%);
+  grid-template-rows: 1fr;
+  align-items: stretch;
   min-height: 0;
   width: 100%;
+  height: var(--renzheng-ye-gao, auto);
+  transform: translateX(calc(var(--renzheng-ye-xu, 0) * -100%));
+}
+
+.biaodan-xingwei.ye-gao-jiu-xu {
+  transition:
+    transform var(--renzheng-qiehuan-shi-chang) var(--quxian-biao-zhun),
+    height var(--renzheng-qiehuan-shi-chang) var(--quxian-biao-zhun);
 }
 
 .biaodan-moshi-pane {
-  display: grid;
-  grid-template-rows: 0fr;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
-  flex-shrink: 0;
-  transition: grid-template-rows var(--dongxiao-te-man) var(--quxian-biao-zhun);
-}
-
-.biaodan-moshi-pane.shi-fu-yong {
-  grid-template-rows: 1fr;
 }
 
 .denglu-biaodan,
@@ -2299,42 +2380,6 @@ async function zhiXingZhuCe() {
 .biaodan-gundong:hover::-webkit-scrollbar-thumb,
 .biaodan-gundong:focus-within::-webkit-scrollbar-thumb {
   background: var(--gundong-tiao-huakuai);
-}
-
-.biaodan-qiehuan-you-enter-active,
-.biaodan-qiehuan-zuo-enter-active {
-  transition:
-    opacity var(--renzheng-qiehuan-shi-chang) var(--quxian-biao-zhun),
-    transform var(--renzheng-qiehuan-shi-chang) var(--quxian-biao-zhun);
-}
-
-.biaodan-qiehuan-you-leave-active,
-.biaodan-qiehuan-zuo-leave-active {
-  position: relative;
-  pointer-events: none;
-  transition:
-    opacity var(--renzheng-qiehuan-shi-chang) var(--quxian-biao-zhun),
-    transform var(--renzheng-qiehuan-shi-chang) var(--quxian-biao-zhun);
-}
-
-.biaodan-qiehuan-you-enter-from {
-  opacity: 0;
-  transform: translateX(var(--renzheng-qiehuan-weiyi));
-}
-
-.biaodan-qiehuan-you-leave-to {
-  opacity: 0;
-  transform: translateX(calc(var(--renzheng-qiehuan-weiyi) * -1));
-}
-
-.biaodan-qiehuan-zuo-enter-from {
-  opacity: 0;
-  transform: translateX(calc(var(--renzheng-qiehuan-weiyi) * -1));
-}
-
-.biaodan-qiehuan-zuo-leave-to {
-  opacity: 0;
-  transform: translateX(var(--renzheng-qiehuan-weiyi));
 }
 
 .biaoqian-qiehuan {
@@ -2801,22 +2846,11 @@ async function zhiXingZhuCe() {
   }
 
   .biaodan-rongqi,
+  .biaodan-xingwei,
   .biaodan-moshi-pane,
   .biaodan-gundong,
-  .gundong-huakuai,
-  .biaodan-qiehuan-you-enter-active,
-  .biaodan-qiehuan-you-leave-active,
-  .biaodan-qiehuan-zuo-enter-active,
-  .biaodan-qiehuan-zuo-leave-active {
+  .gundong-huakuai {
     transition: none !important;
-  }
-
-  
-  .biaodan-qiehuan-you-enter-from,
-  .biaodan-qiehuan-you-leave-to,
-  .biaodan-qiehuan-zuo-enter-from,
-  .biaodan-qiehuan-zuo-leave-to {
-    transform: none;
   }
 }
 
@@ -2930,6 +2964,11 @@ async function zhiXingZhuCe() {
   font-size: var(--shuru-kuang-zihao);
   letter-spacing: 0.02em;
   -webkit-text-fill-color: var(--ka-zhu-wen);
+}
+
+:deep(.fenlie-shuru[type='password']) {
+  font-family: var(--ziti-jiazu);
+  letter-spacing: 0;
 }
 
 :deep(.fenlie-shuru:-webkit-autofill),
