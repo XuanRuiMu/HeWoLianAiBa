@@ -581,8 +581,10 @@ describe('FP11 聊天排版守卫', () => {
   })
 
   it('气泡宽度用令牌脱离126px固定预留，头像与本人态同基准', () => {
-    const 普通 = 取行规则('.yonghu-xiaoxi .qipao-waike,\n.jiaose-xiaoxi .qipao-waike')
+    const 起 = 消息行源.indexOf(String.fromCharCode(10) + '.qipao-waike {')
+    const 普通 = 消息行源.slice(起, 消息行源.indexOf('}', 起) + 1)
     expect(普通).toContain('max-width: var(--xiaoxi-qipao-zuidakuan)')
+    expect(普通).toContain('min-width: 0')
     const 令牌 = 取令牌('--xiaoxi-qipao-zuidakuan')
     expect(令牌).toContain('--touxiang-kuan')
     expect(令牌).toContain('--jiange-10')
@@ -601,7 +603,7 @@ describe('FP11 聊天排版守卫', () => {
   it('待发与已发字体行高同源，短文本正常断行而非任意折行', () => {
     expect(取令牌('--shuru-kuang-zihao')).toBe('var(--qipao-zihao)')
     expect(取令牌('--shuru-kuang-hangao')).toBe('var(--qipao-hangao)')
-    expect(取规则(气泡容器源, '.qipao-neirong')).toContain('overflow-wrap: break-word')
+    expect(取规则(气泡容器源, '.qipao-neirong')).toContain('overflow-wrap: anywhere')
     expect(气泡容器源).toContain('word-break: normal')
     expect(气泡容器源).not.toContain('word-break: break-word')
   })
@@ -609,6 +611,6 @@ describe('FP11 聊天排版守卫', () => {
   it('排版宽度不写死平台值，跨屏只走视口无关令牌', () => {
     expect(取令牌('--xiaoxi-qipao-zuidakuan')).not.toContain('vw')
     expect(取行规则('.xiaoxi-xiangmu')).not.toMatch(/max-width:\s*\d+px/)
-    expect(消息行源).toContain('max-width: min(calc(100% - 126px), 680px)')
+    expect(消息行源).not.toMatch(/calc\(100% - \d+px\)/)
   })
 })

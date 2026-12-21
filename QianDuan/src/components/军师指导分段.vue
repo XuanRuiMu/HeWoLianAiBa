@@ -154,7 +154,7 @@ onUnmounted(() => {
   line-height: 1.6;
   margin: 0;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .zhidian-neirong {
@@ -197,6 +197,6 @@ onUnmounted(() => {
   line-height: 1.6;
   margin: 0;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 </style>

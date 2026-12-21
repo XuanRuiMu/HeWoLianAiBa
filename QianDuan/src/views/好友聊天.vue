@@ -1519,6 +1519,7 @@ onBeforeUnmount(() => {
   position: relative;
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 .xin-xiaoxi-fubiao {
   position: absolute;

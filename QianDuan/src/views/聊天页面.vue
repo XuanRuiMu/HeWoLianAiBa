@@ -1661,6 +1661,7 @@ onBeforeUnmount(() => {
   --liaotian-gundong-tiao-hover: rgba(80, 80, 80, 0.95);
   --liaotian-gundong-tiao-track: rgba(140, 140, 140, 0.16);
   overflow-y: auto;
+  overflow-x: hidden;
   min-height: 0;
   -webkit-overflow-scrolling: touch;
   scroll-padding-bottom: calc(var(--jiange-zhong) + var(--jiange-4));
@@ -1683,6 +1684,7 @@ onBeforeUnmount(() => {
 .xiaoxi-liebiao {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   margin-top: auto;
 }
 

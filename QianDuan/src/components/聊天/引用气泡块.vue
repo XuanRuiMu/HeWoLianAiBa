@@ -92,7 +92,8 @@ function dingWei(): void {
   box-sizing: border-box;
   display: block;
   width: fit-content;
-  max-width: var(--yinyong-kuai-zuida-kuan);
+  max-width: min(var(--yinyong-kuai-zuida-kuan), 100%);
+  min-width: 0;
   margin-top: var(--yinyong-kuai-shang-jian-ju);
   padding: var(--yinyong-kuang-neidian);
   padding-left: var(--yinyong-kuai-zuo-neidian);
@@ -107,7 +108,7 @@ function dingWei(): void {
   overflow: hidden;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 

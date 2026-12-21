@@ -199,11 +199,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* 换行与断词由气泡容器统一声明（气泡容器的宽度不变量），这里只保留行内排版本身 */
 .wenben-neilian {
   display: inline;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  word-break: normal;
 }
 
 .wenben-neilian-jixian {
@@ -214,8 +212,7 @@ onBeforeUnmount(() => {
 }
 
 .wenben-neilian-wenzi {
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
+  display: inline;
 }
 
 .wenben-neilian-biaoqing-kuai {

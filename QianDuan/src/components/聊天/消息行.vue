@@ -163,25 +163,11 @@ const emit = defineEmits<{
   margin-right: var(--jiange-10);
 }
 
+/* 气泡宽度预算唯一来源：令牌 = min(行宽 - 头像 - 间距, 680px)，缩放到任何视口都只改这一处 */
 .qipao-waike {
   position: relative;
-  max-width: min(calc(100% - 126px), 680px);
-}
-
-.yonghu-xiaoxi .qipao-waike,
-.jiaose-xiaoxi .qipao-waike {
+  min-width: 0;
   max-width: var(--xiaoxi-qipao-zuidakuan);
-}
-
-@media (max-width: 480px) {
-  .qipao-waike {
-    max-width: min(calc(100% - 120px), 680px);
-  }
-
-  .yonghu-xiaoxi .qipao-waike,
-  .jiaose-xiaoxi .qipao-waike {
-    max-width: var(--xiaoxi-qipao-zuidakuan);
-  }
 }
 
 .qipao-waike.tupian-waike {

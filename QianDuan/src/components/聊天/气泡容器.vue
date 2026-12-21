@@ -43,6 +43,7 @@ withDefaults(
   position: relative;
   display: inline-block;
   box-sizing: border-box;
+  min-width: 0;
   max-width: 100%;
   padding: var(--jiange-9) var(--jiange-13);
   border: none;
@@ -54,8 +55,9 @@ withDefaults(
   font-weight: var(--qipao-xuan-zhong-zi-zhong);
   line-height: var(--qipao-hangao);
   text-align: left;
+  /* 换行策略唯一归属：气泡本体定，气泡内容器与其中的文本一律继承，子组件不得再各自声明 */
   white-space: pre-wrap;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   word-break: normal;
   box-shadow: var(--qipao-miaoBian-yangShi, none);
 }
@@ -80,6 +82,13 @@ withDefaults(
   column-gap: var(--jiange-1);
   min-height: 1.45em;
   min-height: 1lh;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 宽度不变量：气泡内的每个子项都必须能被压到气泡可用宽度以内，长 token 只能断行、不能越界 */
+.qipao-neirong > *,
+.qipao-neirong-neirong > * {
   min-width: 0;
   max-width: 100%;
 }

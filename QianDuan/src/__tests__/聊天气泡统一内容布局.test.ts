@@ -43,8 +43,6 @@ describe('聊天气泡统一内容布局', () => {
     expect(包.text()).toContain('你好')
     const 行内容器 = 取规则('.wenben-neilian')
     expect(行内容器).toContain('display: inline')
-    expect(行内容器).toContain('white-space: pre-wrap')
-    expect(行内容器).toContain('overflow-wrap: break-word')
     expect(行内容器).not.toContain('flex')
     expect(行内容器).not.toContain('column-gap')
     const 表情块 = 取规则('.wenben-neilian-biaoqing-kuai')
@@ -80,6 +78,25 @@ describe('聊天气泡统一内容布局', () => {
     expect(片段元素序号表([], 'weiXinBiaoQing')).toEqual([])
     expect(文本内联源).toContain('片段元素序号表')
     expect(文本内联源.match(/序号表\[序\]/g) ?? []).toHaveLength(2)
+  })
+
+  it('气泡内容宽度与换行只有一处声明：气泡容器定策略，文本内联只保留行内排版', () => {
+    const 容器源 = 读('components/聊天/气泡容器.vue')
+    const 容器规则 = new RegExp('\\.qipao-neirong \\{[^}]*\\}').exec(容器源)?.[0] ?? ''
+    expect(容器规则).toContain('box-sizing: border-box')
+    expect(容器规则).toContain('max-width: 100%')
+    expect(容器规则).toContain('min-width: 0')
+    expect(容器规则).toContain('white-space: pre-wrap')
+    expect(容器规则).toContain('overflow-wrap: anywhere')
+    expect(容器规则).toContain('word-break: normal')
+    const 子项规则 = new RegExp('\\.qipao-neirong > \\*,\\n\\.qipao-neirong-neirong > \\* \\{[^}]*\\}').exec(容器源)?.[0] ?? ''
+    expect(子项规则).toContain('min-width: 0')
+    expect(子项规则).toContain('max-width: 100%')
+    for (const 源 of [文本内联源, 读('components/聊天/图文块.vue')]) {
+      expect(源).not.toContain('overflow-wrap')
+      expect(源).not.toContain('word-break')
+      expect(源).not.toContain('white-space')
+    }
   })
 
   it('语音气泡保留自己的内容结构，不套文字内容层', () => {

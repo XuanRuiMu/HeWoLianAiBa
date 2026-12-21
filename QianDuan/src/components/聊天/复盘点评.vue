@@ -50,7 +50,8 @@ const biaoQian = computed(() => huoQuFanYi('zhanJi', 'fuPanPiZhuBiaoQian'))
 }
 
 .fupan-pizhu-qipao {
-  max-width: min(calc(100% - 126px), 520px);
+  max-width: min(calc(100% - var(--touxiang-kuan) - var(--jiange-10)), 520px);
+  min-width: 0;
   padding: var(--jiange-xiao) var(--jiange-12);
   border-radius: 8px;
   background: rgba(108, 92, 231, 0.12);
@@ -58,7 +59,7 @@ const biaoQian = computed(() => huoQuFanYi('zhanJi', 'fuPanPiZhuBiaoQian'))
   border-left-width: 3px;
   font-size: 13px;
   line-height: 1.5;
-  word-break: break-word;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--jiange-4);
@@ -104,11 +105,5 @@ const biaoQian = computed(() => huoQuFanYi('zhanJi', 'fuPanPiZhuBiaoQian'))
 .fupan-pizhu-neirong {
   color: var(--wenben-zhuse);
   white-space: pre-wrap;
-}
-
-@media (max-width: 480px) {
-  .fupan-pizhu-qipao {
-    max-width: min(calc(100% - 120px), 420px);
-  }
 }
 </style>
