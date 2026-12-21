@@ -1,5 +1,6 @@
 import { nextTick, onActivated, onBeforeUnmount, onDeactivated } from 'vue'
 import { useRoute } from 'vue-router'
+import { 免全局过渡 } from '@/router/过渡策略'
 import { 声明页面就绪, 标记页面就绪, 撤销页面就绪 } from '@/router/页面就绪'
 
 export const 单图解码上限毫秒 = 1500
@@ -32,9 +33,9 @@ export async function 解码首屏图片(根: ParentNode = document): Promise<vo
   await Promise.all(图列.map((图) => 解一张(图 as 可解码图)))
 }
 
-function 取路由对象(): { path?: unknown } | undefined {
+function 取路由对象(): { path?: unknown; meta?: unknown } | undefined {
   try {
-    return useRoute() as { path?: unknown } | undefined
+    return useRoute() as { path?: unknown; meta?: unknown } | undefined
   } catch {
     return undefined
   }
@@ -45,21 +46,23 @@ export function use页面就绪(取容器?: () => ParentNode | null): {
   首屏就绪: () => Promise<void>
 } {
   const 路由 = 取路由对象()
+  const 免上报 = 免全局过渡(路由?.meta)
   const 取路径 = (): string => (路由 && typeof 路由.path === 'string' ? 路由.path : '')
   let 已声明路径 = 取路径()
   let 已上报 = false
-  if (已声明路径) 声明页面就绪(已声明路径)
+  if (!免上报 && 已声明路径) 声明页面就绪(已声明路径)
 
   function 对齐声明(): void {
     const 当前 = 取路径()
     if (!当前 || 当前 === 已声明路径) return
-    声明页面就绪(当前)
     已声明路径 = 当前
     已上报 = false
+    if (免上报) return
+    声明页面就绪(当前)
   }
 
   function 上报就绪(): void {
-    if (已上报) return
+    if (免上报 || 已上报) return
     对齐声明()
     if (!已声明路径) return
     已上报 = true
@@ -67,6 +70,7 @@ export function use页面就绪(取容器?: () => ParentNode | null): {
   }
 
   async function 首屏就绪(): Promise<void> {
+    if (免上报) return
     await nextTick()
     await 解码首屏图片(取容器?.() ?? document)
     上报就绪()

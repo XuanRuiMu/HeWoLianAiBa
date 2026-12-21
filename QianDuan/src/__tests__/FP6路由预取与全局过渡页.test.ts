@@ -277,7 +277,7 @@ describe('FP-6 路由表与全局接入契约', () => {
     }
   })
 
-  it('守卫：令牌校验通过后才预取，登录后任何路由都要铺墨（不存在免墨豁免）', () => {
+  it('守卫：令牌校验通过后才预取，墨层豁免只由 需要全局过渡 统一裁决', () => {
     const 源 = 读源('router/路由表.ts')
     expect(源).toMatch(/tuiJinLuYouPiCi\(\)/)
     expect(源).toMatch(
@@ -285,8 +285,8 @@ describe('FP-6 路由表与全局接入契约', () => {
     )
     expect(源).toMatch(/if \(from\.matched\.length === 0\) return[\s\S]*?await kaiShiLuYouYuQu\(/)
     expect(源, '资料设置向导等登录后页面不许跳过墨层').not.toContain('免墨过渡路由')
-    expect(源, '导航条件只允许首帧与同路径两种豁免').toMatch(
-      /if \(to\.path === from\.path\) return\s+await kaiShiLuYouYuQu/,
+    expect(源, '墨层豁免（令牌/同路径/路由 meta 判据）只许走统一判据').toMatch(
+      /if \(!需要全局过渡\(\{ 元: to\.meta, 同路径: to\.path === from\.path, 有令牌: youLingPai \}\)\) return/,
     )
   })
 

@@ -10,6 +10,7 @@ import {
   zhongZhiYuQu,
   取当前路由批次,
 } from './预取'
+import { 需要全局过渡 } from './过渡策略'
 
 const jiaZaiGuoWangZhanJi = () => import('@/views/过往战绩.vue')
 const jiaZaiTongZhiYe = () => import('@/views/通知页面.vue')
@@ -69,13 +70,13 @@ const luYou: RouteRecordRaw[] = [
         path: 'chat/:huiHuaId',
         name: 'liaoTian',
         component: () => import('@/views/聊天页面.vue'),
-        meta: { xuYaoDengLu: true, shouYeJiuXu: true },
+        meta: { xuYaoDengLu: true, shouYeJiuXu: true, buBoQuanJuGuoDu: true },
       },
       {
         path: 'tian-jia-wei-xin',
         name: 'tianJiaWeiXin',
         component: () => import('@/views/添加微信.vue'),
-        meta: { xuYaoDengLu: true },
+        meta: { xuYaoDengLu: true, buBoQuanJuGuoDu: true },
       },
       {
         path: 'guo-wang-zhan-ji',
@@ -98,7 +99,7 @@ const luYou: RouteRecordRaw[] = [
         path: 'zai-ru/:jiaoSeId',
         name: 'zaiRuLiaoTian',
         component: () => import('@/views/载入聊天.vue'),
-        meta: { xuYaoDengLu: true },
+        meta: { xuYaoDengLu: true, buBoQuanJuGuoDu: true },
       },
       {
         path: 'zhang-hao-an-quan',
@@ -185,7 +186,7 @@ const luYou: RouteRecordRaw[] = [
         path: 'hao-you/:haoYouId',
         name: 'haoYouLiaoTian',
         component: () => import('@/views/好友聊天.vue'),
-        meta: { xuYaoDengLu: true, shouYeJiuXu: true },
+        meta: { xuYaoDengLu: true, shouYeJiuXu: true, buBoQuanJuGuoDu: true },
       },
       {
         path: 'qi-pao-she-zhi',
@@ -241,9 +242,8 @@ router.beforeEach(async (to, from) => {
   if (to.meta.xuYaoDengLu && !youLingPai) {
     return { name: 'dengLu', replace: true }
   }
-  if (!youLingPai) return
   if (from.matched.length === 0) return
-  if (to.path === from.path) return
+  if (!需要全局过渡({ 元: to.meta, 同路径: to.path === from.path, 有令牌: youLingPai })) return
   await kaiShiLuYouYuQu(to.meta.yuJiaZai ?? { renWu: [] }, to)
 })
 

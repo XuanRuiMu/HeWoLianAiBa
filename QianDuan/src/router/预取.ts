@@ -2,6 +2,7 @@ import { shallowRef } from 'vue'
 import { 前端日志 } from '@/utils/前端日志'
 import type { RouteLocationNormalized } from 'vue-router'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
+import { 免全局过渡 } from './过渡策略'
 
 export const GuoDuPuMoHaoMiao = 520
 export const GuoDuPuMoYaSuHaoMiao = 150
@@ -17,6 +18,7 @@ export const GuoDuXinJieDianShangXianHaoMiao = 4000
 export const GuoDuYuQuShangXianHaoMiao = 2500
 
 type YuQuRenWu = (to: RouteLocationNormalized) => unknown
+
 
 export interface YuJiaZaiPeiZhi {
   renWu: YuQuRenWu[]
@@ -354,10 +356,18 @@ function 发起任务(renWu: YuQuRenWu, to: RouteLocationNormalized): Promise<un
     })
 }
 
+function 收掉残留过渡(): void {
+  if (guoDuZhuangTai.value.jieDuan !== 'guanBi') zhongZhiYuQu()
+}
+
 export async function kaiShiLuYouYuQu(
   peiZhi: YuJiaZaiPeiZhi,
   to: RouteLocationNormalized,
 ): Promise<void> {
+  if (免全局过渡(to.meta)) {
+    收掉残留过渡()
+    return
+  }
   const 本批 = luYouPiCi
   const banBen = 开启过渡(GuoDuPuMoHaoMiao)
   路由批 = banBen
