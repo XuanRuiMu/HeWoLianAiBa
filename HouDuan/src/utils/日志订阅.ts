@@ -2,7 +2,7 @@ import { peiZhi } from '../config'
 import { riZhiTuiSongPeiZhi } from '../config/日志推送配置'
 import type { RiZhiJiBie, RiZhiTiaoMu } from './debug日志'
 
-export type RiZhiDingYueZhe = (tiaoMu: RiZhiTiaoMu) => void
+type RiZhiDingYueZhe = (tiaoMu: RiZhiTiaoMu) => void
 
 const dingYueZheJiHe = new Set<RiZhiDingYueZhe>()
 let fenFaZhong = false
@@ -69,7 +69,7 @@ function tuoMinXiangQing(xiangQing: Record<string, unknown> | undefined): Record
   return tuoMinHou
 }
 
-export function tuoMinRiZhiTiaoMu(tiaoMu: RiZhiTiaoMu): RiZhiTiaoMu {
+function tuoMinRiZhiTiaoMu(tiaoMu: RiZhiTiaoMu): RiZhiTiaoMu {
   return {
     shi_jian: tiaoMu.shi_jian,
     ji_bie: tiaoMu.ji_bie,
@@ -87,14 +87,6 @@ export function dingYueRiZhi(dingYueZhe: RiZhiDingYueZhe): () => void {
   return () => {
     dingYueZheJiHe.delete(dingYueZhe)
   }
-}
-
-export function dingYueZheShuLiang(): number {
-  return dingYueZheJiHe.size
-}
-
-export function qingKongDingYue(): void {
-  dingYueZheJiHe.clear()
 }
 
 export function fenFaRiZhi(
@@ -121,7 +113,6 @@ export function fenFaRiZhi(
       try {
         dingYueZhe(tiaoMu)
       } catch {
-        /* 单个订阅者异常不得影响日志主链路 */
       }
     }
   } finally {

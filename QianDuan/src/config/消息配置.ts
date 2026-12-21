@@ -65,7 +65,7 @@ export const ShengYinTongDaoMoRen: ShengYinPeiZhi = {
 
 const ShengYinCunChuJian = 'lian-ai-ba-sheng-yin-tong-dao'
 
-export const ShengYinTongDaoJiuJian = 'lian-ai-ba-sheng-yin'
+const ShengYinTongDaoJiuJian = 'lian-ai-ba-sheng-yin'
 
 const JiuDangBaiFenBi: Record<string, number | null> = {
   genSuiXiTong: null,
@@ -74,12 +74,6 @@ const JiuDangBaiFenBi: Record<string, number | null> = {
   zhong: 50,
   da: 75,
   zuiDa: 100,
-}
-
-export function shiHeFaShengYinTongDao(zhi: unknown): zhi is ShengYinTongDao {
-  return (
-    typeof zhi === 'string' && (ShengYinTongDaoXuanXiang as readonly string[]).includes(zhi)
-  )
 }
 
 export function guiYiHuaShengYin(zhi: unknown): number | null {
@@ -319,14 +313,14 @@ export const YinYongDingWeiPeiZhi = {
   liangGuangLingPai: '--jing-gao-se',
 } as const
 
-export type YuYinCaiDanXiang =
+type YuYinCaiDanXiang =
   (typeof LiaoTianYouJianCaiDanPeiZhi)['yuYinCaiDanXiang'][number]
 
-export type WenBenCaiDanXiang =
+type WenBenCaiDanXiang =
   (typeof LiaoTianYouJianCaiDanPeiZhi)['wenBenCaiDanXiang'][number]
 
-export type TuPianCaiDanXiang =
+type TuPianCaiDanXiang =
   (typeof LiaoTianYouJianCaiDanPeiZhi)['tuPianCaiDanXiang'][number]
 
-export type BiaoQingBaoCaiDanXiang =
+type BiaoQingBaoCaiDanXiang =
   (typeof LiaoTianYouJianCaiDanPeiZhi)['biaoQingBaoCaiDanXiang'][number]

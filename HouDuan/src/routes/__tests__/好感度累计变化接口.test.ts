@@ -63,10 +63,10 @@ function 造响应(): 响应体 {
 async function 调用累计接口(选项: { 登录?: boolean; 角色?: string } = {}) {
   const 处理器 = 取处理器('/:jiaoSeId/累计变化')
   const 请求: 请求体 = {
-    params: { jiaoSeId: 选项.角色 ?? 'j-1' },
+    params: { jiaoSeId: 选项.角色 ?? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' },
     body: {},
   }
-  if (选项.登录 !== false) 请求.yong_hu = { 用户ID: 'u-1' }
+  if (选项.登录 !== false) 请求.yong_hu = { 用户ID: '11111111-1111-4111-8111-111111111111' }
   const 响应 = 造响应()
   await 处理器(请求, 响应)
   return 响应
@@ -101,7 +101,7 @@ describe('好感度累计变化接口', () => {
       },
       ti_shi: undefined,
     })
-    expect(查询累计).toHaveBeenCalledWith('u-1', 'j-1')
+    expect(查询累计).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
   })
 
   it('未登录拒绝访问且不触达数据库', async () => {

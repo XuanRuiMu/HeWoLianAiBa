@@ -3,7 +3,7 @@ import { xiaoChuShuZhiXieLu } from './数值泄露过滤'
 
 export type 身份词策略 = 'quanBuJinZhi' | 'jinZhiWaiHao' | 'quanBuYunXu'
 
-export interface 表达过滤选项 {
+interface 表达过滤选项 {
   身份词策略: 身份词策略
 }
 
@@ -39,11 +39,6 @@ function qieJu(wenBen: string): string[] {
   return juLie
 }
 
-/**
- * 抹去 AI 分析结果里「只有后台才知道」的身份词与确切报值。
- * 只用于军师/复盘出参，不能用于玩家可见的原始聊天内容。
- * 逐句整句丢弃，避免把半句话留在玩家面前。
- */
 export function guoLvFenXiBiaoDa(
   wenBen: string,
   changJing: string,

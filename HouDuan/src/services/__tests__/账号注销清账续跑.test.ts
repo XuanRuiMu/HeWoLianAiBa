@@ -35,7 +35,7 @@ import { zhuXiaoYongHu } from '@ranshaozhiyun/zhanghao'
 import { jiLuShenJiRiZhi } from '../审计日志'
 
 const 用户完整行 = {
-  ID: 'u-1',
+  ID: '11111111-1111-4111-8111-111111111111',
   手机号: '+8613800000000',
   用户名: 'ceshi',
   昵称: '测试用户',
@@ -88,7 +88,7 @@ describe('注销按固定顺序清账且可续跑', () => {
       '账号公开设置', '账号权限', '用户',
     ]))
 
-    const 结果 = await zhuXiaoYongHu('u-1', 'ling-pai', '127.0.0.1')
+    const 结果 = await zhuXiaoYongHu('11111111-1111-4111-8111-111111111111', 'ling-pai', '127.0.0.1')
 
     expect(结果.cheng_gong).toBe(true)
     const 语句 = 客户端语句()
@@ -139,7 +139,7 @@ describe('注销按固定顺序清账且可续跑', () => {
     建桩(new Set(['角色', '消息', '用户编号', '用户']))
     vi.mocked(jiLuShenJiRiZhi).mockRejectedValueOnce(new Error('审计写失败'))
 
-    await expect(zhuXiaoYongHu('u-1', 'ling-pai', '127.0.0.1')).rejects.toThrow('审计写失败')
+    await expect(zhuXiaoYongHu('11111111-1111-4111-8111-111111111111', 'ling-pai', '127.0.0.1')).rejects.toThrow('审计写失败')
     expect(客户端语句()).toContain('ROLLBACK')
     expect(客户端语句().some((wen) => wen.includes('DELETE FROM "用户"'))).toBe(false)
   })
@@ -160,11 +160,11 @@ describe('注销按固定顺序清账且可续跑', () => {
       return { rows: [], rowCount: 1 }
     })
 
-    await expect(zhuXiaoYongHu('u-1', 'ling-pai', '127.0.0.1')).rejects.toThrow('游戏库不可达')
+    await expect(zhuXiaoYongHu('11111111-1111-4111-8111-111111111111', 'ling-pai', '127.0.0.1')).rejects.toThrow('游戏库不可达')
     expect(客户端语句()).toContain('ROLLBACK')
 
     客户端查询.mockClear()
-    const 结果 = await zhuXiaoYongHu('u-1', 'ling-pai', '127.0.0.1')
+    const 结果 = await zhuXiaoYongHu('11111111-1111-4111-8111-111111111111', 'ling-pai', '127.0.0.1')
     expect(结果.cheng_gong).toBe(true)
     expect(客户端语句()).toContain('COMMIT')
     expect(客户端语句().some((wen) => wen.includes('DELETE FROM "用户编号"'))).toBe(true)
@@ -173,7 +173,7 @@ describe('注销按固定顺序清账且可续跑', () => {
   it('外部表探测用 to_regclass，不用 pg_tables', async () => {
     建桩(new Set(['用户编号', '用户']))
 
-    await zhuXiaoYongHu('u-1', 'ling-pai', '127.0.0.1')
+    await zhuXiaoYongHu('11111111-1111-4111-8111-111111111111', 'ling-pai', '127.0.0.1')
 
     const 语句 = 客户端语句()
     expect(语句.some((wen) => wen.includes('to_regclass'))).toBe(true)
@@ -191,7 +191,7 @@ describe('注销已清账后遗留清理失败不回退成功', () => {
     const jwtMokuai = await import('../../utils/jwt')
     vi.mocked(jwtMokuai.xieRuCheXiaoShiJianCuo).mockRejectedValueOnce(new Error('redis down'))
 
-    const 结果 = await zhuXiaoYongHu('u-1', 'ling-pai', '127.0.0.1')
+    const 结果 = await zhuXiaoYongHu('11111111-1111-4111-8111-111111111111', 'ling-pai', '127.0.0.1')
 
     expect(结果.cheng_gong).toBe(true)
     expect(客户端语句().some((wen) => wen === 'COMMIT')).toBe(true)
@@ -202,7 +202,7 @@ describe('注销已清账后遗留清理失败不回退成功', () => {
     const meiTiMokuai = await import('../媒体存储')
     vi.mocked(meiTiMokuai.cheXiaoYongHuMeiTiQianMing).mockRejectedValueOnce(new Error('oss down'))
 
-    const 结果 = await zhuXiaoYongHu('u-1', 'ling-pai', '127.0.0.1')
+    const 结果 = await zhuXiaoYongHu('11111111-1111-4111-8111-111111111111', 'ling-pai', '127.0.0.1')
 
     expect(结果.cheng_gong).toBe(true)
   })

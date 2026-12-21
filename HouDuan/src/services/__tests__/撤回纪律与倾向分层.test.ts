@@ -41,10 +41,10 @@ function 造历史(id: string, 发送者: 'yonghu' | 'jiaose', 内容: string, �
 
 function 造输入(历史: DuiHuaLiShiXiang[], 驱动消息ID: string | null): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: {
-      id: 'j-1',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       ming_zi: '陈雨桐',
       wei_xin_ming: '小懒猫',
       xing_bie: 'nv',
@@ -94,7 +94,7 @@ describe('同秒两条用户消息按客户端序号切分焦点', () => {
     const { huoQuZuiJinDuiHuaLiShi } = await import('../AI输入准备')
     const { quBenLunLianFaJiaoDian } = await import('../对话渲染')
 
-    const 历史 = await huoQuZuiJinDuiHuaLiShi('u-1', 'j-1')
+    const 历史 = await huoQuZuiJinDuiHuaLiShi('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
 
     expect(历史.map((xiang) => xiang.id)).toEqual(['m-5', 'm-6', 'm-7'])
     const 焦点 = quBenLunLianFaJiaoDian(历史, null)

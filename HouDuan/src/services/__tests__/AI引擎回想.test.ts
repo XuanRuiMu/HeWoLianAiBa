@@ -29,10 +29,10 @@ import { yunXingAIYinQing } from '../AI引擎'
 
 function zuZhuangShuRu(eWai: Partial<AIYinQingShuRu> = {}): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: {
-      id: 'j-1',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       ming_zi: '陈雨桐',
       wei_xin_ming: '小懒猫',
       xing_bie: 'nv',
@@ -103,7 +103,7 @@ describe('need_recall 强制历史回想（W3-E）', () => {
     const jieGuo = await yunXingAIYinQing(zuZhuangShuRu())
 
     expect(huiXiangMock).toHaveBeenCalledTimes(1)
-    expect(huiXiangMock).toHaveBeenCalledWith('u-1', 'j-1', '今天好累啊')
+    expect(huiXiangMock).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '今天好累啊')
     expect(writerMock).toHaveBeenCalledTimes(2)
     const chongDaShuRu = writerMock.mock.calls[1][0] as AIYinQingShuRu
     expect(chongDaShuRu.huiXiangTiShi).toContain('【历史回想】')

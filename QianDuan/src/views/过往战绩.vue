@@ -1,5 +1,5 @@
 <template>
-  <div class="zhanji-yemian">
+  <div ref="页根" class="zhanji-yemian">
     <main
       class="zhanji-liebiao"
       :class="{
@@ -186,6 +186,7 @@
               :data-id="dangAn.id"
               :data-xuan-zhong="xuanZhongIds.has(dangAn.id) ? 'true' : 'false'"
               :data-fu-zheng="fuZhengId === dangAn.id ? 'true' : 'false'"
+              :data-li-chang="离场中Ids.has(dangAn.id) ? 'true' : undefined"
               tabindex="0"
               @keydown.up.self.prevent="yidongJiLu(dangAn.id, -1)"
               @keydown.down.self.prevent="yidongJiLu(dangAn.id, 1)"
@@ -344,9 +345,15 @@
                   <button
                     v-if="dangAn.jie_guo_lei_xing_yuan !== 'jinxing_zhong'"
                     class="caozuo-anniu fupan"
+                    :disabled="fuPanDengDaiDangAnId !== null"
+                    :aria-busy="fuPanDengDaiDangAnId === dangAn.id ? 'true' : 'false'"
                     @click.stop="daKaiFuPan(dangAn)"
                   >
-                    {{ huoQuFanYi('zhanJi', 'fuPan') }}
+                    {{
+                      fuPanDengDaiDangAnId === dangAn.id
+                        ? huoQuFanYi('zhanJi', 'fuPanShengChengZhong')
+                        : huoQuFanYi('zhanJi', 'fuPan')
+                    }}
                   </button>
                   <button
                     v-if="dangAn.jie_guo_lei_xing_yuan !== 'jinxing_zhong'"
@@ -386,6 +393,8 @@ import TouXiang, { MoRenZi } from '@/components/头像.vue'
 import RequestError from '@/components/请求错误.vue'
 import ZhuangTaiJuZhongKe from '@/components/状态居中壳.vue'
 import { use拖拽兜底 } from '@/composables/use拖拽兜底'
+import { use页面就绪 } from '@/composables/use页面就绪'
+import { 打开复盘入口 } from '@/composables/use复盘'
 import {
   chuangJianQianTaiCuoWu,
   归一前台错误,
@@ -428,6 +437,8 @@ const fuZhengId = ref<string | null>(null)
 const jiLuCaoZuoZhong = ref(false)
 const tiShiXinXi = ref('')
 const luoWeiJuBing = ref<HTMLElement | null>(null)
+const 页根 = ref<HTMLElement | null>(null)
+const { 首屏就绪 } = use页面就绪(() => 页根.value)
 function shiFouJianDongXiao(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -844,17 +855,40 @@ function qingKongXuanZe() {
   xuanZhongIds.value.clear()
 }
 
+const 离场中Ids = ref<Set<string>>(new Set())
+
+function 标记离场(ids: string[]): Promise<void> {
+  if (ids.length === 0) return Promise.resolve()
+  for (const id of ids) 离场中Ids.value.add(id)
+  return new Promise((解) => setTimeout(解, 离场等待毫秒()))
+}
+
+function 清空离场(): void {
+  离场中Ids.value.clear()
+}
+
+function 离场等待毫秒(): number {
+  const 根 = 页根.value
+  if (!根) return 260
+  const 原 = getComputedStyle(根).getPropertyValue('--dongxiao-man').trim()
+  const 数 = Number.parseFloat(原)
+  if (!Number.isFinite(数)) return 260
+  return 原.endsWith('ms') ? 数 : 原.endsWith('s') ? 数 * 1000 : 260
+}
+
 async function shanChuZhanJi(dangAn: 档案详情): Promise<void> {
   if (!dangAn.id || jiLuCaoZuoZhong.value) return
   if (!window.confirm(huoQuFanYi('zhanJi', 'queRenShanChu'))) return
   jiLuCaoZuoZhong.value = true
   try {
+    await 标记离场([dangAn.id])
     await shanChuDangAn(dangAn.id)
     xuanZhongIds.value.delete(dangAn.id)
     await zhanKu.chongXinJiaZai()
   } catch {
     tiShiXinXi.value = huoQuFanYi('tongYong', 'caoZuoShiBai')
   } finally {
+    清空离场()
     jiLuCaoZuoZhong.value = false
   }
 }
@@ -869,6 +903,7 @@ async function piLiangShanChu(): Promise<void> {
   jiLuCaoZuoZhong.value = true
   try {
     const ids = Array.from(xuanZhongIds.value)
+    await 标记离场(ids)
     const jieGuo = await piLiangShanChuDangAn(ids)
     if (jieGuo.cheng_gong) {
       await zhanKu.chongXinJiaZai()
@@ -877,6 +912,7 @@ async function piLiangShanChu(): Promise<void> {
   } catch {
     tiShiXinXi.value = huoQuFanYi('tongYong', 'caoZuoShiBai')
   } finally {
+    清空离场()
     jiLuCaoZuoZhong.value = false
   }
 }
@@ -885,12 +921,41 @@ function jiXuLiaoTian(dangAn: 档案详情) {
   router.push(`/zai-ru/${dangAn.jiao_se_id}`)
 }
 
-function daKaiFuPan(dangAn: 档案详情) {
+const fuPanDengDaiDangAnId = ref<string | null>(null)
+let tingZhiFuPanRuKouLunXun: (() => void) | null = null
+
+function tingZhiFuPanRuKouLunXunAnQuan(): void {
+  if (tingZhiFuPanRuKouLunXun) {
+    tingZhiFuPanRuKouLunXun()
+    tingZhiFuPanRuKouLunXun = null
+  }
+  fuPanDengDaiDangAnId.value = null
+}
+
+async function daKaiFuPan(dangAn: 档案详情) {
   if (!dangAn.id || !dangAn.jiao_se_id) return
-  router.push({
-    path: `/chat/${dangAn.jiao_se_id}`,
-    query: { fuPan: '1', dangAnId: dangAn.id },
+  if (fuPanDengDaiDangAnId.value) return
+  tingZhiFuPanRuKouLunXunAnQuan()
+  fuPanDengDaiDangAnId.value = dangAn.id
+  const jiaoSeId = dangAn.jiao_se_id
+  const dangAnId = dangAn.id
+  const jieShu = await 打开复盘入口(dangAnId, {
+    jinRu: () => {
+      router.push({
+        path: `/chat/${jiaoSeId}`,
+        query: { fuPan: '1', dangAnId },
+      })
+    },
+    tiShi: (wenBen: string) => xianShiTiShi(wenBen),
+    dengDaiBianHua: (dengDai: boolean) => {
+      if (!dengDai) fuPanDengDaiDangAnId.value = null
+    },
   })
+  if (fuPanDengDaiDangAnId.value !== null) {
+    tingZhiFuPanRuKouLunXun = jieShu
+  } else {
+    jieShu()
+  }
 }
 
 type FenXiangChuKou = 'fenxiang' | 'quxiao' | 'xiaZai' | 'fuZhi' | 'shibai'
@@ -928,7 +993,7 @@ function qingKongFenXiangFuZu() {
     try {
       URL.revokeObjectURL(diZhi)
     } catch {
-      // 释放失败不影响卸载
+      continue
     }
   }
 }
@@ -1004,7 +1069,7 @@ function shiFangLianJie(diZhi: string): void {
   try {
     URL.revokeObjectURL(diZhi)
   } catch {
-    // 释放失败不影响已发起的下载
+    return
   }
 }
 
@@ -1031,7 +1096,6 @@ async function wenChuFenXiang(tuPian: Blob, shuRu: ZhanBaoShuRu): Promise<FenXia
       return 'fenxiang'
     } catch (cuoWu: unknown) {
       if (归一前台错误(cuoWu).code === QianTaiDaiMa.QU_XIAO) return 'quxiao'
-      // 系统面板报错：继续降级为下载
     }
   }
   if (xiaZaiTuPian(tuPian, wenJianMing)) return 'xiaZai'
@@ -1279,11 +1343,13 @@ async function yidongJiLu(recordId: string, fangXiang: -1 | 1): Promise<void> {
   await tiJiaoWanZhengPaiXu(tiYiShunXu)
 }
 
-onMounted(() => {
-  if (zhanKu.fenLeiZhuangTai === 'weiKaiShi' && !zhanKu.jiaZaiZhong) void zhanKu.jiaZai()
+onMounted(async () => {
+  if (zhanKu.fenLeiZhuangTai === 'weiKaiShi' && !zhanKu.jiaZaiZhong) await zhanKu.jiaZai()
+  await 首屏就绪()
 })
 
 onUnmounted(() => {
+  tingZhiFuPanRuKouLunXunAnQuan()
   qingKongFenXiangFuZu()
   zhanKu.qingKong()
   tuoZhuaiZhong.value = false
@@ -1428,8 +1494,8 @@ defineExpose({
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color var(--dongxiao-biaozhun) ease,
+    box-shadow var(--dongxiao-biaozhun) ease;
 }
 
 .piliang-gongju-lan:not(.piliang-gongju-lan--kong) {
@@ -1473,7 +1539,7 @@ defineExpose({
   color: #14141a;
   border: 2.5px solid #14141a;
   box-shadow: 3px 3px 0 #14141a;
-  transition: all 0.15s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .piliang-shanchu-anniu:hover:not(:disabled) {
@@ -1499,7 +1565,7 @@ defineExpose({
   background: transparent;
   color: #f2f2ed;
   border: 2px solid #f2f2ed;
-  transition: all 0.15s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .quan-xuan-anniu:hover {
@@ -1515,7 +1581,7 @@ defineExpose({
   background: transparent;
   color: #f2f2ed;
   border: 2px solid #f2f2ed;
-  transition: all 0.15s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .quxiao-quanxuan-anniu:hover:not(:disabled) {
@@ -1565,7 +1631,7 @@ defineExpose({
   background: transparent;
   color: #b9b9c4;
   border: 2px solid #3a3a46;
-  transition: all 0.15s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .paixu-weidu-anniu:hover {
@@ -1588,7 +1654,7 @@ defineExpose({
   background: transparent;
   color: #f2f2ed;
   border: 2px solid #f2f2ed;
-  transition: all 0.15s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
   flex-shrink: 0;
 }
 
@@ -1716,8 +1782,20 @@ defineExpose({
 .zhanji-kapian {
   display: block;
   cursor: grab;
-  --tuo-zhuai-qing-xie: 220ms;
+  --tuo-zhuai-qing-xie: var(--dongxiao-man);
   --zhanji-yi-dong-zuo-kuan: 74px;
+  max-height: calc(var(--shi-jiao-kou-gao-du) * 2);
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-biao-zhun),
+    max-height var(--dongxiao-man) var(--quxian-biao-zhun),
+    margin var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zhanji-kapian {
+    transition: none;
+  }
 }
 
 .zhanji-kapian-nei {
@@ -1730,9 +1808,9 @@ defineExpose({
   border-radius: 16px;
   box-shadow: 3px 3px 0 rgba(242, 242, 237, 0.14);
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
+    transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    box-shadow var(--dongxiao-biaozhun) ease,
+    border-color var(--dongxiao-biaozhun) ease;
   transform: rotate(0deg) scale(1);
 }
 
@@ -1764,7 +1842,7 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
   flex-shrink: 0;
   position: relative;
   padding: 0;
@@ -1785,7 +1863,7 @@ defineExpose({
   height: 14px;
   opacity: 0;
   transform: scale(0.5);
-  transition: all 0.15s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .gouxuan-anniu--xuanzhong {
@@ -1931,7 +2009,7 @@ defineExpose({
   font-weight: 800;
   border: 2.5px solid #14141a;
   box-shadow: 3px 3px 0 #14141a;
-  transition: all 0.15s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .caozuo-anniu:hover:not(:disabled) {
@@ -1986,6 +2064,15 @@ defineExpose({
   display: flex;
   flex-direction: column;
   gap: var(--jiange-12);
+}
+
+.zhanji-kapian[data-li-chang='true'] {
+  opacity: 0;
+  transform: scale(0.96);
+  max-height: 0;
+  margin-block: calc(var(--jiange-12) * -1);
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .zhanji-kapian.sortable-ghost {

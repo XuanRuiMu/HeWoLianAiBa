@@ -79,7 +79,7 @@ function xiuZhengYanZhongChengDu(
   return undefined
 }
 
-export const ShenHeJieLunYuJu = {
+const ShenHeJieLunYuJu = {
   查结论: `SELECT "违规" AS wei_gui, "类别" AS lei_xing, "理由" AS li_you,
                   "严重程度" AS yan_zhong_cheng_du
              FROM "媒体审核结论" WHERE "SHA256" = $1`,

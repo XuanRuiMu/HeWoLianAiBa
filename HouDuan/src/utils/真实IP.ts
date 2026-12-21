@@ -20,7 +20,7 @@ function ipv4ZhuanShuZi(zhi: string): number {
   )
 }
 
-export function guiYiHuaIP(zhi: string): string {
+function guiYiHuaIP(zhi: string): string {
   if (/^::ffff:/i.test(zhi)) {
     const yingSheBuFen = zhi.slice(7)
     if (shiHeFaIPv4(yingSheBuFen)) {
@@ -43,7 +43,7 @@ interface JingQueDiZhiGuiZe {
 
 type KeXinWangDuanGuiZe = IPv4WangDuanGuiZe | JingQueDiZhiGuiZe
 
-export function jieXiKeXinWangDuan(lie_biao: string[]): KeXinWangDuanGuiZe[] {
+function jieXiKeXinWangDuan(lie_biao: string[]): KeXinWangDuanGuiZe[] {
   const gui_ze_lie_biao: KeXinWangDuanGuiZe[] = []
   for (const xiang of lie_biao) {
     const jing = xiang.trim()

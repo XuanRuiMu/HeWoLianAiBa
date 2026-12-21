@@ -3,24 +3,7 @@ import { huoQuFanYi } from '../config/translations'
 import { huoQuDuoMoTaiPeiZhi, huoQuShiPinShengChengMiYao } from '../config/多模态配置'
 import { redis } from '../redis'
 
-const ShiPinMimeBaiMingDan = ['video/mp4', 'video/quicktime', 'video/webm'] as const
-
-const ShiPinKuoZhanMing = ['.mp4', '.mov', '.webm', '.m4v'] as const
-
-export function shiShiPinMIME(mime: unknown): boolean {
-  return typeof mime === 'string' && (ShiPinMimeBaiMingDan as readonly string[]).includes(mime.toLowerCase())
-}
-
-export function shiShiPinWenJian(mime?: string | null, wenJianMing?: string | null): boolean {
-  if (mime && shiShiPinMIME(mime)) return true
-  if (typeof wenJianMing === 'string') {
-    const xiao = wenJianMing.toLowerCase()
-    return ShiPinKuoZhanMing.some((hou) => xiao.endsWith(hou))
-  }
-  return false
-}
-
-export interface ShiPinKeDuCanShu {
+interface ShiPinKeDuCanShu {
   wenJianMing?: string | null
   mime?: string | null
   shiChangHaoMiao?: number | null
@@ -54,7 +37,7 @@ export function gouJianShiPinKeDuWenBen(canShu: ShiPinKeDuCanShu): string {
   return `[视频：${ming}${shiChang}]`
 }
 
-export interface ShengShiPinJieGuo {
+interface ShengShiPinJieGuo {
   cheng_gong: boolean
   shiPinZiJie?: Buffer
   mime?: string
@@ -65,18 +48,14 @@ type ShengShiPinMock = ((canShu: { tiShiCi: string; 用户ID: string }) => Promi
 
 let shengShiPinMock: ShengShiPinMock = null
 
-export function sheZhiShengShiPinMock(fn: ShengShiPinMock): void {
-  shengShiPinMock = fn
-}
-
-export function yanZhengShiPinTiShiCi(tiShiCi: unknown): { heFa: boolean; qingXiHou: string; ti_shi?: string } {
+function yanZhengShiPinTiShiCi(tiShiCi: unknown): { heFa: boolean; qingXiHou: string; ti_shi?: string } {
   const peiZhi = huoQuDuoMoTaiPeiZhi()
   const qingXiHou = qingXi(typeof tiShiCi === 'string' ? tiShiCi : '', peiZhi.shiPinTiShiCiZuiDaZiFu)
   if (!qingXiHou) return { heFa: false, qingXiHou: '', ti_shi: huoQuFanYi('liaoTian', 'xiaoXiNeiRongWeiKong') }
   return { heFa: true, qingXiHou }
 }
 
-export async function jianChaShiPinPeiE(用户ID: string): Promise<{ yunXu: boolean }> {
+async function jianChaShiPinPeiE(用户ID: string): Promise<{ yunXu: boolean }> {
   const peiZhi = huoQuDuoMoTaiPeiZhi()
   const jian = `sheng_cheng_ji_fei:${用户ID}:${new Date().toISOString().slice(0, 10)}:shipin`
   try {
@@ -88,7 +67,7 @@ export async function jianChaShiPinPeiE(用户ID: string): Promise<{ yunXu: bool
   }
 }
 
-export async function huiTuiShiPinPeiE(用户ID: string): Promise<void> {
+async function huiTuiShiPinPeiE(用户ID: string): Promise<void> {
   const jian = `sheng_cheng_ji_fei:${用户ID}:${new Date().toISOString().slice(0, 10)}:shipin`
   try {
     await redis.decr(jian)

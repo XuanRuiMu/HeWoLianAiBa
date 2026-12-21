@@ -13,17 +13,17 @@ export const 夜空星河背景路径 = `${取产物目录('背景')}/夜空星�
 
 export const 笔刷过渡路径 = `${取产物目录('过渡')}/笔刷.mp4`
 
-export const 微信小表情目录 = 取产物目录('表情小图')
+const 微信小表情目录 = 取产物目录('表情小图')
 
-export const 军师头像网页格式路径 = 军师头像路径.replace(/\.png$/i, '.webp')
+const 军师头像网页格式路径 = 军师头像路径.replace(/\.png$/i, '.webp')
 
 export const 头像路径别名: Readonly<Record<string, string>> = {
   [军师头像网页格式路径]: 军师头像路径,
 }
 
-export const 需内容指纹路径: readonly string[] = [军师头像路径]
+const 需内容指纹路径: readonly string[] = [军师头像路径]
 
-export interface 图片优化产物 {
+interface 图片优化产物 {
   路径: string
   指纹: string
 }

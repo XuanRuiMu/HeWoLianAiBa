@@ -14,8 +14,7 @@ import { huoQuBenDiLuJing } from './媒体存储'
 import { ocrShiBieWenJian } from './多模态工具'
 import type { DuiHuaLiShiXiang, DuiHuaWenJianTiQu } from '../types'
 
-
-export interface 文档元素 {
+interface 文档元素 {
   mime: string
   yuanShiWenJianMing: string
   ziJie: Buffer
@@ -42,7 +41,7 @@ function quHouZhui(wenJianMing: string): string {
   return ming.slice(dian + 1)
 }
 
-export function panDingJieXiLeiXing(
+function panDingJieXiLeiXing(
   mime: string | null | undefined,
   yuanShiWenJianMing: string | null | undefined,
 ): 文档解析类型 | null {
@@ -139,7 +138,7 @@ function kongZhiZhanBi(wenBen: string): number {
   return zong === 0 ? 0 : kongZhi / zong
 }
 
-export function anMaDianCaiDuan(
+function anMaDianCaiDuan(
   wenBen: string,
   shangXian: number = WenDangTiQuPeiZhi.tiQuWenBenZiFuShangXian,
 ): DuiHuaWenJianTiQu {
@@ -248,7 +247,6 @@ function jieYaOOXMLTiaoMu(
       try {
         if (dangQian) liu.push(new Uint8Array(0), true)
       } catch {
-        /* 收尾失败不改降级结论 */
       }
       jiLuJiangJi(fenLeiCuoWu(cuoWu))
       jieJue({})
@@ -401,10 +399,6 @@ interface MeiTiXing {
 }
 
 const tiQuHuanCun = new Map<string, Promise<DuiHuaWenJianTiQu | null>>()
-
-export function chongZhiWenDangTiQuHuanCun(): void {
-  tiQuHuanCun.clear()
-}
 
 async function huoQuMeiTiXingLieBiao(meiTiIds: string[]): Promise<Map<string, MeiTiXing>> {
   const jieGuo = new Map<string, MeiTiXing>()

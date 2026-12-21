@@ -1,6 +1,7 @@
 import dotenv from 'dotenv'
 import fs from 'node:fs'
 import path from 'node:path'
+import { 记启动诊断 } from '../utils/启动诊断'
 
 let yiJinJiaZai = false
 
@@ -45,7 +46,7 @@ function lieChuFuGaiXiang(genMuLuJing: string, houDuanLuJing: string): string[] 
   return Object.keys(houDuan).filter((ming) => ming in genMu && genMu[ming] !== houDuan[ming])
 }
 
-export function jiaZaiHuanJing(): void {
+function jiaZaiHuanJing(): void {
   if (yiJinJiaZai) return
   yiJinJiaZai = true
   if (shiFouMingQueYiZhuRu()) return
@@ -57,7 +58,7 @@ export function jiaZaiHuanJing(): void {
   if (fs.existsSync(genMuWenJian)) dotenv.config({ path: genMuWenJian, quiet: true })
 
   if (!fs.existsSync(houDuanWenJian)) {
-    console.warn(`[配置警告] 未找到后端配置文件 ${houDuanWenJian}，将只依赖进程环境变量`)
+    记启动诊断('warn', `未找到后端配置文件 ${houDuanWenJian}，将只依赖进程环境变量`)
   } else {
     dotenv.config({ path: houDuanWenJian, override: true, quiet: true })
   }
@@ -65,11 +66,11 @@ export function jiaZaiHuanJing(): void {
   const houDuanLianJie = process.env.DATABASE_URL?.trim() || null
 
   if (houDuanLianJie) {
-    console.log(`[配置] 数据库连接目标：${lianJieZhiBaoMi(houDuanLianJie)}`)
+    记启动诊断('info', `数据库连接目标：${lianJieZhiBaoMi(houDuanLianJie)}`)
   }
   const fuGaiXiang = lieChuFuGaiXiang(genMuWenJian, houDuanWenJian)
   if (fuGaiXiang.length > 0) {
-    console.log('[配置] 本地覆盖层 HouDuan/.env 覆盖根 .env 的 ' + fuGaiXiang.length + ' 项：' + fuGaiXiang.join('、'))
+    记启动诊断('info', '本地覆盖层 HouDuan/.env 覆盖根 .env 的 ' + fuGaiXiang.length + ' 项：' + fuGaiXiang.join('、'))
   }
 }
 

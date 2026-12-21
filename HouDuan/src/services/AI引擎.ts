@@ -5,6 +5,7 @@ import { shengChengXiTongTiShiId } from '../utils/消息身份'
 import { redis } from '../redis'
 import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { huoQuIo } from '../socket/io'
+import { 发出角色事件即发 } from '../socket/事件出口'
 import { shengChengDirectorCeLue } from './Director'
 import { shengChengWriterHuiFu } from './Writer'
 import { jianChaAiWei, panDuanShiFouCaiYang, panDuanShiFouMoXingChouJian, guoLvAiWeiXiaoXi, jianChaTaoHua, panDuanTaoHuaCaiYang, jianChaPaiBi, 检查出戏 } from '../config/去AI味配置'
@@ -19,12 +20,6 @@ import type {
   DirectorCeLue,
 } from '../types'
 
-export * from './Director'
-export * from './Writer'
-export * from './情感分析'
-export * from './好感度评判'
-export * from './安全审核'
-export * from './军师求助'
 
 const 条数安全阀 = 10
 
@@ -90,18 +85,24 @@ const YuSuanYuJingYuLiang = 50
 function tuiSongXiTongTiShi(用户ID: string, jiaoSeId: string, wenBen: string): void {
   const io = huoQuIo()
   if (!io) return
-  io.to(用户ID).emit('角色回复', {
+  发出角色事件即发({
+    io,
+    房间: 用户ID,
+    事件名: '角色回复',
     角色ID: jiaoSeId,
-    消息列表: [{
-      id: shengChengXiTongTiShiId(),
-      hui_hua_id: jiaoSeId,
-      fa_song_zhe_id: 'system',
-      fa_song_zhe_lei_xing: 'xitong',
-      nei_rong: wenBen,
-      lei_xing: 'xitong_ti_shi',
-      shi_jian_chuo: Date.now(),
-      yi_du: false,
-    }],
+    构造载荷: (gongKaiBianHao) => ({
+      角色ID: gongKaiBianHao,
+      消息列表: [{
+        id: shengChengXiTongTiShiId(),
+        hui_hua_id: gongKaiBianHao,
+        fa_song_zhe_id: 'system',
+        fa_song_zhe_lei_xing: 'xitong',
+        nei_rong: wenBen,
+        lei_xing: 'xitong_ti_shi',
+        shi_jian_chuo: Date.now(),
+        yi_du: false,
+      }],
+    }),
   })
 }
 

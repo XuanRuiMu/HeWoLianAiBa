@@ -1,5 +1,5 @@
 <template>
-  <div class="sheng-yin-ye" data-testid="sheng-yin-ye">
+  <div ref="页根" class="sheng-yin-ye" data-testid="sheng-yin-ye">
     <div class="sheng-yin-zhe-zhao" data-testid="sheng-yin-zhe-zhao" aria-hidden="true"></div>
 
     <div class="sheng-yin-nei-rong">
@@ -59,8 +59,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { useRoute } from 'vue-router'
-import { 标记页面就绪 } from '@/router/页面就绪'
+import { use页面就绪 } from '@/composables/use页面就绪'
 import { huoQuFanYi, type FanYiZiJian } from '@/config/翻译表'
 import {
   ShengYinBaiFenBi,
@@ -86,7 +85,8 @@ const ShengYinTongDaoJian: Record<ShengYinTongDao, FanYiZiJian<'sheZhi'>> = {
   shiPin: 'shengYinTongDaoShiPin',
 }
 
-const luYou = useRoute()
+const 页根 = ref<HTMLElement | null>(null)
+const { 首屏就绪 } = use页面就绪(() => 页根.value)
 const tongDaoPeiZhi = reactive<ShengYinPeiZhi>({ ...ShengYinTongDaoMoRen })
 const caoZuoCuoWu = ref<QianTaiCuoWu | null>(null)
 const shiTingYuanSu = ref<HTMLAudioElement | null>(null)
@@ -112,7 +112,7 @@ function duShuWenZi(tongDao: ShengYinTongDao): string {
   return `${baiFenBi}%`
 }
 
-onMounted(() => {
+onMounted(async () => {
   const qianRong = duQuShengYinTongDao()
   for (const tongDao of ShengYinTongDaoXuanXiang) {
     tongDaoPeiZhi[tongDao] = qianRong[tongDao]
@@ -121,7 +121,7 @@ onMounted(() => {
     baoCunShengYinTongDao({ ...tongDaoPeiZhi })
     qingChuJiuShengYinJian()
   } finally {
-    标记页面就绪(luYou.path)
+    await 首屏就绪()
   }
 })
 
@@ -327,7 +327,7 @@ defineExpose({ tongDaoPeiZhi, sheZhiYinLiang, qieHuanGenSui, yinLiangZhi, duShuW
   background: var(--sheng-yin-kai-guan-di);
   border: 1px solid var(--sheng-yin-ka-bian);
   cursor: pointer;
-  transition: background-color 0.2s var(--quxian-biao-zhun), border-color 0.2s var(--quxian-biao-zhun);
+  transition: background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .sheng-yin-kai-guan::after {
@@ -340,7 +340,7 @@ defineExpose({ tongDaoPeiZhi, sheZhiYinLiang, qieHuanGenSui, yinLiangZhi, duShuW
   border-radius: 50%;
   background: var(--sheng-yin-wen-ben);
   transform: translate(0, -50%);
-  transition: transform 0.2s var(--quxian-tan-chu);
+  transition: transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
 }
 
 .sheng-yin-kai-guan:checked {
@@ -376,7 +376,7 @@ defineExpose({ tongDaoPeiZhi, sheZhiYinLiang, qieHuanGenSui, yinLiangZhi, duShuW
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.2s var(--quxian-biao-zhun), color 0.2s var(--quxian-biao-zhun);
+  transition: border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 :root[data-theme='light'] .sheng-yin-shi-ting {

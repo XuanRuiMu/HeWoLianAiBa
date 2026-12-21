@@ -5,7 +5,7 @@ import {
   zhongXinQianMingMeiTiURL,
 } from './媒体存储'
 
-export const WaiGuanBeiJingYuShe = [
+const WaiGuanBeiJingYuShe = [
   'moRen',
   'miWuSenLin',
   'haiYangZhiLan',
@@ -16,7 +16,7 @@ export const WaiGuanBeiJingYuShe = [
   'muZiXingYe',
 ] as const
 
-export type WaiGuanBeiJingYuShe = (typeof WaiGuanBeiJingYuShe)[number]
+type WaiGuanBeiJingYuShe = (typeof WaiGuanBeiJingYuShe)[number]
 
 export const QiPaoYuSheXuanXiang = [
   'weiXinLv',
@@ -29,48 +29,48 @@ export const QiPaoYuSheXuanXiang = [
   'wuQingLan',
 ] as const
 
-export const WaiGuanBeiJingMingChengZuiDaZiFu = 20
-export const WaiGuanQiPaoMingChengZuiDaZiFu = 12
+const WaiGuanBeiJingMingChengZuiDaZiFu = 20
+const WaiGuanQiPaoMingChengZuiDaZiFu = 12
 export const WaiGuanMeiLeiZuiDaTiaoShu = 24
-export const WaiGuanYanSeGeShi = /^#[0-9a-f]{6}$/i
-export const WaiGuanMoRenWenZiYanSe = '#FFFFFF'
-export const WaiGuanDuiBiDuZuiXiao = 4.5
+const WaiGuanYanSeGeShi = /^#[0-9a-f]{6}$/i
+const WaiGuanMoRenWenZiYanSe = '#FFFFFF'
+const WaiGuanDuiBiDuZuiXiao = 4.5
 
 const MengCengLiang = { r: 255, g: 255, b: 255, a: 0.86 }
 const MengCengAn = { r: 0, g: 0, b: 0, a: 0.72 }
 const ZuiHuaiBeiJing = { liang: 0, an: 255 }
 
-export interface WaiGuanYanSeZu {
+interface WaiGuanYanSeZu {
   r: number
   g: number
   b: number
 }
 
-export interface WaiGuangMengCeng {
+interface WaiGuangMengCeng {
   r: number
   g: number
   b: number
   a: number
 }
 
-export interface WaiGuanTiaoMu {
+interface WaiGuanTiaoMu {
   id: string
   mingCheng: string
   meiTiYinYong: string
   wenZiYanSe: string
 }
 
-export interface WaiGuanFuGai {
+interface WaiGuanFuGai {
   mingCheng: string
   wenZiYanSe: string
 }
 
-export interface WaiGuanDangQianQiPao {
+interface WaiGuanDangQianQiPao {
   ziJi: string
   ai: string
 }
 
-export interface WaiGuanShuJu {
+interface WaiGuanShuJu {
   beiJing: WaiGuanTiaoMu[]
   qiPao: WaiGuanTiaoMu[]
   beiJingFuGai: Record<string, WaiGuanFuGai>
@@ -90,7 +90,7 @@ export class WaiGuanCuoWu extends Error {
 
 const UuidGeShi = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export function shiUUID(zhi: unknown): zhi is string {
+function shiUUID(zhi: unknown): zhi is string {
   return typeof zhi === 'string' && UuidGeShi.test(zhi.trim())
 }
 
@@ -108,7 +108,7 @@ function zhuanXianXing(tongDao: number): number {
   return bili <= 0.04045 ? bili / 12.92 : Math.pow((bili + 0.055) / 1.055, 2.4)
 }
 
-export function xiangDuiLiangDu(yanSe: WaiGuanYanSeZu): number {
+function xiangDuiLiangDu(yanSe: WaiGuanYanSeZu): number {
   return (
     0.2126 * zhuanXianXing(yanSe.r) +
     0.7152 * zhuanXianXing(yanSe.g) +
@@ -146,7 +146,7 @@ export function shiKeYongWenZiYanSe(zhi: string): boolean {
   return jiSuanDuiBiDu(yanSe, houJing) >= WaiGuanDuiBiDuZuiXiao
 }
 
-export function kongWaiGuanShuJu(): WaiGuanShuJu {
+function kongWaiGuanShuJu(): WaiGuanShuJu {
   return { beiJing: [], qiPao: [], beiJingFuGai: {}, qiPaoFuGai: {}, dangQianQiPao: { ziJi: '', ai: '' } }
 }
 
@@ -336,14 +336,14 @@ export function tiQuShuJuNeiSha(数据: WaiGuanShuJu): string[] {
   return [...shaJi]
 }
 
-export interface WaiGuanChuCanTiaoMu {
+interface WaiGuanChuCanTiaoMu {
   id: string
   ming_cheng: string
   tu_di_zhi: string
   wen_zi_yan_se: string
 }
 
-export interface WaiGuanChuCan {
+interface WaiGuanChuCan {
   bei_jing: WaiGuanChuCanTiaoMu[]
   qi_pao: WaiGuanChuCanTiaoMu[]
   bei_jing_fu_gai: Record<string, WaiGuanFuGai>

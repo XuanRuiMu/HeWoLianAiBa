@@ -5,7 +5,7 @@ import { huoQuFanYi } from '../config/translations'
 import type { 对话块 } from '../utils/通用模型调用'
 import type { DuiHuaLiShiXiang } from '../types'
 
-export interface MeiTiZhanShiXuanXiang {
+interface MeiTiZhanShiXuanXiang {
   yiCheHui?: boolean
   shiChangHaoMiao?: number | null
   yuanShiWenJianMing?: string | null
@@ -33,7 +33,7 @@ const TuXiangLeiBie = new Set(['tupian', 'biaoqingshu'])
 
 const ShiPinMimeJiHe = new Set(['video/mp4', 'video/quicktime', 'video/webm'])
 
-export function shiShiPinNeiRong(mime?: string | null, wenJianMing?: string | null): boolean {
+function shiShiPinNeiRong(mime?: string | null, wenJianMing?: string | null): boolean {
   if (typeof mime === 'string' && ShiPinMimeJiHe.has(mime.toLowerCase())) return true
   if (typeof wenJianMing === 'string') {
     const xiao = wenJianMing.toLowerCase()
@@ -94,7 +94,7 @@ export function meiTiZhanShiWenBen(
 
 const TouXiangChuFaCi: readonly string[] = ['头像', '你的照片', '你的自拍', '你的图片', '换个头像', '换头像']
 
-export function yongHuTiDaoTouXiang(yongHuXiaoXi: string): boolean {
+function yongHuTiDaoTouXiang(yongHuXiaoXi: string): boolean {
   if (!yongHuXiaoXi) return false
   return TouXiangChuFaCi.some((ci) => yongHuXiaoXi.includes(ci))
 }

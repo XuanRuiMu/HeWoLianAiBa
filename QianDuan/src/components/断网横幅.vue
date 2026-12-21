@@ -98,7 +98,7 @@ defineExpose({
   font-size: var(--ziti-xiao);
   font-weight: 500;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  animation: xiaLa 0.3s ease-out;
+  animation: xiaLa var(--dongxiao-man) ease-out;
 }
 
 .duan-wang-wen-ben {
@@ -120,7 +120,7 @@ defineExpose({
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
-  transition: background 0.2s ease;
+  transition: background var(--dongxiao-biaozhun) ease;
 }
 
 @media (max-width: 767px) {

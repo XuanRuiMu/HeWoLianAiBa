@@ -9,7 +9,7 @@ import type { RenZhengQingQiu } from './认证'
 import { CuoWuDaiMa, JiuDaiMa } from '../config/错误码注册表'
 import { yanZhengUUID } from '../utils/验证'
 
-export interface GuanLiQingQiu extends RenZhengQingQiu {
+interface GuanLiQingQiu extends RenZhengQingQiu {
   guan_li_jiao_se?: 管理角色
 }
 
@@ -20,7 +20,7 @@ const jiaoSeHuanCun = new Map<string, { zhi: 管理角色 | null; daoQiHaoMiao: 
 const ShiXiaoPinDao = 'guan_li_shi_xiao'
 let yiDingYueShiXiao = false
 
-export function 解析失效载荷(xiaoXi: string): string | null {
+function 解析失效载荷(xiaoXi: string): string | null {
   try {
     const jieXi = JSON.parse(xiaoXi) as { 用户ID?: unknown; 用户编号?: unknown }
     if (typeof jieXi.用户ID === 'string' && jieXi.用户ID.length > 0) return jieXi.用户ID
@@ -83,7 +83,7 @@ function xieRuHuanCun(用户ID: string, zhi: 管理角色 | null, daoQiHaoMiao: 
   jiaoSeHuanCun.set(用户ID, { zhi, daoQiHaoMiao })
 }
 
-export async function anYongHuIdQuJiaoSe(用户ID: string): Promise<管理角色 | null> {
+async function anYongHuIdQuJiaoSe(用户ID: string): Promise<管理角色 | null> {
   if (!yanZhengUUID(用户ID)) return null
   const xianZaiHaoMiao = Date.now()
   const huanCun = jiaoSeHuanCun.get(用户ID)
@@ -129,7 +129,7 @@ async function menKong(
   }
 }
 
-export function 创建能力门禁(所需能力: 管理能力) {
+function 创建能力门禁(所需能力: 管理能力) {
   return async (qingQiu: RenZhengQingQiu, xiangYing: Response, xiaYiBu: NextFunction): Promise<void> => {
     await menKong(qingQiu, xiangYing, xiaYiBu, 所需能力)
   }
@@ -138,5 +138,4 @@ export function 创建能力门禁(所需能力: 管理能力) {
 export const guanLiZhiDuMenKong = 创建能力门禁('cha_kan')
 export const guanLiFengJinMenKong = 创建能力门禁('feng_jin')
 export const guanLiFengJinShenHeMenKong = 创建能力门禁('feng_jin_shen_he')
-export const guanLiTongJiMenKong = 创建能力门禁('tong_ji_xie')
 export const guanLiGaoWeiMenKong = 创建能力门禁('gao_we')

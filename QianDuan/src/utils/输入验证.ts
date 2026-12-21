@@ -1,7 +1,7 @@
 import { huoQuFanYi } from '../config/翻译表'
 import { 是可识别性别, 解析性别, type 性别内部形态 } from './性别'
 
-export interface YanZhengJieGuo {
+interface YanZhengJieGuo {
   heFa: boolean
   xiaoXi?: string
 }

@@ -22,10 +22,12 @@ import { 使用角色生成仓库 } from '@/stores/角色生成'
 import { fanYi, huoQuFanYi } from '@/config/翻译表'
 import ZaiRuYe from '@/components/载入页.vue'
 import { 使用进入聊天加载, type 进入聊天场景 } from '@/composables/use进入聊天加载'
+import { use页面就绪 } from '@/composables/use页面就绪'
 import type { 生成流程资料 } from '@/stores/角色生成'
 
 const router = useRouter()
 const 仓库 = 使用角色生成仓库()
+const { 首屏就绪 } = use页面就绪()
 
 const 临时原文 = sessionStorage.getItem('ziLiaoSheZhiLinShi')
 if (临时原文) sessionStorage.removeItem('ziLiaoSheZhiLinShi')
@@ -102,7 +104,7 @@ function fanHui() {
   router.push({ name: 'ziLiaoSheZhi' })
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (临时解析失败) {
     router.replace('/')
     return
@@ -113,6 +115,7 @@ onMounted(() => {
   }
   仓库.zhuCeJiaZaiYe()
   开始()
+  await 首屏就绪()
 })
 
 onBeforeUnmount(() => {

@@ -2,7 +2,7 @@
 import { resolve } from 'node:path'
 import { 表情包兜底首选表情 } from '../config/表情包配置'
 
-export interface 微信表情条目 {
+interface 微信表情条目 {
   name: string
   category: string
   path: string
@@ -87,8 +87,6 @@ export const Emoji名称表: Readonly<Record<string, string>> = {
   咒骂: '🤬', 敲打: '🔨', 亲: '😚', 嘴唇: '👄', 猪头: '🐷', 跳跳: '🐰',
   六六六: '👍', 社会社会: '😎', 翻白眼: '🙄', 嘿哈: '😆', 皱眉: '😣',
 }
-
-export const Emoji名单: ReadonlySet<string> = new Set(Object.keys(Emoji名称表))
 
 export function Emoji字符(mingCheng: string): string | null {
   const jianHua = mingCheng.trim()

@@ -20,7 +20,7 @@ const KeAnQuanFieldBaiMingDan: ReadonlySet<string> = new Set([
   'targetCategoryId',
 ])
 
-export interface ShiBaiXiangYingXuanXiang {
+interface ShiBaiXiangYingXuanXiang {
   retryAfterMs?: number
   fieldErrors?: Record<string, string>
 }

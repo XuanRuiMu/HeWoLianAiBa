@@ -25,10 +25,10 @@ import { chuLiQueXiKouJian, QueXiChuFaXiaoShi } from '../亲密度缺席扣减'
 
 function zuZhuangShuRu(gengDuo: Partial<AIYinQingShuRu> = {}): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: {
-      id: 'j-1',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       ming_zi: '陈雨桐',
       wei_xin_ming: '小懒猫',
       xing_bie: 'nv',
@@ -182,7 +182,7 @@ describe('FP-29 缺席单次扣减', () => {
       }
       return Promise.resolve({ rows: [{ 总分: 399 }] })
     })
-    const jieGuo = await chuLiQueXiKouJian('u-1', 'j-1')
+    const jieGuo = await chuLiQueXiKouJian('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(jieGuo).toBe(true)
     const gengXin = chaXunMock.mock.calls.find((c) => String(c[0]).includes('UPDATE "好感度"'))
     expect(gengXin).toBeTruthy()
@@ -197,7 +197,7 @@ describe('FP-29 缺席单次扣减', () => {
       }
       return Promise.resolve({ rows: [] })
     })
-    expect(await chuLiQueXiKouJian('u-1', 'j-1')).toBe(false)
+    expect(await chuLiQueXiKouJian('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toBe(false)
     expect(chaXunMock.mock.calls.some((c) => String(c[0]).includes('UPDATE "好感度"'))).toBe(false)
   })
 

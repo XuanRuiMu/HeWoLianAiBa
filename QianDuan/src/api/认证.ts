@@ -1,30 +1,14 @@
 import http from './请求'
 import type { Yonghu, XingBie, XingGeXuanZe, RenSheBiaoQian, DengLuXiangYing } from '@/types/类型定义'
 
-export interface 重置密码请求 {
+interface 重置密码请求 {
   shouJiHao: string
   yanZhengMa: string
   xinMiMa: string
   queRenXinMiMa: string
 }
 
-export interface 注册请求 {
-  shouJiHao: string
-  yanZhengMa: string
-  yongHuMing: string
-  miMa: string
-  tongYiXieYi: boolean
-  chuShengRiQi: string
-  jingWai?: boolean
-  shiQu?: string
-}
-
-export interface 登录请求 {
-  shouJiHao: string
-  miMa: string
-}
-
-export interface 资料请求 {
+interface 资料请求 {
   niCheng: string
   xingBie: XingBie
   muBiaoXingBie: XingBie
@@ -116,7 +100,7 @@ export async function zhuCe(
   return 响应.data.shu_ju
 }
 
-export function huoQuShiBieShiQu(): string {
+function huoQuShiBieShiQu(): string {
   try {
     const shiQu = Intl.DateTimeFormat().resolvedOptions().timeZone
     if (typeof shiQu === 'string' && /^[A-Za-z_]+\/[A-Za-z_+\-/]+$/.test(shiQu)) return shiQu
@@ -184,9 +168,4 @@ export async function huoQuYongHuXinXi(peiZhi?: { signal?: AbortSignal }): Promi
 
 export async function zhuXiaoZhangHao(peiZhi?: { signal?: AbortSignal }): Promise<void> {
   await http.delete<{ cheng_gong: boolean; ti_shi?: string }>('/认证/注销', peiZhi)
-}
-
-export async function sheZhiZiLiao(shuJu: 资料请求): Promise<Yonghu> {
-  const 响应 = await http.post<{ cheng_gong: boolean; shu_ju: Yonghu }>('/用户/资料', shuJu)
-  return 响应.data.shu_ju
 }

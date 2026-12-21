@@ -2,7 +2,7 @@ import { ref, watch, type Ref } from 'vue'
 import { EmojiMianbanPeiZhi } from '@/config/消息配置'
 import { WeiXinXiaoBiaoQingLieBiao } from '@/config/微信原生表情'
 
-export type EmojiTabLeiXing = 'emoji' | 'biaoqingbao'
+type EmojiTabLeiXing = 'emoji' | 'biaoqingbao'
 
 interface Use表情面板依赖 {
   chaRuWenZi: (wenBen: string) => void

@@ -1,296 +1,281 @@
 <template>
   <div
-    v-if="zhuangTai.jieDuan !== 'guanBi'"
+    v-show="状.jieDuan !== 'guanBi'"
     class="guodu-fugai"
-    :class="{ 'guodu-tuichang': zhuangTai.jieDuan === 'tuiChang' }"
+    :class="{ 'guodu-danchu': 淡出中 }"
+    :style="{
+      '--guodu-danchu': `${GuoDuDanChuHaoMiao}ms`,
+      '--guodu-modian-zhouqi': `${GuoDuMoDianZhouQiHaoMiao}ms`,
+    }"
     role="status"
     aria-live="polite"
+    @transitionend="接收过渡结束"
   >
-    <div class="guodu-di" :style="{ background: 底色, opacity: 底透明 }"></div>
-    <canvas ref="huabu" class="guodu-huabu"></canvas>
-    <p v-if="zhuangTai.chaoShi" class="guodu-chaoshi">{{ zhuangTai.wenAn }}</p>
-    <span class="guodu-pingmuwai">{{ zhuangTai.wenAn }}</span>
+    <canvas ref="画布" class="guodu-huabu"></canvas>
+    <span v-if="状.moDian" class="guodu-modian" aria-hidden="true"></span>
+    <span class="guodu-pingmuwai">{{ 屏外文案 }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
+import { 前端日志 } from '@/utils/前端日志'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  guoDuZhuangTai,
-  jieShuGuoDu,
-  shangBaoJiuXu,
-  shouHuiTuiChangQiDian,
-  首帧落锚,
-  取入场阶段起点,
-  记入场进度,
+  GuoDuDanChuHaoMiao,
+  GuoDuJiuXuYingDouDiHaoMiao,
+  GuoDuMoDianZhouQiHaoMiao,
+  GuoDuTuPianShangXianHaoMiao,
+  GuoDuXinJieDianShangXianHaoMiao,
+  GuoDuZiTiShangXianHaoMiao,
   dengDaiHaoMiao,
-  GuoDuTuiChangShouWeiHaoMiao,
+  guoDuZhuangTai,
+  shangBaoJiuXu,
+  取铺墨进度,
+  取路由过渡批,
+  取过渡批起点,
+  结束淡出,
+  type GuoDuZhuangTai,
 } from '@/router/预取'
-import { 开始等待页面就绪 } from '@/router/页面就绪'
+import { 开始等待页面就绪, 是否声明就绪 } from '@/router/页面就绪'
 import { 使用主题仓库, 浅色值 } from '@/stores/主题'
-import { 建渲染器, 取配色, 本批落位, 预热过渡素材, type 渲染器 } from '@/components/页面过渡/过渡渲染'
+import { 建渲染器, 取配色, type 渲染器 } from '@/components/页面过渡/过渡渲染'
+import { huoQuFanYi } from '@/config/翻译表'
 
-const XinJieDianShangXianHaoMiao = 4000
-const ZiTiDengDaiShangXianHaoMiao = 1500
-const TuPianDengDaiShangXianHaoMiao = 2500
-const GuoChangDengDaiShangXianHaoMiao = 700
-const ShuJuJiuXuTiShiHaoMiao = 8000
-
-const huabu = ref<HTMLCanvasElement | null>(null)
-const zhuangTai = guoDuZhuangTai
-const luYouQi = useRouter()
+const 状 = guoDuZhuangTai
+const 淡出中 = computed(() => 状.value.jieDuan === 'danChu')
+const 画布 = ref<HTMLCanvasElement | null>(null)
+const 屏外文案 = huoQuFanYi('guoDuZaiRu', 'moRen')
 const 主题仓库 = 使用主题仓库()
-const shiQianSe = computed(() => 主题仓库.dangQianZhuti === 浅色值)
+const 路由 = useRouter()
 
-const 当前进 = ref(0)
-const 底色 = computed(() => 取配色(shiQianSe.value).底)
-const 底透明 = ref(1)
-let ranran: 渲染器 | null = null
-let bangDingHuabu: HTMLCanvasElement | null = null
-let zhen: number | null = null
-let 退场锚点批 = -1
+let 渲染: 渲染器 | null = null
+let 绑定画布: HTMLCanvasElement | null = null
+let 已起播批 = -1
+let 已铺墨段 = ''
+let 帧: number | null = null
 
-function tingZhi(): void {
-  if (zhen !== null) {
-    cancelAnimationFrame(zhen)
-    zhen = null
-  }
+function 取容器(): HTMLElement | null {
+  return document.querySelector('.app-zhuti') as HTMLElement | null
 }
 
-function gengXinChiCun(): void {
-  if (!ranran || !huabu.value) return
+function 设尺寸(): void {
+  if (!渲染) return
   const 宽 = window.innerWidth || document.documentElement.clientWidth || 1280
   const 高 = window.innerHeight || document.documentElement.clientHeight || 720
-  ranran.设尺寸(宽, 高, window.devicePixelRatio || 1)
+  渲染.设尺寸(宽, 高, window.devicePixelRatio || 1)
 }
 
-function huiZhi(): void {
-  if (!ranran) return
-  let zhuang = zhuangTai.value
-  if (zhuang.jieDuan === 'guanBi') {
-    退场锚点批 = -1
+function 释放渲染(): void {
+  渲染?.释放()
+  渲染 = null
+  绑定画布 = null
+  已起播批 = -1
+}
+
+function 准备渲染(): void {
+  const 目标 = 画布.value
+  if (!目标) {
+    释放渲染()
     return
   }
-  const peiSe = 取配色(shiQianSe.value)
-  if (zhuang.jieDuan === 'ruChang') {
-    退场锚点批 = -1
-    底透明.value = 1
-    if (zhuang.ruChangQiDian <= 0) {
-      const 到点 = Date.now() - 取入场阶段起点() >= GuoDuTuiChangShouWeiHaoMiao
-      if (到点 || 本批落位()) {
-        首帧落锚(zhuang.banBen, Date.now())
-        zhuang = zhuangTai.value
-      }
-    }
-    当前进.value = ranran.取入场进度(zhuang.jiuXu, zhuang.banBen)
-    记入场进度(当前进.value)
-    ranran.画(当前进.value, null, peiSe, zhuang.banBen, zhuang.jiuXu)
-    return
-  }
-  if (退场锚点批 !== zhuang.banBen) {
-    退场锚点批 = zhuang.banBen
-    if (shouHuiTuiChangQiDian(zhuang.banBen, Date.now())) zhuang = zhuangTai.value
-  }
-  const shiChang = Math.max(1, zhuang.tuiChangShiChang)
-  const tuiJinDu = Math.min(1, Math.max(0, (Date.now() - zhuang.tuiChangQiDian) / shiChang))
-  底透明.value = 1 - tuiJinDu
-  ranran.画(zhuang.dongJieJinDu, tuiJinDu, peiSe, zhuang.banBen)
-  if (tuiJinDu >= 1) jieShuGuoDu(zhuang.banBen)
-}
-
-function rengZai(): boolean {
-  return zhuangTai.value.jieDuan !== 'guanBi'
-}
-
-function xunHuan(): void {
-  zhen = null
-  if (!rengZai()) return
-  huiZhi()
-  if (rengZai()) zhen = requestAnimationFrame(xunHuan)
-}
-
-function kaiXunHuan(): void {
-  tingZhi()
-  zhen = requestAnimationFrame(xunHuan)
-}
-
-function qiDong(): void {
-  const 画 = huabu.value
-  if (!画) return
-  if (ranran && bangDingHuabu !== 画) {
-    ranran.释放()
-    ranran = null
-  }
-  if (!ranran) {
+  if (!渲染 || 绑定画布 !== 目标) {
+    释放渲染()
     try {
-      ranran = 建渲染器(画)
-      bangDingHuabu = 画
+      渲染 = 建渲染器(目标)
+      绑定画布 = 目标
     } catch {
-      ranran = null
+      渲染 = null
       return
     }
+    设尺寸()
   }
-  gengXinChiCun()
-  huiZhi()
-  kaiXunHuan()
 }
 
-function 取页面容器(): HTMLElement {
-  return (document.querySelector('.app-zhuti') as HTMLElement | null) ?? document.body
+function 绘制(): void {
+  const 当: GuoDuZhuangTai = 状.value
+  if (当.jieDuan === 'guanBi' || !渲染) return
+  const 段 = `${当.puMoQiDian}:${当.puMoShiChang}`
+  if (当.banBen !== 已起播批) {
+    已起播批 = 当.banBen
+    已铺墨段 = 段
+    渲染.起播(当.puMoShiChang)
+  } else if (段 !== 已铺墨段) {
+    已铺墨段 = 段
+    渲染.加速铺墨(Math.max(0, 当.puMoQiDian + 当.puMoShiChang - Date.now()), 取铺墨进度(当))
+  }
+  渲染.画(
+    取铺墨进度(当),
+    取配色(主题仓库.dangQianZhuti === 浅色值),
+    当.banBen,
+    当.jieDuan === 'danChu' || 当.jieDuan === 'yiGaiYan',
+  )
 }
 
-function dengDaiYiZhen(): Promise<void> {
+function 循环(): void {
+  帧 = null
+  const 当 = 状.value
+  if (当.jieDuan === 'guanBi') return
+  绘制()
+  if (当.jieDuan === 'danChu') return
+  帧 = requestAnimationFrame(循环)
+}
+
+function 起环(): void {
+  if (帧 === null) 帧 = requestAnimationFrame(循环)
+}
+
+function 停环(): void {
+  if (帧 === null) return
+  cancelAnimationFrame(帧)
+  帧 = null
+}
+
+function 接收过渡结束(事: TransitionEvent): void {
+  if (事.target !== 事.currentTarget || 事.propertyName !== 'opacity') return
+  if (状.value.jieDuan !== 'danChu') return
+  结束淡出(状.value.banBen)
+}
+
+function 记警告(点: string): void {
+  前端日志.warn('过渡就绪', '就绪点上报', 点)
+}
+
+function 等一帧(): Promise<void> {
   return new Promise((jieJue) => {
+    if (typeof requestAnimationFrame !== 'function') {
+      setTimeout(jieJue, 16)
+      return
+    }
     requestAnimationFrame(() => jieJue())
   })
 }
 
-async function dengDaiXinJieDian(jiuJieDian: Set<Element>): Promise<void> {
-  const qiDian = Date.now()
-  let yiTiShi = false
+async function 等挂载(旧节点: Set<Element>): Promise<void> {
+  const 起点 = Date.now()
   for (;;) {
-    await dengDaiYiZhen()
-    const dangQian = Array.from(取页面容器().children)
-    if (dangQian.some((jieDian) => !jiuJieDian.has(jieDian))) return
-    if (!yiTiShi && Date.now() - qiDian >= XinJieDianShangXianHaoMiao) {
-      yiTiShi = true
-      if (import.meta.env.DEV) console.warn('[过渡就绪] 目标页节点迟迟未挂载，继续等待')
+    await 等一帧()
+    const 当前 = Array.from(取容器()?.children ?? [])
+    if (!当前.length) return
+    if (当前.some((节点) => !旧节点.has(节点))) return
+    if (Date.now() - 起点 >= GuoDuXinJieDianShangXianHaoMiao) {
+      记警告('目标页节点迟迟未挂载，按了结放行')
+      return
     }
   }
 }
 
-async function dengDaiGuoChang(jieDian: Element): Promise<void> {
-  const 元素 = jieDian as HTMLElement
-  const 样式 = getComputedStyle(元素)
-  const 时长 = Number.parseFloat(样式.transitionDuration) || 0
-  if (时长 <= 0) return
-  await Promise.race([
-    new Promise<void>((jieJue) => {
-      const ting = (): void => {
-        元素.removeEventListener('transitionend', ting)
-        jieJue()
-      }
-      元素.addEventListener('transitionend', ting, { once: true })
-    }),
-    dengDaiHaoMiao(GuoChangDengDaiShangXianHaoMiao),
-  ])
-}
-
-async function dengDaiZiTi(): Promise<void> {
+async function 等字体(): Promise<void> {
   const 字体 = document.fonts
   if (!字体 || typeof 字体.ready?.then !== 'function') return
-  await Promise.race([字体.ready.then(() => undefined), dengDaiHaoMiao(ZiTiDengDaiShangXianHaoMiao)])
+  let 超时 = false
+  await Promise.race([
+    字体.ready.then(() => undefined),
+    dengDaiHaoMiao(GuoDuZiTiShangXianHaoMiao).then(() => {
+      超时 = true
+    }),
+  ])
+  if (超时) 记警告('字体就绪超过上限，按了结放行')
 }
 
-async function dengDaiShouPingTuPian(): Promise<void> {
-  const 容器 = 取页面容器()
+async function 等首屏图片(): Promise<void> {
   const 视口高 = window.innerHeight || 800
-  const 候选 = Array.from(容器.querySelectorAll('img')).filter((tu) => {
-    const 框 = tu.getBoundingClientRect()
+  const 容器 = 取容器()
+  if (!容器) return
+  const 候选 = Array.from(容器.querySelectorAll('img')).filter((图) => {
+    const 框 = 图.getBoundingClientRect()
     if (框.width === 0 || 框.height === 0) return false
     return 框.top < 视口高 && 框.bottom > 0
   })
-  const 等待 = 候选.map((tu) => {
-    if (tu.complete) return Promise.resolve()
-    return Promise.race([
-      new Promise<void>((jieJue) => {
-        const ting = (): void => {
-          tu.removeEventListener('load', ting)
-          tu.removeEventListener('error', ting)
-          jieJue()
-        }
-        tu.addEventListener('load', ting, { once: true })
-        tu.addEventListener('error', ting, { once: true })
-      }),
-      dengDaiHaoMiao(TuPianDengDaiShangXianHaoMiao),
-    ])
-  })
-  await Promise.all(等待)
+  let 超时数 = 0
+  await Promise.all(
+    候选.map((图) => {
+      if (图.complete) return Promise.resolve()
+      return Promise.race([
+        new Promise<void>((jieJue) => {
+          const 收 = (): void => {
+            图.removeEventListener('load', 收)
+            图.removeEventListener('error', 收)
+            jieJue()
+          }
+          图.addEventListener('load', 收, { once: true })
+          图.addEventListener('error', 收, { once: true })
+        }),
+        dengDaiHaoMiao(GuoDuTuPianShangXianHaoMiao).then(() => {
+          超时数 += 1
+        }),
+      ])
+    }),
+  )
+  if (超时数 > 0) 记警告(`${超时数} 张首屏图片超过上限，按了结放行`)
 }
 
-async function dengDaiShouYeShuJu(): Promise<void> {
-  const 目 = luYouQi.currentRoute.value
-  if (!目.meta?.shouYeJiuXu) return
-  const 提时 = setTimeout(() => {
-    if (import.meta.env.DEV) console.warn('[过渡就绪] 首屏数据超过 8 秒仍未就绪', 目.path)
-  }, ShuJuJiuXuTiShiHaoMiao)
-  try {
-    await 开始等待页面就绪(目.path, 取入场阶段起点())
-  } finally {
-    clearTimeout(提时)
-  }
+async function 等页面上报(路径: string): Promise<void> {
+  let 超时 = false
+  await Promise.race([
+    开始等待页面就绪(路径, 取过渡批起点()),
+    dengDaiHaoMiao(GuoDuJiuXuYingDouDiHaoMiao).then(() => {
+      超时 = true
+    }),
+  ])
+  if (超时) 记警告('页面上报就绪超过硬兜底，按了结放行')
 }
 
-async function ceJiuXu(banBen: number, tongLuJing: boolean): Promise<void> {
-  const jiuJieDian = new Set<Element>(Array.from(取页面容器().children))
+async function 探测就绪(banBen: number, 路径: string, 同路径: boolean): Promise<void> {
+  if (状.value.banBen !== banBen || 状.value.jieDuan === 'guanBi') return
+  const 旧节点 = new Set<Element>(Array.from(取容器()?.children ?? []))
   try {
     await nextTick()
-    if (!tongLuJing) await dengDaiXinJieDian(jiuJieDian)
-    const 新节点 = Array.from(取页面容器().children).filter((jieDian) => !jiuJieDian.has(jieDian))
-    if (!tongLuJing && 新节点[0]) await dengDaiGuoChang(新节点[0])
-    await dengDaiZiTi()
-    await dengDaiShouPingTuPian()
-    await dengDaiShouYeShuJu()
-    await dengDaiYiZhen()
-    await dengDaiYiZhen()
+    if (!同路径) await 等挂载(旧节点)
+    await 等字体()
+    await 等首屏图片()
+    const 元 = 路由.currentRoute.value.meta as Record<string, unknown> | undefined
+    const 需页面上报 = 是否声明就绪(路径) || 元?.shouYeJiuXu === true
+    if (需页面上报) await 等页面上报(路径)
+    await 等一帧()
+    await 等一帧()
   } catch (cuoWu: unknown) {
-    if (import.meta.env.DEV) console.warn('[过渡就绪] 首帧探测失败', cuoWu)
+    记警告(`就绪探测失败 ${String(cuoWu)}`)
   }
   shangBaoJiuXu(banBen)
 }
 
-watch(
-  zhuangTai,
-  (xin, 旧) => {
-    if (xin.jieDuan !== 'guanBi') return
-    if (旧 && 旧.jieDuan === 'tuiChang' && ranran) {
-      const 进 = Math.min(1, Math.max(0, 旧.dongJieJinDu))
-      ranran.画(进, 1, 取配色(shiQianSe.value), xin.banBen, true)
-    }
-    tingZhi()
-  },
-  { flush: 'pre' },
-)
+const 清afterEach = 路由.afterEach((to, from) => {
+  const 当 = 状.value
+  if (当.jieDuan === 'guanBi') return
+  if (当.banBen !== 取路由过渡批()) return
+  void 探测就绪(当.banBen, to.path, to.path === from.path)
+})
 
 watch(
-  zhuangTai,
-  (xin) => {
-    if (xin.jieDuan === 'guanBi') return
-    qiDong()
+  状,
+  async (新) => {
+    if (新.jieDuan === 'guanBi') {
+      停环()
+      return
+    }
+    await nextTick()
+    准备渲染()
+    绘制()
+    起环()
   },
   { immediate: true, flush: 'post' },
 )
 
-watch(shiQianSe, () => {
-  if (ranran && zhuangTai.value.jieDuan !== 'guanBi') {
-    huiZhi()
-    kaiXunHuan()
-  }
-})
-
-const qingChuLuYouJianTing = luYouQi.afterEach((to, from) => {
-  if (zhuangTai.value.jieDuan !== 'ruChang') return
-  void ceJiuXu(zhuangTai.value.banBen, to.path === from.path)
-})
-
 onMounted(() => {
-  window.addEventListener('resize', gengXinChiCun)
-  const 空闲时预热 = (): void => 预热过渡素材()
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(空闲时预热, { timeout: 1200 })
-  } else {
-    requestAnimationFrame(() => setTimeout(空闲时预热, 0))
+  window.addEventListener('resize', 设尺寸)
+  准备渲染()
+  if (状.value.jieDuan !== 'guanBi') {
+    绘制()
+    起环()
   }
-  if (zhuangTai.value.jieDuan !== 'guanBi') qiDong()
 })
 
 onBeforeUnmount(() => {
-  qingChuLuYouJianTing()
-  window.removeEventListener('resize', gengXinChiCun)
-  tingZhi()
-  ranran?.释放()
-  ranran = null
+  清afterEach()
+  window.removeEventListener('resize', 设尺寸)
+  停环()
+  释放渲染()
 })
 </script>
 
@@ -302,16 +287,14 @@ onBeforeUnmount(() => {
   overflow: hidden;
   pointer-events: auto;
   background: transparent;
+  opacity: 1;
+  transition: opacity var(--guodu-danchu) linear;
+  will-change: opacity;
 }
 
-.guodu-tuichang {
+.guodu-danchu {
+  opacity: 0;
   pointer-events: none;
-}
-
-.guodu-di {
-  position: absolute;
-  inset: 0;
-  display: block;
 }
 
 .guodu-huabu {
@@ -322,19 +305,17 @@ onBeforeUnmount(() => {
   display: block;
 }
 
-.guodu-chaoshi {
+.guodu-modian {
   position: absolute;
   left: 50%;
-  bottom: var(--jiange-da);
-  transform: translateX(-50%);
-  margin: 0;
-  padding: var(--jiange-xiao) var(--jiange-zhong);
-  border-radius: var(--yuanjiao-zhong);
-  background: rgba(16, 12, 26, 0.72);
-  color: #f4f1ff;
-  font-size: var(--ziti-zhong);
-  line-height: 1.4;
-  white-space: nowrap;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(244, 241, 255, 0.92);
+  box-shadow: 0 0 12px rgba(244, 241, 255, 0.35);
+  animation: guodu-modian-hu-xi var(--guodu-modian-zhouqi) var(--quxian-ruan) infinite;
 }
 
 .guodu-pingmuwai {
@@ -344,5 +325,21 @@ onBeforeUnmount(() => {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@keyframes guodu-modian-hu-xi {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guodu-modian {
+    animation: none;
+  }
 }
 </style>

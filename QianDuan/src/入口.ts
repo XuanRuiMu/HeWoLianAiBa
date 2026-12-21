@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import { 前端日志 } from '@/utils/前端日志'
 import { createPinia } from 'pinia'
 import App from './根组件.vue'
 import router from './router/路由表'
@@ -31,8 +32,8 @@ function yanChiLaQuHouTai() {
       kongXian(zhiXing, { timeout: 8000 })
       return
     }
-  } catch {
-    // 忽略
+  } catch (cuoWu) {
+    前端日志.debug('入口', '空闲回调不可用，退回定时拉起', cuoWu)
   }
   setTimeout(zhiXing, 3000)
 }
@@ -43,7 +44,7 @@ app.use(createPinia())
 app.use(router)
 
 app.config.errorHandler = (cuoWu, _shiLi, xinXi) => {
-  if (import.meta.env.DEV) console.error('[全局错误处理] Vue 渲染错误:', cuoWu, xinXi)
+  前端日志.error('全局错误处理', 'Vue 渲染错误', { cuoWu, xinXi })
   chuFaCuoWuShangBao({
     leiBie: 'vue',
     cuoWu,

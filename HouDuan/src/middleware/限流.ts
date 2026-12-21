@@ -40,10 +40,6 @@ function touFangRiZhi(jiBie: 'warn' | 'error', canShu: unknown[]): void {
   })
 }
 
-export function shengChengXianLiuJian(qingQiu: Request): string {
-  return ipKeyGenerator(huoQuZhenShiIP(qingQiu))
-}
-
 function huoQuQingQiuIP(req: Request): string {
   try {
     return ipKeyGenerator(huoQuZhenShiIP(req))
@@ -248,7 +244,6 @@ export async function duanXinRiPeiEZhuJi(
   }
 }
 
-/** 内部通知短信：只由管理中心带 INTERNAL_TOKEN 调用，按键全局限速，防调用方打爆短信配额 */
 export const neiBuDuanXinXianLiu = tongYongXianLiu(
   60 * 1000,
   20,

@@ -2,7 +2,7 @@ import { 表情通用气质, 表情用图倾向配置, 表情载体配置 } from
 import { 取人设文本, 气质记分 } from './人设气质'
 import type { AIJiaoSeXinXi } from '../types'
 
-export type BiaoQingYongTuQingXiang = '爱用图' | '平常' | '偏文字'
+type BiaoQingYongTuQingXiang = '爱用图' | '平常' | '偏文字'
 
 export interface BiaoQingKouWei {
   qiZhi: string[]

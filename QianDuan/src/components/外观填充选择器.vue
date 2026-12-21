@@ -78,9 +78,9 @@ function xuanZe(zhi: WaiGuanLaShenMoShi): void {
   line-height: 1.4;
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
-    color 0.2s ease,
-    background 0.2s ease;
+    border-color var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease,
+    background var(--dongxiao-biaozhun) ease;
 }
 
 .tian-chong-ka:hover {

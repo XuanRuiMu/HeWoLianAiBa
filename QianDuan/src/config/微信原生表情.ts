@@ -5,7 +5,7 @@
  */
 import { 取微信小表情URL } from '@/config/图片资源'
 
-export interface WeiXinXiaoBiaoQing {
+interface WeiXinXiaoBiaoQing {
   mingCheng: string
   fenLei: string
   luJing: string
@@ -122,8 +122,6 @@ export const WeiXinXiaoBiaoQingLieBiao: WeiXinXiaoBiaoQing[] = [
   { mingCheng: "月亮", fenLei: "other", luJing: "other/月亮.png" },
   { mingCheng: "玫瑰", fenLei: "other", luJing: "other/玫瑰.png" },
 ]
-
-export const WeiXinXiaoBiaoQingMingDan: string[] = WeiXinXiaoBiaoQingLieBiao.map((x) => x.mingCheng)
 
 export function chaZhaoWeiXinXiaoBiaoQing(mingCheng: string): WeiXinXiaoBiaoQing | null {
   const jianHua = mingCheng.trim()

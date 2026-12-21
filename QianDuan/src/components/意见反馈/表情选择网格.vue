@@ -3,6 +3,7 @@
     <p class="wangge-jishu" :class="{ 'wangge-jishu--cuo': !!shangXianCuoWu }" role="status">
       {{ shangXianCuoWu || yiXuanWenAn }}
     </p>
+    <Transition name="fankui-danru">
     <div v-if="表情仓库.jiaZaiZhong" class="wangge-dengdai">
       {{ huoQuFanYi('yiJianFanKui', 'fuJianBiaoQingJiaZaiZhong') }}
     </div>
@@ -30,6 +31,7 @@
         </span>
       </button>
     </div>
+    </Transition>
   </div>
 </template>
 
@@ -109,6 +111,10 @@ function qieHuanXuanZe(biaoQing: BiaoQingXiang): void {
 }
 
 .wangge-ge {
+  transition:
+    background-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    transform var(--dongxiao-kuai) var(--quxian-tan-chu);
   position: relative;
   aspect-ratio: 1;
   padding: var(--jiange-2);
@@ -176,5 +182,22 @@ function qieHuanXuanZe(biaoQing: BiaoQingXiang): void {
   margin: var(--jiange-4) 0 0;
   font-size: var(--ziti-xiao);
   color: var(--wenben-tishi);
+}
+.fankui-danru-enter-active {
+  transition:
+    opacity var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
+}
+
+.fankui-danru-enter-from {
+  opacity: 0;
+  transform: translateY(var(--jiange-4));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wangge-ge,
+  .fankui-danru-enter-active {
+    transition: none;
+  }
 }
 </style>

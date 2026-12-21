@@ -53,7 +53,3 @@ export function chuShiHuaXingNengJianKong(): void {
     return
   }
 }
-
-export function chongZhiXingNengJianKong(): void {
-  yiChuShiHua = false
-}

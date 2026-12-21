@@ -5,7 +5,7 @@ import type { 消息信息 } from '../消息'
 vi.mock('../AI引擎', () => ({ yunXingAIYinQing: vi.fn() }))
 vi.mock('../AI输入准备', () => ({
   保存角色XiaoXi: vi.fn(),
-  huoQuAIJiaoSeXinXi: vi.fn(async () => ({ jiao_se_id: 'j-1', wei_xin_ming: '糖糖' })),
+  huoQuAIJiaoSeXinXi: vi.fn(async () => ({ jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', wei_xin_ming: '糖糖' })),
   huoQuZuiJinDuiHuaLiShi: vi.fn(async () => []),
 }))
 vi.mock('../好感度', () => ({
@@ -68,8 +68,8 @@ interface 调度器内部 {
 function 造文本消息(id: string, neiRong: string): 消息信息 {
   return {
     id,
-    hui_hua_id: 'j-1',
-    fa_song_zhe_id: 'j-1',
+    hui_hua_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    fa_song_zhe_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     fa_song_zhe_lei_xing: 'jiaose',
     ai_biao_shi: true,
     nei_rong: neiRong,
@@ -95,7 +95,7 @@ function 造调度器() {
     发射列表.push({ shiJian, fuZai })
   })
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const dieDaiQi = new AI回复调度器('j-1', 'u-1', 'E', io)
+  const dieDaiQi = new AI回复调度器('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'E', io, 'JS3240C0103E80AE41')
   const 内部 = dieDaiQi as unknown as 调度器内部
   内部.获取最新用户消息 = async () => ''
   内部.等待间隔 = async () => undefined
@@ -118,7 +118,7 @@ function 造调度器() {
 
 beforeEach(async () => {
   vi.clearAllMocks()
-  await 清空发图记录('u-1', 'j-1')
+  await 清空发图记录('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
   vi.mocked(huoQuZuiJinDuiHuaLiShi).mockResolvedValue([])
   let xuHao = 0
   vi.mocked(保存角色XiaoXi).mockImplementation(async (canShu: { nei_rong: string }) => {

@@ -176,7 +176,7 @@ describe('挑战页共享滑动指示器', () => {
     expect(块).toContain('transform var(--tz-zhi-shi-dong) var(--quxian-biao-zhun)')
     expect(块).toContain('width var(--tz-zhi-shi-dong) var(--quxian-biao-zhun)')
     expect(块).toContain('pointer-events: none')
-    expect(样式).toContain('--tz-zhi-shi-dong: 260ms')
+    expect(样式).toContain('--tz-zhi-shi-dong: var(--dongxiao-man)')
     expect(样式).not.toContain(`${页签}::after`)
   })
 
@@ -324,13 +324,13 @@ describe('挑战页性别卡规则', () => {
   it('选中环与过渡都走令牌，与普通模式同款 200ms ease-out', () => {
     const 组件 = readFileSync(resolve(根, 'components', '资料设置', '性别选择步骤.vue'), 'utf8')
     expect(组件).not.toContain('xuan-beijing')
-    expect(组件).toContain('transition-duration: 0.3s')
-    expect(挑战主页).toContain('--tz-ka-dong: 200ms')
+    expect(组件).toContain('transition-duration: var(--dongxiao-man)')
+    expect(挑战主页).toContain('--tz-ka-dong: var(--dongxiao-biaozhun)')
   })
 
   it('性别弹层开启有动效，且不靠延迟移除来演离开', () => {
     expect(挑战主页).toContain('animation: xingbie-zhe-zhao-ru var(--tz-dan-ru-dong) ease-out both')
-    expect(挑战主页).toContain('animation: xingbie-tan-chuang-ru 220ms var(--quxian-tan-chu) both')
+    expect(挑战主页).toContain('animation: xingbie-tan-chuang-ru var(--dongxiao-man) var(--quxian-tan-chu) both')
     expect(挑战主页).toContain('@keyframes xingbie-tan-chuang-ru')
     const 原文 = readFileSync(resolve(根, 'views', '挑战主页.vue'), 'utf8')
     expect(原文).toContain('v-if="xingBieXuanZeKeJian"')

@@ -1,5 +1,5 @@
 <template>
-  <div class="zhang-hao-an-quan">
+  <div ref="页根" class="zhang-hao-an-quan">
     <div class="sou-suo-hang">
       <ChangFangShuRuKuang
         标识="she-zhi-sou-suo"
@@ -93,12 +93,13 @@
       </button>
     </nav>
 
-    <section
-      v-show="!搜索中 ? 当前标签 === '形象' : 形象有命中"
-      id="mian-ban-xingXiang"
-      role="tabpanel"
-      aria-labelledby="biao-qian-xingXiang"
-    >
+    <div class="shezhi-ye-wei" :class="{ 'shezhi-ye-wei--shou': !(形象可见) }">
+      <section
+        v-show="!搜索中 ? 当前标签 === '形象' : 形象有命中"
+        id="mian-ban-xingXiang"
+        role="tabpanel"
+        aria-labelledby="biao-qian-xingXiang"
+      >
       <div
         v-show="命中搜索(touXiangSouSuoWenBen)"
         id="tou-xiang"
@@ -277,13 +278,15 @@
         </div>
       </div>
     </section>
+    </div>
 
-    <section
-      v-show="!搜索中 ? 当前标签 === '账号' : 账号有命中"
-      id="mian-ban-zhangHao"
-      role="tabpanel"
-      aria-labelledby="biao-qian-zhangHao"
-    >
+    <div class="shezhi-ye-wei" :class="{ 'shezhi-ye-wei--shou': !(账号可见) }">
+      <section
+        v-show="!搜索中 ? 当前标签 === '账号' : 账号有命中"
+        id="mian-ban-zhangHao"
+        role="tabpanel"
+        aria-labelledby="biao-qian-zhangHao"
+      >
       <div class="shuang-lie">
         <div
           v-show="命中搜索(miMaSouSuoWenBen)"
@@ -438,13 +441,15 @@
         </div>
       </div>
     </section>
+    </div>
 
-    <section
-      v-show="!搜索中 ? 当前标签 === '隐私' : 隐私有命中"
-      id="mian-ban-yinSi"
-      role="tabpanel"
-      aria-labelledby="biao-qian-yinSi"
-    >
+    <div class="shezhi-ye-wei" :class="{ 'shezhi-ye-wei--shou': !(隐私可见) }">
+      <section
+        v-show="!搜索中 ? 当前标签 === '隐私' : 隐私有命中"
+        id="mian-ban-yinSi"
+        role="tabpanel"
+        aria-labelledby="biao-qian-yinSi"
+      >
       <div
         v-show="命中搜索(yinSiSouSuoWenBen)"
         id="yin-si-qu"
@@ -487,13 +492,15 @@
         </label>
       </div>
     </section>
+    </div>
 
-    <section
-      v-show="!搜索中 ? 当前标签 === '外观' : 外观有命中"
-      id="mian-ban-waiGuan"
-      role="tabpanel"
-      aria-labelledby="biao-qian-waiGuan"
-    >
+    <div class="shezhi-ye-wei" :class="{ 'shezhi-ye-wei--shou': !(外观可见) }">
+      <section
+        v-show="!搜索中 ? 当前标签 === '外观' : 外观有命中"
+        id="mian-ban-waiGuan"
+        role="tabpanel"
+        aria-labelledby="biao-qian-waiGuan"
+      >
       <div
         v-show="!搜索中 || 外观有命中"
         id="wai-guan-da-kuang"
@@ -526,6 +533,7 @@
         </div>
       </div>
     </section>
+    </div>
 
     <QueRenDuiHuaKuang
       :xian-shi="xianShiQueRen"
@@ -538,16 +546,18 @@
       @qu-xiao="xianShiQueRen = false"
     />
     <Teleport to="body">
-      <TuPianCaiJian
-        v-if="caiJianXianShi"
-        :tu-yuan="caiJianTuYuan"
-        :yuan-mime="caiJianYuanMIME"
-        :biao-ti="huoQuFanYi('sheZhi', 'touXiangCaiJian')"
-        :ti-shi="huoQuFanYi('sheZhi', 'tuPianCaiJianTiShi')"
-        :wen-jian-ming="'touxiang'"
-        @que-ren="queRenCaiJian"
-        @qu-xiao="guanBiCaiJian"
-      />
+      <Transition name="caijian-fu-ceng">
+        <TuPianCaiJian
+          v-if="caiJianXianShi"
+          :tu-yuan="caiJianTuYuan"
+          :yuan-mime="caiJianYuanMIME"
+          :biao-ti="huoQuFanYi('sheZhi', 'touXiangCaiJian')"
+          :ti-shi="huoQuFanYi('sheZhi', 'tuPianCaiJianTiShi')"
+          :wen-jian-ming="'touxiang'"
+          @que-ren="queRenCaiJian"
+          @qu-xiao="guanBiCaiJian"
+        />
+      </Transition>
     </Teleport>
     <RenJiYanZheng
       ref="renJiZuJian"
@@ -561,6 +571,7 @@
 </template>
 
 <script setup lang="ts">
+import { 前端日志 } from '@/utils/前端日志'
 import { ref, computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { 使用用户仓库 } from '@/stores/用户'
@@ -591,6 +602,7 @@ import {
 } from '@/api/资料'
 import { huoQuHaoYouLieBiao, type HaoYouXiang } from '@/api/社交'
 import { quYuQuJiaoJie } from '@/router/预取'
+import { use页面就绪 } from '@/composables/use页面就绪'
 import { yaSuoTuPiang } from '@/utils/图片压缩'
 const TuPianCaiJian = defineAsyncComponent(() => import('@/components/图片裁剪.vue'))
 import TongYongXiaLa from '@/components/通用菜单.vue'
@@ -609,6 +621,8 @@ const 用户仓库 = 使用用户仓库()
 const 设置仓库 = 使用用户设置仓库()
 const router = useRouter()
 const LuYouMing = 'zhangHaoAnQuan'
+const 页根 = ref<HTMLElement | null>(null)
+const { 首屏就绪 } = use页面就绪(() => 页根.value)
 
 type BiaoQianZhi = '形象' | '账号' | '隐私' | '外观'
 const 搜索关键词 = ref('')
@@ -872,12 +886,21 @@ function chongShiDingCeng(): void {
   chongShiFenQuan(xianZai)
 }
 
-async function jiaZaiHaoYouKeXuan() {
-  try {
-    haoYouKeXuan.value = await huoQuHaoYouLieBiao()
-  } catch {
-    haoYouKeXuan.value = []
-  }
+let haoYouKeXuanJinXingZhong: Promise<void> | null = null
+
+function jiaZaiHaoYouKeXuan(): Promise<void> {
+  if (haoYouKeXuanJinXingZhong) return haoYouKeXuanJinXingZhong
+  haoYouKeXuanJinXingZhong = huoQuHaoYouLieBiao()
+    .then((lieBiao) => {
+      haoYouKeXuan.value = lieBiao
+    })
+    .catch(() => {
+      haoYouKeXuan.value = []
+    })
+    .finally(() => {
+      haoYouKeXuanJinXingZhong = null
+    })
+  return haoYouKeXuanJinXingZhong
 }
 
 async function baoCunQianMing() {
@@ -986,7 +1009,7 @@ async function jingMoBaoCunXingBie(): Promise<void> {
       xingBieFuWuQiKuaiZhao.moRenDuiXiang = 用户形态(xinXi.mu_biao_xing_bie)
     }
   } catch (cuoWu: unknown) {
-    console.error('离页保存性别设置失败', cuoWu)
+    前端日志.error('账号与安全', '离页保存性别设置失败', cuoWu)
   } finally {
     xingBieJingMoBaoCunZhong = false
   }
@@ -1181,6 +1204,11 @@ const zhuXiaoSouSuoWenBen = computed(
   () => `${huoQuFanYi('renZheng', 'zhuXiaoBiaoTi')} ${huoQuFanYi('renZheng', 'zhuXiaoMiaoShu')}`,
 )
 
+const 形象可见 = computed(() => (!搜索中.value ? 当前标签.value === '形象' : 形象有命中.value))
+const 账号可见 = computed(() => (!搜索中.value ? 当前标签.value === '账号' : 账号有命中.value))
+const 隐私可见 = computed(() => (!搜索中.value ? 当前标签.value === '隐私' : 隐私有命中.value))
+const 外观可见 = computed(() => (!搜索中.value ? 当前标签.value === '外观' : 外观有命中.value))
+
 const 形象有命中 = computed(
   () =>
     命中搜索(touXiangSouSuoWenBen.value) ||
@@ -1205,17 +1233,22 @@ const 无匹配 = computed(
   () => 搜索中.value && !形象有命中.value && !账号有命中.value && !隐私有命中.value && !外观有命中.value,
 )
 
-function yingYongYuZaiFengJinYuHaoYouKeXuan(): void {
+let 好友可选已由预取交接 = false
+
+async function yingYongYuZaiFengJinYuHaoYouKeXuan(): Promise<void> {
   const yuQu = quYuQuJiaoJie<{
     fengJin: Promise<FengJinZhuangTai>
     haoYouKeXuan: Promise<HaoYouXiang[]>
   }>(LuYouMing)
   if (!yuQu) {
-    void jiaZaiFengJinZhuangTai()
-    void jiaZaiHaoYouKeXuan()
+    await jiaZaiFengJinZhuangTai().then(
+      () => undefined,
+      () => undefined,
+    )
     return
   }
-  void yuQu.fengJin
+  好友可选已由预取交接 = true
+  const fengJinRenWu = yuQu.fengJin
     .then((zhi) => {
       fengJinZhuangTai.value = zhi
       qingFenQuanCuoWu('fengJin')
@@ -1224,29 +1257,38 @@ function yingYongYuZaiFengJinYuHaoYouKeXuan(): void {
       fengJinZhuangTai.value = null
       jieShouFenQuanCuoWu('fengJin', cuoWu, jiaZaiFengJinZhuangTai)
     })
-  void yuQu.haoYouKeXuan
+  const haoYouRenWu = yuQu.haoYouKeXuan
     .then((lieBiao) => {
       haoYouKeXuan.value = lieBiao
     })
     .catch(() => {
       haoYouKeXuan.value = []
     })
+  await Promise.all([fengJinRenWu, haoYouRenWu])
 }
 
-onMounted(() => {
+onMounted(async () => {
   shenSuCaoGaoYiHuiFu.value = huiFuShenSuCaoGao()
-  void 设置仓库.jiaZai().then(() => {
+  const 设置任务 = 设置仓库.jiaZai().then(() => {
     if (!qianMingCaoGao.value) qianMingCaoGao.value = 设置仓库.qianMing || ''
     qianMingCaoGaoYiHuiFu.value = huiFuQianMingCaoGao()
     if (shiHeFaKeJianXing(设置仓库.qianMingKeJianXing)) {
       qianMingKeJianXing.value = 设置仓库.qianMingKeJianXing
     }
     qianMingBaiMingDan.value = [...设置仓库.qianMingBaiMingDan]
-    if (设置仓库.qianMingKeJianXing === 'jin_bu_fen_ren') void jiaZaiHaoYouKeXuan()
   })
   yongHuMingCaoGao.value = 用户仓库.dangQianYongHu?.yong_hu_ming || ''
   回填默认性别卡()
-  yingYongYuZaiFengJinYuHaoYouKeXuan()
+  const 权限任务 = yingYongYuZaiFengJinYuHaoYouKeXuan()
+  try {
+    await 设置任务
+    if (设置仓库.qianMingKeJianXing === 'jin_bu_fen_ren' && !好友可选已由预取交接) {
+      await jiaZaiHaoYouKeXuan()
+    }
+    await 权限任务
+  } finally {
+    await 首屏就绪()
+  }
 })
 
 watch(
@@ -2017,26 +2059,58 @@ label.she-zhi-hang {
   background: var(--moSe);
 }
 
+.shezhi-ye-wei {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 0;
+  overflow: visible;
+  transition:
+    grid-template-rows var(--dongxiao-man) var(--quxian-biao-zhun),
+    overflow 0s linear var(--dongxiao-man);
+  transition-behavior: allow-discrete;
+}
+
+.shezhi-ye-wei > section {
+  margin: 0;
+}
+
+.shezhi-ye-wei--shou {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  overflow: hidden;
+  transition:
+    grid-template-rows var(--dongxiao-man) var(--quxian-biao-zhun),
+    visibility var(--dongxiao-man),
+    overflow 0s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shezhi-ye-wei,
+  .shezhi-ye-wei--shou {
+    transition: none;
+  }
+}
+
 .zhang-hao-an-quan .ming-pian {
-  animation: fp03-ru-chang 0.5s ease-out both;
+  animation: fp03-ru-chang var(--dongxiao-te-man) ease-out both;
 }
 
 .zhang-hao-an-quan .biao-qian-lan {
-  animation: fp03-ru-chang 0.5s 0.08s ease-out both;
+  animation: fp03-ru-chang var(--dongxiao-te-man) var(--dongxiao-kuai) ease-out both;
 }
 
 .zhang-hao-an-quan section[role='tabpanel'] .zhi-wu-ka-pian {
-  animation: fp03-ru-chang 0.45s ease-out both;
+  animation: fp03-ru-chang var(--dongxiao-te-man) ease-out both;
 }
 
 .zhang-hao-an-quan section[role='tabpanel'] .shuang-lie .zhi-wu-ka-pian {
-  animation-delay: 0.1s;
+  animation-delay: var(--dongxiao-kuai);
 }
 
 .zhang-hao-an-quan section[role='tabpanel'] {
   transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-biao-zhun);
   transition-behavior: allow-discrete;
 }
 
@@ -2052,10 +2126,10 @@ label.she-zhi-hang {
 .zhang-hao-an-quan .xingbie-kapian,
 .zhang-hao-an-quan .biao-qian-lan button {
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    background-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    transform var(--dongxiao-kuai) var(--quxian-biao-zhun);
 }
 
 @media (hover: hover) {
@@ -2084,7 +2158,7 @@ label.she-zhi-hang {
 }
 
 .zhang-hao-an-quan .jin-du-tiao {
-  transition: width 0.3s ease;
+  transition: width var(--dongxiao-man) var(--quxian-biao-zhun);
 }
 
 .zhang-hao-an-quan .mao-dian:target {
@@ -2094,9 +2168,9 @@ label.she-zhi-hang {
 
 .zhang-hao-an-quan .biao-qian-lan button.biao-qian-huo-yue {
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease;
+    background-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-kuai) var(--quxian-biao-zhun);
 }
 
 

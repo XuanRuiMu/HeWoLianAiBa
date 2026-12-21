@@ -1,6 +1,6 @@
 import { 剥离控制字符 } from './控制字符'
 
-export interface 业务错误形态 {
+interface 业务错误形态 {
   readonly zhuang_tai_ma?: number
   readonly cuo_wu_ma?: string
 }
@@ -28,9 +28,4 @@ export function 取业务错误文案(cuoWu: unknown, huiTuiWenAn: string): stri
   if (yeWu === undefined) return houTui
   const wenBen = 清洗上屏文案(yeWu.message)
   return wenBen.length > 0 ? wenBen : houTui
-}
-
-export function 取业务错误码(cuoWu: unknown, huiTuiMa: string): string {
-  const ma = 取业务错误(cuoWu)?.cuo_wu_ma
-  return typeof ma === 'string' && ma.length > 0 ? ma : huiTuiMa
 }

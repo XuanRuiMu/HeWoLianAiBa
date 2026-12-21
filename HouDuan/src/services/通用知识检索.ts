@@ -67,7 +67,7 @@ export function 构建通用知识内容(条目: 通用知识条目): string {
 
 export const 通用知识注入条目上限 = 3
 
-export const 通用知识常驻卡条目上限 = 3
+const 通用知识常驻卡条目上限 = 3
 
 function 选取注入条目(检索: 通用知识检索结果): 通用知识条目[] {
   const 相关标识 = new Set(检索.条目.map((项) => 项.标识))

@@ -55,7 +55,7 @@ export async function huoQuDangQianDuiJu(): Promise<TiaoZhanDuiJu | null> {
   return 响应.data.shu_ju?.dui_ju || null
 }
 
-export interface FangQiJieGuo {
+interface FangQiJieGuo {
   jie_guo: {
     jie_guo_lei_xing: string
     zhuang_tai_wen_ben: string

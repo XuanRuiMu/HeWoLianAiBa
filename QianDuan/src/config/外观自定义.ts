@@ -1,6 +1,6 @@
 import { huoQuFanYi } from '@/config/翻译表'
 
-export const WaiGuanBeiJingYuShe = [
+const WaiGuanBeiJingYuShe = [
   'moRen',
   'miWuSenLin',
   'haiYangZhiLan',
@@ -11,14 +11,14 @@ export const WaiGuanBeiJingYuShe = [
   'muZiXingYe',
 ] as const
 
-export type WaiGuanBeiJingYuShe = (typeof WaiGuanBeiJingYuShe)[number]
+type WaiGuanBeiJingYuShe = (typeof WaiGuanBeiJingYuShe)[number]
 
-export interface WaiGuanBeiJingYuSheDingYi {
+interface WaiGuanBeiJingYuSheDingYi {
   beiJing: string
   mengCeng: string
 }
 
-export const WaiGuanBeiJingYuSheDingYi: Record<WaiGuanBeiJingYuShe, WaiGuanBeiJingYuSheDingYi> = {
+const WaiGuanBeiJingYuSheDingYi: Record<WaiGuanBeiJingYuShe, WaiGuanBeiJingYuSheDingYi> = {
   moRen: { beiJing: 'var(--liaotian-beijing)', mengCeng: 'transparent' },
   miWuSenLin: { beiJing: 'var(--liaotian-beijing-miWuSenLin)', mengCeng: 'rgba(0, 0, 0, 0.72)' },
   haiYangZhiLan: { beiJing: 'var(--liaotian-beijing-haiYangZhiLan)', mengCeng: 'rgba(0, 0, 0, 0.72)' },
@@ -52,7 +52,7 @@ export const WaiGuanTuPianMime = ['image/jpeg', 'image/png', 'image/webp', 'imag
 export const WaiGuanQiPaoYanSeXuanXiang = ['#FFFFFF', '#333333', '#000000'] as const
 
 export const WaiGuanQiPaoMiaoBianYanSeMoRen = '#333333'
-export const WaiGuanQiPaoMiaoBianKuan = '1.5px'
+const WaiGuanQiPaoMiaoBianKuan = '1.5px'
 
 const MengCengLiang = { r: 255, g: 255, b: 255, a: 0.86 }
 const MengCengAn = { r: 0, g: 0, b: 0, a: 0.72 }
@@ -61,7 +61,7 @@ const QiPaoMengCengAn = { r: 0, g: 0, b: 0, a: 0.55 }
 const ZuiHuaiBeiJing = { liang: 0, an: 255 }
 const MeiTiShaGeShi = /\/api\/媒体\/([0-9a-f]{64})(?:\?|$)/i
 
-export interface WaiGuanYanSeZu {
+interface WaiGuanYanSeZu {
   r: number
   g: number
   b: number
@@ -81,7 +81,7 @@ export function huoQuBeiJingYuSheMing(jian: string): string {
   }
 }
 
-export interface WaiGuanMengCeng {
+interface WaiGuanMengCeng {
   r: number
   g: number
   b: number
@@ -95,12 +95,12 @@ export interface WaiGuanTiaoMu {
   wenZiYanSe: string
 }
 
-export interface WaiGuanFuGai {
+interface WaiGuanFuGai {
   mingCheng: string
   wenZiYanSe: string
 }
 
-export interface WaiGuanDangQianQiPao {
+interface WaiGuanDangQianQiPao {
   ziJi: string
   ai: string
 }
@@ -113,7 +113,7 @@ export interface WaiGuanShuJu {
   dangQianQiPao: WaiGuanDangQianQiPao
 }
 
-export interface WaiGuanChuCanTiaoMu {
+interface WaiGuanChuCanTiaoMu {
   id: string
   ming_cheng: string
   tu_di_zhi: string
@@ -138,7 +138,7 @@ export function tiQuWaiGuanSha(zhi: string | null | undefined): string | null {
   return piPei ? piPei[1].toLowerCase() : null
 }
 
-export function jieXiYanSe(zhi: string): WaiGuanYanSeZu | null {
+function jieXiYanSe(zhi: string): WaiGuanYanSeZu | null {
   if (!WaiGuanYanSeGeShi.test(zhi)) return null
   return {
     r: parseInt(zhi.slice(1, 3), 16),
@@ -152,11 +152,11 @@ function zhuanXianXing(tongDao: number): number {
   return biLi <= 0.04045 ? biLi / 12.92 : Math.pow((biLi + 0.055) / 1.055, 2.4)
 }
 
-export function xiangDuiLiangDu(yanSe: WaiGuanYanSeZu): number {
+function xiangDuiLiangDu(yanSe: WaiGuanYanSeZu): number {
   return 0.2126 * zhuanXianXing(yanSe.r) + 0.7152 * zhuanXianXing(yanSe.g) + 0.0722 * zhuanXianXing(yanSe.b)
 }
 
-export function jiSuanDuiBiDu(qianJing: WaiGuanYanSeZu, houJing: WaiGuanYanSeZu): number {
+function jiSuanDuiBiDu(qianJing: WaiGuanYanSeZu, houJing: WaiGuanYanSeZu): number {
   const qian = xiangDuiLiangDu(qianJing)
   const hou = xiangDuiLiangDu(houJing)
   const liang = Math.max(qian, hou)
@@ -164,12 +164,12 @@ export function jiSuanDuiBiDu(qianJing: WaiGuanYanSeZu, houJing: WaiGuanYanSeZu)
   return (liang + 0.05) / (an + 0.05)
 }
 
-export function heChengMengCeng(mengCeng: WaiGuanMengCeng, beiJingHui: number): WaiGuanYanSeZu {
+function heChengMengCeng(mengCeng: WaiGuanMengCeng, beiJingHui: number): WaiGuanYanSeZu {
   const rongHe = (ceng: number): number => Math.round(ceng * mengCeng.a + beiJingHui * (1 - mengCeng.a))
   return { r: rongHe(mengCeng.r), g: rongHe(mengCeng.g), b: rongHe(mengCeng.b) }
 }
 
-export function xuanZeMengCeng(yanSe: WaiGuanYanSeZu): 'liang' | 'an' {
+function xuanZeMengCeng(yanSe: WaiGuanYanSeZu): 'liang' | 'an' {
   const liangDuiBi = jiSuanDuiBiDu(yanSe, heChengMengCeng(MengCengLiang, ZuiHuaiBeiJing.liang))
   const anDuiBi = jiSuanDuiBiDu(yanSe, heChengMengCeng(MengCengAn, ZuiHuaiBeiJing.an))
   return liangDuiBi >= anDuiBi ? 'liang' : 'an'
@@ -186,7 +186,7 @@ export function shiKeYongWenZiYanSe(zhi: string): boolean {
   return jiSuanDuiBiDu(yanSe, houJing) >= WaiGuanDuiBiDuZuiXiao
 }
 
-export function xuanZeQiPaoMengCeng(yanSe: WaiGuanYanSeZu): 'liang' | 'an' {
+function xuanZeQiPaoMengCeng(yanSe: WaiGuanYanSeZu): 'liang' | 'an' {
   const liangDuiBi = jiSuanDuiBiDu(yanSe, heChengMengCeng(QiPaoMengCengLiang, ZuiHuaiBeiJing.liang))
   const anDuiBi = jiSuanDuiBiDu(yanSe, heChengMengCeng(QiPaoMengCengAn, ZuiHuaiBeiJing.an))
   return liangDuiBi >= anDuiBi ? 'liang' : 'an'
@@ -209,7 +209,7 @@ export function huoQuBeiJingMengCengZhi(zhi: string): string {
   return xuanZeMengCeng(yanSe) === 'liang' ? 'rgba(255, 255, 255, 0.86)' : 'rgba(0, 0, 0, 0.72)'
 }
 
-export function huoQuQiPaoMengCengZhi(zhi: string): string {
+function huoQuQiPaoMengCengZhi(zhi: string): string {
   const yanSe = jieXiYanSe(zhi) || jieXiYanSe(WaiGuanMoRenWenZiYanSe)
   if (!yanSe) return 'rgba(0, 0, 0, 0.55)'
   return xuanZeQiPaoMengCeng(yanSe) === 'liang' ? 'rgba(255, 255, 255, 0.62)' : 'rgba(0, 0, 0, 0.55)'
@@ -220,7 +220,7 @@ export function huoQuQiPaoBeiJingZhi(tuDiZhi: string, wenZiYanSe: string, moShi:
   return `linear-gradient(${huoQuQiPaoMengCengZhi(wenZiYanSe)}, ${huoQuQiPaoMengCengZhi(wenZiYanSe)}), url("${anQuanURL}") center / ${huoQuLaShenChiCunZhi(moShi)} no-repeat`
 }
 
-export function ziDingYiWaiGuanMing(leiBie: 'beiJing' | 'qiPao', xuHao: number): string {
+function ziDingYiWaiGuanMing(leiBie: 'beiJing' | 'qiPao', xuHao: number): string {
   const jian = leiBie === 'beiJing' ? 'ziDingYiBeiJingMing' : 'ziDingYiQiPaoMing'
   return huoQuFanYi('sheZhi', jian).replace('{n}', String(xuHao))
 }

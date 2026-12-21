@@ -5,7 +5,7 @@ import { shanChuMeiTiWenJian } from './媒体存储'
 import { debug日志 } from '../utils/debug日志'
 import { 用户键模式 } from '../config/用户缓存键'
 
-export interface 注销收尾结果 {
+interface 注销收尾结果 {
   断开连接数: number
   删除媒体数: number
   清理Redis键数: number

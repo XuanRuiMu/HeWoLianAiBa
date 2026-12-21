@@ -186,7 +186,7 @@ describe('FP06 账号设置：离页静默保存', () => {
       账号页.indexOf('async function jingMoBaoCunXingBie'),
       账号页.indexOf('const keYiBaoCunMiMa'),
     )
-    expect(保存段).toContain('console.error')
+    expect(保存段).toContain('前端日志.error')
     expect(保存段).not.toContain("baoCunChengGong")
   })
 
@@ -203,10 +203,9 @@ describe('FP06 账号设置：离页静默保存', () => {
     expect(回填段).toContain('moRenDuiXiangXuanZhong.value = 服务端对象性别')
     expect(回填段).toContain('xingBieFuWuQiKuaiZhao.moRenXingBie = 服务端自身性别')
     expect(回填段).toContain('xingBieFuWuQiKuaiZhao.moRenDuiXiang = 服务端对象性别')
-    const 调用段 = 账号页.slice(
-      账号页.indexOf('onMounted(() => {'),
-      账号页.indexOf('onBeforeUnmount(() => {'),
-    )
+    const 挂载起点 = 账号页.search(/onMounted\((?:async )?\(\) => \{/)
+    expect(挂载起点, '找不到 onMounted 挂载段').toBeGreaterThan(-1)
+    const 调用段 = 账号页.slice(挂载起点, 账号页.indexOf('onBeforeUnmount(() => {'))
     expect(调用段.match(/回填默认性别卡\(\)/g)?.length).toBe(2)
     expect(调用段).toContain('() => 用户仓库.dangQianYongHu')
   })

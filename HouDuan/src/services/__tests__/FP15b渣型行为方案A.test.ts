@@ -8,10 +8,10 @@ const HUA_SHU = ['你很有趣，值得研究', '感情对我来说是低优先�
 
 function 造输入(shiZhaXing: boolean): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: {
-      id: 'j-1',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       ming_zi: '沈砚',
       wei_xin_ming: '沈砚',
       xing_bie: 'nan',

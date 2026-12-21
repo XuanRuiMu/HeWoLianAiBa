@@ -6,7 +6,7 @@ import {
 import { fanYi, huoQuFanYi, huoQuFanYiMiaoShu, type FanYiJian } from '../config/translations'
 import { debug日志 } from '../utils/debug日志'
 
-export interface MeiTiShenHeChuCan {
+interface MeiTiShenHeChuCan {
   zhuangTaiMa: 400 | 403
   tiShi: string
   xuYaoJiWeiGui: boolean

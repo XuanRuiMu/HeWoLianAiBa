@@ -64,7 +64,7 @@ defineProps<{
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  animation: tishi-dai-zengliang-danru 0.24s ease;
+  animation: tishi-dai-zengliang-danru var(--dongxiao-biaozhun) ease;
 }
 
 .tishi-dai-zengliang-xiang.zheng {

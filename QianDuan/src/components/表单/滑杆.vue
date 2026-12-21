@@ -148,7 +148,7 @@ defineExpose({ juJiao })
   border-radius: var(--yuanjiao-zhong);
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(28, 28, 33, 0.92);
-  transition: border-color 0.2s var(--quxian-biao-zhun), box-shadow 0.2s var(--quxian-biao-zhun);
+  transition: border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), box-shadow var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 :root[data-theme='light'] .hua-gan {
@@ -251,7 +251,7 @@ defineExpose({ juJiao })
   background: radial-gradient(circle at 34% 30%, var(--hua-gan-jin-1), var(--hua-gan-jin-2));
   box-shadow: 0 0 8px var(--hua-gan-guang);
   pointer-events: none;
-  transition: box-shadow 0.28s var(--quxian-tan-chu), transform 0.28s var(--quxian-tan-chu);
+  transition: box-shadow var(--dongxiao-man) var(--quxian-tan-chu), transform var(--dongxiao-man) var(--quxian-tan-chu);
 }
 
 .hua-gan--tuo .hua-gan-hua-kuai,

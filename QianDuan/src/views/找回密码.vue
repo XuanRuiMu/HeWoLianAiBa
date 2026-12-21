@@ -22,6 +22,7 @@
           </li>
         </ol>
 
+        <Transition name="zhaohui-jie-guo" mode="out-in">
         <div v-if="chongZhiWanCheng" class="zhaohui-cheng-gong" role="status">
           <p class="zhaohui-cheng-gong-biao-ti">{{ huoQuFanYi('renZheng', 'zhaoHuiChengGongBiaoTi') }}</p>
           <p class="zhaohui-cheng-gong-shuo-ming">{{ huoQuFanYi('renZheng', 'zhaoHuiChengGongShuoMing') }}</p>
@@ -232,6 +233,7 @@
           </template>
 
         </form>
+        </Transition>
 
         <RouterLink
           v-if="!chongZhiWanCheng"
@@ -562,6 +564,35 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>.zhaohui-ju-ke {
+
+.zhaohui-jie-guo-enter-active,
+.zhaohui-jie-guo-leave-active {
+  transition:
+    opacity var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
+}
+
+.zhaohui-jie-guo-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.zhaohui-jie-guo-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zhaohui-jie-guo-enter-active,
+  .zhaohui-jie-guo-leave-active {
+    transition: opacity var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
+  }
+
+  .zhaohui-jie-guo-enter-from,
+  .zhaohui-jie-guo-leave-to {
+    transform: none;
+  }
+}
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -684,8 +715,8 @@ onBeforeUnmount(() => {
   font-size: var(--ziti-xiao);
   color: var(--ka-san-wen);
   transition:
-    color 0.2s var(--quxian-biao-zhun),
-    border-color 0.2s var(--quxian-biao-zhun);
+    color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .zhaohui-jin-du-xiang.huoYue {
@@ -772,9 +803,9 @@ onBeforeUnmount(() => {
   font-weight: 400;
   cursor: pointer;
   transition:
-    background-color 0.2s var(--quxian-biao-zhun),
-    border-color 0.2s var(--quxian-biao-zhun),
-    color 0.2s var(--quxian-biao-zhun);
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .zhaohui-shang-yi-bu:hover:not(:disabled) {
@@ -845,7 +876,7 @@ onBeforeUnmount(() => {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
-  transition: color 0.2s var(--quxian-biao-zhun);
+  transition: color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .zhaohui-fan-hui::before {
@@ -901,9 +932,9 @@ onBeforeUnmount(() => {
   overflow: visible;
   position: relative;
   transition:
-    filter 0.2s var(--quxian-biao-zhun),
-    transform 0.2s var(--quxian-biao-zhun),
-    box-shadow 0.2s var(--quxian-biao-zhun);
+    filter var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    box-shadow var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .anniu-zhuyao::before {
@@ -958,9 +989,9 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.2s var(--quxian-biao-zhun),
-    border-color 0.2s var(--quxian-biao-zhun),
-    color 0.2s var(--quxian-biao-zhun);
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .yanzhengma-anniu:hover:not(:disabled) {

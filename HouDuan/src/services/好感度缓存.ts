@@ -8,7 +8,7 @@ import type { HaoGanDuPingPanJieGuo } from '../types'
 const ZengLiangTtl = 3 * 60 * 60 * 1000
 const ZengLiangMaxLen = 10
 
-export interface ZengLiangJiLu {
+interface ZengLiangJiLu {
     lunXu: number
     yuanShiZengLiang: number
     shuaiJianHouZengLiang: number
@@ -17,7 +17,7 @@ export interface ZengLiangJiLu {
     lianXu?: number
 }
 
-export interface XiShuJiSuanJieGuo {
+interface XiShuJiSuanJieGuo {
     xiShu: number
     lianXuWeiDaBiao: number
     muBiaoQuXian: number
@@ -28,7 +28,7 @@ function huoQuKey(用户ID: string, jiaoSeId: string): string {
     return `${键前缀.好感度增量}${用户ID}:${jiaoSeId}`
 }
 
-export function jiSuanMuBiaoQuXian(dangQianFen: number, huDongCiShu: number): number {
+function jiSuanMuBiaoQuXian(dangQianFen: number, huDongCiShu: number): number {
     const shengYuLun = Math.max(1, 35 - huDongCiShu)
     const muBiaoFen = Math.min(800, dangQianFen + 100)
     return (muBiaoFen - dangQianFen) / shengYuLun

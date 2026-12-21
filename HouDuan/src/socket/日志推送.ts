@@ -5,11 +5,11 @@ import { riZhiTuiSongPeiZhi } from '../config/日志推送配置'
 import { dingYueRiZhi } from '../utils/日志订阅'
 import { debug日志, type RiZhiTiaoMu } from '../utils/debug日志'
 
-export const ShiJianDingYueRiZhi = '日志_订阅'
-export const ShiJianQuXiaoRiZhi = '日志_取消订阅'
-export const ShiJianRiZhiPiLiang = '日志_批量'
+const ShiJianDingYueRiZhi = '日志_订阅'
+const ShiJianQuXiaoRiZhi = '日志_取消订阅'
+const ShiJianRiZhiPiLiang = '日志_批量'
 
-export interface RiZhiPiLiangZaiHe {
+interface RiZhiPiLiangZaiHe {
   tiao_mu_lie_biao: RiZhiTiaoMu[]
   diu_qi_shu: number
 }
@@ -115,10 +115,4 @@ export function chuShiHuaRiZhiTuiSongSocket(io: Server): void {
       yiChuDingYue(socket.id)
     })
   })
-}
-
-export function tingZhiRiZhiTuiSong(): void {
-  dingYueSocketJiHe.clear()
-  tingZhiGuanDao()
-  dangQianIo = null
 }

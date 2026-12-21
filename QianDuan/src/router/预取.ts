@@ -1,115 +1,308 @@
 import { shallowRef } from 'vue'
+import { 前端日志 } from '@/utils/前端日志'
 import type { RouteLocationNormalized } from 'vue-router'
-import { fanYi, huoQuFanYi } from '@/config/翻译表'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 
-export const GuoDuChaoShiHaoMiao = 8000
-export const GuoDuRuChangZuiDuanHaoMiao = 620
-export const GuoDuTuiChangHaoMiao = 420
-export const GuoDuChaoShiTuiChangHaoMiao = 900
-export const GuoDuTuiChangShouWeiHaoMiao = 120
+export const GuoDuPuMoHaoMiao = 520
+export const GuoDuPuMoYaSuHaoMiao = 150
+export const GuoDuGaiYanShangXianHaoMiao = 600
+export const GuoDuDanChuHaoMiao = 320
+export const GuoDuDanChuShouWeiHaoMiao = 80
+export const GuoDuMoDianYanChiHaoMiao = 400
+export const GuoDuMoDianZhouQiHaoMiao = 1200
+export const GuoDuJiuXuYingDouDiHaoMiao = 10000
+export const GuoDuZiTiShangXianHaoMiao = 1500
+export const GuoDuTuPianShangXianHaoMiao = 2500
+export const GuoDuXinJieDianShangXianHaoMiao = 4000
+export const GuoDuYuQuShangXianHaoMiao = 2500
 
-export type YuQuRenWu = (to: RouteLocationNormalized) => unknown
+type YuQuRenWu = (to: RouteLocationNormalized) => unknown
 
 export interface YuJiaZaiPeiZhi {
-  wenAn?: string
   renWu: YuQuRenWu[]
   zuJian?: () => Promise<unknown>
 }
 
-export type GuoDuJieDuan = 'guanBi' | 'ruChang' | 'tuiChang'
+type GuoDuJieDuan = 'guanBi' | 'puMo' | 'yiGaiYan' | 'danChu'
 
 export interface GuoDuZhuangTai {
   jieDuan: GuoDuJieDuan
-  wenAn: string
   banBen: number
-  ruChangQiDian: number
-  tuiChangQiDian: number
-  tuiChangShiChang: number
-  dongJieJinDu: number
+  puMoQiDian: number
+  puMoJinRu: number
+  puMoShiChang: number
+  gaiYanQiDian: number
+  danChuQiDian: number
+  danChuShiChang: number
   jiuXu: boolean
-  chaoShi: boolean
+  moDian: boolean
 }
 
-const GuoDuWenAnFenLei = 'guoDuZaiRu' as const
+type 定时器 = ReturnType<typeof setTimeout>
 
 let guoDuBanBen = 0
+let luYouPiCi = 0
+let 本批起点时刻 = 0
+let 路由批 = 0
+let 放行批 = -1
 
-function guanBiZhuangTai(): GuoDuZhuangTai {
+let 铺墨定时: 定时器 | null = null
+let 盖严上限定时: 定时器 | null = null
+let 淡出定时: 定时器 | null = null
+let 墨点定时: 定时器 | null = null
+let 兜底定时: 定时器 | null = null
+const 预取超时定时表 = new Map<number, 定时器>()
+const 盖严等待者: Array<() => void> = []
+const 就绪等待者: Array<() => void> = []
+const 放行等待者: Array<() => void> = []
+
+const 夹 = (值: number): number => Math.min(1, Math.max(0, 值))
+
+function 关闭态(): GuoDuZhuangTai {
   return {
     jieDuan: 'guanBi',
-    wenAn: '',
     banBen: guoDuBanBen,
-    ruChangQiDian: 0,
-    tuiChangQiDian: 0,
-    tuiChangShiChang: 0,
-    dongJieJinDu: 0,
+    puMoQiDian: 0,
+    puMoJinRu: 0,
+    puMoShiChang: 0,
+    gaiYanQiDian: 0,
+    danChuQiDian: 0,
+    danChuShiChang: 0,
     jiuXu: false,
-    chaoShi: false,
+    moDian: false,
   }
 }
 
-export const guoDuZhuangTai = shallowRef<GuoDuZhuangTai>(guanBiZhuangTai())
+export const guoDuZhuangTai = shallowRef<GuoDuZhuangTai>(关闭态())
 
-let luYouPiCi = 0
-let 入场阶段起点 = 0
-let 入场进度快照 = 0
-
-export interface 探针项 {
-  时: number
-  点: string
-  banBen: number
-  就绪: boolean
-  进: number
-  加: Record<string, unknown>
+export function 取铺墨进度(状: GuoDuZhuangTai = guoDuZhuangTai.value, 现在 = Date.now()): number {
+  if (状.jieDuan === 'yiGaiYan' || 状.jieDuan === 'danChu') return 1
+  if (状.jieDuan !== 'puMo' || !(状.puMoShiChang > 0)) return 0
+  const 段 = 夹((现在 - 状.puMoQiDian) / 状.puMoShiChang)
+  return 夹(状.puMoJinRu + (1 - 状.puMoJinRu) * 段)
 }
 
-export const 探针: 探针项[] | null = import.meta.env.DEV ? [] : null
-if (import.meta.env.DEV && 探针) (window as unknown as Record<string, unknown>).__过渡探针 = 探针
+export function 取淡出进度(
+  状: GuoDuZhuangTai = guoDuZhuangTai.value,
+  现在 = Date.now(),
+): number | null {
+  if (状.jieDuan !== 'danChu' || !(状.danChuShiChang > 0)) return null
+  return 夹((现在 - 状.danChuQiDian) / 状.danChuShiChang)
+}
 
-export function 记探针(点: string, banBen: number, 加: Record<string, unknown> = {}): void {
-  if (!探针) return
+export function 取过渡批起点(): number {
+  return 本批起点时刻
+}
+
+export function 取路由过渡批(): number {
+  return 路由批
+}
+
+function 记过渡警告(点: string): void {
+  前端日志.warn('过渡预取', '就绪点上报', 点)
+}
+
+function 上报了结(点: string, 附: Record<string, unknown> = {}): void {
+  chuFaCuoWuShangBao({
+    leiBie: 'ziYuan',
+    cuoWu: new Error(点),
+    shiJianChuo: Date.now(),
+    fuJia: { laiYuan: 'guoDuJiuXu', ...附 },
+  })
+}
+
+function 清定时(句柄: 定时器 | null): null {
+  if (句柄 !== null) clearTimeout(句柄)
+  return null
+}
+
+function 清全部定时(): void {
+  铺墨定时 = 清定时(铺墨定时)
+  盖严上限定时 = 清定时(盖严上限定时)
+  淡出定时 = 清定时(淡出定时)
+  墨点定时 = 清定时(墨点定时)
+  兜底定时 = 清定时(兜底定时)
+  清预取超时(0)
+}
+
+function 清预取超时(banBen: number): void {
+  for (const [批, 句柄] of Array.from(预取超时定时表)) {
+    if (banBen !== 0 && 批 !== banBen) continue
+    clearTimeout(句柄)
+    预取超时定时表.delete(批)
+  }
+}
+
+function 唤醒(列: Array<() => void>): void {
+  const 本列 = 列.splice(0, 列.length)
+  for (const jieJue of 本列) jieJue()
+}
+
+function 安排铺墨结束(banBen: number): void {
+  铺墨定时 = 清定时(铺墨定时)
+  const 状 = guoDuZhuangTai.value
+  const 剩余 = Math.max(0, 状.puMoQiDian + 状.puMoShiChang - Date.now())
+  铺墨定时 = setTimeout(() => {
+    铺墨定时 = null
+    进入盖严(banBen)
+  }, 剩余)
+}
+
+function 进入盖严(banBen: number): void {
+  const 状 = guoDuZhuangTai.value
+  if (状.banBen !== banBen || 状.jieDuan !== 'puMo') return
+  铺墨定时 = 清定时(铺墨定时)
+  盖严上限定时 = 清定时(盖严上限定时)
+  guoDuZhuangTai.value = { ...状, jieDuan: 'yiGaiYan', gaiYanQiDian: Date.now() }
+  唤醒(盖严等待者)
   const 当 = guoDuZhuangTai.value
-  探针.push({ 时: +performance.now().toFixed(1), 点, banBen, 就绪: !!当.jiuXu, 进: 入场进度快照, 加 })
-  if (探针.length > 3000) 探针.shift()
+  if (当.jiuXu) return
+  墨点定时 = setTimeout(() => {
+    墨点定时 = null
+    const 此刻 = guoDuZhuangTai.value
+    if (此刻.banBen !== banBen || 此刻.jieDuan !== 'yiGaiYan' || 此刻.jiuXu) return
+    guoDuZhuangTai.value = { ...此刻, moDian: true }
+  }, GuoDuMoDianYanChiHaoMiao)
+  兜底定时 = setTimeout(() => {
+    兜底定时 = null
+    兜底就绪(banBen)
+  }, GuoDuJiuXuYingDouDiHaoMiao)
 }
 
-export function 记入场进度(值: number): void {
-  if (!Number.isFinite(值)) return
-  入场进度快照 = Math.min(1, Math.max(0, 值))
-  记探针('记入场进度', guoDuZhuangTai.value.banBen, { 值: +入场进度快照.toFixed(4) })
+function 兜底就绪(banBen: number): void {
+  const 状 = guoDuZhuangTai.value
+  if (状.banBen !== banBen || 状.jieDuan === 'guanBi' || 状.jiuXu) return
+  记过渡警告('目标页就绪超过硬兜底，按了结放行')
+  上报了结('guoDuJiuXuYingDouDi')
+  shangBaoJiuXu(banBen)
 }
 
-export function 取入场进度快照(): number {
-  return 入场进度快照
+function 压缩铺墨(banBen: number): void {
+  const 状 = guoDuZhuangTai.value
+  if (状.jieDuan !== 'puMo') return
+  const 现在 = Date.now()
+  const 进 = 取铺墨进度(状, 现在)
+  if (进 >= 1) {
+    进入盖严(banBen)
+    return
+  }
+  const 剩余 = Math.max(0, 状.puMoQiDian + 状.puMoShiChang - 现在)
+  const 新长 = Math.max(1, Math.min(剩余, GuoDuPuMoYaSuHaoMiao))
+  guoDuZhuangTai.value = { ...状, puMoJinRu: 进, puMoQiDian: 现在, puMoShiChang: 新长 }
+  安排铺墨结束(banBen)
 }
 
-export function 取入场阶段起点(): number {
-  return 入场阶段起点
+function 等待盖严(banBen: number): Promise<void> {
+  const 状 = guoDuZhuangTai.value
+  if (状.banBen !== banBen || 状.jieDuan !== 'puMo') return Promise.resolve()
+  return new Promise<void>((jieJue) => {
+    盖严等待者.push(jieJue)
+    盖严上限定时 = 清定时(盖严上限定时)
+    盖严上限定时 = setTimeout(() => {
+      盖严上限定时 = null
+      进入盖严(banBen)
+    }, Math.max(0, 状.puMoQiDian + GuoDuGaiYanShangXianHaoMiao - Date.now()))
+  })
 }
 
-export function 取入场锚点(): number {
-  const 当 = guoDuZhuangTai.value
-  if (当.ruChangQiDian > 0) return 当.ruChangQiDian
-  return 入场阶段起点
+function 等待放行(banBen: number): Promise<void> {
+  const 状 = guoDuZhuangTai.value
+  if (状.jieDuan === 'guanBi' || 状.banBen !== banBen) return Promise.resolve()
+  if (放行批 === banBen) return Promise.resolve()
+  return new Promise<void>((jieJue) => {
+    放行等待者.push(jieJue)
+  })
 }
 
-export function 首帧落锚(banBen: number, 时刻: number): boolean {
-  const 当 = guoDuZhuangTai.value
-  记探针('首帧落锚', banBen, { 段: 当.jieDuan, 当批: 当.banBen, 锚: 当.ruChangQiDian })
-  if (当.banBen !== banBen || 当.jieDuan !== 'ruChang') return false
-  if (当.ruChangQiDian > 0) return false
-  if (!Number.isFinite(时刻) || 时刻 <= 0) return false
-  guoDuZhuangTai.value = { ...当, ruChangQiDian: 时刻 }
-  return true
+function 等待就绪(banBen: number): Promise<void> {
+  const 状 = guoDuZhuangTai.value
+  if (状.jieDuan === 'guanBi' || 状.banBen !== banBen || 状.jiuXu) return Promise.resolve()
+  return new Promise<void>((jieJue) => {
+    就绪等待者.push(jieJue)
+  })
 }
 
-interface YuQuJiaoJieJiLu {
-  piCi: number
-  zhi: unknown
+function 放行(banBen: number): void {
+  if (放行批 === banBen) return
+  放行批 = banBen
+  唤醒(放行等待者)
 }
 
-const jiaoJieCun = new Map<string, YuQuJiaoJieJiLu>()
+export function shangBaoJiuXu(banBen: number): void {
+  const 状 = guoDuZhuangTai.value
+  if (状.banBen !== banBen || 状.jieDuan === 'guanBi' || 状.jiuXu) return
+  guoDuZhuangTai.value = { ...状, jiuXu: true }
+  墨点定时 = 清定时(墨点定时)
+  兜底定时 = 清定时(兜底定时)
+  唤醒(就绪等待者)
+  if (状.jieDuan === 'puMo') 压缩铺墨(banBen)
+}
+
+async function 等待就绪并淡出(banBen: number): Promise<void> {
+  await 等待盖严(banBen)
+  await 等待放行(banBen)
+  await 等待就绪(banBen)
+  const 状 = guoDuZhuangTai.value
+  if (状.banBen !== banBen || 状.jieDuan !== 'yiGaiYan') return
+  const 起点 = Date.now()
+  铺墨定时 = 清定时(铺墨定时)
+  墨点定时 = 清定时(墨点定时)
+  兜底定时 = 清定时(兜底定时)
+  guoDuZhuangTai.value = {
+    ...状,
+    jieDuan: 'danChu',
+    danChuQiDian: 起点,
+    danChuShiChang: GuoDuDanChuHaoMiao,
+  }
+  淡出定时 = setTimeout(() => {
+    淡出定时 = null
+    jieShuGuoDu(banBen)
+  }, GuoDuDanChuHaoMiao + GuoDuDanChuShouWeiHaoMiao)
+}
+
+export function 结束淡出(banBen: number): void {
+  const 状 = guoDuZhuangTai.value
+  if (状.banBen !== banBen || 状.jieDuan !== 'danChu') return
+  淡出定时 = 清定时(淡出定时)
+  jieShuGuoDu(banBen)
+}
+
+function 开启过渡(铺墨毫秒: number): number {
+  const 旧 = guoDuZhuangTai.value
+  if (旧.jieDuan !== 'guanBi') jieShuGuoDu(旧.banBen)
+  const banBen = ++guoDuBanBen
+  清全部定时()
+  本批起点时刻 = Date.now()
+  路由批 = 0
+  放行批 = -1
+  guoDuZhuangTai.value = {
+    jieDuan: 'puMo',
+    banBen,
+    puMoQiDian: 本批起点时刻,
+    puMoJinRu: 0,
+    puMoShiChang: Math.max(1, 铺墨毫秒),
+    gaiYanQiDian: 0,
+    danChuQiDian: 0,
+    danChuShiChang: 0,
+    jiuXu: false,
+    moDian: false,
+  }
+  安排铺墨结束(banBen)
+  void 等待就绪并淡出(banBen)
+  return banBen
+}
+
+export function jieShuGuoDu(banBen: number): void {
+  if (guoDuZhuangTai.value.banBen !== banBen) return
+  清全部定时()
+  本批起点时刻 = 0
+  路由批 = 0
+  放行批 = -1
+  guoDuZhuangTai.value = 关闭态()
+  唤醒(盖严等待者)
+  唤醒(就绪等待者)
+  唤醒(放行等待者)
+}
 
 export function tuiJinLuYouPiCi(): number {
   luYouPiCi += 1
@@ -120,29 +313,9 @@ export function 取当前路由批次(): number {
   return luYouPiCi
 }
 
-export function jieXiGuoDuWenAn(wenAn: unknown): string {
-  const ziDian = fanYi[GuoDuWenAnFenLei] as Record<string, string>
-  if (typeof wenAn === 'string' && wenAn in ziDian) return ziDian[wenAn]
-  return huoQuFanYi(GuoDuWenAnFenLei, 'moRen')
-}
-
 export function anJingHua<T>(chengNuo: Promise<T>): Promise<T> {
   void chengNuo.catch(() => undefined)
   return chengNuo
-}
-
-export function cunYuQuJiaoJie(luYouMing: unknown, zhi: unknown): void {
-  if (typeof luYouMing !== 'string' || !luYouMing) return
-  jiaoJieCun.set(luYouMing, { piCi: luYouPiCi, zhi })
-}
-
-export function quYuQuJiaoJie<T>(luYouMing: unknown): T | null {
-  if (typeof luYouMing !== 'string' || !luYouMing) return null
-  const jiLu = jiaoJieCun.get(luYouMing)
-  if (!jiLu) return null
-  jiaoJieCun.delete(luYouMing)
-  if (jiLu.piCi !== luYouPiCi) return null
-  return jiLu.zhi as T
 }
 
 export function dengDaiHaoMiao(haoMiao: number): Promise<void> {
@@ -151,7 +324,23 @@ export function dengDaiHaoMiao(haoMiao: number): Promise<void> {
   })
 }
 
-function faQiRenWu(renWu: YuQuRenWu, to: RouteLocationNormalized): Promise<unknown> {
+const jiaoJieCun = new Map<string, { piCi: number; zhi: unknown }>()
+
+export function cunYuQuJiaoJie(luYouMing: unknown, zhi: unknown): void {
+  if (typeof luYouMing !== 'string' || !luYouMing) return
+  jiaoJieCun.set(luYouMing, { piCi: luYouPiCi, zhi })
+}
+
+export function quYuQuJiaoJie<T>(luYouMing: unknown): T | null {
+  if (typeof luYouMing !== 'string' || !luYouMing) return null
+  const 记录 = jiaoJieCun.get(luYouMing)
+  if (!记录) return null
+  jiaoJieCun.delete(luYouMing)
+  if (记录.piCi !== luYouPiCi) return null
+  return 记录.zhi as T
+}
+
+function 发起任务(renWu: YuQuRenWu, to: RouteLocationNormalized): Promise<unknown> {
   return Promise.resolve()
     .then(() => renWu(to))
     .catch((cuoWu: unknown) => {
@@ -165,215 +354,72 @@ function faQiRenWu(renWu: YuQuRenWu, to: RouteLocationNormalized): Promise<unkno
     })
 }
 
-let jiuXuBanBen = 0
-let jiuXuTiJiao: (() => void) | null = null
-let chaoShiDingShiQi: ReturnType<typeof setTimeout> | null = null
-let tuiChangDingShiQi: ReturnType<typeof setTimeout> | null = null
-
-function qingChaoShiDingShiQi(): void {
-  if (chaoShiDingShiQi === null) return
-  clearTimeout(chaoShiDingShiQi)
-  chaoShiDingShiQi = null
-}
-
-function qingTuiChangDingShiQi(): void {
-  if (tuiChangDingShiQi === null) return
-  clearTimeout(tuiChangDingShiQi)
-  tuiChangDingShiQi = null
-}
-
-function anPaiTuiChangGuanBi(banBen: number, 起点: number): void {
-  记探针('anPaiTuiChangGuanBi', banBen, { 起点 })
-  qingTuiChangDingShiQi()
-  tuiChangDingShiQi = setTimeout(
-    () => {
-      tuiChangDingShiQi = null
-      const 当 = guoDuZhuangTai.value
-      if (当.banBen !== banBen || 当.jieDuan !== 'tuiChang') return
-      jieShuGuoDu(banBen)
-    },
-    Math.max(0, 起点 + GuoDuTuiChangHaoMiao + GuoDuTuiChangShouWeiHaoMiao - Date.now()),
-  )
-}
-
-export function shouHuiTuiChangQiDian(banBen: number, 时刻: number): boolean {
-  const 当 = guoDuZhuangTai.value
-  if (当.banBen !== banBen || 当.jieDuan !== 'tuiChang') return false
-  if (!Number.isFinite(时刻) || 时刻 <= 当.tuiChangQiDian) return false
-  guoDuZhuangTai.value = { ...当, tuiChangQiDian: 时刻 }
-  anPaiTuiChangGuanBi(banBen, 时刻)
-  return true
-}
-
-function fangXiaJiuXuDengDai(): void {
-  const tiJiao = jiuXuTiJiao
-  jiuXuBanBen = 0
-  jiuXuTiJiao = null
-  tiJiao?.()
-}
-
-export function shangBaoJiuXu(banBen: number): void {
-  const dangQian = guoDuZhuangTai.value
-  记探针('shangBaoJiuXu', banBen, { 段: dangQian.jieDuan, 当批: dangQian.banBen, 已就绪: dangQian.jiuXu })
-  if (dangQian.jieDuan === 'guanBi' || dangQian.banBen !== banBen) return
-  if (dangQian.jiuXu) return
-  guoDuZhuangTai.value = { ...dangQian, jiuXu: true }
-  if (jiuXuBanBen === banBen) fangXiaJiuXuDengDai()
-}
-
-function dengDaiJiuXu(banBen: number): Promise<void> {
-  记探针('dengDaiJiuXu', banBen, { 当批: guoDuZhuangTai.value.banBen, 就绪: guoDuZhuangTai.value.jiuXu })
-  if (guoDuZhuangTai.value.banBen === banBen && guoDuZhuangTai.value.jiuXu) {
-    return Promise.resolve()
-  }
-  fangXiaJiuXuDengDai()
-  return new Promise<void>((jieJue) => {
-    jiuXuBanBen = banBen
-    jiuXuTiJiao = jieJue
-  })
-}
-
-function anPaiChaoShiShangBao(banBen: number): void {
-  qingChaoShiDingShiQi()
-  const 起点 = 取入场锚点()
-  chaoShiDingShiQi = setTimeout(
-    () => {
-      chaoShiDingShiQi = null
-      const dangQian = guoDuZhuangTai.value
-      if (dangQian.banBen !== banBen || dangQian.jieDuan !== 'ruChang' || dangQian.jiuXu) return
-      guoDuZhuangTai.value = { ...dangQian, chaoShi: true }
-      chuFaCuoWuShangBao({
-        leiBie: 'ziYuan',
-        cuoWu: new Error('guoDuJiuXuChaoShi'),
-        shiJianChuo: Date.now(),
-        fuJia: { laiYuan: 'guoDuJiuXu', wenAn: dangQian.wenAn },
-      })
-    },
-    Math.max(0, 起点 + GuoDuChaoShiHaoMiao - Date.now()),
-  )
-}
-
-async function tuiChuDengDai(banBen: number, piCi: number, buPaiChaoShi = false): Promise<void> {
-  if (!buPaiChaoShi) anPaiChaoShiShangBao(banBen)
-  await dengDaiJiuXu(banBen)
-  qingChaoShiDingShiQi()
-  const 剩余可见 = 入场阶段起点 + GuoDuRuChangZuiDuanHaoMiao - Date.now()
-  if (剩余可见 > 0) await dengDaiHaoMiao(剩余可见)
-  if (piCi !== luYouPiCi) return
-  const dangQian = guoDuZhuangTai.value
-  if (dangQian.banBen !== banBen || dangQian.jieDuan !== 'ruChang') return
-  const tuiChangQiDian = Date.now()
-  const yiBoFang = 取入场进度快照()
-  guoDuZhuangTai.value = {
-    jieDuan: 'tuiChang',
-    wenAn: dangQian.wenAn,
-    banBen,
-    ruChangQiDian: dangQian.ruChangQiDian,
-    tuiChangQiDian,
-    tuiChangShiChang: GuoDuTuiChangHaoMiao,
-    dongJieJinDu: yiBoFang,
-    jiuXu: dangQian.jiuXu,
-    chaoShi: dangQian.chaoShi,
-  }
-  anPaiTuiChangGuanBi(banBen, tuiChangQiDian)
-}
-
-export function jieShuGuoDu(banBen: number): void {
-  if (guoDuZhuangTai.value.banBen !== banBen) return
-  qingChaoShiDingShiQi()
-  qingTuiChangDingShiQi()
-  fangXiaJiuXuDengDai()
-  入场阶段起点 = 0
-  入场进度快照 = 0
-  guoDuZhuangTai.value = guanBiZhuangTai()
-}
-
 export async function kaiShiLuYouYuQu(
   peiZhi: YuJiaZaiPeiZhi,
   to: RouteLocationNormalized,
 ): Promise<void> {
-  const benCiPiCi = luYouPiCi
-  const banBen = ++guoDuBanBen
-  记探针('入场起批', banBen, { 段: guoDuZhuangTai.value.jieDuan })
-  入场阶段起点 = Date.now()
-  入场进度快照 = 0
-  guoDuZhuangTai.value = {
-    jieDuan: 'ruChang',
-    wenAn: jieXiGuoDuWenAn(peiZhi.wenAn),
-    banBen,
-    ruChangQiDian: 0,
-    tuiChangQiDian: 0,
-    tuiChangShiChang: 0,
-    dongJieJinDu: 0,
-    jiuXu: false,
-    chaoShi: false,
-  }
-
-  const renWuChengNuo = peiZhi.renWu.map((renWu) => faQiRenWu(renWu, to))
-  if (peiZhi.zuJian) renWuChengNuo.push(faQiRenWu(peiZhi.zuJian, to))
-  const quanBu = Promise.all(renWuChengNuo)
-  记探针('预取挂起', banBen, { 任务数: renWuChengNuo.length })
-  let 预取超时 = false
-  await Promise.race([
-    anJingHua(quanBu),
-    dengDaiHaoMiao(GuoDuChaoShiHaoMiao).then(() => {
-      预取超时 = true
-    }),
-  ])
-  记探针('预取完成', banBen, { 超时: 预取超时 })
-  if (预取超时) {
-    chuFaCuoWuShangBao({
-      leiBie: 'ziYuan',
-      cuoWu: new Error('luYouYuQuChaoShi'),
-      shiJianChuo: Date.now(),
-      fuJia: { laiYuan: 'luYouYuQu', 任务数: renWuChengNuo.length },
+  const 本批 = luYouPiCi
+  const banBen = 开启过渡(GuoDuPuMoHaoMiao)
+  路由批 = banBen
+  await 等待盖严(banBen)
+  if (本批 !== luYouPiCi) return
+  const 当 = guoDuZhuangTai.value
+  if (当.banBen !== banBen || 当.jieDuan === 'guanBi') return
+  const 任务 = peiZhi.renWu.map((renWu) => 发起任务(renWu, to))
+  if (peiZhi.zuJian) 任务.push(发起任务(peiZhi.zuJian, to))
+  if (任务.length) {
+    清预取超时(banBen)
+    const 超时 = new Promise<void>((jieJue) => {
+      const 句柄 = setTimeout(() => {
+        预取超时定时表.delete(banBen)
+        记过渡警告('预取超过硬兜底，按了结放行')
+        chuFaCuoWuShangBao({
+          leiBie: 'ziYuan',
+          cuoWu: new Error('luYouYuQuChaoShi'),
+          shiJianChuo: Date.now(),
+          fuJia: { laiYuan: 'luYouYuQu', 任务数: 任务.length },
+        })
+        jieJue()
+      }, GuoDuYuQuShangXianHaoMiao)
+      预取超时定时表.set(banBen, 句柄)
     })
+    try {
+      await Promise.race([anJingHua(Promise.all(任务)), 超时])
+    } finally {
+      清预取超时(banBen)
+    }
   }
-  if (benCiPiCi !== luYouPiCi || guoDuZhuangTai.value.banBen !== banBen) return
-  void tuiChuDengDai(banBen, benCiPiCi)
+  if (本批 !== luYouPiCi) return
+  const 末 = guoDuZhuangTai.value
+  if (末.banBen !== banBen || 末.jieDuan === 'guanBi') return
+  放行(banBen)
 }
 
-export function boFangYanShiGuoDu(
-  moNiJiuXuHaoMiao = GuoDuRuChangZuiDuanHaoMiao,
-  jiuXu?: Promise<unknown>,
-): number {
-  const banBen = ++guoDuBanBen
-  入场阶段起点 = Date.now()
-  guoDuZhuangTai.value = {
-    jieDuan: 'ruChang',
-    wenAn: jieXiGuoDuWenAn(undefined),
-    banBen,
-    ruChangQiDian: 入场阶段起点,
-    tuiChangQiDian: 0,
-    tuiChangShiChang: 0,
-    dongJieJinDu: 0,
-    jiuXu: false,
-    chaoShi: false,
-  }
+export async function 覆盖(jiuXu?: Promise<unknown>): Promise<number> {
+  const banBen = 开启过渡(GuoDuPuMoHaoMiao)
+  放行(banBen)
   if (jiuXu) {
     void Promise.resolve(jiuXu)
       .catch(() => undefined)
-      .then(() => {
-        if (guoDuZhuangTai.value.banBen !== banBen) return
-        shangBaoJiuXu(banBen)
-      })
-    void tuiChuDengDai(banBen, luYouPiCi, true)
-    return banBen
+      .then(() => shangBaoJiuXu(banBen))
   }
-  void dengDaiHaoMiao(moNiJiuXuHaoMiao).then(() => {
-    if (guoDuZhuangTai.value.banBen !== banBen) return
-    shangBaoJiuXu(banBen)
-    void tuiChuDengDai(banBen, luYouPiCi)
-  })
+  await 等待盖严(banBen)
   return banBen
+}
+
+export function 就绪(banBen = guoDuZhuangTai.value.banBen): void {
+  shangBaoJiuXu(banBen)
 }
 
 export function zhongZhiYuQu(): void {
   luYouPiCi += 1
   jiaoJieCun.clear()
-  qingTuiChangDingShiQi()
-  fangXiaJiuXuDengDai()
-  入场阶段起点 = 0
-  入场进度快照 = 0
-  guoDuZhuangTai.value = guanBiZhuangTai()
+  清全部定时()
+  本批起点时刻 = 0
+  路由批 = 0
+  放行批 = -1
+  guoDuZhuangTai.value = 关闭态()
+  唤醒(盖严等待者)
+  唤醒(就绪等待者)
+  唤醒(放行等待者)
 }

@@ -8,7 +8,7 @@ const JiaoSeIdZhengZe =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
 const JiaoSeGongKaiBianHaoZhengZe = /^JS[0-9A-F]{16}$/i
 
-export function guiYiJiaoSeId(id: string): string {
+function guiYiJiaoSeId(id: string): string {
   return typeof id === 'string' ? id.trim() : ''
 }
 

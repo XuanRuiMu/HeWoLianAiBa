@@ -38,9 +38,10 @@ vi.mock('../../utils/debug日志', () => ({
   jiLuHaoGanDuBianHua: vi.fn(),
 }))
 
-vi.mock('../公开编号', () => ({
-  huoQuJiaoSeBianHao: vi.fn(async () => 'dui-wai-1'),
-  huoQuYongHuBianHao: vi.fn(async () => 'dui-wai-yonghu'),
+vi.mock('../公开编号', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../公开编号')>()),
+  huoQuJiaoSeBianHao: vi.fn(async () => 'JS0000000000000001'),
+  huoQuYongHuBianHao: vi.fn(async () => 'YH0000000000000001'),
 }))
 
 import { 创建用户消息 } from '../消息'
@@ -51,14 +52,14 @@ const 幂等键 = '11111111-1111-4111-8111-111111111111'
 function 摆数据库(有冲突: boolean): void {
   数据库桩.query.mockImplementation(async (wenBen: string) => {
     if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
-      return { rows: [{ 用户ID: 'u-1', 封存: false, 可继续聊天: true }] }
+      return { rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111', 封存: false, 可继续聊天: true }] }
     }
     if (wenBen.includes('FROM "消息" m LEFT JOIN') || wenBen.includes('FROM "消息" m LEFT JOIN mf')) {
       return {
         rows: [
           {
             ID: 'm-1',
-            用户ID: 'u-1',
+            用户ID: '11111111-1111-4111-8111-111111111111',
             角色ID,
             内容: '在吗',
             发送者: 'yonghu',
@@ -108,7 +109,7 @@ describe('同账号多端：用户消息广播到账号房间', () => {
   it('落库成功后向 用户ID 房间推一条 用户消息，带对外编号与幂等键', async () => {
     摆数据库(false)
     const jieGuo = await 创建用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       nei_rong: '在吗',
       mi_deng_jian: 幂等键,
@@ -117,13 +118,13 @@ describe('同账号多端：用户消息广播到账号房间', () => {
     await 等待广播()
     expect(发送记录).toHaveLength(1)
     const 条 = 发送记录[0]
-    expect(条.房间).toBe('u-1')
+    expect(条.房间).toBe('11111111-1111-4111-8111-111111111111')
     expect(条.事件).toBe('用户消息')
     const 载荷 = 条.载荷 as { 角色ID: string; 消息列表: { id: string; hui_hua_id: string; mi_deng_jian?: string | null; neiRongYuanWen?: string | null }[] }
-    expect(载荷.角色ID).toBe('dui-wai-1')
+    expect(载荷.角色ID).toBe('JS0000000000000001')
     expect(载荷.消息列表).toHaveLength(1)
     expect(载荷.消息列表[0].id).toBe('m-1')
-    expect(载荷.消息列表[0].hui_hua_id).toBe('dui-wai-1')
+    expect(载荷.消息列表[0].hui_hua_id).toBe('JS0000000000000001')
     expect(载荷.消息列表[0].mi_deng_jian).toBe(幂等键)
     expect(载荷.消息列表[0].neiRongYuanWen).toBeUndefined()
   })
@@ -131,7 +132,7 @@ describe('同账号多端：用户消息广播到账号房间', () => {
   it('幂等重放不重复广播', async () => {
     摆数据库(true)
     const jieGuo = await 创建用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       nei_rong: '在吗',
       mi_deng_jian: 幂等键,
@@ -145,12 +146,12 @@ describe('同账号多端：用户消息广播到账号房间', () => {
     摆数据库(true)
     数据库桩.query.mockImplementation(async (wenBen: string) => {
       if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
-        return { rows: [{ 用户ID: 'u-1', 封存: true, 可继续聊天: false }] }
+        return { rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111', 封存: true, 可继续聊天: false }] }
       }
       return { rows: [] }
     })
     const jieGuo = await 创建用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       nei_rong: '在吗',
     })

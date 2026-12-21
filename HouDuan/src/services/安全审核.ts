@@ -27,7 +27,7 @@ function saoMiaoJiuCiKu(xiaoXi: string): { weiGui: boolean; mingZhongCi?: string
   return { weiGui: false }
 }
 
-export interface WeiJiGanYuJieGuo {
+interface WeiJiGanYuJieGuo {
   wei_ji: boolean
   ming_zhong_ci?: string
   yuan_zhu_re_xian: string

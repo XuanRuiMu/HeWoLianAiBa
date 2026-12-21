@@ -75,21 +75,21 @@ export const 表情包最短比对间隔最小毫秒 = 0
 
 export const 表情包最短比对间隔最大毫秒 = 60000
 
-export const 表情包短名禁制字符: readonly string[] = ['[', ']', '【', '】', ':', '：']
+const 表情包短名禁制字符: readonly string[] = ['[', ']', '【', '】', ':', '：']
 
-export const 表情包控制字符正则 = /[\u0000-\u001f\u007f]/
+const 表情包控制字符正则 = /[\u0000-\u001f\u007f]/
 
-export const 表情包连续空白正则 = /\s+/gu
+const 表情包连续空白正则 = /\s+/gu
 
 export const 表情包探测缓存环境变量 = 'BIAO_QING_BAO_TAN_CE_HUAN_CUN_HAO_MIAO'
 
-export const 表情包探测缓存默认毫秒 = 30000
+const 表情包探测缓存默认毫秒 = 30000
 
-export const 表情包探测缓存最小毫秒 = 0
+const 表情包探测缓存最小毫秒 = 0
 
-export const 表情包探测缓存最大毫秒 = 600000
+const 表情包探测缓存最大毫秒 = 600000
 
-export function 取探测缓存毫秒(): number {
+function 取探测缓存毫秒(): number {
   const 原值 = (process.env[表情包探测缓存环境变量] || '').trim()
   if (原值 === '') return 表情包探测缓存默认毫秒
   const 数值 = Number(原值)

@@ -1,7 +1,7 @@
 import { 数据库 } from './数据库'
 import { BiXuJieGou, 拆分后必需结构, type BiXuLie } from './config/必需结构'
 
-export interface QueShiJieGou {
+interface QueShiJieGou {
   biao: string
   lie: string
   laiYuanQianYi: string
@@ -34,7 +34,7 @@ export async function 查找缺失拆分结构(): Promise<QueShiJieGou[]> {
   return 查缺失(拆分后必需结构)
 }
 
-export interface BuShuAnQuanWeiGui {
+interface BuShuAnQuanWeiGui {
   leiBie: 'can_liu_lie' | 'que_biao'
   shuoMing: string
   zuDuan: boolean
@@ -42,7 +42,7 @@ export interface BuShuAnQuanWeiGui {
 
 export const BuShuYanGeHuanJingBianLiang = 'BU_SHU_YAN_GE'
 
-export function shiYanGeBuShu(): boolean {
+function shiYanGeBuShu(): boolean {
   return (process.env[BuShuYanGeHuanJingBianLiang] ?? '').trim() === '1'
 }
 

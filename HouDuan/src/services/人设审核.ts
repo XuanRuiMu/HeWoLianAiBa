@@ -6,7 +6,15 @@ import { shiFouXingShi } from '../config/姓氏表'
 import { huoQuFanYi } from '../config/translations'
 import type { XinMuZhongDeTaZiDing as 心中のTA自定义 } from './角色生成'
 
-export type RenSheJuJueYuanYinMa =
+export class ShenHeFuWuCuoWu extends Error {
+  constructor(public readonly 原因: string, cause?: unknown) {
+    super(`审核服务不可用：${原因}`)
+    this.name = 'ShenHeFuWuCuoWu'
+    if (cause !== undefined) this.cause = cause
+  }
+}
+
+type RenSheJuJueYuanYinMa =
   | 'nianLingBuHeFa'
   | 'wuYouXiaoCanShu'
   | 'xingShiBuHeGui'
@@ -85,7 +93,21 @@ export function guiYiRenSheZiDuan(ziDuan: 心中のTA自定义 | null | undefine
   return jieGuo
 }
 
-export interface YingJianRenSheJieGuo {
+export function shenHeZiDuanYiZhi(a: 心中のTA自定义 | null | undefined, b: 心中のTA自定义 | null | undefined): boolean {
+  const shenHeZiDuan: (keyof 心中のTA自定义)[] = ['wei_xin_ming', 'zhen_shi_ming', 'nian_ling', 'tong_yong_ti_shi_ci']
+  for (const jian of shenHeZiDuan) {
+    const va = a?.[jian]
+    const vb = b?.[jian]
+    if (typeof va === 'number' && typeof vb === 'number') {
+      if (va !== vb) return false
+    } else {
+      if (String(va ?? '') !== String(vb ?? '')) return false
+    }
+  }
+  return true
+}
+
+interface YingJianRenSheJieGuo {
   juJue: boolean
   yuanYinMa?: RenSheJuJueYuanYinMa
 }
@@ -142,7 +164,7 @@ export function yingJianRenShe(ziDuan: 心中のTA自定义): YingJianRenSheJieG
   return { juJue: false }
 }
 
-export async function saoMiaoCiKuHongXian(
+async function saoMiaoCiKuHongXian(
   ziDuan: 心中のTA自定义,
 ): Promise<YingJianRenSheJieGuo> {
   const ciKu = await jiaZaiZuiXinCiKu()
@@ -160,7 +182,7 @@ export async function saoMiaoCiKuHongXian(
   return { juJue: false }
 }
 
-export function gouJianRenSheShenHePrompt(ziDuan: 心中のTA自定义): string {
+function gouJianRenSheShenHePrompt(ziDuan: 心中のTA自定义): string {
   const zhanShi = (zhi: string | undefined): string =>
     zhi ? baoZhuangYongHuNeiRong(zhi) : '（未填）'
   const nianLingZhanShi =
@@ -294,10 +316,11 @@ async function diaoYongShenHe(ziDuan: 心中のTA自定义): Promise<RenSheShenH
     const jieXiJieGuo = jieXiJSON(xiangYing.neiRong)
     return yanZhengShenHeChuCan(guiYiShenHeJianMing(jieXiJieGuo) as Record<string, unknown> | null)
   } catch (cuoWu) {
-    debug日志.warn('人设审核', '审核调用失败，fail-closed 拒绝', {
-      xiang_qing: { cuo_wu: String(cuoWu).slice(0, 300) },
+    const 原因 = String(cuoWu instanceof Error ? cuoWu.message : cuoWu).slice(0, 300)
+    debug日志.warn('人设审核', '审核调用失败，服务不可用', {
+      xiang_qing: { cuo_wu: 原因 },
     })
-    return { heFa: false }
+    throw new ShenHeFuWuCuoWu(原因, cuoWu)
   }
 }
 

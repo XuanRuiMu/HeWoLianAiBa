@@ -70,7 +70,13 @@
             </div>
 
             <div ref="juanZhou" class="fankui-juanshou" data-testid="fankui-juanshou">
-              <div v-show="dangQianBiaoQianYe === 'tiJiao'" class="fankui-neirong" role="tabpanel">
+              <component
+                :is="横滑切换过渡"
+                :键="页签键"
+                :方向="页签方向"
+                @切换完成="页签切换完成"
+              >
+              <div v-if="dangQianBiaoQianYe === 'tiJiao'" class="fankui-neirong" role="tabpanel">
               <div v-if="chengGongBianHao" class="fankui-chenggong" data-testid="fankui-chenggong">
                 <span class="chenggong-tubiao" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -115,8 +121,9 @@
                   </span>
                 </div>
 
+                <component :is="横滑切换过渡" :键="步骤键" :方向="步骤方向">
                 <div v-if="xuanZeMianBan === 'xiaoXi'" class="fankui-mianban-kuai">
-                  <XiaoXiXuanZeMianBan :mo-ren-yu-yin-gu-lv="yiXuanFenLei === 'yuYin'" @fan-hui="xuanZeMianBan = 'wu'" />
+                  <XiaoXiXuanZeMianBan :mo-ren-yu-yin-gu-lv="yiXuanFenLei === 'yuYin'" @fan-hui="关闭步骤面板" />
                 </div>
 
                 <div v-else-if="xuanZeMianBan === 'biaoQing'" class="fankui-mianban-kuai">
@@ -212,7 +219,7 @@
                       class="fankui-zhugongneng-an"
                       data-testid="fankui-buzou-xiayibu"
                       :disabled="!yiXuanFenLei"
-                      @click="dangQianBuZou = 2"
+                      @click="切换步骤(2)"
                     >
                       {{ huoQuFanYi('yiJianFanKui', 'buZouNeiRongMing') }}
                     </button>
@@ -279,7 +286,7 @@
                         type="button"
                         class="fankui-cigongneng-an"
                         data-testid="fankui-xuanze-xiaoxi"
-                        @click="xuanZeMianBan = 'xiaoXi'"
+                        @click="打开步骤面板('xiaoXi')"
                       >
                         {{ huoQuFanYi('yiJianFanKui', 'fuJianCongLiaoTianXuanZe') }}
                       </button>
@@ -288,7 +295,7 @@
                         type="button"
                         class="fankui-cigongneng-an"
                         data-testid="fankui-xuanze-biaoqing"
-                        @click="xuanZeMianBan = 'biaoQing'"
+                        @click="打开步骤面板('biaoQing')"
                       >
                         {{ huoQuFanYi('yiJianFanKui', 'fuJianCongBiaoQingXuanZe') }}
                       </button>
@@ -316,7 +323,7 @@
                   </div>
 
                   <div class="buzou-anniu-zu">
-                    <button type="button" class="fankui-cigongneng-an" data-testid="fankui-buzou-shangyibu" @click="dangQianBuZou = 1">
+                    <button type="button" class="fankui-cigongneng-an" data-testid="fankui-buzou-shangyibu" @click="切换步骤(1)">
                       {{ huoQuFanYi('yiJianFanKui', 'queRenShangYiBu') }}
                     </button>
                     <button
@@ -324,7 +331,7 @@
                       class="fankui-zhugongneng-an"
                       data-testid="fankui-buzou-queren"
                       :disabled="!zhengWenHeFa"
-                      @click="dangQianBuZou = 3"
+                      @click="切换步骤(3)"
                     >
                       {{ huoQuFanYi('yiJianFanKui', 'buZouQueRenMing') }}
                     </button>
@@ -360,7 +367,7 @@
                     {{ tiJiaoCuoWu }}
                   </p>
                   <div class="buzou-anniu-zu">
-                    <button type="button" class="fankui-cigongneng-an" data-testid="fankui-buzou-huibu2" @click="dangQianBuZou = 2">
+                    <button type="button" class="fankui-cigongneng-an" data-testid="fankui-buzou-huibu2" @click="切换步骤(2)">
                       {{ huoQuFanYi('yiJianFanKui', 'queRenShangYiBu') }}
                     </button>
                     <button
@@ -374,15 +381,17 @@
                     </button>
                   </div>
                 </div>
+                </component>
               </template>
             </div>
 
               <div
-                v-show="dangQianBiaoQianYe === 'woDe'"
+                v-else
                 class="fankui-neirong fankui-neirong--wode"
                 role="tabpanel"
                 data-testid="fankui-wode-liebiao"
               >
+              <component :is="横滑切换过渡" 过渡="淡化" :键="我的反馈状态键">
               <div v-if="反馈仓库.woDeJiaZaiShiBai" class="wode-cuowu" role="alert">
                 <span>{{ huoQuFanYi('yiJianFanKui', 'woDeJiaZaiShiBai') }}</span>
                 <button type="button" class="fankui-cigongneng-an" @click="jiaZaiWoDeLieBiao(true)">
@@ -510,6 +519,7 @@
                   </p>
                 </li>
               </ul>
+              </component>
               <button
                 v-if="反馈仓库.woDeHaiYouGengDuo && 反馈仓库.woDeLieBiao.length > 0"
                 type="button"
@@ -524,6 +534,7 @@
                 {{ huoQuFanYi('yiJianFanKui', 'woDeMeiYouGengDuo') }}
               </span>
               </div>
+              </component>
             </div>
           </template>
         </div>
@@ -545,6 +556,7 @@ import FanKuiZhuangTaiHuiZhang from './反馈状态徽章.vue'
 import XiaoXiXuanZeMianBan from './消息选择面板.vue'
 import BiaoQingXuanZeWangGe from './表情选择网格.vue'
 import ChangFangShuRuKuang from '@/components/表单/长方框输入框.vue'
+import 横滑切换过渡 from '@/components/横滑切换过渡.vue'
 
 const 反馈仓库 = 使用反馈仓库()
 const 用户仓库 = 使用用户仓库()
@@ -555,10 +567,26 @@ const 已登录 = computed(() => !!用户仓库.dangQianYongHu)
 
 type BiaoQianYe = 'tiJiao' | 'woDe'
 type XuanZeMianBan = 'wu' | 'xiaoXi' | 'biaoQing'
+type 切换方向 = '前进' | '后退'
+
+const 页签序: Record<BiaoQianYe, number> = { tiJiao: 0, woDe: 1 }
 
 const dangQianBiaoQianYe = ref<BiaoQianYe>('tiJiao')
 const dangQianBuZou = ref(1)
 const xuanZeMianBan = ref<XuanZeMianBan>('wu')
+const 页签方向 = ref<切换方向>('前进')
+const 步骤方向 = ref<切换方向>('前进')
+const 待定位反馈Id = ref<string | null>(null)
+const 步骤键 = computed(() => `${xuanZeMianBan.value}-${dangQianBuZou.value}`)
+const 页签键 = computed(
+  () => `${dangQianBiaoQianYe.value}-${chengGongBianHao.value ? 'cheng-gong' : 'tian-xie'}`,
+)
+const 我的反馈状态键 = computed(() => {
+  if (反馈仓库.woDeJiaZaiShiBai) return 'cuo-wu'
+  if (反馈仓库.woDeJiaZaiZhong && 反馈仓库.woDeLieBiao.length === 0) return 'deng-dai'
+  if (反馈仓库.woDeLieBiao.length === 0) return 'kong'
+  return 'lie-biao'
+})
 const yiXuanManYiDu = ref<number | null>(null)
 const yiXuanFenLei = ref<FanKuiLeiBie | null>(null)
 const yiXuanBiaoQian = ref<string[]>([])
@@ -748,8 +776,11 @@ function qieHuanBiaoQian(jian: string): void {
 }
 
 function qieHuanBiaoQianYe(ye: BiaoQianYe): void {
+  if (ye !== dangQianBiaoQianYe.value) {
+    页签方向.value = 页签序[ye] > 页签序[dangQianBiaoQianYe.value] ? '前进' : '后退'
+  }
+  if (juanZhou.value && juanZhou.value.scrollTop !== 0) juanZhou.value.scrollTop = 0
   dangQianBiaoQianYe.value = ye
-  if (juanZhou.value) juanZhou.value.scrollTop = 0
   cheHuiQueRenId.value = null
   caoZuoCuoWu.value = null
   if (ye === 'woDe' && !反馈仓库.woDeJiaZaiZhong) {
@@ -757,12 +788,55 @@ function qieHuanBiaoQianYe(ye: BiaoQianYe): void {
   }
 }
 
+function 切换步骤(muBiao: number): void {
+  if (muBiao !== dangQianBuZou.value) {
+    步骤方向.value = muBiao > dangQianBuZou.value ? '前进' : '后退'
+  }
+  dangQianBuZou.value = muBiao
+}
+
+function 打开步骤面板(mianBan: XuanZeMianBan): void {
+  步骤方向.value = '前进'
+  xuanZeMianBan.value = mianBan
+}
+
+function 关闭步骤面板(): void {
+  步骤方向.value = '后退'
+  xuanZeMianBan.value = 'wu'
+}
+
 function chengGongChaKanWoDe(): void {
+  待定位反馈Id.value = chengGongBianHao.value
   qieHuanBiaoQianYe('woDe')
+}
+
+async function 页签切换完成(): Promise<void> {
+  const rongQi = juanZhou.value
+  if (!rongQi) return
+  const muBiaoId = 待定位反馈Id.value
+  待定位反馈Id.value = null
+  if (!muBiaoId) {
+    rongQi.scrollTop = 0
+    return
+  }
+  await nextTick()
+  for (let ci = 0; ci < 20; ci += 1) {
+    const jieDian = rongQi.querySelector<HTMLElement>(`[data-testid="fankui-wode-${muBiaoId}"]`)
+    if (jieDian) {
+      if (typeof jieDian.scrollIntoView === 'function') {
+        jieDian.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      }
+      return
+    }
+    await new Promise((jieshu) => setTimeout(jieshu, 50))
+  }
+  rongQi.scrollTop = 0
 }
 
 function chongZhiBiaoDan(): void {
   chengGongBianHao.value = null
+  页签方向.value = '后退'
+  步骤方向.value = '后退'
   dangQianBuZou.value = 1
   xuanZeMianBan.value = 'wu'
   yiXuanManYiDu.value = null
@@ -841,6 +915,7 @@ async function tiJiaoFanKui(): Promise<void> {
       she_bei_xin_xi: chuangJianSheBeiXinXi(route.fullPath),
     })
     chengGongBianHao.value = bianHao
+    页签方向.value = '前进'
   } catch (cuoWu: unknown) {
     const zhengChangHua = 归一前台错误(cuoWu)
     tiJiaoCuoWu.value = zhengChangHua.yingXiang || huoQuFanYi('yiJianFanKui', 'tiJiaoShiBai')
@@ -1030,6 +1105,28 @@ onBeforeUnmount(() => {
   color: var(--wenben-zhuse);
 }
 
+.fankui-guanbi,
+.biaoqianye-an,
+.fenlei-ka,
+.biaoqian-an,
+.chip-yichu,
+.fankui-zhugongneng-an,
+.fankui-cigongneng-an,
+.wode-chehui-an,
+.wode-chehui-quxiao,
+.wode-chehui-queding,
+.wode-gengduo,
+.bianhao-fuzhi,
+.beizhu-yidu {
+  transition:
+    background-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    box-shadow var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    opacity var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    transform var(--dongxiao-kuai) var(--quxian-biao-zhun);
+}
+
 .fankui-guanbi:focus-visible {
   outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
   outline-offset: var(--jujiao-huan-pian-yi);
@@ -1158,6 +1255,13 @@ onBeforeUnmount(() => {
   color: var(--fasong-anniu-wenben);
 }
 
+.buzou-xu {
+  transition:
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
+}
+
 .buzou-xiang--wan .buzou-xu {
   border-color: var(--zhuse);
   color: var(--zhuse);
@@ -1200,10 +1304,10 @@ onBeforeUnmount(() => {
   cursor: pointer;
   color: color-mix(in srgb, var(--manyidu-se) 72%, var(--wenben-ciuse));
   transition:
-    border-color var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
-    background-color var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
-    color var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
-    transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
+    border-color var(--dongxiao-kuai) var(--quxian-tan-chu),
+    background-color var(--dongxiao-kuai) var(--quxian-tan-chu),
+    color var(--dongxiao-kuai) var(--quxian-tan-chu),
+    transform var(--dongxiao-kuai) var(--quxian-tan-chu);
 }
 
 .manyidu-an:hover {
@@ -1590,6 +1694,7 @@ onBeforeUnmount(() => {
 }
 
 .fankui-neirong--wode {
+  position: relative;
   min-height: 200px;
 }
 
@@ -1879,7 +1984,7 @@ onBeforeUnmount(() => {
 
 .fankui-guodu-enter-active,
 .fankui-guodu-leave-active {
-  transition: opacity var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
+  transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
 }
 
 .fankui-guodu-enter-from,
@@ -1893,7 +1998,7 @@ onBeforeUnmount(() => {
 }
 
 .fankui-kuang {
-  transition: transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
+  transition: transform var(--dongxiao-man) var(--quxian-tan-chu);
 }
 
 @media (max-width: 639px) {
@@ -1934,7 +2039,22 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .fankui-guodu-enter-active,
   .fankui-guodu-leave-active,
-  .fankui-kuang {
+  .fankui-kuang,
+  .fankui-guanbi,
+  .biaoqianye-an,
+  .fenlei-ka,
+  .biaoqian-an,
+  .chip-yichu,
+  .fankui-zhugongneng-an,
+  .fankui-cigongneng-an,
+  .wode-chehui-an,
+  .wode-chehui-quxiao,
+  .wode-chehui-queding,
+  .wode-gengduo,
+  .bianhao-fuzhi,
+  .beizhu-yidu,
+  .buzou-xu,
+  .manyidu-an {
     transition: none;
   }
 }

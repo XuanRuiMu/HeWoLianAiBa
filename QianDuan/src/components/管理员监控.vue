@@ -39,7 +39,9 @@
           {{ huoQuFanYi('guanLiJianKong', 'jiaoSeRenShe') }}
           <span class="fenqu-zheDie" :class="{ 'shou-qi': 分区折叠.renShe }">{{ 分区折叠.renShe ? '▶' : '▼' }}</span>
         </h3>
+        <Transition name="jiankong-fenqu">
         <div v-if="!分区折叠.renShe" class="fenqu-neirong">
+          <div class="fenqu-neirong-nei">
           <div v-if="聊天仓库.jiaoSeXinXi" class="renshe-xinxi">
             <div class="renshe-xiang">
               <span class="renshe-biaoqian">{{ huoQuFanYi('guanLiJianKong', 'mingZi') }}:</span>
@@ -87,7 +89,9 @@
             </div>
           </div>
           <div v-else class="fenqu-kong">{{ huoQuFanYi('guanLiJianKong', 'kongZhuangTai') }}</div>
+          </div>
         </div>
+        </Transition>
       </section>
 
       <section class="jiankong-fenqu jiankong-lunci">
@@ -95,8 +99,10 @@
           {{ huoQuFanYi('guanLiJianKong', 'lunCiBiaoTi') }}
           <span class="fenqu-zheDie" :class="{ 'shou-qi': 分区折叠.lunCi }">{{ 分区折叠.lunCi ? '▶' : '▼' }}</span>
         </h3>
+        <Transition name="jiankong-fenqu">
         <div v-if="!分区折叠.lunCi" class="fenqu-neirong">
-          <div v-if="轮次卡片列表.length" class="lunci-liebiao">
+          <div class="fenqu-neirong-nei">
+          <TransitionGroup v-if="轮次卡片列表.length" name="jiankong-liebiao" tag="div" class="lunci-liebiao">
             <article v-for="卡片 in 轮次卡片列表" :key="'lc-' + 卡片.轮次" class="lunci-kapian">
               <header class="lunci-biaoti">
                 <span class="lunci-ming">{{ huoQuFanYi('guanLiJianKong', 'lunCiBiaoTi') }}{{ 卡片.轮次 }}</span>
@@ -151,9 +157,11 @@
                 </div>
               </div>
             </article>
-          </div>
+          </TransitionGroup>
           <div v-else class="fenqu-kong">{{ huoQuFanYi('guanLiJianKong', 'zanWuLunCi') }}</div>
+          </div>
         </div>
+        </Transition>
       </section>
 
     </div>
@@ -356,6 +364,52 @@ function 格式化时间(时间: number): string {
 </script>
 
 <style scoped>
+
+.jiankong-fu-ceng-enter-active,
+.jiankong-fu-ceng-leave-active {
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-tan-chu);
+}
+
+.jiankong-fu-ceng-enter-from,
+.jiankong-fu-ceng-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jiankong-fu-ceng-enter-active,
+  .jiankong-fu-ceng-leave-active {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  .jiankong-fu-ceng-enter-from,
+  .jiankong-fu-ceng-leave-to {
+    transform: none;
+  }
+}
+
+.jiankong-fenqu-enter-active,
+.jiankong-fenqu-leave-active {
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.jiankong-liebiao-enter-active,
+.jiankong-liebiao-leave-active,
+.jiankong-liebiao-move {
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.jiankong-liebiao-enter-from,
+.jiankong-liebiao-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
+}
 .guanli-jiankong-fuchuang {
   
   --jiankong-z-index: var(--ceng-tiaoshi-mianban);
@@ -385,7 +439,7 @@ function 格式化时间(时间: number): string {
   display: flex;
   flex-direction: column;
   background: var(--jiankong-beijing);
-  transition: height 0.3s var(--quxian-biao-zhun);
+  transition: height var(--dongxiao-man) var(--quxian-biao-zhun);
   border-radius: 18px;
   box-shadow:
     inset 0 0 0 1px var(--jiankong-biankuang),
@@ -443,7 +497,7 @@ function 格式化时间(时间: number): string {
   padding: var(--jiange-6) var(--jiange-12);
   font-size: 13px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background var(--dongxiao-biaozhun) ease;
 }
 
 .jiankong-guanbi {
@@ -619,7 +673,7 @@ function 格式化时间(时间: number): string {
 .fenqu-zheDie {
   font-size: 10px;
   color: var(--jiankong-tishi);
-  transition: transform 0.2s ease;
+  transition: transform var(--dongxiao-biaozhun) ease;
   flex: none;
 }
 
@@ -628,10 +682,41 @@ function 格式化时间(时间: number): string {
 }
 
 .fenqu-neirong {
+  display: grid;
+  grid-template-rows: 1fr;
   padding: var(--jiange-12) var(--jiange-zhong);
   min-width: 0;
   overflow-wrap: anywhere;
   word-break: break-word;
+  transition:
+    grid-template-rows var(--dongxiao-man) var(--quxian-biao-zhun),
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    padding var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.fenqu-neirong-nei {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.jiankong-fenqu-enter-from,
+.jiankong-fenqu-leave-to {
+  grid-template-rows: 0fr;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fenqu-neirong {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  .jiankong-fenqu-enter-from,
+  .jiankong-fenqu-leave-to {
+    grid-template-rows: 1fr;
+  }
 }
 
 .fenqu-kong {

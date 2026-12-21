@@ -1,3 +1,5 @@
+import { 前端日志 } from '@/utils/前端日志'
+
 const QianZui = 'hewolianba_'
 
 export function baoCunShuJu(jian: string, zhi: unknown): void {
@@ -5,7 +7,7 @@ export function baoCunShuJu(jian: string, zhi: unknown): void {
     localStorage.setItem(QianZui + jian, JSON.stringify(zhi))
   } catch {
 
-    console.error('存储数据失败')
+    前端日志.error('本地存储', '写入失败')
   }
 }
 

@@ -93,7 +93,6 @@ describe('FP-16 主项目最终 API 可见文本审查（后端）', () => {
 
     it('判据①②：无内部原文、无占位符与脏值', () => {
       const 违规 = 全值()
-        .filter(({ 路径 }) => !/beiAnHao|suanFaBeiAnHao|beiAnJinXingZhong/.test(路径))
         .filter(({ 文本 }) => XuLiuWu.test(文本) || ZhanWei.test(文本))
         .map(({ 路径, 文本 }) => `${路径}：${文本}`)
       expect(违规).toEqual([])
@@ -108,8 +107,8 @@ describe('FP-16 主项目最终 API 可见文本审查（后端）', () => {
       expect(违规).toEqual([])
     })
 
-    it('判据④待裁决：角色文风里的装可爱语气与叙事拖尾省略号清单（当前 4 键 / 3 条文案 + 43 条叙事）', () => {
-      const 角色文风 = /(^|\.)(AI|jieGuoTongGuanChi|jieGuoShiBaiChi|fuPan|junShi)\.|liaoTian\.(aiYuSuanYiYongJin|lianFaYuJing|zhuDongFenXiangTuPian)$/
+    it('判据④待裁决：角色文风里的装可爱语气与叙事拖尾省略号清单（当前 3 键 / 2 条文案 + 43 条叙事）', () => {
+      const 角色文风 = /(^|\.)(AI|jieGuoTongGuanChi|jieGuoShiBaiChi|fuPan|junShi)\.|liaoTian\.(aiYuSuanYiYongJin|lianFaYuJing)$/
       const 装可爱 = 全值()
         .filter(({ 路径 }) => 角色文风.test(路径))
         .filter(({ 文本 }) => ZhuangKaiA.test(文本))
@@ -123,7 +122,6 @@ describe('FP-16 主项目最终 API 可见文本审查（后端）', () => {
           'fanYi.AI.aiYuSuanYiYongJin',
           'fanYi.liaoTian.aiYuSuanYiYongJin',
           'fanYi.liaoTian.lianFaYuJing',
-          'fanYi.liaoTian.zhuDongFenXiangTuPian',
         ].sort(),
       )
       expect(拖尾省略号.length).toBe(43)
@@ -219,7 +217,7 @@ describe('FP-16 主项目最终 API 可见文本审查（后端）', () => {
     it('翻译源文件存在且未被清空（守卫不得空跑）', () => {
       expect(existsSync(houDuanFanYiLuJing)).toBe(true)
       expect(Object.keys(fanYi).length).toBeGreaterThanOrEqual(20)
-      expect(huoQuFanYi('tongYong', 'caoZuoChengGong')).toBe('操作成功')
+      expect(huoQuFanYi('tongYong', 'caoZuoShiBai')).toBe('操作失败')
     })
   })
 })

@@ -16,21 +16,45 @@ vi.mock('../../数据库', () => ({
     connect: vi.fn(async () => ({ release: () => undefined, query: vi.fn() })),
   },
 }))
-vi.mock('../../redis', () => ({
-  redis: {
-    get: vi.fn(async () => null),
-    set: vi.fn(async () => 'OK'),
-    del: vi.fn(async () => 1),
-    incr: vi.fn(async () => 1),
-    expire: vi.fn(async () => 1),
-    keys: vi.fn(async () => []),
-    hget: vi.fn(async () => null),
-    hset: vi.fn(async () => 1),
-    sadd: vi.fn(async () => 1),
-    smembers: vi.fn(async () => []),
-    lrange: vi.fn(async () => []),
-  },
-}))
+vi.mock('../../redis', () => {
+  const store = new Map<string, { 值: string; 过期毫秒: number }>()
+  const 读有效 = (key: string): string | null => {
+    const 项 = store.get(key)
+    if (!项) return null
+    if (Date.now() > 项.过期毫秒) {
+      store.delete(key)
+      return null
+    }
+    return 项.值
+  }
+  return {
+    redis: {
+      get: vi.fn(async (key: string) => 读有效(key)),
+      set: vi.fn(async (key: string, value: string, _模式: string, 秒?: unknown) => {
+        const 秒数 = Number(秒)
+        store.set(key, {
+          值: value,
+          过期毫秒: Number.isFinite(秒数) && 秒数 > 0 ? Date.now() + 秒数 * 1000 : Number.POSITIVE_INFINITY,
+        })
+        return 'OK'
+      }),
+      del: vi.fn(async (...keys: string[]) => {
+        let n = 0
+        for (const k of keys) if (store.delete(k)) n += 1
+        return n
+      }),
+      incr: vi.fn(async () => 1),
+      expire: vi.fn(async () => 1),
+      keys: vi.fn(async () => []),
+      hget: vi.fn(async () => null),
+      hset: vi.fn(async () => 1),
+      sadd: vi.fn(async () => 1),
+      smembers: vi.fn(async () => []),
+      lrange: vi.fn(async () => []),
+    },
+  }
+})
+
 vi.mock('../../socket/io', () => ({ huoQuIo: vi.fn(() => null) }))
 vi.mock('../../utils/debug日志', () => ({
   debug日志: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
@@ -58,6 +82,8 @@ vi.mock('../../services/人设审核', () => ({
   yingJianRenShe: 硬审,
   NianLingXiaXian: 10,
   NianLingShangXian: 99,
+  guiYiRenSheZiDuan: (值: Record<string, unknown> | null | undefined) => 值,
+  shenHeZiDuanYiZhi: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
 }))
 vi.mock('../../services/头像生成', () => ({ 生成角色头像: vi.fn(async () => undefined) }))
 vi.mock('../../services/认证', () => ({ 设置默认性别: vi.fn(async () => undefined) }))
@@ -66,6 +92,7 @@ vi.mock('../../middleware/输入验证', () => ({
 }))
 
 import 角色路由 from '../角色'
+import { redis } from '../../redis'
 
 const 用户ID = '11111111-1111-4111-8111-111111111111'
 
@@ -104,7 +131,8 @@ const 客户端伪造 = {
   shi_fou_zha_xing: true,
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await redis.del(`shen_he_首次通过:${用户ID}`)
   待确认.mockReset()
   保存.mockReset()
   查详情.mockReset()
@@ -157,5 +185,93 @@ describe('POST /角色/确认 必须回到本人草稿并重跑人设审核', ()
     expect(响应.status).toBe(400)
     expect(响应.body.cuo_wu_ma).toBe('ROLE_GENERATION_PERSONA_REJECTED')
     expect(保存).not.toHaveBeenCalled()
+  })
+
+  it('首次审核通过且字段一致时 /确认 跳过模型调用（复用结论）', async () => {
+    await redis.set(
+      `shen_he_首次通过:${用户ID}`,
+      JSON.stringify({
+        jieLun: 'tongGuo',
+        审核字段: { wei_xin_ming: '小玄', zhen_shi_ming: '陈玄', nian_ling: 24 },
+        创建时间: Date.now(),
+      }),
+      'EX',
+      1800,
+    )
+    待确认.mockResolvedValue(草稿)
+    const 响应 = await request(造应用())
+      .post('/api/生成角色/确认')
+      .send({ xuanZhongJiaoSe: 草稿 })
+
+    expect(响应.status).toBe(200)
+    expect(裁决).not.toHaveBeenCalled()
+    expect(保存).toHaveBeenCalled()
+  })
+
+  it('首次审核记录读取失败时回落到重审且不报 500', async () => {
+    vi.mocked(redis.get).mockRejectedValueOnce(new Error('connect ECONNREFUSED 127.0.0.1:6379'))
+    待确认.mockResolvedValue(草稿)
+
+    const 响应 = await request(造应用())
+      .post('/api/生成角色/确认')
+      .send({ xuanZhongJiaoSe: 草稿 })
+
+    expect(响应.status).toBe(200)
+    expect(裁决).toHaveBeenCalledTimes(1)
+    expect(保存).toHaveBeenCalled()
+  })
+
+  it('首次通过记录超过 1800 秒后失效，必须重审', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      await redis.set(
+        `shen_he_首次通过:${用户ID}`,
+        JSON.stringify({
+          jieLun: 'tongGuo',
+          审核字段: { wei_xin_ming: '小玄', zhen_shi_ming: '陈玄', nian_ling: 24 },
+          创建时间: Date.now(),
+        }),
+        'EX',
+        1800,
+      )
+      待确认.mockResolvedValue(草稿)
+
+      const 过期前 = await request(造应用())
+        .post('/api/生成角色/确认')
+        .send({ xuanZhongJiaoSe: 草稿 })
+      expect(过期前.status).toBe(200)
+      expect(裁决).not.toHaveBeenCalled()
+
+      vi.setSystemTime(Date.now() + 1801 * 1000)
+      const 过期后 = await request(造应用())
+        .post('/api/生成角色/确认')
+        .send({ xuanZhongJiaoSe: 草稿 })
+      expect(过期后.status).toBe(200)
+      expect(裁决).toHaveBeenCalledTimes(1)
+      expect(保存).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('客户端改动被审字段时必须重审（裁决被调用）', async () => {
+    await redis.set(
+      `shen_he_首次通过:${用户ID}`,
+      JSON.stringify({
+        jieLun: 'tongGuo',
+        审核字段: { wei_xin_ming: '小玄', zhen_shi_ming: '陈玄', nian_ling: 24 },
+        创建时间: Date.now(),
+      }),
+      'EX',
+      1800,
+    )
+    const 改动草稿 = { ...草稿, wei_xin_ming: '被篡改的昵称' }
+    待确认.mockResolvedValue(改动草稿)
+    const 响应 = await request(造应用())
+      .post('/api/生成角色/确认')
+      .send({ xuanZhongJiaoSe: 改动草稿 })
+
+    expect(响应.status).toBe(200)
+    expect(裁决).toHaveBeenCalled()
   })
 })

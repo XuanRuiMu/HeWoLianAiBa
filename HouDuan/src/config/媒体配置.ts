@@ -7,11 +7,11 @@ function huoQuHuanJingBianLiang(ming: string, moRen: string): string {
 
 const ZiJie = 1024
 
-export const ShenHeMoShiAi = 'ai' as const
+const ShenHeMoShiAi = 'ai' as const
 
 export const ShenHeMoShiBenDi = '本地' as const
 
-export type ShenHeMoShi = typeof ShenHeMoShiAi | typeof ShenHeMoShiBenDi
+type ShenHeMoShi = typeof ShenHeMoShiAi | typeof ShenHeMoShiBenDi
 
 export function quShenHeMoShi(): ShenHeMoShi {
   const yuanZhi = huoQuHuanJingBianLiang('MEI_TI_SHEN_HE_MO_SHI', '').trim().toLowerCase()
@@ -75,14 +75,14 @@ export const MeiTiPeiZhi = {
   zhanShiYouXiaoMiao: parseInt(huoQuHuanJingBianLiang('MEI_TI_ZHAN_SHI_YOU_XIAO_MIAO', '86400'), 10),
 } as const
 
-export const WenJianFenLeiDaXiaoShangXian: Readonly<Record<'wenben' | 'wendang', number>> = {
+const WenJianFenLeiDaXiaoShangXian: Readonly<Record<'wenben' | 'wendang', number>> = {
   wenben: 2 * ZiJie * ZiJie,
   wendang: 10 * ZiJie * ZiJie,
 }
 
-export const WenBenKuoZhan: readonly string[] = ['txt', 'md', 'markdown']
+const WenBenKuoZhan: readonly string[] = ['txt', 'md', 'markdown']
 
-export const WenDangKuoZhan: readonly string[] = [
+const WenDangKuoZhan: readonly string[] = [
   'doc',
   'docx',
   'pdf',

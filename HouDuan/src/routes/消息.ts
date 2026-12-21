@@ -2,6 +2,7 @@ import { Router } from 'express'
 import type { NextFunction, Response } from 'express'
 import Busboy from 'busboy'
 import { huoQuFanYi } from '../config/translations'
+import { 发出角色事件 } from '../socket/事件出口'
 import { chengGongXiangYing, shiBaiXiangYing } from '../utils/xiangying'
 import { debug日志 } from '../utils/debug日志'
 import { huoQuTeZhengKaiGuan } from './功能开关'
@@ -535,9 +536,16 @@ luYou.post(
         执行落库后副作用('秘密指令确认后推送角色回复', () => {
           const io = huoQuIo()
           if (!io) return
-          io.to(yongHu.用户ID).emit('角色回复', {
-            角色ID: duiWaiHuiHuaId,
-            消息列表: [转对外消息(huiFuXiaoXi, jiaoSeId, duiWaiHuiHuaId) as 消息信息],
+          return 发出角色事件({
+            io,
+            房间: yongHu.用户ID,
+            事件名: '角色回复',
+            角色ID: jiaoSeId,
+            已知公开编号: duiWaiHuiHuaId,
+            构造载荷: (gongKaiBianHao) => ({
+              角色ID: gongKaiBianHao,
+              消息列表: [转对外消息(huiFuXiaoXi, jiaoSeId, gongKaiBianHao) as 消息信息],
+            }),
           })
         }, { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId })
 

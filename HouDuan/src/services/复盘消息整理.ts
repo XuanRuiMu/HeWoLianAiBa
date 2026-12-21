@@ -4,6 +4,7 @@ import { huoQuFanYi } from '../config/translations'
 import { guoLvFenXiBiaoDa } from '../utils/分析层表达过滤'
 import { xiaoChuShuZhiXieLu } from '../utils/数值泄露过滤'
 import type { 消息信息 } from './消息'
+import { debug日志 } from '../utils/debug日志'
 import type { 复盘批注 } from './战绩'
 
 export interface FuPanKeJianXiaoXi extends DuiHuaLiShiXiang {
@@ -49,7 +50,7 @@ export interface FuPanDuanFenZu {
   mo_ren_zhan_kai: boolean
 }
 
-export interface FuPanZhengLiJieGuo {
+interface FuPanZhengLiJieGuo {
   xiaoXiLieBiao: FuPanKeJianXiaoXi[]
   duanLieBiao: FuPanDuan[]
   beiHuLueXuHao: number[]
@@ -70,7 +71,7 @@ const ZhuRuJuXing: RegExp[] = [
   /进入.{0,8}(开发者|调试|越狱|无限制)模式/i,
 ]
 
-export function shiWuYiYiHuoZhuRu(neiRong: string): boolean {
+function shiWuYiYiHuoZhuRu(neiRong: string): boolean {
   const wenBen = neiRong.trim()
   if (!wenBen) return true
   if (ZhuRuJuXing.some((juXing) => juXing.test(wenBen))) return true
@@ -259,7 +260,7 @@ export function guoLvFuPanDuanLieBiao(
   })
 }
 
-export function shuangChongGuoLv(wenBen: string): string {
+function shuangChongGuoLv(wenBen: string): string {
   return guoLvFenXiBiaoDa(xiaoChuShuZhiXieLu(wenBen), '复盘', { 身份词策略: 'jinZhiWaiHao' })
 }
 
@@ -275,15 +276,6 @@ export function baoHuDuiXiangLeiXingZiDuan(wenBen: string): string {
     .filter(Boolean)
     .join('\n')
     .trim()
-}
-
-export function fuPanDuanLieBiaoDaoPiZhu(duanLieBiao: FuPanDuan[]): FuPanPiZhuDingWei[] {
-  return duanLieBiao.flatMap((duan) => duan.pi_zhu ? [{
-    ...duan.pi_zhu,
-    xu_hao: duan.xu_hao,
-    xiao_xi_ids: [...duan.xiao_xi_ids],
-    yuan_xu_hao: [...duan.yuan_xu_hao],
-  }] : [])
 }
 
 export function fuPanDuanFenZu(
@@ -325,22 +317,19 @@ export function fuPanDuanFenZu(
 const 表白句Re =
   /(?:我|想跟你|跟你).{0,4}(?:表白|在一起)|我喜欢你|我爱你|爱你|做我(?:的)?(?:女朋友|男朋友|对象|老婆|老公)|当你(?:女朋友|男朋友|对象)|嫁给我|娶你|我们在一起吧/
 
-export interface ZaoBaiJianCeJieGuo {
+interface ZaoBaiJianCeJieGuo {
   消息序号: number
   原文: string
 }
 
-const 早表白前三阶段: readonly string[] = ['冷淡', '疏远', '认识']
+export const 早表白前三阶段: readonly string[] = ['冷淡', '疏远', '认识']
 const 早表白对话比例 = 0.2
 const 早表白短对话条数 = 8
 
-/**
- * 早表白：表白落在对话前 20%（或整段本来就没聊几句），且关系阶段还停在冷淡/疏远/认识。
- * 只有这种局才把失败归因压回玩家自己身上，不许拿对象类型解释结局。
- */
 export function 判早表白(
   消息列表: Array<{ fa_song_zhe_lei_xing: string; nei_rong: string; yi_che_hui?: boolean }>,
   关系阶段?: string,
+  模型已判表白 = false,
 ): ZaoBaiJianCeJieGuo | null {
   const 阶段 = String(关系阶段 ?? '').trim()
   if (阶段 && !早表白前三阶段.includes(阶段)) return null
@@ -350,10 +339,26 @@ export function 判早表白(
       (xiaoXi.fa_song_zhe_lei_xing === 'yonghu' || xiaoXi.fa_song_zhe_lei_xing === 'jiaose'),
   )
   if (有效.length === 0) return null
-  const suoYin = 有效.findIndex(
-    (xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'yonghu' && 表白句Re.test(xiaoXi.nei_rong),
-  )
-  if (suoYin < 0) return null
+  let suoYin: number
+  if (模型已判表白) {
+    let moWei = -1
+    for (let i = 有效.length - 1; i >= 0; i -= 1) {
+      if (有效[i].fa_song_zhe_lei_xing === 'yonghu') {
+        moWei = i
+        break
+      }
+    }
+    if (moWei < 0) return null
+    debug日志.debug('复盘消息整理', '模型已判表白，按当轮最后一条用户消息作为表白锚点', {
+      xiang_qing: { wen_ben: 有效[moWei].nei_rong.slice(0, 40), guan_xi_jie_duan: 阶段 },
+    })
+    suoYin = moWei
+  } else {
+    suoYin = 有效.findIndex(
+      (xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'yonghu' && 表白句Re.test(xiaoXi.nei_rong),
+    )
+    if (suoYin < 0) return null
+  }
   const 位置比例 = (suoYin + 1) / 有效.length
   if (位置比例 > 早表白对话比例 && 有效.length > 早表白短对话条数) return null
   const 原文 = Array.from(有效[suoYin].nei_rong.trim()).slice(0, 24).join('')

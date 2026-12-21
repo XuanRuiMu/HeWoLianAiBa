@@ -3,7 +3,7 @@ import { debug日志, qingLiNeiBuCuoWu } from './debug日志'
 
 export type 依赖名称 = 'postgres' | 'redis'
 
-export type 就绪组件 = 依赖名称 | '词库'
+type 就绪组件 = 依赖名称 | '词库'
 
 export interface 就绪快照 {
   postgres: boolean
@@ -140,25 +140,6 @@ export function shiFouJiuXu(ming: 就绪组件): boolean {
 
 export function huoQuJiuXuKuaiZhao(): 就绪快照 {
   return kuaiZhaoDangQian()
-}
-
-export function quanBuJiuXu(): boolean {
-  return zhuangTai.postgres && zhuangTai.redis && zhuangTai.词库
-}
-
-export function huoQuWeiJiuXuQingDan(): 就绪组件[] {
-  const jieGuo: 就绪组件[] = []
-  if (!zhuangTai.postgres) jieGuo.push('postgres')
-  if (!zhuangTai.redis) jieGuo.push('redis')
-  if (!zhuangTai.词库) jieGuo.push('词库')
-  return jieGuo
-}
-
-export function zhuCeJiuXuBianHuaJianTing(jianTing: 变化监听): () => void {
-  jianTingZhe.add(jianTing)
-  return () => {
-    jianTingZhe.delete(jianTing)
-  }
 }
 
 export function 重置就绪状态(): void {

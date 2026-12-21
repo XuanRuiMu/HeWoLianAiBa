@@ -1,5 +1,5 @@
 <template>
-  <div class="tiaozhan-yemian">
+  <div ref="页根" class="tiaozhan-yemian">
     <header class="yemian-tou">
       <div class="tou-zhu">
         <h1 class="yemian-biaoti">{{ huoQuFanYi('tiaoZhan', 'yeMianBiaoTi') }}</h1>
@@ -82,8 +82,21 @@
             :zhong-zai="shuJuZaiZai"
             @chong-shi="chongShiQuanBu"
           />
+          <div v-if="shuJuZaiZai" class="jifen-wangge jifen-wangge--gu" aria-hidden="true">
+            <article v-for="序 in 4" :key="序" class="jifen-ka jifen-ka--gu">
+              <div class="jifen-ka-tou">
+                <span class="zhanwei-kuai zhanwei-kuai--ming" />
+                <span class="zhanwei-kuai zhanwei-kuai--pai" />
+              </div>
+              <span class="zhanwei-kuai zhanwei-kuai--fen jifen-gu-fen" />
+              <div class="jifen-ka-fu">
+                <span class="zhanwei-kuai zhanwei-kuai--duan" />
+                <span class="zhanwei-kuai zhanwei-kuai--fen" />
+              </div>
+            </article>
+          </div>
           <div
-            v-if="!shuJuZaiZai && (gaiKuangLieBiao.length > 0 || !qianTaiCuoWu)"
+            v-else-if="gaiKuangLieBiao.length > 0 || !qianTaiCuoWu"
             class="jifen-wangge"
           >
             <article
@@ -251,6 +264,7 @@
       </aside>
     </div>
 
+    <Transition name="xingbie-tan-ceng">
     <div
       v-if="xingBieXuanZeKeJian"
       class="xingbie-zhezhao"
@@ -348,6 +362,7 @@
         </div>
       </div>
     </div>
+    </Transition>
   </div>
 </template>
 
@@ -389,10 +404,13 @@ import RequestError from '@/components/请求错误.vue'
 import { use前台错误 } from '@/composables/use前台错误'
 import { 归一前台错误, type QianTaiCuoWu } from '@/utils/前台错误'
 import { quYuQuJiaoJie } from '@/router/预取'
+import { use页面就绪 } from '@/composables/use页面就绪'
 
 const LuYouMing = 'tiaoZhanZhuYe'
 
 const router = useRouter()
+const 页根 = ref<HTMLElement | null>(null)
+const { 首屏就绪 } = use页面就绪(() => 页根.value)
 
 const zuBieLieBiao = tiaoZhanZuBieLieBiao
 
@@ -682,6 +700,7 @@ onMounted(async () => {
   void jiaZaiPeiZhi()
   await jiaZaiBangDan()
   shouPingYiWanCheng.value = true
+  await 首屏就绪()
 })
 
 const keYiXiaYiBu = computed(() => {
@@ -847,6 +866,24 @@ onBeforeUnmount(() => {
 
 
 <style scoped>
+
+.xingbie-zhezhao.xingbie-tan-ceng-leave-active {
+  animation: none;
+  transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.xingbie-zhezhao.xingbie-tan-ceng-leave-active .xingbie-tanchuang {
+  animation: none;
+  transition: transform var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.xingbie-zhezhao.xingbie-tan-ceng-leave-to {
+  opacity: 0;
+}
+
+.xingbie-zhezhao.xingbie-tan-ceng-leave-to .xingbie-tanchuang {
+  transform: translateY(10px) scale(0.98);
+}
 .tiaozhan-yemian {
   --tz-jin: var(--junshi-zhuse);
   --tz-jin-an: color-mix(in srgb, var(--junshi-zhuse) 86%, var(--wenben-zhuse));
@@ -867,14 +904,14 @@ onBeforeUnmount(() => {
   --tz-kuan: calc(var(--jiange-da) * 44);
   --tz-re-ku: 44px;
   --tz-dong: var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
-  --tz-zhi-shi-dong: 260ms;
-  --tz-dan-ru-dong: 180ms;
-  --tz-ka-dong: 200ms;
+  --tz-zhi-shi-dong: var(--dongxiao-man);
+  --tz-dan-ru-dong: var(--dongxiao-biaozhun);
+  --tz-ka-dong: var(--dongxiao-biaozhun);
   --tz-xian-kuan: 1px;
   --tz-hang-nei: calc(var(--tz-zi-zheng) * 1.4 + var(--jiange-2) + var(--tz-zi-xiao) * 1.4);
   --tz-hang-gao: calc(var(--tz-hang-nei) + var(--jiange-xiao) * 2 + var(--tz-xian-kuan));
   --tz-wo-gao: calc(var(--tz-zi-xiao) * 1.5);
-  --tz-gao-dong: 240ms;
+  --tz-gao-dong: var(--dongxiao-man);
   --tz-gao-quxian: cubic-bezier(0.33, 0, 0.67, 1);
   width: 100%;
   max-width: var(--tz-kuan);
@@ -1216,6 +1253,16 @@ onBeforeUnmount(() => {
   padding: var(--jiange-zhong);
   border: 1px solid currentColor;
   border-radius: var(--yuanjiao-zhong);
+}
+
+.jifen-ka--gu {
+  border-color: var(--tz-xian-ruo);
+}
+
+.jifen-gu-fen {
+  width: 52%;
+  height: 1.2em;
+  font-size: var(--tz-zi-da);
 }
 
 .jifen-ka-tou,
@@ -1565,7 +1612,7 @@ onBeforeUnmount(() => {
   border-radius: var(--yuanjiao-zhong);
   background: var(--tz-mian);
   box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.45);
-  animation: xingbie-tan-chuang-ru 220ms var(--quxian-tan-chu) both;
+  animation: xingbie-tan-chuang-ru var(--dongxiao-man) var(--quxian-tan-chu) both;
 }
 
 .tanchuang-tou {

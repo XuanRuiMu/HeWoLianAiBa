@@ -92,7 +92,7 @@ const emit = defineEmits<{
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: filter 0.2s var(--quxian-biao-zhun), transform 0.2s var(--quxian-tan-chu);
+  transition: filter var(--dongxiao-biaozhun) var(--quxian-biao-zhun), transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
 }
 
 .kong-tai-anniu:hover {

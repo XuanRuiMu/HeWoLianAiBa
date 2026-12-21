@@ -48,6 +48,7 @@ import {
   tiQuZhaXingJiXiang,
 } from '../复盘'
 import type { DuiHuaLiShiXiang } from '../../types'
+import { 渲染结局文案 } from '../../utils/结局'
 
 const YongHu = '11111111-1111-4111-8111-111111111111'
 const JiaoSe = '22222222-2222-4222-8222-222222222222'
@@ -216,7 +217,6 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
 
     const tiShiWen = prompt.mock.calls[0][0] as string
-    // 零散短句被合并进同一段，注入消息不进 prompt
     expect(tiShiWen).toContain('句1｜段1')
     expect(tiShiWen).toContain('去哪玩')
     expect(tiShiWen).toContain('我喜欢你，做我女朋友吧')
@@ -226,14 +226,11 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     expect(tiShiWen).toContain('ju_pi_zhu 是逐句点评')
     expect(tiShiWen).toContain('duan_pi_zhu 是逐段点评')
 
-    // 表白过快、忽略条数都进了总结
     expect(jieGuo?.fu_pan_nei_rong).toContain('你太急了')
     expect(jieGuo?.fu_pan_nei_rong).toContain('已忽略1条')
-    // 需求6：用户表现并进结局原因，不再单独成行
     expect(jieGuo?.fu_pan_nei_rong).toContain('结局原因：')
     expect(jieGuo?.fu_pan_nei_rong).toContain('对象类型：')
 
-    // 原99号不可定位意图升级为缺段/错号即失败；正常结果按实际有效段数完整保留
     expect(jieGuo?.fu_pan_pi_zhu.length).toBeGreaterThanOrEqual(1)
     expect(jieGuo?.fu_pan_pi_zhu[0].xu_hao).toBe(1)
     expect((jieGuo?.fu_pan_pi_zhu[0] as { xiao_xi_ids?: string[] }).xiao_xi_ids?.length).toBeGreaterThanOrEqual(3)
@@ -283,6 +280,85 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     expect(zongJie).not.toContain('后台配置是渣型')
   })
 
+  it('落库结局已经胜利时，早期那句像表白的话不得把胜利改写成过早表白失败', async () => {
+    查询
+      .mockResolvedValueOnce({ rows: [{ 有效消息数: 3 }] })
+      .mockResolvedValueOnce({ rows: [{ 是否秘籍通关: false }] })
+      .mockResolvedValueOnce({
+        rows: [{ 微信昵称: '对方', 性别: '女', MBTI: 'ISTJ', 是否渣型: false, 结局状态: 'sheng_li_ai_qing' }],
+      })
+      .mockResolvedValueOnce({
+        rows: [{ 信任度: 20, 亲密度: 20, 趣味度: 20, 关怀度: 20, 总分: 80, 关系阶段: '疏远', 互动次数: 3 }],
+      })
+      .mockResolvedValueOnce({ rows: [{ 结果状态: 'sheng_li_ai_qing', 摘要: { lei_xing: '在一起了' } }] })
+    消息列表.mockResolvedValueOnce({
+      lie_biao: [
+        kuShuJuXiaoXi('我喜欢你，做我女朋友吧'),
+        kuShuJuXiaoXi('这话我爱听', 'jiaose'),
+        kuShuJuXiaoXi('那就试试吧', 'jiaose'),
+      ],
+      zong_shu: 3,
+    })
+    调用模型.mockResolvedValueOnce({
+      neiRong: JSON.stringify({
+        pi_zhu: Array.from({ length: 3 }, (_, suoYin) => ({ xu_hao: suoYin + 1, pi_zhu_nei_rong: `第${suoYin + 1}段点评`, qing_gan: '中性' })),
+        ju_pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '开口就直奔主题', qing_gan: '积极' }],
+        zong_jie: {
+          dui_xiang_lei_xing: '正常',
+          yong_hu_biao_xian: '敢说',
+          guan_jian_zhuan_zhe_dian: '对方接住了表白',
+          gai_jin_jian_yi: '继续把话聊实',
+        },
+      }),
+    })
+
+    const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
+    const zongJie = jieGuo?.fu_pan_nei_rong || ''
+
+    expect(zongJie).toContain(渲染结局文案('sheng_li_ai_qing', '女'))
+    expect(zongJie).not.toContain(渲染结局文案('shi_bai_guo_zao_biao_bai', '女'))
+    expect(zongJie).not.toContain('你太急了')
+  })
+
+  it('落库结局是好感度归零失败时，同样只按落库结局归因', async () => {
+    查询
+      .mockResolvedValueOnce({ rows: [{ 有效消息数: 3 }] })
+      .mockResolvedValueOnce({ rows: [{ 是否秘籍通关: false }] })
+      .mockResolvedValueOnce({
+        rows: [{ 微信昵称: '对方', 性别: '女', MBTI: 'ISTJ', 是否渣型: false, 结局状态: 'shi_bai_hao_gan_du_gui_ling' }],
+      })
+      .mockResolvedValueOnce({
+        rows: [{ 信任度: 5, 亲密度: 5, 趣味度: 5, 关怀度: 5, 总分: 20, 关系阶段: '冷淡', 互动次数: 3 }],
+      })
+      .mockResolvedValueOnce({ rows: [{ 结果状态: 'shi_bai_hao_gan_du_gui_ling', 摘要: { lei_xing: '好感度归零' } }] })
+    消息列表.mockResolvedValueOnce({
+      lie_biao: [
+        kuShuJuXiaoXi('在吗'),
+        kuShuJuXiaoXi('嗯', 'jiaose'),
+        kuShuJuXiaoXi('我喜欢你，做我女朋友吧'),
+      ],
+      zong_shu: 3,
+    })
+    调用模型.mockResolvedValueOnce({
+      neiRong: JSON.stringify({
+        pi_zhu: Array.from({ length: 3 }, (_, suoYin) => ({ xu_hao: suoYin + 1, pi_zhu_nei_rong: `第${suoYin + 1}段点评`, qing_gan: '中性' })),
+        ju_pi_zhu: [{ xu_hao: 1, pi_zhu_nei_rong: '开场太干', qing_gan: '消极' }],
+        zong_jie: {
+          dui_xiang_lei_xing: '正常',
+          yong_hu_biao_xian: '话接不上',
+          guan_jian_zhuan_zhe_dian: '对方越来越冷',
+          gai_jin_jian_yi: '先把日常聊顺',
+        },
+      }),
+    })
+
+    const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
+    const zongJie = jieGuo?.fu_pan_nei_rong || ''
+
+    expect(zongJie).toContain(渲染结局文案('shi_bai_hao_gan_du_gui_ling', '女'))
+    expect(zongJie).not.toContain(渲染结局文案('shi_bai_guo_zao_biao_bai', '女'))
+  })
+
   it('渣型局的表白不算早时，照样点出渣型警示并保留对象类型', async () => {
     查询
       .mockResolvedValueOnce({ rows: [{ 有效消息数: 20 }] })
@@ -321,6 +397,39 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     expect(zongJie).not.toContain('你太急了')
   })
 
+  it('单句成段且句评与段评同文时，生成成功且不报错', async () => {
+    查询
+      .mockResolvedValueOnce({ rows: [{ 有效消息数: 1 }] })
+      .mockResolvedValueOnce({ rows: [{ 是否秘籍通关: false }] })
+      .mockResolvedValueOnce({
+        rows: [{ 微信昵称: '对方', 性别: '女', MBTI: 'ISTJ', 是否渣型: false, 结局状态: 'shi_bai_ju_jue_biao_bai' }],
+      })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ 结果状态: 'shi_bai_ju_jue_biao_bai', 摘要: { lei_xing: '拒绝了表白' } }] })
+    消息列表.mockResolvedValueOnce({
+      lie_biao: [kuShuJuXiaoXi('我们在一起吧')],
+      zong_shu: 1,
+    })
+    调用模型.mockResolvedValueOnce({
+      neiRong: JSON.stringify({
+        ju_pi_zhu: [{ ju_xu_hao: 1, pi_zhu_nei_rong: '一上来就定关系，太急了', qing_gan: '消极' }],
+        duan_pi_zhu: [{ duan_xu_hao: 1, pi_zhu_nei_rong: '一上来就定关系，太急了', qing_gan: '消极' }],
+        zong_jie: {
+          dui_xiang_lei_xing: '正常',
+          yong_hu_biao_xian: '太直接',
+          guan_jian_zhuan_zhe_dian: '第一句就定关系',
+          gai_jin_jian_yi: '先聊日常',
+        },
+      }),
+    })
+
+    const jieGuo = await shengChengFuPan(YongHu, JiaoSe, DangAn)
+
+    expect(jieGuo?.fu_pan_ju_pi_zhu).toHaveLength(1)
+    expect(jieGuo?.fu_pan_duan_pi_zhu).toHaveLength(1)
+    expect(落库).toHaveBeenCalledTimes(1)
+  })
+
   it('渣型警示的正文只来自可见聊天：模型甩后台身份断言时不产生空警示或身份词', async () => {
     查询
       .mockResolvedValueOnce({ rows: [{ 有效消息数: 2 }] })
@@ -354,7 +463,6 @@ describe('复盘主链路：逐段点评、表白过慢点出、忽略标注', (
     const zongJie = jieGuo?.fu_pan_nei_rong || ''
     expect(zongJie).not.toContain('渣男')
     expect(zongJie).not.toContain('渣女')
-    // 没有任何可见迹象时不得留下"空标题警示"，也不得甩后台身份话术。
     expect(zongJie).not.toMatch(/【渣型警示】\s*【渣型警示】/)
   })
 })

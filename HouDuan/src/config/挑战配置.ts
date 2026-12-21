@@ -42,8 +42,7 @@ export const TiaoZhanPeiZhi = {
   ] as Array<{ mingCheng: string; xiaXian: number }>,
 } as const
 
-export const ZuBieLieBiao = ['nan_nv', 'nv_nan', 'nan_nan', 'nv_nv'] as const
-export type ZuBie = (typeof ZuBieLieBiao)[number]
+export type ZuBie = 'nan_nv' | 'nv_nan' | 'nan_nan' | 'nv_nv'
 
 export function huoQuZuBie(
   wanJiaXingBie: 性别内部形态,

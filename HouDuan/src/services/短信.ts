@@ -10,7 +10,6 @@ import {
   yanZhengMaShiFouZhengQue,
   shanChuYanZhengMa,
   duanXinRiPeiEYunXu,
-  duanXinRiPeiEYuLan,
   YanZhengMaYongTu,
   zhunHuaYanZhengMaYongTu,
 } from '@ranshaozhiyun/zhanghao'
@@ -20,7 +19,6 @@ export {
   yanZhengMaShiFouZhengQue,
   shanChuYanZhengMa,
   duanXinRiPeiEYunXu,
-  duanXinRiPeiEYuLan,
   YanZhengMaYongTu,
   zhunHuaYanZhengMaYongTu,
 }
@@ -67,7 +65,6 @@ function 取业务短信客户端(): Dysmsapi | null {
   return yeWuKeHuDuan
 }
 
-/** 通知短信只走短信服务（dysmsapi）：号码认证（pnvs）的模板是内置验证码文案，带不了业务通知内容 */
 export function 通知短信通道就绪(): { jiu_xu: boolean; yuan_yin: string } {
   const { fangWenMiYaoId, fangWenMiYaoMiMa, qianMing, tongZhiMoBanDaiMa, gongYingShang } = peiZhi.duanXin
   if (gongYingShang !== 'dysms') {
@@ -93,7 +90,7 @@ function 转大陆本地号(yuanShi: string): string | null {
   return jieXi.guoJiHao.slice(3)
 }
 
-export interface TongZhiDuanXinJieGuo {
+interface TongZhiDuanXinJieGuo {
   cheng_gong: boolean
   cuo_wu_ma: '' | 'WEI_PEI_ZHI' | 'CAN_SHU_CUO_WU' | 'NEI_BU_CUO_WU'
   ti_shi: string
@@ -165,7 +162,6 @@ export async function faSongTongZhiDuanXin(
     return { cheng_gong: true, cuo_wu_ma: '', ti_shi: '', qing_qiu_id: qingQiuId, ye_wu_id: yeWuId }
   } catch (cuoWu) {
     const yuanYin = String(cuoWu)
-    // 失败原因只截断写日志，绝不把堆栈或凭据带出对外响应
     debug日志.error('短信通知', '通知短信发送异常', {
       xiang_qing: { shou_ji_hao: yinMaGuoJiHao(benDiHao), cuo_wu: yuanYin.slice(0, 300) },
     })

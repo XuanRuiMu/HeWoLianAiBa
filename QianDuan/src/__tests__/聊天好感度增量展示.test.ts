@@ -380,11 +380,11 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian({ 角色ID: 'j-1' }))
     expect(仓库.youXiYiJieShu).toBe(true)
     expect(仓库.keJiXuLiaoTian).toBe(true)
-    expect(仓库.jieSuan?.jie_guo_lei_xing).toBe('jie_shu')
+    expect(仓库.quanJuJieSuan?.jie_guo_lei_xing).toBe('jie_shu')
     expect(仓库.xiaoXiLieBiao.some((xiaoXi) => xiaoXi.lei_xing === 'xitong')).toBe(true)
   })
 
-  it('角色ID不匹配当前会话直接忽略，不串号', async () => {
+  it('角色ID不匹配当前会话不串号：只走全局结算，不写本会话', async () => {
     const { jianTing } = zhuCeYouXiMocks()
     const { 使用聊天仓库: cangKu } = await import('@/stores/聊天')
     setActivePinia(createPinia())
@@ -394,7 +394,7 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian({ 角色ID: 'j-2' }))
     expect(仓库.youXiYiJieShu).toBe(false)
     expect(仓库.keJiXuLiaoTian).toBe(false)
-    expect(仓库.jieSuan).toBe(null)
+    expect(仓库.quanJuJieSuan?.角色ID).toBe('j-2')
     expect(仓库.xiaoXiLieBiao).toHaveLength(0)
   })
 
@@ -408,7 +408,7 @@ describe('socket游戏事件角色过滤', () => {
     jianTing.get('游戏事件')!(youXiShiJian())
     expect(仓库.youXiYiJieShu).toBe(true)
     expect(仓库.keJiXuLiaoTian).toBe(true)
-    expect(仓库.jieSuan?.wen_an).toBe('本局结束')
+    expect(仓库.quanJuJieSuan?.wen_an).toBe('本局结束')
   })
 })
 

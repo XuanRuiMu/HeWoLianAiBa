@@ -3,7 +3,7 @@ import { onBeforeUnmount, watch, type Ref } from 'vue'
 const CaoGaoQianZhui = 'caoGao:'
 const CaoGaoZuiDaZiFu = 2000
 
-export type CaoGaoJianYuan = string | Ref<string>
+type CaoGaoJianYuan = string | Ref<string>
 
 function quJianWenBen(yuan: CaoGaoJianYuan): string {
   const wenBen = typeof yuan === 'string' ? yuan : yuan.value

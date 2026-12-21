@@ -66,8 +66,6 @@ export async function chuLiYiXiang(xiang: { leiXing: string; yuanYin: string }):
   debug日志.debug('重试队列', '重试项类型无补生成动作，仅记录', { xiang_qing: { lei_xing: xiang.leiXing, yuan_yin: xiang.yuanYin.slice(0, 120) } })
 }
 
-
-
 let consumerTimer: NodeJS.Timeout | null = null
 
 export function startRetryConsumer(): void {
@@ -75,13 +73,6 @@ export function startRetryConsumer(): void {
   consumerTimer = setInterval(() => {
     void runRetryLoop()
   }, XiaoHaoJianGeHaoMiao)
-}
-
-export function stopRetryConsumer(): void {
-  if (consumerTimer) {
-    clearInterval(consumerTimer)
-    consumerTimer = null
-  }
 }
 
 async function runRetryLoop(): Promise<void> {

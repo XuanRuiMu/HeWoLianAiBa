@@ -37,7 +37,7 @@ function 解析地址(地址: string): URL | null {
   }
 }
 
-export function shiKeChiJiuHuaYuYinDiZhi(地址: string): boolean {
+function shiKeChiJiuHuaYuYinDiZhi(地址: string): boolean {
   const 解析 = 解析地址(地址)
   return 解析 !== null && 网络协议集合.has(解析.protocol)
 }
@@ -151,8 +151,6 @@ export function jiLuYuYinShiChang(地址: string, 毫秒: unknown): number | nul
   排期落盘()
   return 时长
 }
-
-export const YuYinShiChangTiaoShuShangXian = 条数上限
 
 export const YuYinShiChangCunChuJian = 存储键
 

@@ -95,7 +95,7 @@ describe('生图底层接口', () => {
       status: 500,
       json: async () => ({}),
     })) as unknown as typeof fetch
-    const jieGuo = await shengChengTuXiang({ tiShiCi: '风景', 用户ID: 'u-9' })
+    const jieGuo = await shengChengTuXiang({ tiShiCi: '风景', 用户ID: '99999999-9999-4999-8999-999999999999' })
     expect(jieGuo.cheng_gong).toBe(false)
     const { redis } = await import('../../redis')
     expect(redis.decr).toHaveBeenCalled()

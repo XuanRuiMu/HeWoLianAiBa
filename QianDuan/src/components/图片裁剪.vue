@@ -204,6 +204,7 @@
 </template>
 
 <script setup lang="ts">
+import { 前端日志 } from '@/utils/前端日志'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import 'cropperjs'
 import type { CropperCanvas, CropperImage, CropperSelection } from 'cropperjs'
@@ -838,7 +839,7 @@ async function shuaXinYuLan(): Promise<void> {
   } catch (cuoWu) {
     if (!tuPianJiaZaiShiBai.value && !yuLanCuoWuYiJi) {
       yuLanCuoWuYiJi = true
-      console.error('裁剪预览导出失败', cuoWu)
+      前端日志.error('图片裁剪', '预览导出失败', cuoWu)
     }
     yuLanDiZhi.value = ''
   } finally {
@@ -1013,7 +1014,7 @@ async function queRen(): Promise<void> {
     const wenJian = await daoChuCaiJianWenJian(huaBu, geShi, props.wenJianMing, kuan)
     emit('que-ren', wenJian)
   } catch (cuoWu) {
-    console.error('裁剪导出失败', cuoWu)
+    前端日志.error('图片裁剪', '导出失败', cuoWu)
     caiJianCuoWu.value = huoQuFanYi('tongYong', 'caoZuoShiBai')
   } finally {
     zhengZaiShengCheng.value = false
@@ -1077,6 +1078,42 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+
+.caijian-fu-ceng-enter-active,
+.caijian-fu-ceng-leave-active {
+  transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.caijian-fu-ceng-leave-active {
+  pointer-events: none;
+}
+
+.caijian-fu-ceng-enter-active .caijian-rongqi,
+.caijian-fu-ceng-leave-active .caijian-rongqi {
+  transition: transform var(--dongxiao-man) var(--quxian-tan-chu);
+}
+
+.caijian-fu-ceng-enter-from,
+.caijian-fu-ceng-leave-to {
+  opacity: 0;
+}
+
+.caijian-fu-ceng-enter-from .caijian-rongqi,
+.caijian-fu-ceng-leave-to .caijian-rongqi {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caijian-fu-ceng-enter-active .caijian-rongqi,
+  .caijian-fu-ceng-leave-active .caijian-rongqi {
+    transition: none;
+  }
+
+  .caijian-fu-ceng-enter-from .caijian-rongqi,
+  .caijian-fu-ceng-leave-to .caijian-rongqi {
+    transform: none;
+  }
+}
 .caijian-zhezhao {
   --caijian-mian: var(--tanchuang-beijing);
   --caijian-xian: var(--tanchuang-biankuang);
@@ -1211,9 +1248,9 @@ onBeforeUnmount(() => {
   line-height: 1.4;
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
-    color 0.2s ease,
-    background 0.2s ease;
+    border-color var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease,
+    background var(--dongxiao-biaozhun) ease;
 }
 
 .bili-ka:hover {
@@ -1292,10 +1329,10 @@ onBeforeUnmount(() => {
   color: var(--caijian-kong-wenben);
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
-    color 0.2s ease,
-    background 0.2s ease,
-    transform 0.2s ease;
+    border-color var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease,
+    background var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) ease;
 }
 
 .caijian-gongju-anniu svg {

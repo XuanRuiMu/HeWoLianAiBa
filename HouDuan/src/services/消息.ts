@@ -5,6 +5,7 @@ import { XiaoXiPeiZhi, huoQuCheHuiShiXianHaoMiao } from '../config/消息配置'
 import { 表情书类别, 类别到消息类型, YunXuXiaoXiLeiXing } from '../config/媒体配置'
 import { 表情短名最大长 } from '../config/表情包配置'
 import { huoQuIo } from '../socket/io'
+import { 发出角色事件, 发出角色事件即发 } from '../socket/事件出口'
 import { 执行落库后副作用 } from '../utils/落库后副作用'
 import { 转对外消息, shouKouXiaoXiYunYingZiDuan } from './消息出参收口'
 import { yanZhengUUID } from '../utils/验证'
@@ -73,7 +74,7 @@ export interface 消息信息 {
   mei_ti_gao?: number | null
 }
 
-export interface 发消息参数 {
+interface 发消息参数 {
   yong_hu_id: string
   jiao_se_id: string
   nei_rong: string
@@ -85,7 +86,7 @@ export interface 发消息参数 {
   bei_yong_xiao_xi_id?: string | null
 }
 
-export interface 取消息参数 {
+interface 取消息参数 {
   yong_hu_id: string
   jiao_se_id: string
   ye_ma?: number
@@ -95,21 +96,21 @@ export interface 取消息参数 {
   you_biao_id?: string | null
 }
 
-export interface 撤回消息参数 {
+interface 撤回消息参数 {
   yong_hu_id: string
   jiao_se_id: string
   xiao_xi_id: string
 }
 
-export interface 作废未送达参数 {
+interface 作废未送达参数 {
   yong_hu_id: string
   jiao_se_id: string
   mi_deng_jian: string
 }
 
-export type 作废未命中原因 = 'chao_chuang_kou' | 'wei_ming_zhong'
+type 作废未命中原因 = 'chao_chuang_kou' | 'wei_ming_zhong'
 
-export interface 作废未送达结果 {
+interface 作废未送达结果 {
   cheng_gong: boolean
   ming_zhong: boolean
   yuan_yin?: 作废未命中原因 | null
@@ -121,13 +122,13 @@ export interface 作废未送达结果 {
   zhuang_tai_ma?: number
 }
 
-export interface 撤回角色消息参数 {
+interface 撤回角色消息参数 {
   yong_hu_id: string
   jiao_se_id: string
   xiao_xi_id?: string | null
 }
 
-export interface 重新编辑原文参数 {
+interface 重新编辑原文参数 {
   yong_hu_id: string
   jiao_se_id: string
   xiao_xi_id: string
@@ -143,20 +144,26 @@ function 推送撤回事件(
   shan_chu = false,
 ): void {
   const io = huoQuIo()
-  if (io) {
-    io.to(yong_hu_id).emit('消息撤回', {
-      hui_hua_id: dui_wai_hui_hua_id,
+  if (!io) return
+  发出角色事件即发({
+    io,
+    房间: yong_hu_id,
+    事件名: '消息撤回',
+    角色ID: jiao_se_id,
+    已知公开编号: dui_wai_hui_hua_id,
+    构造载荷: (gongKaiBianHao) => ({
+      hui_hua_id: gongKaiBianHao,
       xiao_xi_id,
       fa_song_zhe_lei_xing,
       ...(mi_deng_jian ? { mi_deng_jian } : {}),
       ...(shan_chu ? { shan_chu: true } : {}),
-    })
-    jiLuSocketShiJian('消息撤回', yong_hu_id, {
-      jiao_se_id,
-      xiao_xi_id,
-      fa_song_zhe_lei_xing,
-    })
-  }
+    }),
+  })
+  jiLuSocketShiJian('消息撤回', yong_hu_id, {
+    jiao_se_id,
+    xiao_xi_id,
+    fa_song_zhe_lei_xing,
+  })
 }
 
 export interface 块上下文 {
@@ -208,7 +215,7 @@ function 映射表情包块(
   }
 }
 
-export interface 块头像面向 {
+interface 块头像面向 {
   cheHuiLie: string
   sha256Lie: string
   leiBieLie: string
@@ -255,7 +262,7 @@ async function 查块媒体归属(
   return jieGuo
 }
 
-export interface 块写入结果 {
+interface 块写入结果 {
   cheng_gong: boolean
   kuai: 消息块[] | null
   jianYing: 兼容剪映 | null
@@ -532,7 +539,7 @@ async function 映射消息(
   }
 }
 
-export interface 角色所有者信息 {
+interface 角色所有者信息 {
   yong_hu_id: string | null
   shi_fou_feng_cun: boolean
   ke_ji_xu_liao_tian: boolean
@@ -575,19 +582,6 @@ export async function 取角色所有者(
     jie_guo_wen_an: 结局文案,
     dang_an_id: 行.档案ID ? String(行.档案ID) : null,
   }
-}
-
-export async function 按ID查消息(xiao_xi_id: string): Promise<消息信息 | null> {
-  const jieGuo = await 数据库.query(
-    `SELECT m.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒",
-              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
-     FROM "消息" m LEFT JOIN "媒体文件" mf ON m."媒体ID" = mf."ID"
-     WHERE m."ID" = $1 LIMIT 1`,
-    [xiao_xi_id],
-  )
-  if (jieGuo.rows.length === 0) return null
-  const shangXiaWen = await gou块上下文(jieGuo.rows as Record<string, unknown>[])
-  return await 映射消息(jieGuo.rows[0], shangXiaWen)
 }
 
 function huoQuZongShuHuanCunJian(yong_hu_id: string, jiao_se_id: string): string {
@@ -637,21 +631,21 @@ async function huoQuXiaYiKeHuDuanXuHao(
   return Number(xuHaoJieGuo.rows[0]?.zui_da ?? 0) + 1
 }
 
-export interface 被引用检验 {
+interface 被引用检验 {
   cheng_gong: boolean
   id?: string | null
   ti_shi?: string
   zhuang_tai_ma?: number
 }
 
-export interface 被引用面向 {
+interface 被引用面向 {
   yuJu: string
   shuYuBenRen(hang: Record<string, unknown>, benRenId: string, duiXiangId: string): boolean
   shiZaiTongYiDuiHua(hang: Record<string, unknown>, benRenId: string, duiXiangId: string): boolean
   quYiCheHui(hang: Record<string, unknown>): boolean
 }
 
-export const Ai被引用面向: 被引用面向 = {
+const Ai被引用面向: 被引用面向 = {
   yuJu: `SELECT "用户ID", "角色ID", "已撤回" FROM "消息" WHERE "ID" = $1 LIMIT 1`,
   shuYuBenRen: (hang, benRenId) => String(hang.用户ID) === String(benRenId),
   shiZaiTongYiDuiHua: (hang, _benRenId, duiXiangId) => String(hang.角色ID) === String(duiXiangId),
@@ -670,7 +664,7 @@ export const HaoYou被引用面向: 被引用面向 = {
   quYiCheHui: (hang) => Boolean(hang.撤回),
 }
 
-export function 是自引用(
+function 是自引用(
   benXingId: string | null | undefined,
   beiYongId: string | null | undefined,
 ): boolean {
@@ -810,11 +804,6 @@ export async function 取消息列表(
   return { lie_biao: lieBiao, zong_shu: zongShu, hai_you_geng_duo: haiYouGengDuo }
 }
 
-export interface 用户消息事件 {
-  角色ID: string
-  消息列表: 消息信息[]
-}
-
 function 推送用户消息(
   yong_hu_id: string,
   jiao_se_id: string,
@@ -830,15 +819,19 @@ function 推送用户消息(
         })
         return
       }
-      const duiWaiHuiHuaId = await huoQuJiaoSeBianHao(jiao_se_id)
-      const duiWai = 转对外消息(
-        await shouKouXiaoXiYunYingZiDuan(xiaoXi, yong_hu_id),
-        jiao_se_id,
-        duiWaiHuiHuaId,
-      )
-      if (!duiWai) return
-      const 事件: 用户消息事件 = { 角色ID: duiWaiHuiHuaId, 消息列表: [duiWai] }
-      io.to(yong_hu_id).emit('用户消息', 事件)
+      const 收口后 = await shouKouXiaoXiYunYingZiDuan(xiaoXi, yong_hu_id)
+      if (!收口后) return
+      const yiFaChu = await 发出角色事件({
+        io,
+        房间: yong_hu_id,
+        事件名: '用户消息',
+        角色ID: jiao_se_id,
+        构造载荷: (gongKaiBianHao) => ({
+          角色ID: gongKaiBianHao,
+          消息列表: [转对外消息(收口后, jiao_se_id, gongKaiBianHao) as 消息信息],
+        }),
+      })
+      if (!yiFaChu) return
       jiLuSocketShiJian('用户消息', yong_hu_id, { jiao_se_id, xiao_xi_id: xiaoXi.id })
     },
     { yong_hu_id, jiao_se_id },
@@ -1452,7 +1445,7 @@ export async function 标记所有维度(
   )
 }
 
-export interface 保存角色媒体参数 {
+interface 保存角色媒体参数 {
   yong_hu_id: string
   jiao_se_id: string
   nei_rong: string

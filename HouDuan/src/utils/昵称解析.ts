@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 
-export interface NiChengKu {
+interface NiChengKu {
   nan: string[]
   nv: string[]
 }

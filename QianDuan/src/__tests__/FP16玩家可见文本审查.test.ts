@@ -54,21 +54,12 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
 
     it('判据④：无敷衍语与装可爱语气（游戏角色台词属产品文风，另案裁决）', () => {
       const 角色文风 =
-        /liaoTian\.lianFaYuJing$|^fanYi\.(junShi|tiaoZhan|zhuYe|ziLiaoSheZhi)\.|^fanYi\.zhanJi\.zhaXingJingGao$/
+        /^fanYi\.(junShi|tiaoZhan|zhuYe|ziLiaoSheZhi)\.|^fanYi\.zhanJi\.zhaXingJingGao$/
       const 违规 = quFanYiZhi()
         .filter(({ 路径 }) => !角色文风.test(路径))
         .filter(({ 文本 }) => FuYan.test(文本) || ZhuangKaiA.test(文本))
         .map(({ 路径, 文本 }) => `${路径}：${文本}`)
       expect(违规).toEqual([])
-    })
-
-    it('判据④待裁决：角色文风里的装可爱语气清单（当前 1 条，另案裁决）', () => {
-      const 角色文风 = /liaoTian\.lianFaYuJing$/
-      const 装可爱 = quFanYiZhi()
-        .filter(({ 路径 }) => 角色文风.test(路径))
-        .filter(({ 文本 }) => ZhuangKaiA.test(文本))
-        .map(({ 路径 }) => 路径)
-      expect(装可爱).toEqual(['fanYi.liaoTian.lianFaYuJing'])
     })
 
     it('判据⑤：省略号形态唯一为「……」（对象加载等待语与聊天输入提示按用户指定用「...」）', () => {
@@ -95,7 +86,6 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
     })
 
     it('判据⑤⑤：同一语义跨项目措辞一致（认证失效口径与管理中心对齐）', () => {
-      expect(huoQuFanYi('tongYong', 'dengLuGuoQi')).toBe('登录已过期，请重新登录')
       expect(huoQuFanYi('tongYong', 'jianQuanWenTiXiaYiBu')).toBe('请重新登录后再试。')
     })
 
@@ -169,8 +159,8 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
       expect(wrapper.get('.qian-tai-cuo-wu-lian-ai-ma').text()).toBe(
         huoQuLianAiMa(QianTaiDaiMa.SERVICE_UNAVAILABLE),
       )
-      expect(wrapper.text()).not.toContain(huoQuFanYi('tongYong', 'qianTaiCuoWuZhenZongBianHao'))
-      expect(wrapper.text()).not.toContain(huoQuFanYi('tongYong', 'qianTaiCuoWuZhenCha'))
+      expect(wrapper.text()).not.toContain('追踪编号')
+      expect(wrapper.text()).not.toContain('诊断信息')
     })
 
     it('判据②⑨：脏 traceId（SQL/路径/超长/含空格）一律不渲染追踪编号', () => {
@@ -277,7 +267,6 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
         ['renZheng', 'dengLuZhong'],
         ['renZheng', 'zhuCeZhong'],
         ['renZheng', 'faSongZhong'],
-        ['renZheng', 'xiuGaiZhong'],
         ['renZheng', 'zhuXiaoZhong'],
         ['liaoTian', 'jiaZaiZhong'],
         ['liaoTian', 'faSongZhong'],
@@ -287,10 +276,8 @@ describe('FP-16 主项目最终玩家可见文本审查（前端）', () => {
         ['duoMeiTi', 'shangChuanZhong'],
         ['zhanJi', 'fenXiangZhengZaiShengCheng'],
         ['junShi', 'qingQiuZhong'],
-        ['junShi', 'zhiDaoZhong'],
         ['junShi', 'jiaZaiZhong'],
         ['haoYou', 'souSuoZhong'],
-        ['haoYou', 'zhengZaiJiaZai'],
         ['sheZhi', 'baoCunZhong'],
         ['sheZhi', 'shengChengZhong'],
         ['sheZhi', 'shangChuanZhong'],

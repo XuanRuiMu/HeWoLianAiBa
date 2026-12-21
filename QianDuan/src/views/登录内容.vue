@@ -1977,7 +1977,7 @@ async function zhiXingZhuCe() {
   position: relative;
   max-height: 100%;
   overflow: hidden;
-  transition: height 0.45s var(--quxian-biao-zhun);
+  transition: height var(--dongxiao-te-man) var(--quxian-biao-zhun);
 }
 
 .biaodan-rongqi::before {
@@ -2231,8 +2231,8 @@ async function zhiXingZhuCe() {
   filter: brightness(0.76) saturate(0.8);
   box-shadow: none;
   transition:
-    filter 200ms ease,
-    box-shadow 200ms ease;
+    filter var(--dongxiao-biaozhun) ease,
+    box-shadow var(--dongxiao-biaozhun) ease;
   pointer-events: auto;
   will-change: transform;
 }
@@ -2259,7 +2259,7 @@ async function zhiXingZhuCe() {
   min-height: 0;
   overflow: hidden;
   flex-shrink: 0;
-  transition: grid-template-rows 0.45s var(--quxian-biao-zhun);
+  transition: grid-template-rows var(--dongxiao-te-man) var(--quxian-biao-zhun);
 }
 
 .biaodan-moshi-pane.shi-fu-yong {
@@ -2372,7 +2372,7 @@ async function zhiXingZhuCe() {
   letter-spacing: 0.12em;
   text-indent: 0.12em;
   position: relative;
-  transition: color 0.2s var(--quxian-biao-zhun);
+  transition: color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .biaoqian-anniu:focus-visible {
@@ -2444,7 +2444,7 @@ async function zhiXingZhuCe() {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   cursor: pointer;
-  transition: color 0.2s var(--quxian-biao-zhun);
+  transition: color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .fei-daLu-ru-kou--hang {
@@ -2496,7 +2496,7 @@ async function zhiXingZhuCe() {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  transition: color 0.2s var(--quxian-biao-zhun);
+  transition: color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .wangji-mima-lianjie:hover {
@@ -2555,7 +2555,7 @@ async function zhiXingZhuCe() {
   color: var(--ka-san-wen);
   font-size: var(--ziti-xiao);
   cursor: pointer;
-  transition: color 0.2s var(--quxian-biao-zhun);
+  transition: color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .ji-zhu-xuan-ze:hover {
@@ -2588,8 +2588,8 @@ async function zhiXingZhuCe() {
   border-radius: var(--jiange-4);
   background: transparent;
   transition:
-    background-color 0.2s var(--quxian-biao-zhun),
-    border-color 0.2s var(--quxian-biao-zhun);
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .ji-zhu-wen-ben.yi-gou-xuan::before {
@@ -2629,9 +2629,9 @@ async function zhiXingZhuCe() {
   letter-spacing: 0.06em;
   white-space: nowrap;
   transition:
-    background-color 0.2s var(--quxian-biao-zhun),
-    border-color 0.2s var(--quxian-biao-zhun),
-    color 0.2s var(--quxian-biao-zhun);
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .yanzhengma-anniu:hover:not(:disabled) {
@@ -2859,9 +2859,9 @@ async function zhiXingZhuCe() {
   overflow: visible;
   position: relative;
   transition:
-    filter 0.2s var(--quxian-biao-zhun),
-    transform 0.2s var(--quxian-biao-zhun),
-    box-shadow 0.2s var(--quxian-biao-zhun);
+    filter var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    box-shadow var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .anniu-zhuyao::before {

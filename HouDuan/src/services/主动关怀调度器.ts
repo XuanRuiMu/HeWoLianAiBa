@@ -13,12 +13,11 @@ import {
   FuDuXiangSiDuYuZhi,
   guanHuaiXiangSiDu,
   huoQuZuiJinGuanHuaiWenAn,
-  panDuanGuanHuaiDuanDian,
   shengChengGuanHuaiNeiRong,
-  type GuanHuaiDuanDianLeiXing,
 } from './主动关怀生成'
 import { DanFaZhaMenYouXiaoMiao, shengChengDanFaZhaMenJian } from '../config/单发闸门'
-import { huoQuJiaoSeBianHao } from './公开编号'
+import { 发出角色事件 } from '../socket/事件出口'
+import { 转对外消息列表 } from './消息出参收口'
 import { jiaoSeShiFouBeiDuoShe } from './夺舍'
 import { huoQuIo } from '../socket/io'
 import { huoQuShiQu } from '../config/语言与时区'
@@ -28,6 +27,7 @@ import {
   写入主动关怀排期,
   取到期主动关怀排期,
   标记主动关怀排期,
+  延后主动关怀排期,
   作废超期主动关怀排期,
 } from './主动关怀排期表'
 import type { ChongTuZhuangTaiMing, DuiHuaLiShiXiang } from '../types'
@@ -40,10 +40,12 @@ const JingMoChuFaHaoMiao = JingMoChuFaXiaoShi * 3600 * 1000
 const XunJianJianGeHaoMiao = 30 * 60 * 1000
 const DaoDianJianGeHaoMiao = 60 * 1000
 const XunJianMeiYongHuZuiDaHuiHuaShu = 10
-// 已读不回终态不是永久判决：冷却满 7 天允许一次低强度试探（用户拍板的默认值）。
+const ZhaMenYanHouHaoMiao = 15 * 60 * 1000
 export const JiangJiLengQueHaoMiao = 7 * 24 * 3600 * 1000
 
-export type GuanHuaiZuZhiYuanYin =
+type GuanHuaiFaSongJieGuo = '已发' | '已放弃' | '待重试'
+
+type GuanHuaiZuZhiYuanYin =
   | ''
   | 'zongKaiGuan'
   | 'duoShe'
@@ -53,7 +55,7 @@ export type GuanHuaiZuZhiYuanYin =
   | 'yiDuBuHui'
   | 'wuJingMo'
 
-export interface GuanHuaiHouGuoPanDuan {
+interface GuanHuaiHouGuoPanDuan {
   keFa: boolean
   原因: GuanHuaiZuZhiYuanYin
   降级试探: boolean
@@ -61,15 +63,12 @@ export interface GuanHuaiHouGuoPanDuan {
   冲突事由: string
 }
 
-// 总开关：默认开，环境变量写 false/0/off/no 才关。此前没有任何开关能停掉主动关怀。
-export function guanHuaiZongKaiGuan(): boolean {
+function guanHuaiZongKaiGuan(): boolean {
   const yuan = String(process.env['ZHU_DONG_GUAN_HUAI_QI_YONG'] ?? '').trim().toLowerCase()
   if (yuan === '') return true
   return !['0', 'false', 'off', 'no'].includes(yuan)
 }
 
-// 静默时长按「玩家最后一条消息」算。按会话最后一条算的那一刻总是约 0 秒，
-// 门槛 20 小时的排期源在逻辑上永远不可能成立。
 function tuiSuanJingMoHaoMiao(liShi: DuiHuaLiShiXiang[], beiFenHaoMiao: number): number {
   for (let i = liShi.length - 1; i >= 0; i--) {
     const xiaoXi = liShi[i]
@@ -145,8 +144,6 @@ async function duQuChongTu(yongHuId: string, jiaoSeId: string): Promise<{ zhuang
   }
 }
 
-// 后果闸门：游戏已结束、账号封禁、角色封存、已读不回终态都不许再发。
-// 已读不回留降级出口：距最后一条消息满 7 天，允许一次低强度试探。
 export async function jianChaGuanHuaiHouGuo(
   yongHuId: string,
   jiaoSeId: string,
@@ -211,7 +208,7 @@ function yuanYinMiaoShu(yuanYin: GuanHuaiZuZhiYuanYin): string {
   return ''
 }
 
-export async function jiLuGuanHuaiFaSong(
+async function jiLuGuanHuaiFaSong(
   yongHuId: string,
   jiaoSeId: string,
   neiRong: string,
@@ -239,19 +236,39 @@ async function biaoJiXiaoXiLaiYuan(xiaoXiId: string): Promise<void> {
 async function faSongGuanHuaiXiaoXi(yongHuId: string, jiaoSeId: string, neiRong: string): Promise<void> {
   const 保存结果 = await 保存角色XiaoXi({ yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, nei_rong: neiRong })
   await biaoJiXiaoXiLaiYuan(保存结果.id)
+  const io = huoQuIo()
+  if (!io) {
+    debug日志.warn(RiZhiLeiXing, 'socket 未就绪，关怀消息已落库，玩家下次打开会话可见', {
+      xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, xiao_xi_id: 保存结果.id },
+    })
+    return
+  }
+  let yiFaChu = false
   try {
-    const io = huoQuIo()
-    if (!io) return
-    const duiWaiJiaoSeId = await huoQuJiaoSeBianHao(jiaoSeId).catch(() => jiaoSeId)
-    io.to(yongHuId).emit('角色回复', { 角色ID: duiWaiJiaoSeId, 消息列表: [保存结果] })
+    yiFaChu = await 发出角色事件({
+      io,
+      房间: yongHuId,
+      事件名: '角色回复',
+      角色ID: jiaoSeId,
+      构造载荷: (gongKaiBianHao) => ({
+        角色ID: gongKaiBianHao,
+        消息列表: 转对外消息列表([保存结果], jiaoSeId, gongKaiBianHao),
+      }),
+    })
   } catch (tuiSongCuoWu) {
-    debug日志.warn(RiZhiLeiXing, '关怀消息已落库但推送失败，降级不抛', {
+    debug日志.warn(RiZhiLeiXing, '关怀消息已落库但推送异常，玩家下次打开会话可见', {
       xiang_qing: {
         yong_hu_id: yongHuId,
         jiao_se_id: jiaoSeId,
-        xiao_xi_id: 保存结果?.id ?? '',
+        xiao_xi_id: 保存结果.id,
         cuo_wu: String(tuiSongCuoWu).slice(0, 200),
       },
+    })
+    return
+  }
+  if (!yiFaChu) {
+    debug日志.warn(RiZhiLeiXing, '关怀消息已落库但未能实时推送，玩家下次打开会话可见', {
+      xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, xiao_xi_id: 保存结果.id },
     })
   }
 }
@@ -262,10 +279,31 @@ export async function zhiXingGuanHuaiFaSong(
   anPaiShiJingMoHaoMiao: number,
   paiQiId?: string,
   jiangJiShiTan?: boolean,
-): Promise<boolean> {
-  const fangQi = async (yuanYin: string): Promise<boolean> => {
+): Promise<GuanHuaiFaSongJieGuo> {
+  const fangQi = async (yuanYin: string): Promise<GuanHuaiFaSongJieGuo> => {
     if (paiQiId) await 标记主动关怀排期('已放弃', paiQiId, yuanYin)
-    return false
+    return '已放弃'
+  }
+  const chuLiZhaMenZhanYong = async (yuanYin: string): Promise<GuanHuaiFaSongJieGuo> => {
+    if (!paiQiId) {
+      debug日志.error(RiZhiLeiXing, '单发闸门被占用且无排期行可延后，本次关怀放弃', {
+        xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, yuan_yin: yuanYin },
+      })
+      return '已放弃'
+    }
+    const xiaCi = new Date(Date.now() + ZhaMenYanHouHaoMiao)
+    const yanHouChengGong = await 延后主动关怀排期(paiQiId, xiaCi, yuanYin)
+    if (!yanHouChengGong) {
+      debug日志.error(RiZhiLeiXing, '单发闸门连续占用，延后次数用尽，本轮关怀放弃', {
+        xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, yuan_yin: yuanYin },
+      })
+      await 标记主动关怀排期('已放弃', paiQiId, yuanYin)
+      return '已放弃'
+    }
+    debug日志.warn(RiZhiLeiXing, '单发闸门已被占用，关怀延后重试，不丢弃', {
+      xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, yuan_yin: yuanYin, xia_ci: xiaCi.toISOString() },
+    })
+    return '待重试'
   }
   if (!guanHuaiZongKaiGuan()) {
     return fangQi('主动关怀总开关已关')
@@ -283,10 +321,10 @@ export async function zhiXingGuanHuaiFaSong(
   const yuJianZhaMenJian = shengChengDanFaZhaMenJian(yongHuId, jiaoSeId)
   const zhaMenYiZhan = await redis.get(yuJianZhaMenJian).catch(() => null)
   if (zhaMenYiZhan) {
-    debug日志.debug(RiZhiLeiXing, '单发闸门已被占用（生成前廉价预检），本次关怀放弃', {
+    debug日志.warn(RiZhiLeiXing, '单发闸门已被占用（生成前廉价预检），交延后或放弃处理', {
       xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId },
     })
-    return fangQi('单发闸门已被占用')
+    return await chuLiZhaMenZhanYong('单发闸门已被占用')
   }
   let yiFaJian: string | null = null
   let zhaMenJian: string | null = null
@@ -308,17 +346,16 @@ export async function zhiXingGuanHuaiFaSong(
       })
       return fangQi('角色信息读取失败')
     }
-    const duanDian: GuanHuaiDuanDianLeiXing = panDuanGuanHuaiDuanDian(duiHuaLiShi)
     const jiChuShuRu = {
       jiao_se: jiaoSe,
       hao_gan_du: haoGanDu,
       dui_hua_li_shi: duiHuaLiShi.slice(-6),
       jingMoMiao: tuiSuanJingMoHaoMiao(duiHuaLiShi, anPaiShiJingMoHaoMiao),
       dangQianShiDuan: dangQianShiDuanMiaoShu(new Date(), yongHuShiQu),
+      shi_qu: yongHuShiQu,
       chongTuZhuangTai: chongTu.zhuangTai,
       chongTuShiYou: chongTu.shiYou,
       zuiJinGuanHuai,
-      断点: duanDian,
       降级试探,
     }
     let neiRong = await shengChengGuanHuaiNeiRong(jiChuShuRu)
@@ -353,7 +390,6 @@ export async function zhiXingGuanHuaiFaSong(
       })
       return fangQi('用户已回归')
     }
-    zhaMenJian = shengChengDanFaZhaMenJian(yongHuId, jiaoSeId)
     yiFaJian = `${键前缀.主动关怀已发}${yongHuId}:${jiaoSeId}`
     const zhanSuo = await redis.set(yiFaJian, '1', 'EX', YiFaYouXiaoMiao, 'NX').catch(() => null)
     if (!zhanSuo) {
@@ -362,15 +398,14 @@ export async function zhiXingGuanHuaiFaSong(
       })
       return fangQi('48小时已发锁被占用')
     }
-    const zhaMenQiangZhan = await redis.set(zhaMenJian, '1', 'EX', DanFaZhaMenYouXiaoMiao, 'NX').catch(() => null)
+    const qiangZhanJian = shengChengDanFaZhaMenJian(yongHuId, jiaoSeId)
+    const zhaMenQiangZhan = await redis.set(qiangZhanJian, '1', 'EX', DanFaZhaMenYouXiaoMiao, 'NX').catch(() => null)
     if (!zhaMenQiangZhan) {
       await redis.del(yiFaJian).catch(() => null)
       yiFaJian = null
-      debug日志.warn(RiZhiLeiXing, '单发闸门已被占用，本次关怀放弃并释放48小时锁', {
-        xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId },
-      })
-      return fangQi('单发闸门已被占用')
+      return await chuLiZhaMenZhanYong('单发闸门已被占用')
     }
+    zhaMenJian = qiangZhanJian
     const faSongQianFuHe = await chaXunJingMoHaoMiao(yongHuId, jiaoSeId)
     if (faSongQianFuHe !== null && faSongQianFuHe < JingMoChuFaHaoMiao) {
       await shiFangYiZhanSuo()
@@ -394,6 +429,11 @@ export async function zhiXingGuanHuaiFaSong(
     }
     await baoCunGuanHuaiWenAn(yongHuId, jiaoSeId, neiRong)
     await jiLuGuanHuaiFaSong(yongHuId, jiaoSeId, neiRong)
+    if (zhaMenJian) {
+      const shiFangJian = zhaMenJian
+      zhaMenJian = null
+      await redis.del(shiFangJian).catch(() => null)
+    }
     if (paiQiId) await 标记主动关怀排期('已发', paiQiId)
     debug日志.info(RiZhiLeiXing, '主动关怀消息已发送', {
       xiang_qing: {
@@ -402,12 +442,11 @@ export async function zhiXingGuanHuaiFaSong(
         zi_shu: neiRong.length,
         chong_tu: chongTu.zhuangTai,
         lai_yuan: GuanHuaiLaiYuan,
-        duan_dian: duanDian,
         jiang_ji_shi_tan: 降级试探,
         pai_qi_id: paiQiId ?? '',
       },
     })
-    return true
+    return '已发'
   } catch (cuoWu) {
     await shiFangYiZhanSuo()
     debug日志.warn(RiZhiLeiXing, '主动关怀发送失败', {
@@ -444,20 +483,17 @@ export async function anPaiGuanHuai(
     }
 
     const yongHuShiQu = await duQuYongHuShiQu(yongHuId)
-    const [fenBu, xingZai, duiHuaLiShi] = await Promise.all([
+    const [fenBu, xingZai] = await Promise.all([
       huoQuYongHuHuoDongFenBu(yongHuId, jiaoSeId, yongHuShiQu),
       duQuGuanHuaiXingZaiShiJian(jiaoSeId, yongHuShiQu),
-      huoQuZuiJinDuiHuaLiShi(yongHuId, jiaoSeId).catch(() => [] as DuiHuaLiShiXiang[]),
     ])
     const shiKe = caiYangHuoDongShiKe(fenBu, new Date(), xingZai, yongHuShiQu)
     if (!shiKe) return false
-    const duanDian = panDuanGuanHuaiDuanDian(duiHuaLiShi)
 
     const paiQiId = await 写入主动关怀排期({
       用户ID: yongHuId,
       角色ID: jiaoSeId,
       计划发送时间: shiKe,
-      断点类型: duanDian,
       静默毫秒: jingMoHaoMiao,
       时区: yongHuShiQu,
       降级试探: houGuo.降级试探,
@@ -474,7 +510,6 @@ export async function anPaiGuanHuai(
         jiao_se_id: jiaoSeId,
         pai_qi_id: paiQiId,
         lai_yuan: GuanHuaiLaiYuan,
-        duan_dian: duanDian,
         jing_mo_xiao_shi: Math.round(jingMoHaoMiao / 3600000),
         fa_song_shi_ke: shiKe.toISOString(),
         shi_qu: yongHuShiQu,
@@ -528,15 +563,14 @@ export async function zhiXingDaoDianGuanHuaiFaSong(now: Date = new Date()): Prom
   }
   let chengGongShu = 0
   for (const paiQi of 到期) {
-    const chengGong = await zhiXingGuanHuaiFaSong(
+    const jieGuo = await zhiXingGuanHuaiFaSong(
       paiQi.用户ID,
       paiQi.角色ID,
       paiQi.静默毫秒,
       paiQi.id,
       paiQi.降级试探,
     )
-    if (chengGong) chengGongShu += 1
-    else await 标记主动关怀排期('已放弃', paiQi.id, '发送时刻复核未通过')
+    if (jieGuo === '已发') chengGongShu += 1
   }
   return chengGongShu
 }

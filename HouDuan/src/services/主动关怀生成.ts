@@ -3,101 +3,25 @@ import { redis } from '../redis'
 import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { debug日志 } from '../utils/debug日志'
 import { shiQuXianZaiShiJian } from '../config/语言与时区'
+import {
+  AiWeiGuoLvPeiZhi,
+  guoLvAiWeiXiaoXi,
+  jianChaAiWei,
+  jianChaPaiBi,
+  panDuanShiFouCaiYang,
+  检查出戏,
+} from '../config/去AI味配置'
 import { 构建主动关怀提示, type GuanHuaiTiShiShuRu } from './Prompt构建器'
 import { 附加通用知识常驻卡 } from './通用知识检索'
-import type { DuiHuaLiShiXiang } from '../types'
 
 const MoXingMing = 'XieShou' as const
 
 export function 构建主动关怀系统提示(): string {
-  return 附加通用知识常驻卡('你在给聊天对象发一条主动的关心消息。只输出要发给对方的那条消息文字。')
+  return 附加通用知识常驻卡('你现在就是这个人，正拿着手机给 TA 发消息。只输出你要发出去的那条消息文字。')
 }
 
 export const GuanHuaiZuiDaZiShu = 80
 export const FuDuXiangSiDuYuZhi = 0.5
-
-// 判据不是「断了多久」，是「上一轮断在哪儿」：角色问句没被答 / 玩家情绪句 / 明确收尾。
-export type GuanHuaiDuanDianLeiXing = 'jiaoSeWenJuWeiDa' | 'wanJiaQingXuJu' | 'mingQueShouWei' | 'wu'
-
-export interface GuanHuaiTiShiShuRuKuoZhan extends GuanHuaiTiShiShuRu {
-  断点?: GuanHuaiDuanDianLeiXing
-  降级试探?: boolean
-}
-
-const ShouWeiGuanJianJu: readonly string[] = [
-  '晚安', '睡了', '先睡', '去睡', '睡觉了', '先忙', '先这样', '不聊了', '拜拜', '再见',
-  '回头聊', '晚点聊', '改天聊', '我去上课', '我去上班', '下班再说', '待会儿聊', '先挂了',
-  'good night', 'gn', 'bye', 'ttyl',
-]
-
-const QingXuGuanJianJu: readonly string[] = [
-  '累', '烦', '难过', '难受', '委屈', '想哭', '哭了', '伤心', '崩溃', '焦虑', '压力',
-  '孤独', '失眠', '郁闷', 'emo', '心疼', '生气', '气死', '不开心', '不爽', '害怕', '紧张',
-  '好开心', '太开心', '激动', '兴奋',
-]
-
-function zuiHouYiTiaoKeYong(liShi: DuiHuaLiShiXiang[]): DuiHuaLiShiXiang | null {
-  for (let i = liShi.length - 1; i >= 0; i--) {
-    const xiaoXi = liShi[i]
-    if (!xiaoXi || xiaoXi.yi_che_hui) continue
-    if (String(xiaoXi.nei_rong || '').trim() === '') continue
-    return xiaoXi
-  }
-  return null
-}
-
-function shiWenJu(neiRong: string): boolean {
-  const wen = (neiRong || '').trim()
-  if (wen === '') return false
-  if (/[?？]\s*$/.test(wen)) return true
-  return /(吗|呢|么|好不好|行不行|要不要|是不是)\s*[。…~～!！]*$/.test(wen)
-}
-
-function shiShouWei(neiRong: string): boolean {
-  const wen = (neiRong || '').trim().toLowerCase()
-  if (wen === '') return false
-  return ShouWeiGuanJianJu.some((ju) => wen.includes(ju))
-}
-
-function shiQingXu(neiRong: string): boolean {
-  const wen = (neiRong || '').trim().toLowerCase()
-  if (wen === '') return false
-  return QingXuGuanJianJu.some((ju) => wen.includes(ju))
-}
-
-export function panDuanGuanHuaiDuanDian(liShi: DuiHuaLiShiXiang[]): GuanHuaiDuanDianLeiXing {
-  const zuiHou = zuiHouYiTiaoKeYong(liShi)
-  if (!zuiHou) return 'wu'
-  const neiRong = String(zuiHou.nei_rong || '')
-  if (zuiHou.fa_song_zhe_lei_xing === 'jiaose') {
-    if (shiWenJu(neiRong)) return 'jiaoSeWenJuWeiDa'
-    const wanJiaShangYiJu = [...liShi].reverse().find(
-      (xiaoXi) => xiaoXi.fa_song_zhe_lei_xing === 'yonghu' && !xiaoXi.yi_che_hui,
-    )
-    if (wanJiaShangYiJu && shiShouWei(String(wanJiaShangYiJu.nei_rong || ''))) return 'mingQueShouWei'
-    return 'wu'
-  }
-  if (shiShouWei(neiRong)) return 'mingQueShouWei'
-  if (shiQingXu(neiRong)) return 'wanJiaQingXuJu'
-  return 'wu'
-}
-
-const DuanDianTiShi: Record<GuanHuaiDuanDianLeiXing, readonly string[]> = {
-  jiaoSeWenJuWeiDa: [
-    '【上一轮断在哪儿】上一轮你问的那句 TA 没接。别再追问、别再提那个问题，也别装作没问过；换个不用回答的说法，轻轻递一句过去。',
-  ],
-  wanJiaQingXuJu: [
-    '【上一轮断在哪儿】上一轮 TA 说了一句带着情绪的话，话头就停在那儿。这次先接住那句情绪本身，别催、别问东问西、别讲道理。',
-  ],
-  mingQueShouWei: [
-    '【上一轮断在哪儿】上一轮是 TA 主动收的尾（去忙/去睡/回头聊）。别把话头硬拽回来，一两句轻轻的，等不等回应都行。',
-  ],
-  wu: [],
-}
-
-const JiangJiTiShi: readonly string[] = [
-  '【这条是低强度试探】你已经很久没等到 TA 了。放低强度：不追问去处、不索取回应、不算旧账，一句话就够，TA 不回也不追。',
-]
 
 const GuanHuaiWenAnBaoLiuTiaoShu = 5
 const GuanHuaiWenAnYouXiaoMiao = 30 * 24 * 3600
@@ -169,37 +93,88 @@ export function guanHuaiXiangSiDu(xinWenBen: string, liShiWenBenLieBiao: string[
   return zuiDa
 }
 
-export async function shengChengGuanHuaiNeiRong(shuRu: GuanHuaiTiShiShuRuKuoZhan): Promise<string | null> {
+interface GuanHuaiShengChengJieGuo {
+  neiRong: string
+  juJueYuanYin: string
+}
+
+function jianChaGuanHuaiShuChu(neiRong: string): string {
+  const guoLv = guoLvAiWeiXiaoXi([neiRong], AiWeiGuoLvPeiZhi.ciBiao)
+  if (guoLv.beiFengSha.length > 0) return `ai_wei_guo_lv:${guoLv.beiFengSha[0].slice(0, 20)}`
+  const aiWei = jianChaAiWei(neiRong)
+  if (!aiWei.tongGuo) return `ai_wei_ci:${aiWei.mingZhong.slice(0, 3).join(',')}`
+  const chuXi = 检查出戏(neiRong)
+  if (chuXi.命中) return `chu_xi:${chuXi.命中词.slice(0, 3).join(',')}`
+  return ''
+}
+
+async function caiYangGuanHuaiWenFeng(neiRong: string): Promise<void> {
+  const paiBi = jianChaPaiBi(neiRong)
+  if (paiBi.tongGuo) return
+  if (!panDuanShiFouCaiYang()) return
+  debug日志.debug('主动关怀生成', '关怀文案命中文风采样规则，排队送检', {
+    xiang_qing: { ming_zhong: paiBi.mingZhong.slice(0, 3), chang_du: neiRong.length },
+  })
   try {
-    const tiShi = [
-      构建主动关怀提示(shuRu),
-      ...(DuanDianTiShi[shuRu.断点 ?? 'wu'] ?? []),
-      ...(shuRu.降级试探 === true ? JiangJiTiShi : []),
-    ]
-      .filter((hang) => hang.trim() !== '')
-      .join('\n')
+    const { paiRuZhongShiDuiLie } = await import('./重试队列')
+    await paiRuZhongShiDuiLie({
+      leiXing: 'quAiWeiChouJian',
+      yuanYin: `guan_huai:${paiBi.mingZhong.slice(0, 3).join(',')}`,
+    })
+  } catch (cuoWu) {
+    debug日志.warn('主动关怀生成', '关怀文案送检入队失败，不阻断发送', {
+      xiang_qing: { cuo_wu: String(cuoWu).slice(0, 200) },
+    })
+  }
+}
+
+async function shengChengGuanHuaiYiCi(shuRu: GuanHuaiTiShiShuRu): Promise<GuanHuaiShengChengJieGuo> {
+  try {
     const xiangYing = await 按配置调用(MoXingMing, [
       { jiaoSe: 'system', neiRong: 构建主动关怀系统提示() },
-      { jiaoSe: 'user', neiRong: tiShi },
-    ])
+      { jiaoSe: 'user', neiRong: 构建主动关怀提示(shuRu) },
+    ], undefined, undefined, '后台')
     const neiRong = (xiangYing.neiRong || '').trim()
     if (neiRong === '') {
       debug日志.warn('主动关怀生成', '模型输出为空，按生成失败处理', {
         xiang_qing: { jiao_se_id: shuRu.jiao_se.id },
       })
-      return null
+      return { neiRong: '', juJueYuanYin: 'kong' }
     }
     if (neiRong.length > GuanHuaiZuiDaZiShu) {
-      debug日志.warn('主动关怀生成', '生成内容超过80字上限，拒收', {
+      debug日志.warn('主动关怀生成', '生成内容超过字数上限，拒收', {
         xiang_qing: { jiao_se_id: shuRu.jiao_se.id, zi_shu: neiRong.length, shang_xian: GuanHuaiZuiDaZiShu },
       })
-      return null
+      return { neiRong: '', juJueYuanYin: 'chao_chang' }
     }
-    return neiRong
+    const juJueYuanYin = jianChaGuanHuaiShuChu(neiRong)
+    if (juJueYuanYin === '') await caiYangGuanHuaiWenFeng(neiRong)
+    return { neiRong, juJueYuanYin }
   } catch (cuoWu) {
     debug日志.warn('主动关怀生成', '关怀内容生成失败', {
       xiang_qing: { jiao_se_id: shuRu.jiao_se.id, cuo_wu: String(cuoWu).slice(0, 200) },
     })
+    return { neiRong: '', juJueYuanYin: 'diao_yong_shi_bai' }
+  }
+}
+
+export async function shengChengGuanHuaiNeiRong(shuRu: GuanHuaiTiShiShuRu): Promise<string | null> {
+  const diYiCi = await shengChengGuanHuaiYiCi(shuRu)
+  if (diYiCi.neiRong === '') return null
+  if (diYiCi.juJueYuanYin === '') return diYiCi.neiRong
+  debug日志.warn('主动关怀生成', '关怀文案未过去AI味检查，带纠偏提示重试一次', {
+    xiang_qing: { jiao_se_id: shuRu.jiao_se.id, ju_jue_yuan_yin: diYiCi.juJueYuanYin },
+  })
+  const diErCi = await shengChengGuanHuaiYiCi({
+    ...shuRu,
+    纠偏提示: `上一版写成了「${diYiCi.neiRong}」，被拦下的原因是「${diYiCi.juJueYuanYin}」。这一版别自报身份、别用客服腔、别列清单也别排比，就照这个人平时发微信的样子，重新说一句。`,
+  })
+  if (diErCi.neiRong === '') return null
+  if (diErCi.juJueYuanYin !== '') {
+    debug日志.warn('主动关怀生成', '重试后仍未过去AI味检查，本次拒收', {
+      xiang_qing: { jiao_se_id: shuRu.jiao_se.id, ju_jue_yuan_yin: diErCi.juJueYuanYin },
+    })
     return null
   }
+  return diErCi.neiRong
 }

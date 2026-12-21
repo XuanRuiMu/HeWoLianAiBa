@@ -52,7 +52,7 @@ import { 保存角色XiaoXi } from '../AI输入准备'
 import { 渲染被删原因 } from '../../utils/结局'
 
 const 人设 = {
-  jiao_se_id: 'j-1',
+  jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   wei_xin_ming: '林知夏',
   mbti_lei_xing: 'INTP',
   ie_lei_xing: 'I',
@@ -115,20 +115,20 @@ describe('删除判定：处置', () => {
     vi.mocked(数据库.query).mockReset()
     vi.mocked(数据库.query).mockImplementation(async (sql: string) => {
       if (sql.includes('"用户ID", "是否渣型"')) {
-        return { rows: [{ 用户ID: 'u-1', 是否渣型: false }] }
+        return { rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111', 是否渣型: false }] }
       }
       return { rows: [] }
     })
   })
 
   it('提示词注入：直接删，不给第二次机会', async () => {
-    const 结果 = await chuLiBeiChaQu('u-1', 'j-1', '提示词注入', 人设)
+    const 结果 = await chuLiBeiChaQu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '提示词注入', 人设)
     expect(结果?.jie_guo_lei_xing).toBe('shi_bai_bei_cha_qu')
     expect(vi.mocked(redis.set)).not.toHaveBeenCalled()
   })
 
   it('其他原因第一次触发：只警告，不结束这一局', async () => {
-    const 结果 = await chuLiBeiChaQu('u-1', 'j-1', '像渣男渣女', 人设)
+    const 结果 = await chuLiBeiChaQu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '像渣男渣女', 人设)
     expect(结果).toBeNull()
     expect(vi.mocked(保存角色XiaoXi)).toHaveBeenCalledTimes(1)
     expect(vi.mocked(gengXinHaoGanDu)).toHaveBeenCalledTimes(1)
@@ -136,18 +136,18 @@ describe('删除判定：处置', () => {
 
   it('其他原因第二次触发：真删', async () => {
     RedisSet结果.zhi = null
-    const 结果 = await chuLiBeiChaQu('u-1', 'j-1', '像渣男渣女', 人设)
+    const 结果 = await chuLiBeiChaQu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '像渣男渣女', 人设)
     expect(结果?.jie_guo_lei_xing).toBe('shi_bai_bei_cha_qu')
   })
 
   it('被渣型删掉算及时止损：按胜利结算，不进警告降级', async () => {
     vi.mocked(数据库.query).mockImplementation(async (sql: string) => {
       if (sql.includes('"用户ID", "是否渣型"')) {
-        return { rows: [{ 用户ID: 'u-1', 是否渣型: true }] }
+        return { rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111', 是否渣型: true }] }
       }
       return { rows: [] }
     })
-    const 结果 = await chuLiBeiChaQu('u-1', 'j-1', '像渣男渣女', 人设)
+    const 结果 = await chuLiBeiChaQu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '像渣男渣女', 人设)
     expect(结果?.jie_guo_lei_xing).toBe('sheng_li_bei_cha_qu')
     expect(结果?.shi_fou_tong_guan).toBe(true)
     expect(vi.mocked(redis.set)).not.toHaveBeenCalled()
@@ -160,7 +160,7 @@ describe('删除判定：处置', () => {
       }
       return { rows: [] }
     })
-    const 结果 = await chuLiBeiChaQu('u-1', 'j-1', '像渣男渣女', 人设)
+    const 结果 = await chuLiBeiChaQu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '像渣男渣女', 人设)
     expect(结果).toBeNull()
     expect(vi.mocked(redis.set)).not.toHaveBeenCalled()
   })

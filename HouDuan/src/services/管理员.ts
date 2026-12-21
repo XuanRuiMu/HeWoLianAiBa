@@ -15,7 +15,7 @@ import { qingChuJiaoSeHuanCun } from '../middleware/管理员'
 import { 取管理角色, 管理产品, type 管理角色 } from '../utils/角色能力'
 import type { YongHuXinXi } from '../types'
 
-export interface YongHuLieBiaoXiang {
+interface YongHuLieBiaoXiang {
   id: string
   shou_ji_hao: string
   yong_hu_ming: string | null
@@ -26,7 +26,7 @@ export interface YongHuLieBiaoXiang {
   chuang_jian_shi_jian: string
 }
 
-export interface DuiHuaLieBiaoXiang {
+interface DuiHuaLieBiaoXiang {
   jiao_se_id: string
   yong_hu_id: string
   yong_hu_ming: string | null
@@ -37,7 +37,7 @@ export interface DuiHuaLieBiaoXiang {
   chuang_jian_shi_jian: string
 }
 
-export interface DuiHuaXiangQing {
+interface DuiHuaXiangQing {
   jiao_se: Awaited<ReturnType<typeof huoQuAIJiaoSeXinXi>>
   yong_hu: YongHuXinXi | null
   xiao_xi_lie_biao: unknown[]
@@ -51,12 +51,12 @@ export interface DuiHuaXiangQing {
   } | null
 }
 
-export interface JiaoSeXinXiXiangYing {
+interface JiaoSeXinXiXiangYing {
   jiao_se: Awaited<ReturnType<typeof huoQuAIJiaoSeXinXi>>
   duo_she_zhuang_tai: boolean
 }
 
-export interface XiTongZhuangTai {
+interface XiTongZhuangTai {
   yong_hu_shu: number
   jiao_se_shu: number
   xiao_xi_shu: number
@@ -201,7 +201,7 @@ export async function huoQuJiaoSeXinXi(jiao_se_id: string): Promise<JiaoSeXinXiX
   }
 }
 
-export interface ChuangJianCeShiYongHuJieGuo {
+interface ChuangJianCeShiYongHuJieGuo {
   cheng_gong: boolean
   yong_hu?: YongHuXinXi
   chu_shi_mi_ma?: string
@@ -318,7 +318,7 @@ export async function huoQuXiTongZhuangTai(): Promise<XiTongZhuangTai> {
   }
 }
 
-export interface SheZhiGuanLiYuanJieGuo {
+interface SheZhiGuanLiYuanJieGuo {
   cheng_gong: boolean
   yi_bian_geng: boolean
   jiao_se: 管理角色 | null
@@ -380,7 +380,7 @@ export async function sheZhiGuanLiYuanZhuangTai(
   return { cheng_gong: true, yi_bian_geng: true, jiao_se: mu_biao_zhuang_tai ? 'chao_guan' : null }
 }
 
-export async function zhiXingGuanLiYuanZhongZi(): Promise<number> {
+async function zhiXingGuanLiYuanZhongZi(): Promise<number> {
   const 白名单 = peiZhi.shenYongYuan.yunXuLieBiao
   if (白名单.length === 0) {
     debug日志.info('管理员种子引导', '[管理员种子引导] ADMIN_PHONES 为空，跳过')

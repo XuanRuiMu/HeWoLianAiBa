@@ -1,3 +1,4 @@
+@import './动画令牌.css';
 @import './设计令牌.css';
 
 *,
@@ -33,6 +34,11 @@ body {
 #app {
   height: 100%;
   width: 100%;
+}
+
+[class*='-leave-active'],
+[class*='-leave-active'] * {
+  pointer-events: none !important;
 }
 
 a {
@@ -373,7 +379,7 @@ img {
   border-radius: var(--yuanjiao-zhong);
   font-size: var(--ziti-zhong);
   font-weight: 600;
-  transition: all 0.3s ease;
+  transition: all var(--dongxiao-man) var(--quxian-biao-zhun);
   width: 100%;
 }
 
@@ -523,7 +529,7 @@ img {
 }
 
 .boli-kapian-zheshe::after {
-  animation: zheshe-guang 0.6s ease forwards;
+  animation: zheshe-guang var(--dongxiao-te-man) ease forwards;
 }
 
 @keyframes zheshe-guang {

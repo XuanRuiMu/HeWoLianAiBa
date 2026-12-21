@@ -13,14 +13,14 @@ export interface BiaoQingXiang {
   mei_ti_url: string
 }
 
-export interface BiaoQingLieBiao {
+interface BiaoQingLieBiao {
   lie_biao: BiaoQingXiang[]
   zong_shu: number
 }
 
 export const MoRenWenJianMing = 'biaoqing.png'
 
-export interface TianJiaBiaoQingJieGuo {
+interface TianJiaBiaoQingJieGuo {
   xiang: BiaoQingXiang
   yiCunZai: boolean
 }

@@ -1,4 +1,5 @@
 import { yingYongBanBen } from '@/config/站点配置'
+import { 前端日志 } from '@/utils/前端日志'
 
 export type CuoWuLeiBie = 'vue' | 'chengNuo' | 'ziYuan' | 'weiZhi'
 
@@ -82,7 +83,7 @@ export function chuFaCuoWuShangBao(canShu: CuoWuShangBaoCanShu): void {
     try {
       dangQianShangBaoHanShu(canShu)
     } catch (shangBaoCuoWu) {
-      if (import.meta.env.DEV) console.error('[全局错误处理] 上报函数自身抛错:', shangBaoCuoWu)
+      前端日志.error('全局错误处理', '上报函数自身抛错', shangBaoCuoWu)
     }
   }
 }
@@ -133,12 +134,12 @@ function faSongRiZhi(shuJuTi: ShangBaoTi): void {
         if (!xiangYing.ok) {
           throw new Error(`日志上报非成功状态:${xiangYing.status}`)
         }
-      }).catch(() => {
-        // 静默
+      }).catch((cuoWu: unknown) => {
+        前端日志.debug('全局错误处理', '日志上报未送达', cuoWu)
       })
     }
-  } catch {
-    // 静默
+  } catch (cuoWu) {
+    前端日志.debug('全局错误处理', '本地日志写入失败', cuoWu)
   }
 }
 
@@ -229,7 +230,7 @@ export function anZhuangQuanJuCuoWuJianTingQi(): void {
       shiJian.preventDefault()
       return
     }
-    if (import.meta.env.DEV) console.error('[全局错误处理] 未处理的 Promise rejection:', cuoWu)
+    前端日志.error('全局错误处理', '未处理的 Promise rejection', cuoWu)
     chuFaCuoWuShangBao({
       leiBie: 'chengNuo',
       cuoWu,
@@ -241,7 +242,7 @@ export function anZhuangQuanJuCuoWuJianTingQi(): void {
   window.addEventListener('error', (shiJian) => {
     const cuoWu = shiJian.error || shiJian.message
     const shiZiYuanCuoWu = Boolean(shiJian.target && (shiJian.target as Element).tagName)
-    if (import.meta.env.DEV) console.error('[全局错误处理] 资源或运行时错误:', cuoWu)
+    前端日志.error('全局错误处理', '资源或运行时错误', cuoWu)
     chuFaCuoWuShangBao({
       leiBie: shiZiYuanCuoWu ? 'ziYuan' : 'weiZhi',
       cuoWu,

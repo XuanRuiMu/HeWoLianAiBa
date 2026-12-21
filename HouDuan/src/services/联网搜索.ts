@@ -1,5 +1,5 @@
 import { debug日志 } from '../utils/debug日志'
-import { souSuoWangYe, zhuaQuWangYe, type WangYeSouSuoTiaoMu } from './多模态工具'
+import { souSuoWangYe, type WangYeSouSuoTiaoMu } from './多模态工具'
 
 const RiZhiLeiXing = '联网搜索'
 
@@ -20,7 +20,7 @@ const BuXuYaoLianWangTeZheng: RegExp[] = [
   /角色扮演|人设|剧本|设定|梦到|想象/,
 ]
 
-export function panDuanXuYaoLianWang(xiaoXi: string): boolean {
+function panDuanXuYaoLianWang(xiaoXi: string): boolean {
   const wenBen = String(xiaoXi || '').trim()
   if (wenBen.length < 4) return false
   if (wenBen.length > 500) return false
@@ -85,7 +85,7 @@ function 提取地名(wenBen: string): string {
   return ''
 }
 
-export function tiLianSouSuoGuanJianCi(yuanWen: string, zuiDaChang = 40): string {
+function tiLianSouSuoGuanJianCi(yuanWen: string, zuiDaChang = 40): string {
   let wenBen = String(yuanWen || '').trim()
   if (wenBen === '') return ''
   for (const moShi of KouYuQianZhui) wenBen = wenBen.replace(moShi, '')
@@ -151,7 +151,6 @@ async function duHuanCun(xiaoXi: string): Promise<string | null> {
       return zhi
     }
   } catch {
-    /* 缓存失败不阻断 */
   }
   return null
 }
@@ -163,7 +162,6 @@ async function xieHuanCun(xiaoXi: string, zhuRu: string): Promise<void> {
     const { redis } = await import('../redis')
     await redis.setex(jian, Math.round(HuanCunYouXiaoMiao / 1000), zhuRu)
   } catch {
-    /* 缓存失败不阻断 */
   }
 }
 
@@ -214,8 +212,4 @@ export async function huoQuLianWangSouSuoZhuRu(
     xiang_qing: { tiao_shu: jieGuo.tiaoMu.length, shou_tiao: jieGuo.tiaoMu[0]?.title || '', sou_suo_yong: souSuoYong },
   })
   return zhuRu
-}
-
-export async function zhuaQuWangYeNeiRong(url: string): Promise<{ cheng_gong: boolean; title: string; neiRong: string }> {
-  return await zhuaQuWangYe(url)
 }

@@ -89,8 +89,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', chuLiAnJian))
   color: var(--wenben-tishi);
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease;
+    background var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease;
 }
 
 .yinyong-tiao-guanbi:hover {

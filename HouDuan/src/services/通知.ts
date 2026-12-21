@@ -5,19 +5,19 @@ import { huoQuFanYi } from '../config/translations'
 import { jiLuShenJiRiZhi } from './审计日志'
 import type { TongZhi } from '../types'
 
-export interface TongZhiLieBiaoJieGuo {
+interface TongZhiLieBiaoJieGuo {
   lie_biao: TongZhi[]
   wei_du_shu: number
 }
 
-export interface ChuangJianTongZhiCanShu {
+interface ChuangJianTongZhiCanShu {
   fa_song_zhe_id?: string | null
   jie_shou_zhe_id: string
   biao_ti: string
   nei_rong: string
 }
 
-export interface GuanLiYuanFaSongTongZhiCanShu {
+interface GuanLiYuanFaSongTongZhiCanShu {
   guan_li_yuan_id: string
   mu_biao: string
   jie_shou_zhe_ids?: string[]
@@ -27,7 +27,7 @@ export interface GuanLiYuanFaSongTongZhiCanShu {
   io?: Server | null
 }
 
-export interface GuanLiYuanFaSongTongZhiJieGuo {
+interface GuanLiYuanFaSongTongZhiJieGuo {
   cheng_gong: boolean
   fa_song_shu?: number
   zhuang_tai_ma?: number

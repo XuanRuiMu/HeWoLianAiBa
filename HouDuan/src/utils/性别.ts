@@ -12,8 +12,6 @@ const 男写法集合: readonly string[] = ['男', 'nan', 'male']
 
 const 女写法集合: readonly string[] = ['女', 'nv', 'female']
 
-export const 性别合法写法: readonly string[] = [...男写法集合, ...女写法集合]
-
 export const 性别内部形态列表: readonly 性别内部形态[] = ['nan', 'nv']
 
 function 清洗写法(原始值: unknown): string {
@@ -65,7 +63,7 @@ export function 内部转展示(值: 性别内部形态 | null | undefined): 性
   return '未知'
 }
 
-export type 性别用户形态 = 'male' | 'female'
+type 性别用户形态 = 'male' | 'female'
 
 export function 内部转用户形态(
   值: 性别内部形态 | null | undefined,

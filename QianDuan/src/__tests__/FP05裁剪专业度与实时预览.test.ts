@@ -272,12 +272,10 @@ describe('FP-05 裁剪底部实时聊天预览', () => {
 describe('FP-05 专业控件文案走翻译表', () => {
   it('比例与预览键全部存在且为中文文案', () => {
     expect(huoQuFanYi('sheZhi', 'caiJianBiLiZu')).toBe('裁剪比例')
-    expect(huoQuFanYi('sheZhi', 'caiJianBiLiZiYou')).toBe('自由')
     expect(huoQuFanYi('sheZhi', 'caiJianBiLiYiBiYi')).toBe('1:1')
     expect(huoQuFanYi('sheZhi', 'caiJianBiLiSanBiSi')).toBe('3:4')
     expect(huoQuFanYi('sheZhi', 'caiJianBiLiErBiYi')).toBe('2:1')
     expect(huoQuFanYi('sheZhi', 'caiJianBiLiShiLiuBiJiu')).toBe('16:9')
-    expect(huoQuFanYi('sheZhi', 'caiJianXuanQuTaiXiao')).toContain('裁剪区域太小')
     expect(huoQuFanYi('sheZhi', 'caiJianYuLanBeiJing')).toBe('背景效果预览')
     expect(huoQuFanYi('sheZhi', 'caiJianYuLanQiPao')).toBe('气泡效果预览')
     expect(裁剪源码).toContain("huoQuFanYi('sheZhi', 'caiJianBiLiZu')")

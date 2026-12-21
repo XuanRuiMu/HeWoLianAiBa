@@ -87,7 +87,7 @@ const emit = defineEmits<{
   color: var(--wenben-zhuse);
   font-size: var(--ziti-xiao);
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background var(--dongxiao-biaozhun) ease;
 }
 
 .gengduo-rukou:hover {

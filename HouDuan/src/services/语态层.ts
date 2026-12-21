@@ -10,7 +10,7 @@ const BiaoBaiCi = [
 const DengZhunHuaTeZheng =
   /介意|介不介意|会不会介意|你介|嫌弃|嫌我|讨厌我|受得了|接受不了|愿不愿意|同不同意|同意吗|在意吗|在不在意|能接受|接受吗|喜欢我吗|你接受/
 
-export function 本轮在等一句准话(对方消息: string): boolean {
+function 本轮在等一句准话(对方消息: string): boolean {
   return DengZhunHuaTeZheng.test(对方消息 || '')
 }
 
@@ -22,7 +22,6 @@ export function gouJianYuTaiCeng(
   const 对方 = (shuRu.yong_hu_xin_xiao_xi || '').trim()
   if (!对方) return ''
   if (shuRu.bi_da_shi_shi || 本轮在等一句准话(对方)) 指定语态 = '接内容'
-  // 对方在直接问你一件事时，先回答，别先确认「是不是在叫我」。
   const 在问你 = duiFangZaiWenNi(对方)
   if (在问你) 指定语态 = '接内容'
 

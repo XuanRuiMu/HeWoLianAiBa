@@ -9,11 +9,10 @@ const 日志路径 = path.join(后端根, 'logs', 'debug.log')
 const 数据目录 = path.join(项目根, '测试报告', '真实用户模拟')
 const 输出目录 = path.join(项目根, '测试报告', '对话链路')
 
-const 创建阶段类型 = new Set(['RenSheShenHe', 'KaiChangBai', 'KaiChangBaiGaiLv', 'TouXiang'])
+const 创建阶段类型 = new Set(['RenSheShenHe', 'KaiChangBai', 'TouXiang'])
 
 const 阶段名 = {
   RenSheShenHe: '人设审核（判断你填的人设能不能构成一个真实人物）',
-  KaiChangBaiGaiLv: '开场白概率判定（这个角色会不会主动先说话）',
   KaiChangBai: '开场白生成（角色主动发的第一批消息）',
   TouXiang: '头像描述生成',
 }

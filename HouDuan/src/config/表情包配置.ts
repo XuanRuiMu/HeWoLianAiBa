@@ -118,8 +118,6 @@ export const BiaoQingFaTuPanDing = {
 
 export const 表情阶段宽松风格: readonly string[] = quHuanJingLieBiao('BIAO_QING_BAO_JIE_DUAN_KUAN_SONG', [])
 
-export const BiaoQingZuiHouDouDi = quHuanJingWenBen('BIAO_QING_BAO_ZUI_HOU_DOU_DI', '捂脸')
-
 export const 表情包兜底首选表情: Readonly<Record<string, string>> = {
   无语: '捂脸',
   好笑: '呲牙',
@@ -228,7 +226,7 @@ export const BiaoQingHouXuanWenAn = {
 
 export const BiaoQingYiZhiWenAn = '【这一轮别发表情包】这一轮就说话，不发图。'
 
-export const BiaoQingChuanSongGuiZe: readonly string[] = [
+const BiaoQingChuanSongGuiZe: readonly string[] = [
   '系统只把能发的图筛出来摆到你面前；发哪张、在哪条消息里发你自己定，但不发是例外，得先过"不发"那几条。',
   '默认发一张；上一轮刚发过的那张别再挑，想只打小表情就写 `[表情:微信微笑]`，但小表情顶不掉这张图。',
   '接到好笑的事、对方自嘲、玩梗 → 优先好笑类；对方难过要安慰 → 先认真文字，要发只挑安慰类。',
@@ -430,9 +428,7 @@ export const 表情载体配置 = {
   jieDuanZuiDaChang: 30,
 } as const
 
-export const 表情时段标签 = ['早晨', '上午', '中午', '下午', '晚上', '深夜'] as const
-
-export type BiaoQingShiDuan = (typeof 表情时段标签)[number]
+export type BiaoQingShiDuan = '早晨' | '上午' | '中午' | '下午' | '晚上' | '深夜'
 
 export const 表情时段关键词: Readonly<Record<string, readonly string[]>> = {
   早晨: ['早安', '早上', '早晨', '起床', '叫醒', '赖床', '没睡醒'],

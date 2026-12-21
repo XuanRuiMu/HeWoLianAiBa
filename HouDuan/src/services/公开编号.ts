@@ -1,8 +1,7 @@
 import { 数据库 } from '../数据库'
 import { yanZhengUUID } from '../utils/验证'
 
-export const JiaoSeBianHaoZhengZe = /^JS[0-9A-F]{16}$/
-export const YongHuBianHaoZhengZe = /^YH[0-9A-F]{16}$/
+const JiaoSeBianHaoZhengZe = /^JS[0-9A-F]{16}$/
 
 const HuanCunShangXian = 2000
 const HuanCunHaoMiao = 5 * 60 * 1000
@@ -32,23 +31,8 @@ function duHuanCun(cun: Map<string, HuanCunXiang>, jian: string): string | null 
   return xiang.zhi
 }
 
-export function qingKongGongKaiBianHaoHuanCun(): void {
-  jiaoSeHuanCun.clear()
-  yongHuHuanCun.clear()
-  jiaoSeFanXiangHuanCun.clear()
-  yongHuFanXiangHuanCun.clear()
-}
-
 export function shiHeFaJiaoSeBianHao(zhi: unknown): zhi is string {
   return typeof zhi === 'string' && JiaoSeBianHaoZhengZe.test(zhi)
-}
-
-export function shiHeFaYongHuBianHao(zhi: unknown): zhi is string {
-  return typeof zhi === 'string' && YongHuBianHaoZhengZe.test(zhi)
-}
-
-export function shiHeFaGongKaiBianHao(zhi: unknown): zhi is string {
-  return shiHeFaJiaoSeBianHao(zhi) || shiHeFaYongHuBianHao(zhi)
 }
 
 export async function huoQuJiaoSeBianHao(jiaoSeId: string): Promise<string> {
@@ -88,14 +72,7 @@ export async function guiYiHuaJiaoSeBiaoShi(zhi: unknown): Promise<string | null
   return await jieXiJiaoSeBianHao(wenBen)
 }
 
-export async function guiYiHuaYongHuBiaoShi(zhi: unknown): Promise<string | null> {
-  const wenBen = typeof zhi === 'string' ? zhi.trim() : ''
-  if (!wenBen) return null
-  if (yanZhengUUID(wenBen)) return wenBen
-  return await jieXiYongHuBianHao(wenBen)
-}
-
-export async function jieXiJiaoSeBianHao(bianHao: unknown): Promise<string | null> {
+async function jieXiJiaoSeBianHao(bianHao: unknown): Promise<string | null> {
   if (!shiHeFaJiaoSeBianHao(bianHao)) return null
   const yiHuanCun = duHuanCun(jiaoSeFanXiangHuanCun, bianHao)
   if (yiHuanCun !== undefined) return yiHuanCun
@@ -107,66 +84,6 @@ export async function jieXiJiaoSeBianHao(bianHao: unknown): Promise<string | nul
   xieHuanCun(jiaoSeFanXiangHuanCun, bianHao, zhi)
   if (zhi) xieHuanCun(jiaoSeHuanCun, zhi, bianHao)
   return zhi
-}
-
-export async function jieXiYongHuBianHao(bianHao: unknown): Promise<string | null> {
-  if (!shiHeFaYongHuBianHao(bianHao)) return null
-  const yiHuanCun = duHuanCun(yongHuFanXiangHuanCun, bianHao)
-  if (yiHuanCun !== undefined) return yiHuanCun
-  const jieGuo = await 数据库.query(
-    'SELECT "ID" FROM "用户" WHERE "公开编号" = $1 LIMIT 1',
-    [bianHao],
-  )
-  const zhi = jieGuo.rows.length > 0 ? String(jieGuo.rows[0].ID) : null
-  xieHuanCun(yongHuFanXiangHuanCun, bianHao, zhi)
-  if (zhi) xieHuanCun(yongHuHuanCun, zhi, bianHao)
-  return zhi
-}
-
-export async function jieXiJiaoSeBianHaoPiLiang(bianHaoLieBiao: unknown[]): Promise<Map<string, string>> {
-  const duiZhao = new Map<string, string>()
-  const xuCha = bianHaoLieBiao.filter((zhi): zhi is string => shiHeFaJiaoSeBianHao(zhi))
-  for (const bianHao of xuCha) {
-    const yiHuanCun = duHuanCun(jiaoSeFanXiangHuanCun, bianHao)
-    if (yiHuanCun) duiZhao.set(bianHao, yiHuanCun)
-  }
-  const weiZhi = xuCha.filter((bianHao) => !duiZhao.has(bianHao))
-  if (weiZhi.length === 0) return duiZhao
-  const jieGuo = await 数据库.query(
-    'SELECT "ID", "公开编号" FROM "角色" WHERE "公开编号" = ANY($1::text[])',
-    [weiZhi],
-  )
-  for (const hang of jieGuo.rows as Record<string, unknown>[]) {
-    const bianHao = String(hang['公开编号'])
-    const jiaoSeId = String(hang.ID)
-    duiZhao.set(bianHao, jiaoSeId)
-    xieHuanCun(jiaoSeFanXiangHuanCun, bianHao, jiaoSeId)
-    xieHuanCun(jiaoSeHuanCun, jiaoSeId, bianHao)
-  }
-  return duiZhao
-}
-
-export async function jieXiYongHuBianHaoPiLiang(bianHaoLieBiao: unknown[]): Promise<Map<string, string>> {
-  const duiZhao = new Map<string, string>()
-  const xuCha = bianHaoLieBiao.filter((zhi): zhi is string => shiHeFaYongHuBianHao(zhi))
-  for (const bianHao of xuCha) {
-    const yiHuanCun = duHuanCun(yongHuFanXiangHuanCun, bianHao)
-    if (yiHuanCun) duiZhao.set(bianHao, yiHuanCun)
-  }
-  const weiZhi = xuCha.filter((bianHao) => !duiZhao.has(bianHao))
-  if (weiZhi.length === 0) return duiZhao
-  const jieGuo = await 数据库.query(
-    'SELECT "ID", "公开编号" FROM "用户" WHERE "公开编号" = ANY($1::text[])',
-    [weiZhi],
-  )
-  for (const hang of jieGuo.rows as Record<string, unknown>[]) {
-    const bianHao = String(hang['公开编号'])
-    const 用户ID = String(hang.ID)
-    duiZhao.set(bianHao, 用户ID)
-    xieHuanCun(yongHuFanXiangHuanCun, bianHao, 用户ID)
-    xieHuanCun(yongHuHuanCun, 用户ID, bianHao)
-  }
-  return duiZhao
 }
 
 export async function jiaoSeBianHaoBiao(用户ID: string): Promise<Map<string, string>> {

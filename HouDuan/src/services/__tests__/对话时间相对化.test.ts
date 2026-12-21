@@ -50,7 +50,7 @@ function 造消息(buFen: Partial<DuiHuaLiShiXiang> = {}): DuiHuaLiShiXiang {
 
 function 造角色(): AIJiaoSeXinXi {
   return {
-    jiao_se_id: 'j-1',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     wei_xin_ming: '糖糖',
     ming_zi: '糖糖',
     xing_bie: 'nv',
@@ -87,8 +87,8 @@ function 造角色(): AIJiaoSeXinXi {
 
 function 造输入(liShi: DuiHuaLiShiXiang[], jiaoDianId: string): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: 造角色(),
     hao_gan_du: {
       xin_ren_du: 50,
@@ -168,11 +168,11 @@ describe('本轮新消息的间隔常识', () => {
 
   function 造历史(间隔毫秒: number): { 历史: DuiHuaLiShiXiang[]; 焦点: string } {
     const 历史 = [
-      造消息({ id: 'u-1', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '今天中午一起吃饭吗？', shi_jian: '10:23', shi_jian_chuo: 上一条 }),
-      造消息({ id: 'j-1', fa_song_zhe_lei_xing: 'jiaose', nei_rong: '好啊。', shi_jian: '10:24', shi_jian_chuo: 上一条 + 60000 }),
-      造消息({ id: 'u-2', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '走吧，去吃饭。', shi_jian: '18:56', shi_jian_chuo: 上一条 + 60000 + 间隔毫秒 }),
+      造消息({ id: '11111111-1111-4111-8111-111111111111', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '今天中午一起吃饭吗？', shi_jian: '10:23', shi_jian_chuo: 上一条 }),
+      造消息({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', fa_song_zhe_lei_xing: 'jiaose', nei_rong: '好啊。', shi_jian: '10:24', shi_jian_chuo: 上一条 + 60000 }),
+      造消息({ id: '22222222-2222-4222-8222-222222222222', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '走吧，去吃饭。', shi_jian: '18:56', shi_jian_chuo: 上一条 + 60000 + 间隔毫秒 }),
     ]
-    return { 历史, 焦点: 'u-2' }
+    return { 历史, 焦点: '22222222-2222-4222-8222-222222222222' }
   }
 
   it('隔了几小时，明确写出过去多久并点明不是紧接着上一句', () => {
@@ -205,18 +205,18 @@ describe('本轮新消息的间隔常识', () => {
   })
 
   it('对话开头的第一条消息没有上一条，不编造间隔', () => {
-    const 历史 = [造消息({ id: 'u-1', shi_jian_chuo: 上一条 })]
-    expect(gouJianBenLunJianGeTiShi(历史, 'u-1')).toBe('')
+    const 历史 = [造消息({ id: '11111111-1111-4111-8111-111111111111', shi_jian_chuo: 上一条 })]
+    expect(gouJianBenLunJianGeTiShi(历史, '11111111-1111-4111-8111-111111111111')).toBe('')
   })
 })
 
 describe('提示词里能看到相对时间、间隔与当前日期', () => {
   it('导演与写手的提示词都带当前月日和时刻', () => {
     const 历史 = [
-      造消息({ id: 'u-1', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '今天中午一起吃饭吗？', shi_jian_chuo: Date.now() - 9 * 60 * 60 * 1000 }),
-      造消息({ id: 'u-2', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '走吧，去吃饭。', shi_jian_chuo: Date.now() - 30 * 60 * 1000 }),
+      造消息({ id: '11111111-1111-4111-8111-111111111111', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '今天中午一起吃饭吗？', shi_jian_chuo: Date.now() - 9 * 60 * 60 * 1000 }),
+      造消息({ id: '22222222-2222-4222-8222-222222222222', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '走吧，去吃饭。', shi_jian_chuo: Date.now() - 30 * 60 * 1000 }),
     ]
-    const 输入 = 造输入(历史, 'u-2')
+    const 输入 = 造输入(历史, '22222222-2222-4222-8222-222222222222')
     for (const 提示 of [gouJianWriterPrompt(输入), gouJianDirectorPrompt(输入)]) {
       expect(提示).toMatch(/当前时间是 \d+ 月 \d+ 日 \d{2}:\d{2}/)
       expect(提示).toContain('距上一条的时间')
@@ -227,10 +227,10 @@ describe('提示词里能看到相对时间、间隔与当前日期', () => {
 
   it('间隔很小时写手提示词里不出现间隔段', () => {
     const 历史 = [
-      造消息({ id: 'u-1', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '好的', shi_jian_chuo: Date.now() - 6 * 60 * 1000 }),
-      造消息({ id: 'u-2', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '走吧，去吃饭。', shi_jian_chuo: Date.now() - 60 * 1000 }),
+      造消息({ id: '11111111-1111-4111-8111-111111111111', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '好的', shi_jian_chuo: Date.now() - 6 * 60 * 1000 }),
+      造消息({ id: '22222222-2222-4222-8222-222222222222', fa_song_zhe_lei_xing: 'yonghu', nei_rong: '走吧，去吃饭。', shi_jian_chuo: Date.now() - 60 * 1000 }),
     ]
-    const 提示 = gouJianWriterPrompt(造输入(历史, 'u-2'))
+    const 提示 = gouJianWriterPrompt(造输入(历史, '22222222-2222-4222-8222-222222222222'))
     expect(提示).not.toContain('距上一条的时间')
   })
 })

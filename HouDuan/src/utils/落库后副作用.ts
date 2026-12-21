@@ -1,6 +1,6 @@
 import { debug日志 } from './debug日志'
 
-export interface LuoHouFuZuoYong上下文 {
+interface LuoHouFuZuoYong上下文 {
   yong_hu_id?: string
   jiao_se_id?: string
 }

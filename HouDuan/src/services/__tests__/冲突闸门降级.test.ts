@@ -39,7 +39,7 @@ vi.mock('../好感度评判', () => ({ pingPanHaoGanDuPiLiangNei: vi.fn(), pingP
 vi.mock('../AI引擎', () => ({ yunXingAIYinQing: vi.fn() }))
 vi.mock('../AI输入准备', () => ({
   保存角色XiaoXi: vi.fn(async () => null),
-  huoQuAIJiaoSeXinXi: vi.fn(async () => ({ jiao_se_id: 'j-1', wei_xin_ming: '糖糖' })),
+  huoQuAIJiaoSeXinXi: vi.fn(async () => ({ jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', wei_xin_ming: '糖糖' })),
   huoQuZuiJinDuiHuaLiShi: vi.fn(async () => []),
 }))
 vi.mock('../好感度', () => ({
@@ -99,7 +99,7 @@ import { 保存角色XiaoXi } from '../AI输入准备'
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  return new AI回复调度器('j-1', 'u-1', 'E', io)
+  return new AI回复调度器('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'E', io, 'JS3240C0103E80AE41')
 }
 
 describe('冲突闸门链异常时的降级', () => {
@@ -133,7 +133,7 @@ describe('冲突闸门链异常时的降级', () => {
     await expect(调度器.处理用户消息('m-2')).resolves.toBeUndefined()
 
     expect(chongTuHuMock.huaJieChongTu).not.toHaveBeenCalled()
-    expect(chongTuHuMock.biaoJiXiaoXiYiDu).toHaveBeenCalledWith('u-1', 'j-1', [])
+    expect(chongTuHuMock.biaoJiXiaoXiYiDu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', [])
     expect((调度器 as unknown as { 处理中: boolean }).处理中).toBe(false)
   })
 

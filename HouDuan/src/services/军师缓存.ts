@@ -1,16 +1,14 @@
 import { debug日志 } from '../utils/debug日志'
-import { createHash } from 'crypto'
 import { redis } from '../redis'
 import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import type { JunShiZhiDaoFenDuan } from '../types'
-import type { 消息信息 } from './消息'
 
 const JiLuZuiDaShuLiang = 20
 const TtlMiao = 30 * 24 * 60 * 60
 
 const ZhuangTaiTtlMiao = 5 * 60
 
-export type JunShiZhiDaoZhuangTai = 'zhi_dao_zhong' | 'yi_wan_cheng'
+type JunShiZhiDaoZhuangTai = 'zhi_dao_zhong' | 'yi_wan_cheng'
 
 export interface JunShiZhiDaoZhuangTaiXinXi {
   zhuang_tai: JunShiZhiDaoZhuangTai
@@ -41,7 +39,7 @@ export interface JunShiJiLuLiaoTianXiaoXi {
   che_hui_shi_jian?: string | null
 }
 
-export interface JunShiJiLuHouTaiShuJu {
+interface JunShiJiLuHouTaiShuJu {
   hao_gan_du: {
     zong_fen: number
     xin_ren_du: number
@@ -65,28 +63,6 @@ export interface 军师记录项 {
   dui_hua_zhai_yao: string
   liao_tian_ji_lu: JunShiJiLuLiaoTianXiaoXi[]
   hou_tai_shu_ju: JunShiJiLuHouTaiShuJu
-}
-
-function geShiHuaShiJian(shi_jian_chuo: number): string {
-  const shi_jian = new Date(shi_jian_chuo)
-  const xiao_shi = String(shi_jian.getHours()).padStart(2, '0')
-  const fen_zhong = String(shi_jian.getMinutes()).padStart(2, '0')
-  return `${xiao_shi}:${fen_zhong}`
-}
-
-export function jiSuanLiaoTianHaXi(xiao_xi_lie_biao: 消息信息[]): string {
-  const you_xiao_xiao_xi = xiao_xi_lie_biao.filter(
-    (xiao_xi) => !xiao_xi.yi_che_hui && xiao_xi.fa_song_zhe_lei_xing !== 'xitong',
-  )
-
-  const wen_ben = you_xiao_xiao_xi
-    .map(
-      (xiao_xi) =>
-        `[${geShiHuaShiJian(xiao_xi.shi_jian_chuo)}] ${xiao_xi.fa_song_zhe_lei_xing}: ${xiao_xi.nei_rong}`,
-    )
-    .join('\n')
-
-  return createHash('sha256').update(wen_ben).digest('hex')
 }
 
 export async function jianChaJunShiChongFu(

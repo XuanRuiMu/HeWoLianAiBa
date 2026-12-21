@@ -5,13 +5,13 @@ import { shanChuMeiTiWenJian } from './媒体存储'
 
 const PiLiangDaXiao = 5000
 
-export const ShuJuBaoCunQiXian = {
+const ShuJuBaoCunQiXian = {
   liaoTianJiLuTian: 180,
   yuYinWenJianTian: 7,
   tongZhiTian: 90,
 } as const
 
-export async function qingLiGuoQiLiaoTianJiLu(): Promise<number> {
+async function qingLiGuoQiLiaoTianJiLu(): Promise<number> {
   let zongShanChu = 0
   for (;;) {
     const jieGuo = await 数据库.query(
@@ -30,7 +30,7 @@ export async function qingLiGuoQiLiaoTianJiLu(): Promise<number> {
   return zongShanChu
 }
 
-export async function qingLiGuoQiTongZhi(): Promise<number> {
+async function qingLiGuoQiTongZhi(): Promise<number> {
   let zongShanChu = 0
   for (;;) {
     const jieGuo = await 数据库.query(
@@ -75,7 +75,7 @@ export async function qingLiGuoQiYuYinWenJian(): Promise<number> {
   return zongShanChu
 }
 
-export async function zhiXingShuJuBaoCunQiXianQingLi(): Promise<{ liaoTian: number; tongZhi: number; yuYin: number }> {
+async function zhiXingShuJuBaoCunQiXianQingLi(): Promise<{ liaoTian: number; tongZhi: number; yuYin: number }> {
   const liaoTian = await qingLiGuoQiLiaoTianJiLu()
   const tongZhi = await qingLiGuoQiTongZhi()
   const yuYin = await qingLiGuoQiYuYinWenJian()

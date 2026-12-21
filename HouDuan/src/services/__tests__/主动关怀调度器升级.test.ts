@@ -63,8 +63,16 @@ vi.mock('../好感度', () => ({
   gengXinHaoGanDu: vi.fn(async () => ({ cheng_gong: true })),
 }))
 
+const 日志 = vi.hoisted(() => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }))
+
+vi.mock('../../utils/debug日志', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../utils/debug日志')>()),
+  debug日志: 日志,
+}))
+
 vi.mock('../公开编号', () => ({
   huoQuJiaoSeBianHao: vi.fn(async () => 'JS0000000000000001'),
+  shiHeFaJiaoSeBianHao: (zhi: unknown) => typeof zhi === 'string' && /^JS[0-9A-F]{16}$/.test(zhi),
 }))
 
 vi.mock('../../socket/io', () => ({
@@ -75,15 +83,15 @@ vi.mock('../夺舍', () => ({
   jiaoSeShiFouBeiDuoShe: (...c: unknown[]) => duoSheMock(...c),
 }))
 
-const YiFaJian = 'zhu_dong_guan_huai_yifa:u-1:j-1'
-const ZhaMenJian = 'zhui_jia_yi_fa:u-1:j-1'
-const PaiQiSuoJian = 'zhu_dong_guan_huai_suo:u-1:j-1'
+const YiFaJian = 'zhu_dong_guan_huai_yifa:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const ZhaMenJian = 'zhui_jia_yi_fa:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const PaiQiSuoJian = 'zhu_dong_guan_huai_suo:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const ZaiXianYongHuId = '11111111-1111-1111-1111-111111111111'
 const ZaiXianJiaoSeId = '22222222-2222-2222-2222-222222222222'
 
 function zaoJiaoSe(): AIJiaoSeXinXi {
   return {
-    id: 'j-1',
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     ming_zi: '小暖',
     wei_xin_ming: '小暖',
     xing_bie: 'nv' as unknown as AIJiaoSeXinXi['xing_bie'],
@@ -144,8 +152,8 @@ function zaoHaoGanDu(): HaoGanDuXinXi {
 function zaoBaoCunJieGuo(neiRong: string): Record<string, unknown> {
   return {
     id: 'x-1',
-    hui_hua_id: 'j-1',
-    fa_song_zhe_id: 'j-1',
+    hui_hua_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    fa_song_zhe_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     fa_song_zhe_lei_xing: 'jiaose',
     nei_rong: neiRong,
     lei_xing: 'wenben',
@@ -233,6 +241,10 @@ beforeEach(() => {
   huoQuIoMock.mockReset()
   duoSheMock.mockReset()
   duoSheMock.mockResolvedValue(false)
+  日志.error.mockReset()
+  日志.warn.mockReset()
+  日志.info.mockReset()
+  日志.debug.mockReset()
   sheZhiMockTiaoYong(null)
   redisGet.mockResolvedValue(null)
   redisSet.mockResolvedValue('OK')
@@ -266,22 +278,23 @@ afterEach(() => {
 })
 
 describe('主动关怀调度器升级', () => {
-  it('发送成功后抢占48小时已发锁与单发闸门（NX），存关怀原文、落通知并推送', async () => {
+  it('发送成功后抢占48小时已发锁与单发闸门（NX），发完释放闸门只留48小时锁，存关怀原文、落通知并推送', async () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(true)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已发')
     expect(redisSet).toHaveBeenCalledWith(YiFaJian, '1', 'EX', 172800, 'NX')
     expect(redisSet).toHaveBeenCalledWith(ZhaMenJian, '1', 'EX', 7 * 24 * 60 * 60, 'NX')
-    expect(redisDel).not.toHaveBeenCalled()
-    expect(redisLpush).toHaveBeenCalledWith('guan_huai_wen_an:u-1:j-1', '今天突然想起你，晚上记得吃饭')
-    expect(redisLtrim).toHaveBeenCalledWith('guan_huai_wen_an:u-1:j-1', 0, 4)
+    expect(redisDel).toHaveBeenCalledWith(ZhaMenJian)
+    expect(redisDel).not.toHaveBeenCalledWith(YiFaJian)
+    expect(redisLpush).toHaveBeenCalledWith('guan_huai_wen_an:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '今天突然想起你，晚上记得吃饭')
+    expect(redisLtrim).toHaveBeenCalledWith('guan_huai_wen_an:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 0, 4)
     expect(baoCunXiaoXiMock).toHaveBeenCalledTimes(1)
     const io = huoQuIoMock.mock.results[0].value as { to: ReturnType<typeof vi.fn> }
-    expect(io.to).toHaveBeenCalledWith('u-1')
+    expect(io.to).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111')
     const tongZhi = chaXunMock.mock.calls.find(([yuJu]) => String(yuJu).includes('INSERT INTO "通知"'))
     expect(tongZhi).toBeDefined()
-    expect(tongZhi![1]).toEqual(['u-1', '来自 AI 的关心', '今天突然想起你，晚上记得吃饭'])
+    expect(tongZhi![1]).toEqual(['11111111-1111-4111-8111-111111111111', '来自 AI 的关心', '今天突然想起你，晚上记得吃饭'])
     expect(String(tongZhi![0])).toContain('FALSE')
   })
 
@@ -289,8 +302,8 @@ describe('主动关怀调度器升级', () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
     jingMoHaoMiao = 2 * 3600 * 1000
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(redisSet).not.toHaveBeenCalled()
     expect(baoCunXiaoXiMock).not.toHaveBeenCalled()
     expect(redisDel).not.toHaveBeenCalled()
@@ -300,8 +313,8 @@ describe('主动关怀调度器升级', () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
     jingMoChaXunZhi = [25 * 3600 * 1000, 2 * 3600 * 1000]
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(redisSet).toHaveBeenCalledWith(YiFaJian, '1', 'EX', 172800, 'NX')
     expect(redisSet).toHaveBeenCalledWith(ZhaMenJian, '1', 'EX', 7 * 24 * 60 * 60, 'NX')
     expect(redisDel).toHaveBeenCalledWith(YiFaJian)
@@ -310,31 +323,52 @@ describe('主动关怀调度器升级', () => {
     expect(redisLpush).not.toHaveBeenCalled()
   })
 
-  it('单发闸门抢占失败（已被其他主动消息占用）时放弃并释放48小时锁', async () => {
+  it('单发闸门抢占失败且无排期行可延后时记 error 放弃，释放48小时锁、不发送', async () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
     redisSet.mockImplementation(async (jian: unknown) => (String(jian).includes('zhui_jia_yi_fa') ? null : 'OK'))
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(redisSet).toHaveBeenCalledWith(YiFaJian, '1', 'EX', 172800, 'NX')
     expect(redisSet).toHaveBeenCalledWith(ZhaMenJian, '1', 'EX', 7 * 24 * 60 * 60, 'NX')
     expect(redisDel).toHaveBeenCalledWith(YiFaJian)
     expect(baoCunXiaoXiMock).not.toHaveBeenCalled()
     expect(redisLpush).not.toHaveBeenCalled()
+    const cuoWu = 日志.error.mock.calls.find(([, yuanYin]) => String(yuanYin).includes('单发闸门'))
+    expect(cuoWu).toBeDefined()
   })
 
-  it('单发闸门廉价预检命中时零生成零锁操作放弃', async () => {
-    redisGet.mockResolvedValue('1')
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
-    expect(redisSet).not.toHaveBeenCalled()
-    expect(redisDel).not.toHaveBeenCalled()
+  it('到点排期撞上单发闸门时延后重试，不标记已放弃也不丢弃', async () => {
+    redisGet.mockImplementation(async (jian: unknown) => (String(jian).includes('zhui_jia_yi_fa') ? '1' : null))
+    chaXunMock.mockImplementation(async (yuJu: unknown) => {
+      const wen = String(yuJu)
+      if (wen.includes('UPDATE "主动关怀排期"')) return { rowCount: 1 }
+      return { rows: [] }
+    })
+    const jieGuo = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000, 'pai-1')
+    expect(jieGuo).toBe('待重试')
     expect(baoCunXiaoXiMock).not.toHaveBeenCalled()
+    expect(redisSet).not.toHaveBeenCalled()
+    const yanHou = chaXunMock.mock.calls.find(([yuJu]) => String(yuJu).includes('"计划发送时间" = $2'))
+    expect(yanHou).toBeDefined()
+    expect(chaXunMock.mock.calls.some(([yuJu]) => String(yuJu).includes(`SET "状态" = $2`))).toBe(false)
+  })
+
+  it('单发闸门廉价预检命中且无排期行可延后时记 error 放弃，不生成不占锁', async () => {
+    redisGet.mockResolvedValue('1')
+    const jiLu: 调用参数[] = []
+    jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
+    expect(redisSet).not.toHaveBeenCalled()
+    expect(baoCunXiaoXiMock).not.toHaveBeenCalled()
+    const cuoWu = 日志.error.mock.calls.find(([, yuanYin]) => String(yuanYin).includes('单发闸门'))
+    expect(cuoWu).toBeDefined()
   })
 
   it('角色被夺舍接管时跳过关怀安排', async () => {
     duoSheMock.mockResolvedValue(true)
-    await anPaiGuanHuai('u-1', 'j-1')
+    await anPaiGuanHuai('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(redisSet).not.toHaveBeenCalled()
     expect(redisGet).not.toHaveBeenCalled()
     duoSheMock.mockResolvedValue(false)
@@ -344,8 +378,8 @@ describe('主动关怀调度器升级', () => {
     sheZhiMockTiaoYong(async () => {
       throw new Error('DIAO_YONG_SHI_BAI')
     })
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(baoCunXiaoXiMock).not.toHaveBeenCalled()
     expect(redisSet).not.toHaveBeenCalled()
   })
@@ -354,8 +388,8 @@ describe('主动关怀调度器升级', () => {
     redisLrange.mockResolvedValue(['今天突然想起你，晚上记得吃饭'])
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(jiLu).toHaveLength(2)
     expect(jiLu[0].xiaoXi[1].neiRong).not.toContain('跟上面每一条都要明显不一样')
     expect(jiLu[1].xiaoXi[1].neiRong).toContain('跟上面每一条都要明显不一样')
@@ -374,8 +408,8 @@ describe('主动关怀调度器升级', () => {
       const jieGuo: 调用结果 = { neiRong, yuanShuJu: null, xinXi: { role: 'assistant', neiRong } }
       return jieGuo
     })
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(true)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已发')
     expect(jiLu).toHaveLength(2)
     expect(baoCunXiaoXiMock).toHaveBeenCalledWith(expect.objectContaining({ nei_rong: '刚看到个特别好笑的视频，改天放给你看' }))
   })
@@ -384,8 +418,8 @@ describe('主动关怀调度器升级', () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
     redisSet.mockResolvedValue(null)
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(baoCunXiaoXiMock).not.toHaveBeenCalled()
     expect(redisSet).toHaveBeenCalledTimes(1)
   })
@@ -394,24 +428,25 @@ describe('主动关怀调度器升级', () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
     baoCunXiaoXiMock.mockRejectedValue(new Error('LUO_KU_SHI_BAI'))
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(redisDel).toHaveBeenCalledWith(YiFaJian)
     expect(redisDel).toHaveBeenCalledWith(ZhaMenJian)
     expect(redisLpush).not.toHaveBeenCalled()
   })
 
-  it('消息已落库但推送失败时降级不抛，不释放48小时锁', async () => {
+  it('消息已落库但推送失败时降级不抛，不释放48小时锁（闸门按互斥锁语义照常释放）', async () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
     const io = zaoIo(() => {
       throw new Error('SOCKET_DUAN_KAI')
     })
     huoQuIoMock.mockReturnValue({ sockets: { adapter: { rooms: new Map() } }, ...io })
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(true)
-    expect(redisDel).not.toHaveBeenCalled()
-    expect(redisLpush).toHaveBeenCalledWith('guan_huai_wen_an:u-1:j-1', '今天突然想起你，晚上记得吃饭')
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已发')
+    expect(redisDel).not.toHaveBeenCalledWith(YiFaJian)
+    expect(redisDel).toHaveBeenCalledWith(ZhaMenJian)
+    expect(redisLpush).toHaveBeenCalledWith('guan_huai_wen_an:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '今天突然想起你，晚上记得吃饭')
   })
 
   it('冷战时提示词注入冲突起因定界包装与破冰指令', async () => {
@@ -419,8 +454,8 @@ describe('主动关怀调度器升级', () => {
     chongTuShiYou = '你昨天说话太冲了'
     const jiLu: 调用参数[] = []
     jiaMoXing('气还没全消，但想知道你今天吃了吗', jiLu)
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(true)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已发')
     const tiShi = jiLu[0].xiaoXi[1].neiRong
     expect(tiShi).toContain('【你们正在冷战，这条是主动破冰试探】')
     expect(tiShi).toContain(
@@ -431,8 +466,8 @@ describe('主动关怀调度器升级', () => {
 
   it('发送时刻已读不回时放弃且不查闸门不写锁', async () => {
     chongTuZhuangTai = 'yiDuBuHui'
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(baoCunXiaoXiMock).not.toHaveBeenCalled()
     expect(redisGet).not.toHaveBeenCalled()
     expect(redisSet).not.toHaveBeenCalled()
@@ -440,8 +475,8 @@ describe('主动关怀调度器升级', () => {
 
   it('角色信息读取失败时放弃且不占锁', async () => {
     jiaoSeMock.mockResolvedValue(null)
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 25 * 3600 * 1000)
-    expect(chengGong).toBe(false)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
+    expect(chengGong).toBe('已放弃')
     expect(baoCunXiaoXiMock).not.toHaveBeenCalled()
     expect(redisSet).not.toHaveBeenCalled()
   })
@@ -464,15 +499,15 @@ describe('主动关怀排期落库与触发源', () => {
     chaXunMock.mock.calls.filter(([yuJu]) => String(yuJu).includes('INSERT INTO "主动关怀排期"')).length
 
   it('静默满 20 小时时把排期写进表，不再用进程内定时器', async () => {
-    const chengGong = await anPaiGuanHuai('u-1', 'j-1')
+    const chengGong = await anPaiGuanHuai('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(chengGong).toBe(true)
     expect(setTimeoutSpy).not.toHaveBeenCalled()
     const xieRu = chaXunMock.mock.calls.find(([yuJu]) => String(yuJu).includes('INSERT INTO "主动关怀排期"'))
     expect(xieRu).toBeDefined()
     expect(String(xieRu![0])).toContain(`ON CONFLICT ("用户ID", "角色ID") WHERE "状态" = '待发'`)
     const canShu = xieRu![1] as unknown[]
-    expect(canShu[0]).toBe('u-1')
-    expect(canShu[1]).toBe('j-1')
+    expect(canShu[0]).toBe('11111111-1111-4111-8111-111111111111')
+    expect(canShu[1]).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(new Date(String(canShu[2])).getTime()).toBeGreaterThan(Date.now())
     expect(Number(canShu[4])).toBe(25 * 3600 * 1000)
     expect(canShu[5]).toBe('Asia/Shanghai')
@@ -480,7 +515,7 @@ describe('主动关怀排期落库与触发源', () => {
 
   it('同一会话已有待发排期时唯一索引冲突，不重复排期', async () => {
     paiQiChongTu = true
-    const chengGong = await anPaiGuanHuai('u-1', 'j-1')
+    const chengGong = await anPaiGuanHuai('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(chengGong).toBe(false)
     expect(排期写入次数()).toBe(1)
     expect(setTimeoutSpy).not.toHaveBeenCalled()
@@ -523,7 +558,7 @@ describe('主动关怀排期落库与触发源', () => {
     })
     chaXunMock.mockImplementation(async (yuJu: unknown) => {
       const wen = String(yuJu)
-      if (wen.includes('GROUP BY "角色ID"')) return { rows: [{ 角色ID: 'j-1' }] }
+      if (wen.includes('GROUP BY "角色ID"')) return { rows: [{ 角色ID: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }] }
       if (wen.includes('AS "haoMiao"')) return { rows: [{ haoMiao: 25 * 3600 * 1000 }] }
       if (wen.includes('AT TIME ZONE')) return { rows: [] }
       if (wen.includes('INSERT INTO "主动关怀排期"')) return { rows: [{ ID: paiQiId }] }
@@ -551,7 +586,7 @@ describe('主动关怀排期落库与触发源', () => {
 
   it('总开关关闭时零查询零排期', async () => {
     process.env['ZHU_DONG_GUAN_HUAI_QI_YONG'] = 'false'
-    await expect(anPaiGuanHuai('u-1', 'j-1')).resolves.toBe(false)
+    await expect(anPaiGuanHuai('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).resolves.toBe(false)
     await expect(jianChaBingAnPaiGuanHuaiDuiHua(ZaiXianYongHuId, ZaiXianJiaoSeId)).resolves.toBeUndefined()
     expect(chaXunMock).not.toHaveBeenCalled()
     expect(setTimeoutSpy).not.toHaveBeenCalled()

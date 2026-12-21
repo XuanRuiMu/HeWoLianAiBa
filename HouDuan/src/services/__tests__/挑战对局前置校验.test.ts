@@ -49,7 +49,7 @@ beforeEach(() => {
 describe('挑战开局先校验进行中对局再生成角色', () => {
   it('已有进行中对局直接409，不触发生成与落库', async () => {
     chaXunMock.mockResolvedValueOnce({ rows: [{ ID: 'd-1' }], rowCount: 1 })
-    await expect(kaiShiTiaoZhan('u-1', 'nv', 'nan')).rejects.toMatchObject({ zhuang_tai_ma: 409 })
+    await expect(kaiShiTiaoZhan('11111111-1111-4111-8111-111111111111', 'nv', 'nan')).rejects.toMatchObject({ zhuang_tai_ma: 409 })
     expect(shunXu).toEqual(['chaXunDuiJu'])
   })
 
@@ -58,7 +58,7 @@ describe('挑战开局先校验进行中对局再生成角色', () => {
       rows: [],
       rowCount: 1,
     })
-    const jieGuo = (await kaiShiTiaoZhan('u-1', 'nv', 'nan')) as unknown as Record<string, unknown>
+    const jieGuo = (await kaiShiTiaoZhan('11111111-1111-4111-8111-111111111111', 'nv', 'nan')) as unknown as Record<string, unknown>
     expect(jieGuo.id).toBe(jiaJiaoSe.id)
     expect(shunXu.indexOf('chaXunDuiJu')).toBeGreaterThanOrEqual(0)
     expect(shunXu.indexOf('chaXunDuiJu')).toBeLessThan(shunXu.indexOf('shengCheng'))
@@ -70,6 +70,6 @@ describe('挑战开局先校验进行中对局再生成角色', () => {
     chaXunMock.mockResolvedValueOnce({ rows: [], rowCount: 0 })
     const chaRuCuoWu = Object.assign(new Error('duplicate key'), { code: '23505' })
     chaXunMock.mockRejectedValueOnce(chaRuCuoWu)
-    await expect(kaiShiTiaoZhan('u-1', 'nv', 'nan')).rejects.toMatchObject({ zhuang_tai_ma: 409 })
+    await expect(kaiShiTiaoZhan('11111111-1111-4111-8111-111111111111', 'nv', 'nan')).rejects.toMatchObject({ zhuang_tai_ma: 409 })
   })
 })

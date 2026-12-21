@@ -11,7 +11,7 @@ import {
 } from './redis'
 import { biaoJiWeiJiuXu, biaoJiYiJiuXu } from './utils/依赖就绪'
 
-export interface 启动判定 {
+interface 启动判定 {
   keQiDong: boolean
   cuoWuMa: string
   shuoMing: string
@@ -29,7 +29,7 @@ export function 校验redissTLS(peiZhiShiJi: { tls?: unknown }, lianJie: string)
   return { keQiDong: true, cuoWuMa: '', shuoMing: '' }
 }
 
-export async function 加载审核词库(): Promise<void> {
+async function 加载审核词库(): Promise<void> {
   try {
     const { jiaZaiZuiXinCiKu, huoQuCiKuMuLu } = await import('./services/审核词库')
     const ciKu = await jiaZaiZuiXinCiKu(true)
@@ -49,7 +49,7 @@ export async function 加载审核词库(): Promise<void> {
 
 const 拟人化互动服务最低准入年龄 = 18
 
-export function 校验注册准入年龄(zuiXiaoNianLing: number): 启动判定 {
+function 校验注册准入年龄(zuiXiaoNianLing: number): 启动判定 {
   if (!Number.isFinite(zuiXiaoNianLing) || zuiXiaoNianLing < 拟人化互动服务最低准入年龄) {
     return {
       keQiDong: false,

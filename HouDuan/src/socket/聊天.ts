@@ -81,7 +81,6 @@ async function shiFangTiaoDuQiSuo(用户ID: string, jiaoSeId: string, lingZhuBia
       await redis.del(suoJian)
     }
   } catch {
-    // 锁释放失败不阻断
   }
 }
 
@@ -89,22 +88,11 @@ async function guangBoTiaoDuQiBianGeng(用户ID: string, jiaoSeId: string, dongZ
   try {
     await redis.publish(`tiao_du_qi_guang_bo:${用户ID}`, JSON.stringify({ jiao_se_id: jiaoSeId, dong_zuo: dongZuo, shi_jian: Date.now() }))
   } catch {
-    // 广播失败不阻断
   }
 }
 
 function 生成角色TiaoDuQiJian(yong_hu_id: string, jiao_se_id: string): string {
   return `${yong_hu_id}:${jiao_se_id}`
-}
-
-export function 清理调度器映射(): void {
-  const 待重置 = new Set<TiaoDuQiJiLu>([...socketTiaoDuQiMap.values(), ...jiaoSeTiaoDuQiMap.values()])
-  for (const jiLu of 待重置) {
-    tingZhiXuQiTiaoDuQiSuo(jiLu)
-    jiLu.调度器.重置()
-  }
-  socketTiaoDuQiMap.clear()
-  jiaoSeTiaoDuQiMap.clear()
 }
 
 async function queBaoJiaoSeTiaoDuQi(
@@ -149,13 +137,6 @@ function shanChuJiaoSeJiLuRuGuo(jiLu: TiaoDuQiJiLu, jian: string): void {
   if (jiaoSeTiaoDuQiMap.get(jian) === jiLu) {
     jiaoSeTiaoDuQiMap.delete(jian)
   }
-}
-
-export function huoQuJiaoSeTiaoDuQi(
-  yong_hu_id: string,
-  jiao_se_id: string,
-): AI回复调度器 | null {
-  return jiaoSeTiaoDuQiMap.get(生成角色TiaoDuQiJian(yong_hu_id, jiao_se_id))?.调度器 || null
 }
 
 export function cheHuiHuoZuoFeiJiaoSeTiaoDuQi(
@@ -289,7 +270,6 @@ export function 初始化聊天Socket(io: Server): void {
         socket.emit('错误', huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
       }
     })
-
 
     socket.on('disconnect', () => {
       const jiLu = socketTiaoDuQiMap.get(socket.id)

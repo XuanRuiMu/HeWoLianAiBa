@@ -11,8 +11,10 @@ import { diaoYongShengTuJieKou } from './图像生成'
 import { liuShiBaoCunMeiTi } from './媒体存储'
 import { 保存角色媒体消息 } from './消息'
 import { huoQuIo } from '../socket/io'
+import { 发出角色事件 } from '../socket/事件出口'
+import { 转对外消息列表 } from './消息出参收口'
 
-export interface ZhuDongShengTuPanDing {
+interface ZhuDongShengTuPanDing {
   zongFen: number
   fengCun: boolean
   suiJiShu: number
@@ -20,7 +22,7 @@ export interface ZhuDongShengTuPanDing {
   zuiDiFen: number
 }
 
-export function panDuanKeFouZhuDongShengTu(panDing: ZhuDongShengTuPanDing): boolean {
+function panDuanKeFouZhuDongShengTu(panDing: ZhuDongShengTuPanDing): boolean {
   if (panDing.fengCun) return false
   if (panDing.zongFen < panDing.zuiDiFen) return false
   return panDing.suiJiShu < panDing.gaiLv
@@ -31,7 +33,7 @@ const FengJingGuanJianCi: readonly string[] = [
   '云', '风', '晴', '阴天', '夜景', '星空', '月亮', '湖', '海', '山', '外面',
 ]
 
-export function dangQianJingSeZhuTi(xianZai: Date = new Date()): string {
+function dangQianJingSeZhuTi(xianZai: Date = new Date()): string {
   const shi = xianZai.getHours()
   if (shi >= 5 && shi < 9) return '清晨的薄雾和柔和的晨光'
   if (shi >= 9 && shi < 16) return '晴朗的天空和大朵的云'
@@ -40,7 +42,7 @@ export function dangQianJingSeZhuTi(xianZai: Date = new Date()): string {
   return '深夜安静的夜空'
 }
 
-export function panDuanFengJingChangJing(changJingWenBen: string, huiFuWenBen: string): boolean {
+function panDuanFengJingChangJing(changJingWenBen: string, huiFuWenBen: string): boolean {
   const wenBen = `${changJingWenBen}\n${huiFuWenBen}`
   return FengJingGuanJianCi.some((ci) => wenBen.includes(ci))
 }
@@ -60,7 +62,7 @@ async function jiShuZhuDongShengTu(用户ID: string): Promise<void> {
   if (zhi === 1) await redis.expire(jian, 2 * 24 * 60 * 60)
 }
 
-export async function huoQuZhuDongShengTuZiGe(
+async function huoQuZhuDongShengTuZiGe(
   用户ID: string,
   jiaoSeId: string,
 ): Promise<{ keYi: boolean; zongFen: number; fengCun: boolean }> {
@@ -136,9 +138,16 @@ export async function changShiZhuDongShengTu(canShu: {
     await jiShuZhuDongShengTu(canShu.用户ID)
     const io = huoQuIo()
     if (io) {
-      const duiWaiXiaoXi: Record<string, unknown> = { ...xiaoXi }
-      delete duiWaiXiaoXi.neiRongYuanWen
-      io.to(canShu.用户ID).emit('角色回复', { 角色ID: canShu.jiaoSeId, 消息列表: [duiWaiXiaoXi] })
+      await 发出角色事件({
+        io,
+        房间: canShu.用户ID,
+        事件名: '角色回复',
+        角色ID: canShu.jiaoSeId,
+        构造载荷: (gongKaiBianHao) => ({
+          角色ID: gongKaiBianHao,
+          消息列表: 转对外消息列表([xiaoXi], canShu.jiaoSeId, gongKaiBianHao),
+        }),
+      })
     }
     return true
   } catch (cuoWu) {

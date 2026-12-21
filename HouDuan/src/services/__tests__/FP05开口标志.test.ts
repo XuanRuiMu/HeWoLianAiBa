@@ -16,7 +16,7 @@ function 取函数体(源码: string, 起始标记: string): string {
 describe('FP-05 开场白开口标志', () => {
   it('玩家投影保留 yao_kai_kou，不被隐私剥离', () => {
     const 投影 = touYingWanJiaKeJianJiaoSe({
-      id: 'j-1',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       ming_zi: '内部名',
       zhen_shi_ming: '真名',
       wei_xin_ming: '微信名',

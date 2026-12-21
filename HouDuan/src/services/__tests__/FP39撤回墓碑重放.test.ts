@@ -27,9 +27,10 @@ vi.mock('../../utils/debug日志', () => ({
   jiLuHaoGanDuBianHua: vi.fn(),
 }))
 
-vi.mock('../../services/公开编号', () => ({
-  huoQuJiaoSeBianHao: vi.fn(async () => 'dui-wai-1'),
-  huoQuYongHuBianHao: vi.fn(async () => 'dui-wai-yonghu'),
+vi.mock('../../services/公开编号', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../services/公开编号')>()),
+  huoQuJiaoSeBianHao: vi.fn(async () => 'JS0000000000000001'),
+  huoQuYongHuBianHao: vi.fn(async () => 'YH0000000000000001'),
 }))
 
 import { 创建用户消息 } from '../消息'
@@ -46,14 +47,14 @@ function 摆数据库(有墓碑: boolean): 执行记录 {
   const 记录: 执行记录 = { 插入消息: 0, 墓碑探针: 0 }
   数据库桩.query.mockImplementation(async (wenBen: string) => {
     if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
-      return { rows: [{ 用户ID: 'u-1', 封存: false, 可继续聊天: true }] }
+      return { rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111', 封存: false, 可继续聊天: true }] }
     }
     if (wenBen.includes('FROM "消息" m LEFT JOIN')) {
       return {
         rows: [
           {
             ID: 'm-1',
-            用户ID: 'u-1',
+            用户ID: '11111111-1111-4111-8111-111111111111',
             角色ID,
             内容: '重新发一次',
             发送者: 'yonghu',
@@ -99,7 +100,7 @@ describe('撤回墓碑：硬删后同幂等键重放被存储层拒绝', () => {
   it('幂等键命中墓碑时直接拒绝，不插入消息行', async () => {
     const 记录 = 摆数据库(true)
     const jieGuo = await 创建用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       nei_rong: '重新发一次',
       mi_deng_jian: 幂等键,
@@ -114,7 +115,7 @@ describe('撤回墓碑：硬删后同幂等键重放被存储层拒绝', () => {
   it('墓碑没有命中时照常落库', async () => {
     const 记录 = 摆数据库(false)
     const jieGuo = await 创建用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       nei_rong: '重新发一次',
       mi_deng_jian: 幂等键,
@@ -127,7 +128,7 @@ describe('撤回墓碑：硬删后同幂等键重放被存储层拒绝', () => {
   it('不存在幂等键时不探墓碑，也不写墓碑', async () => {
     const 记录 = 摆数据库(true)
     await 创建用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       nei_rong: '没有幂等键',
     })

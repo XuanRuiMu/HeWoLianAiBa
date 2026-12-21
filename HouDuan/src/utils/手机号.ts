@@ -3,9 +3,9 @@ import {
   type CountryCode,
 } from 'libphonenumber-js/min'
 
-export const DaLuQuHao = '86'
+const DaLuQuHao = '86'
 
-export interface ShouJiHaoJieXi {
+interface ShouJiHaoJieXi {
   heFa: boolean
   guoJiHao: string
   guoJia: CountryCode | null

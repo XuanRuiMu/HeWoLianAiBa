@@ -70,7 +70,7 @@ export interface 档案详情 extends 档案列表项 {
   jun_shi_ji_lu: 军师记录项[]
 }
 
-export interface ZhanJiFenLei {
+interface ZhanJiFenLei {
   id: string
   name: string
   is_default: boolean
@@ -79,13 +79,13 @@ export interface ZhanJiFenLei {
   sort_order: number
 }
 
-export interface ZhanJiFenLeiShanChuJieGuo {
+interface ZhanJiFenLeiShanChuJieGuo {
   deleted_id: string
   fallback_category_id: string
   moved_record_count: number
 }
 
-export interface ZhanJiDangAnYiDongJieGuo {
+interface ZhanJiDangAnYiDongJieGuo {
   record_id: string
   source_category_id: string
   category_id: string
@@ -94,7 +94,7 @@ export interface ZhanJiDangAnYiDongJieGuo {
   target_version: number
 }
 
-export interface ZhanJiFenLeiPaiXuJieGuo {
+interface ZhanJiFenLeiPaiXuJieGuo {
   category_id: string
   record_ids: string[]
   version: number
@@ -896,8 +896,9 @@ export function 复盘数据是否完整(
   if (zhuangTai && zhuangTai !== 'yi_wan_cheng') return false
   const duan = Array.isArray(shuJu?.duan) ? (shuJu.duan as FuPanDuan[]) : []
   if (duan.length === 0) return false
-  const juPiZhu = Array.isArray(shuJu?.ju_pi_zhu) ? shuJu.ju_pi_zhu : []
-  return juPiZhu.length > 0 && duan.some((xiang) => Boolean(xiang && xiang.pi_zhu))
+  if (!duan.every((xiang) => Boolean(xiang?.pi_zhu?.ping_lun?.trim()))) return false
+  const juPiZhu = Array.isArray(shuJu?.ju_pi_zhu) ? (shuJu.ju_pi_zhu as FuPanJuPiZhu[]) : []
+  return juPiZhu.length > 0 && juPiZhu.every((xiang) => Boolean(xiang?.ping_lun?.trim()))
 }
 
 export function 是否复盘已完成(dangAn: {

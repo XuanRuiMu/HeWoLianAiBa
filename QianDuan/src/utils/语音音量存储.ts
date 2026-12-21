@@ -8,7 +8,7 @@ const 最大音量 = 1
 const 写入延迟毫秒 = 320
 export const YuYinYinLiangBaiFenBi = 200
 
-export interface 语音音量载体 {
+interface 语音音量载体 {
   ke_hu_duan_id?: string | number | null
   id?: string | number | null
   mei_ti_url?: string | null

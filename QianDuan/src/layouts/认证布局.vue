@@ -14,22 +14,19 @@
         <RequestError :cuo-wu="huiFuQianTaiCuoWu" @chong-shi="chongShiHuiFu" />
       </div>
       <router-view v-slot="{ Component, route: dangQianLuYou }">
-        <Transition :name="qieHuanDongHua || 'yemian-nei-guodu'" mode="out-in">
-          <component
-            :is="Component"
-            v-if="Component && keXuJinLuYou"
-            :key="dangQianLuYou.path"
-            @deng-lu-cheng-gong="chuLiDengLuChengGong"
-            @geng-xin-moshi="gengXinMoShi"
-          />
-        </Transition>
+        <component
+          :is="Component"
+          v-if="Component && keXuJinLuYou"
+          :key="dangQianLuYou.path"
+          @geng-xin-moshi="gengXinMoShi"
+        />
       </router-view>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, provide, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 使用认证表单仓库 } from '@/stores/认证表单'
 import { 使用用户仓库 } from '@/stores/用户'
@@ -45,8 +42,6 @@ type MoShiLeiXing = 'dengLu' | 'zhuCe'
 const dangQianMoShi = ref<MoShiLeiXing>(bd.moShi)
 
 provide('denglu-moshi', dangQianMoShi)
-
-const qieHuanDongHua = ref('')
 
 const shiZhuJieMian = computed(() => route.name === 'zhuJieMian')
 const shiDengLu = computed(() => route.name === 'dengLu')
@@ -74,25 +69,6 @@ function chongShiHuiFu(): void {
   void user.queBaoShenFenJiuXu(true)
 }
 
-let qieHuanJiShi: ReturnType<typeof setTimeout> | null = null
-
-function chuLiDengLuChengGong() {
-  qieHuanDongHua.value = 'huadong-qiehuan'
-  if (qieHuanJiShi !== null) {
-    clearTimeout(qieHuanJiShi)
-    qieHuanJiShi = null
-  }
-}
-
-watch(dengLuTuiChangZhong, (zhong) => {
-  if (zhong) return
-  if (qieHuanDongHua.value !== 'huadong-qiehuan') return
-  qieHuanJiShi = setTimeout(() => {
-    qieHuanJiShi = null
-    qieHuanDongHua.value = ''
-  }, 1200)
-})
-
 watch(
   [() => user.认证状态, () => route.name],
   ([zhuangTai, luYouMingCheng]) => {
@@ -107,19 +83,12 @@ watch(
   },
   { immediate: true },
 )
-
-onBeforeUnmount(() => {
-  if (qieHuanJiShi !== null) {
-    clearTimeout(qieHuanJiShi)
-    qieHuanJiShi = null
-  }
-})
 </script>
 
 <style scoped>
 .yemian-rongqi {
   width: 100%;
-  
+
   height: 100%;
   min-height: 0;
   position: relative;
@@ -178,7 +147,6 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
-
 .yemian-buju.zhanghaoanquan-moshi,
 .yemian-buju.zhanghaoanquan-moshi:not(.zhujiemian-moshi):not(.quanping-moshi) {
   padding-top: 0;
@@ -197,56 +165,6 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   align-items: stretch;
   justify-content: flex-start;
-}
-
-.huadong-qiehuan-leave-active {
-  transition: all 0.5s var(--quxian-biao-zhun);
-}
-
-.huadong-qiehuan-enter-active {
-  transition: all 0.6s var(--quxian-tan-chu) 0.15s;
-}
-
-.huadong-qiehuan-leave-to {
-  transform: translateX(80px);
-  opacity: 0;
-}
-
-.huadong-qiehuan-enter-from {
-  transform: translateX(80px);
-  opacity: 0;
-  scale: 0.95;
-}
-
-.yemian-nei-guodu-enter-active {
-  transition:
-    opacity 0.3s var(--quxian-tan-chu),
-    transform 0.3s var(--quxian-tan-chu);
-}
-
-.yemian-nei-guodu-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.yemian-nei-guodu-enter-from {
-  opacity: 0;
-  transform: translateY(10px);
-}
-
-.yemian-nei-guodu-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .huadong-qiehuan-leave-active,
-  .huadong-qiehuan-enter-active,
-  .yemian-nei-guodu-leave-active,
-  .yemian-nei-guodu-enter-active {
-    transition: none;
-  }
 }
 
 @media (max-width: 767px) {

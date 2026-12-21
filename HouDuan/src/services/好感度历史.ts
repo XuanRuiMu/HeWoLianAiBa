@@ -1,6 +1,6 @@
 import { 数据库 } from '../数据库'
 
-export interface HaoGanDuLeiJiBianHua {
+interface HaoGanDuLeiJiBianHua {
   lun_ci_shu: number
   xin_ren_du_bian_hua: number
   qin_mi_du_bian_hua: number

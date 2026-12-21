@@ -1,4 +1,5 @@
 import { 令牌键, 刷新令牌键, 刷新令牌ID键 } from '@/constants/认证键'
+import { 前端日志 } from '@/utils/前端日志'
 
 function anQuanDuQu(cunChu: Storage, jian: string): string | null {
   try {
@@ -12,7 +13,7 @@ function anQuanXieRu(cunChu: Storage, jian: string, zhi: string): void {
   try {
     cunChu.setItem(jian, zhi)
   } catch {
-    console.error('存储数据失败')
+    前端日志.error('令牌存储', '写入本地存储失败')
   }
 }
 
@@ -20,7 +21,7 @@ function anQuanShanChu(cunChu: Storage, jian: string): void {
   try {
     cunChu.removeItem(jian)
   } catch {
-    console.error('存储数据失败')
+    前端日志.error('令牌存储', '清除本地存储失败')
   }
 }
 

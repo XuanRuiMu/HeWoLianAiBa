@@ -2,15 +2,13 @@ import { huoQuFanYi } from '../config/translations'
 import { tiaoYongMoXing } from '../utils/通用模型调用'
 import { debug日志 } from '../utils/debug日志'
 
-export interface FanYiJieGuo {
+interface FanYiJieGuo {
   cheng_gong: boolean
   fan_yi?: string
   ti_shi?: string
 }
 
-export const FanYiZhiChiYuYan = ['zh', 'en', 'ja', 'ko', 'fr', 'de', 'es', 'ru'] as const
-
-export type FanYiYuYan = (typeof FanYiZhiChiYuYan)[number] | 'auto'
+type FanYiYuYan = 'zh' | 'en' | 'ja' | 'ko' | 'fr' | 'de' | 'es' | 'ru' | 'auto'
 
 function guiFanYuYan(zhi: unknown, moRen: FanYiYuYan): FanYiYuYan {
   if (typeof zhi !== 'string') return moRen

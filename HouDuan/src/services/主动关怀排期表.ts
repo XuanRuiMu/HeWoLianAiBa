@@ -1,43 +1,36 @@
 import { 数据库 } from '../数据库'
 import { debug日志 } from '../utils/debug日志'
-import type { GuanHuaiDuanDianLeiXing } from './主动关怀生成'
 
 const RiZhiLeiXing = '主动关怀排期'
 
 export const GuanHuaiLaiYuan = '主动关怀'
 
-export type GuanHuaiPaiQiZhuangTai = '待发' | '已发' | '已放弃'
+type GuanHuaiPaiQiZhuangTai = '待发' | '已发' | '已放弃'
 
-export interface GuanHuaiPaiQiHang {
+interface GuanHuaiPaiQiHang {
   id: string
   用户ID: string
   角色ID: string
   计划发送时间: Date
   状态: GuanHuaiPaiQiZhuangTai
-  断点类型: GuanHuaiDuanDianLeiXing
+  断点类型: string
   静默毫秒: number
   时区: string
   降级试探: boolean
   尝试次数: number
 }
 
-export interface XieRuGuanHuaiPaiQiCanShu {
+interface XieRuGuanHuaiPaiQiCanShu {
   用户ID: string
   角色ID: string
   计划发送时间: Date
-  断点类型: GuanHuaiDuanDianLeiXing
+  断点类型?: string
   静默毫秒: number
   时区: string
   降级试探?: boolean
 }
 
 const HeFaZhuangTai: readonly GuanHuaiPaiQiZhuangTai[] = ['待发', '已发', '已放弃']
-const HeFaDuanDian: readonly GuanHuaiDuanDianLeiXing[] = [
-  'jiaoSeWenJuWeiDa',
-  'wanJiaQingXuJu',
-  'mingQueShouWei',
-  'wu',
-]
 
 function quZhuangTai(zhi: unknown): GuanHuaiPaiQiZhuangTai {
   return (HeFaZhuangTai as readonly string[]).includes(String(zhi))
@@ -45,10 +38,9 @@ function quZhuangTai(zhi: unknown): GuanHuaiPaiQiZhuangTai {
     : '已放弃'
 }
 
-function quDuanDian(zhi: unknown): GuanHuaiDuanDianLeiXing {
-  return (HeFaDuanDian as readonly string[]).includes(String(zhi))
-    ? (String(zhi) as GuanHuaiDuanDianLeiXing)
-    : 'wu'
+function quDuanDian(zhi: unknown): string {
+  const wen = String(zhi ?? '').trim()
+  return wen === '' ? 'wu' : wen.slice(0, 32)
 }
 
 function yingShePaiQi(hang: Record<string, unknown>): GuanHuaiPaiQiHang | null {
@@ -81,7 +73,7 @@ export async function 写入主动关怀排期(canShu: XieRuGuanHuaiPaiQiCanShu)
         canShu.用户ID,
         canShu.角色ID,
         canShu.计划发送时间.toISOString(),
-        canShu.断点类型,
+        canShu.断点类型 ?? 'wu',
         Math.max(0, Math.floor(canShu.静默毫秒)),
         canShu.时区,
         canShu.降级试探 === true,
@@ -145,6 +137,31 @@ export async function 标记主动关怀排期(
     debug日志.warn(RiZhiLeiXing, '关怀排期状态回写失败，巡检会按超期作废兜底', {
       xiang_qing: { pai_qi_id: id, cuo_wu: String(cuoWu).slice(0, 200) },
     })
+  }
+}
+
+export async function 延后主动关怀排期(
+  id: string,
+  下次发送时间: Date,
+  yuanYin: string,
+  zuiDaYanHouCiShu: number = 2,
+): Promise<boolean> {
+  try {
+    const jieGuo = await 数据库.query(
+      `UPDATE "主动关怀排期"
+          SET "计划发送时间" = $2,
+              "尝试次数" = "尝试次数" + 1,
+              "更新时间" = NOW(),
+              "失败原因" = $3
+        WHERE "ID" = $1 AND "状态" = '待发' AND "尝试次数" < $4`,
+      [id, 下次发送时间.toISOString(), yuanYin.slice(0, 500), Math.max(1, Math.floor(zuiDaYanHouCiShu))],
+    )
+    return (Number(jieGuo.rowCount) || 0) > 0
+  } catch (cuoWu) {
+    debug日志.warn(RiZhiLeiXing, '关怀排期延后失败，本轮按放弃处理', {
+      xiang_qing: { pai_qi_id: id, cuo_wu: String(cuoWu).slice(0, 200) },
+    })
+    return false
   }
 }
 

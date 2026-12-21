@@ -20,7 +20,7 @@
       <span class="tongyong-xiala-jiantou" aria-hidden="true" />
     </button>
     <Teleport to="body">
-      <Transition name="tongyong-xiala-guodu" :duration="{ enter: 200, leave: 160 }">
+      <Transition name="tongyong-xiala-guodu">
         <div
           v-if="zhanKai"
           ref="fuCengYuanSu"
@@ -559,7 +559,7 @@ watch(
   background: var(--kaPian, var(--beijing-kaopian));
   color: var(--moSe, var(--wenben-zhuse));
   font-size: 13px;
-  transition: border-color 0.2s ease;
+  transition: border-color var(--dongxiao-biaozhun) ease;
 }
 
 .tongyong-xiala--keJianXing:hover:not(:disabled) {
@@ -647,9 +647,9 @@ watch(
   text-align: left;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease,
+    box-shadow var(--dongxiao-biaozhun) ease;
 }
 
 .tongyong-xuanxiang-wen {
@@ -665,8 +665,8 @@ watch(
   opacity: 0;
   transform: scale(0.7);
   transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
+    opacity var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) ease;
 }
 
 .tongyong-xuanxiang--xuanZhong .tongyong-xuanxiang-gou {
@@ -877,15 +877,15 @@ watch(
 
 .tongyong-xiala-guodu-enter-active {
   transition:
-    opacity 0.16s ease,
-    transform 0.16s var(--quxian-tan-chu);
+    opacity var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
 }
 
 .tongyong-xiala-guodu-leave-active {
   pointer-events: none;
   transition:
-    opacity 0.12s ease,
-    transform 0.12s ease;
+    opacity var(--dongxiao-kuai) ease,
+    transform var(--dongxiao-kuai) ease;
 }
 
 .tongyong-xiala-guodu-enter-from {

@@ -248,7 +248,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: color 0.2s var(--quxian-biao-zhun);
+  transition: color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
   color: var(--ka-ci-wen, rgba(239, 233, 220, 0.62));
 }
 
@@ -290,9 +290,9 @@
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color 0.2s var(--quxian-biao-zhun),
-    border-color 0.2s var(--quxian-biao-zhun),
-    color 0.2s var(--quxian-biao-zhun);
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .yanzhengma-anniu:focus-visible {
@@ -344,7 +344,7 @@
   font-weight: 700;
   letter-spacing: 0.4em;
   text-indent: 0.4em;
-  transition: all 0.35s var(--quxian-biao-zhun);
+  transition: all var(--dongxiao-te-man) var(--quxian-biao-zhun);
   width: 100%;
   box-shadow:
     0 6px 18px rgba(201, 169, 106, 0.32),
@@ -370,7 +370,7 @@
   width: 100%;
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-  transition: left 0.5s ease;
+  transition: left var(--dongxiao-te-man) ease;
 }
 
 .anniu-zhuyao:hover:not(:disabled)::before {
@@ -388,9 +388,9 @@
 
 .anniu-zhuyao:active:not(:disabled) {
   transition:
-    transform 80ms ease-out,
-    box-shadow 80ms ease-out,
-    filter 80ms ease-out;
+    transform var(--dongxiao-kuai) ease-out,
+    box-shadow var(--dongxiao-kuai) ease-out,
+    filter var(--dongxiao-kuai) ease-out;
   filter: brightness(0.94);
   transform: translateY(1px);
   box-shadow:

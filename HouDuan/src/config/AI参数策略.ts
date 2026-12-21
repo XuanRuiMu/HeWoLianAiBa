@@ -33,12 +33,6 @@ export interface 参数上下文 {
   changJing?: 'riChang' | 'chaoJia' | 'biaoBai' | 'langMan' | 'anWei' | 'shenJingBing' | string
 }
 
-export const ManReHaoGanDuJiaCheng = 1.15
-
-export function shiFouManRe(shangXiaWen?: 参数上下文): boolean {
-  return shangXiaWen?.jiaoSe?.re_shen_lei_xing === '慢热'
-}
-
 const WenDuXiaXian = 0
 const WenDuShangXian = 2
 

@@ -64,12 +64,12 @@ describe('军师统一输入', () => {
       造消息('s-1', 'xitong', '系统占位'),
       造消息('w-1', 'yonghu', '撤回内容', { yi_che_hui: true }),
       造消息('n-1', 'jiaose', '内心活动', { lei_xing: 'neiXinHuoDong' }),
-      造消息('u-1', 'yonghu', '你昨天睡得好吗'),
-      造消息('j-1', 'jiaose', '', { lei_xing: 'yuYin', mei_ti_lei_bie: 'yuyin' }),
-      造消息('j-2', 'jiaose', '还行', { lei_xing: 'yuYin', mei_ti_lei_bie: 'yuyin' }),
+      造消息('11111111-1111-4111-8111-111111111111', 'yonghu', '你昨天睡得好吗'),
+      造消息('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'jiaose', '', { lei_xing: 'yuYin', mei_ti_lei_bie: 'yuyin' }),
+      造消息('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'jiaose', '还行', { lei_xing: 'yuYin', mei_ti_lei_bie: 'yuyin' }),
     ])
 
-    expect(输入.证据段.map((段) => 段.原始消息ID)).toEqual(['w-1', 'u-1', 'j-1', 'j-2'])
+    expect(输入.证据段.map((段) => 段.原始消息ID)).toEqual(['w-1', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'])
     expect(输入.证据段.map((段) => 段.段ID)).toEqual(['E1', 'E2', 'E3', 'E4'])
     expect(输入.文本).toContain('你昨天睡得好吗')
     expect(输入.文本).toContain('听不到')
@@ -114,8 +114,8 @@ describe('军师统一输入', () => {
 describe('所有军师拿到同一输入', () => {
   it('昵称与自由人设文本不进入提示，可见性只认结构化分区', () => {
     const 记录 = 渲染军师证据文本(整理军师输入([
-      造消息('u-1', 'yonghu', '在干嘛'),
-      造消息('j-1', 'jiaose', '刚忙完，你呢'),
+      造消息('11111111-1111-4111-8111-111111111111', 'yonghu', '在干嘛'),
+      造消息('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'jiaose', '刚忙完，你呢'),
     ]))
     const 甲 = gouJianJunShiQiuZhuPrompt(记录, '林知夏', 好感度)
     const 乙 = gouJianJunShiQiuZhuPrompt(记录, '周野', 好感度)

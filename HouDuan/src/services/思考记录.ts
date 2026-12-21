@@ -1,20 +1,20 @@
 import { 数据库 } from '../数据库'
 import { debug日志 } from '../utils/debug日志'
 
-export type SiKaoShiJian =
+type SiKaoShiJian =
   | 'guan-li-yuan-shen-du-si-kao'
   | 'guan-li-yuan-gou-jian-guo-cheng'
   | 'guan-li-yuan-yin-cang-xin-xi'
   | 'guan-li-yuan-hao-gan-du-bian-hua'
 
-export const SiKaoShiJianBaiMingDan: readonly SiKaoShiJian[] = [
+const SiKaoShiJianBaiMingDan: readonly SiKaoShiJian[] = [
   'guan-li-yuan-shen-du-si-kao',
   'guan-li-yuan-gou-jian-guo-cheng',
   'guan-li-yuan-yin-cang-xin-xi',
   'guan-li-yuan-hao-gan-du-bian-hua',
 ]
 
-export const SiKaoNeiRongZuiDaZiFu = 1500
+const SiKaoNeiRongZuiDaZiFu = 1500
 
 const SiKaoTiShi = {
   weiZhiShiJian: '未知思考事件',
@@ -22,7 +22,7 @@ const SiKaoTiShi = {
   luoKuShiBai: '思考落库失败',
 } as const
 
-export interface JiLuSiKaoCanShu {
+interface JiLuSiKaoCanShu {
   yong_hu_id: string
   jiao_se_id: string
   shi_jian: SiKaoShiJian

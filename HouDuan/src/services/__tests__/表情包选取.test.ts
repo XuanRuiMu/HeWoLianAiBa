@@ -151,22 +151,22 @@ describe('表情包消息发送', () => {
   it('走无媒体行加短名的落库参数', async () => {
     按短名查Mock.mockResolvedValue(kuTiaoMu())
     baoCunMeiTiXiaoXiMock.mockResolvedValue({ id: 'x-1', lei_xing: 'biaoQingBao' })
-    const jieGuo = await 发送表情包消息('u-1', 'j-1', '熊猫头无语')
+    const jieGuo = await 发送表情包消息('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '熊猫头无语')
     expect(jieGuo?.xiaoXi.id).toBe('x-1')
     expect(baoCunMeiTiXiaoXiMock).toHaveBeenCalledTimes(1)
     const canShu = baoCunMeiTiXiaoXiMock.mock.calls[0][0] as Record<string, unknown>
     expect(canShu.mei_ti_id).toBeNull()
     expect(canShu.duan_ming).toBe('熊猫头无语')
     expect(canShu.lei_xing).toBe('biaoQingBao')
-    expect(canShu.yong_hu_id).toBe('u-1')
-    expect(canShu.jiao_se_id).toBe('j-1')
+    expect(canShu.yong_hu_id).toBe('11111111-1111-4111-8111-111111111111')
+    expect(canShu.jiao_se_id).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(canShu.nei_rong).toBe('[表情包:熊猫头无语]')
   })
 
   it('微信表情走文本消息落库，不落媒体消息', async () => {
     保存角色XiaoXiMock.mockResolvedValueOnce({ id: 'w-1', nei_rong: '[捂脸]' })
     保存角色XiaoXiMock.mockResolvedValue({ id: 'w-1', nei_rong: '[捂脸]' })
-    const jieGuo = await 发送表情包消息('u-1', 'j-1', 'wx_捂脸')
+    const jieGuo = await 发送表情包消息('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'wx_捂脸')
     expect(jieGuo?.leiXing).toBe('微信表情')
     const canShu = 保存角色XiaoXiMock.mock.calls[0][0] as Record<string, unknown>
     expect(canShu.nei_rong).toBe('[捂脸]')
@@ -175,18 +175,18 @@ describe('表情包消息发送', () => {
 
   it('未命中表情库时不落库', async () => {
     按短名查Mock.mockResolvedValue(null)
-    await expect(发送表情包消息('u-1', 'j-1', '不存在的')).resolves.toBeNull()
+    await expect(发送表情包消息('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '不存在的')).resolves.toBeNull()
     expect(baoCunMeiTiXiaoXiMock).not.toHaveBeenCalled()
   })
 
   it('落库失败时返回空且不抛错', async () => {
     按短名查Mock.mockResolvedValue(kuTiaoMu())
     baoCunMeiTiXiaoXiMock.mockRejectedValue(new Error('unique 冲突'))
-    await expect(发送表情包消息('u-1', 'j-1', '熊猫头无语')).resolves.toBeNull()
+    await expect(发送表情包消息('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '熊猫头无语')).resolves.toBeNull()
   })
 
   it('空短名直接丢弃', async () => {
-    await expect(发送表情包消息('u-1', 'j-1', '   ')).resolves.toBeNull()
+    await expect(发送表情包消息('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '   ')).resolves.toBeNull()
     expect(按短名查Mock).not.toHaveBeenCalled()
     expect(baoCunMeiTiXiaoXiMock).not.toHaveBeenCalled()
   })

@@ -8,7 +8,7 @@ function duQuZhengShu(ming: string, moRen: number): number {
 }
 
 export const QueXiChuFaXiaoShi = duQuZhengShu('QUE_XI_CHU_FA_XIAO_SHI', 12)
-export const QueXiKouJianFen = duQuZhengShu('QUE_XI_KOU_JIAN_FEN', 1)
+const QueXiKouJianFen = duQuZhengShu('QUE_XI_KOU_JIAN_FEN', 1)
 
 export async function chuLiQueXiKouJian(用户ID: string, jiaoSeId: string): Promise<boolean> {
   const biaoJi = `que_xi_kou_jian:${用户ID}:${jiaoSeId}`

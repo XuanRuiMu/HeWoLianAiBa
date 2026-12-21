@@ -206,6 +206,7 @@
     />
 
     <Teleport to="body">
+      <Transition name="caijian-fu-ceng">
       <TuPianCaiJian
         v-if="caiJianXianShi"
         :tu-yuan="caiJianTuYuan"
@@ -219,6 +220,7 @@
         @que-ren="queRenCaiJian"
         @qu-xiao="guanBiCaiJian"
       />
+      </Transition>
     </Teleport>
 
     <div class="qi-pao-xing-zhuang" role="group" :aria-label="xingZhuangBiaoTiWen">
@@ -770,6 +772,7 @@ async function queRenShanChu(): Promise<void> {
 </script>
 
 <style scoped>
+
 .qipao-zhuTi-xuanZeQi {
   display: flex;
   flex-direction: column;
@@ -973,6 +976,32 @@ async function queRenShanChu(): Promise<void> {
 .qi-pao-shang-chuan-jia {
   font-size: var(--ziti-zhong);
   line-height: 1;
+}
+
+.qi-pao-bian-ji-wei {
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-tan-chu);
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .qi-pao-bian-ji-wei {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qi-pao-bian-ji-wei {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  @starting-style {
+    .qi-pao-bian-ji-wei {
+      transform: none;
+    }
+  }
 }
 
 .qi-pao-bian-ji-wei {

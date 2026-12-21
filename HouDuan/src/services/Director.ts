@@ -1,4 +1,4 @@
-﻿import { debug日志 } from '../utils/debug日志'
+import { debug日志 } from '../utils/debug日志'
 import { 按配置调用 } from '../utils/通用模型调用'
 import { gouJianDirectorPrompt } from './Prompt构建器'
 import { paiRuZhongShiDuiLie } from './重试队列'
@@ -12,7 +12,7 @@ import { XinQingLieBiao as XinQingMingZhiLieBiao } from './当前心情'
 import * as YuYanGongNeng from '../config/语言与时区'
 import type { 参数上下文 } from '../config/AI参数策略'
 
-export interface DirectorJieGuo {
+interface DirectorJieGuo {
   cheng_gong: boolean
   ce_lue: DirectorCeLue & { need_recall?: boolean }
   cuo_wu?: string
@@ -197,7 +197,7 @@ export async function shengChengDirectorCeLue(
 
     let xiangYing = await 按配置调用('DaoYan', xiaoXi, shangXiaWen, waiBuXinHao)
     if (xiangYing.neiRong.trim() === '') {
-      await new Promise((r) => setTimeout(r, 10000))
+      await new Promise((r) => setTimeout(r, 500))
       xiangYing = await 按配置调用('DaoYan', xiaoXi, shangXiaWen, waiBuXinHao)
     }
 

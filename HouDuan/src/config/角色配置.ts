@@ -109,7 +109,7 @@ export function shiXueShengShenFen(shenFen: string): boolean {
   return shenFen === '大学生' || shenFen === '大专生'
 }
 
-export interface ShenFenSheZhi {
+interface ShenFenSheZhi {
   leiXing: 身份类型
   gaiLv: number
   nianLingFanWei: [number, number]
@@ -543,7 +543,7 @@ export const xiTongTiShi: Record<MBTI类型, string> = {
   ENTP: '你是一个机智灵活的人，喜欢有趣的碰撞。你不喜欢无聊和一成不变，会用挑战保持新鲜感。',
 }
 
-export interface ZhaXingPeiZhi {
+interface ZhaXingPeiZhi {
   zhaFaMiaoShu: string
   huaShu: string[]
   baoLuFangShi: string
@@ -668,18 +668,11 @@ export const haoGanDuJiChuFanWei: Record<MBTI类型, [number, number]> = {
   ENTP: [100, 160],
 }
 
-
-export interface JiaoSePeiZhi {
-  mbti: MBTI类型
-  xingBie: 性别内部形态
-  shiFouZhaXing: boolean
-}
-
-export const burstDuanJianGeJiZhunHaoMiao = { E: 300, I: 800 } as const
-export const burstDuanJianGeDouDongHaoMiao = { E: 800, I: 1800 } as const
+const burstDuanJianGeJiZhunHaoMiao = { E: 300, I: 800 } as const
+const burstDuanJianGeDouDongHaoMiao = { E: 800, I: 1800 } as const
 export const burstChangJianGeJiZhunHaoMiao = { E: 800, I: 1500 } as const
-export const burstChangJianGeDuoDongHaoMiao = { E: 1200, I: 3500 } as const
-export const burstChangJianGeShangXianHaoMiao = { E: 3000, I: 8000 } as const
+const burstChangJianGeDuoDongHaoMiao = { E: 1200, I: 3500 } as const
+const burstChangJianGeShangXianHaoMiao = { E: 3000, I: 8000 } as const
 export const burstLianFaZuiChangBiJieShu = 4
 
 function duQuBurstHuanJingHaoMiao(mingZi: string): number | undefined {
@@ -700,7 +693,7 @@ export function shengChengBurstJianGeHaoMiao(ieLeiXing: 'I' | 'E', chuYuLianFa: 
   return Math.min(shangXian, Math.floor(jiZhun + weiWeiZhui))
 }
 
-export const 默认音色映射: Record<string, Record<性别内部形态, string>> = {
+const 默认音色映射: Record<string, Record<性别内部形态, string>> = {
   ISTJ: { nan: 'male-qn-qingse', nv: 'female-shaonv' },
   ISFJ: { nan: 'male-qn-qingse', nv: 'female-shaonv' },
   INFJ: { nan: 'male-qn-chenqing', nv: 'female-chengshu' },

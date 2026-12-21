@@ -40,7 +40,7 @@ function 扫描节点(根: ParentNode): void {
   根.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach(加固文本输入)
 }
 
-export interface 自动填充守卫 {
+interface 自动填充守卫 {
   扫描: () => void
   开始: () => void
   停止: () => void

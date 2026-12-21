@@ -346,7 +346,7 @@ function tiQuTongYongZhengWen($: CheerioAPI): string {
   return zuiHao === '' ? '' : jieXiShiTi(zuiHao)
 }
 
-export interface HTMLWenBenJieGuo {
+interface HTMLWenBenJieGuo {
   title: string
   neiRong: string
   laiYuan: string
@@ -740,7 +740,7 @@ async function zhiXingZhuaQu(chuShi: URL): Promise<ZhuaQuZhiJieJieGuo> {
   return { cheng_gong: false, title: '', neiRong: '', ti_shi: '抓取失败：重定向次数过多' }
 }
 
-export interface ZhuaQuZhiJieJieGuo extends ZhuaQuJieGuo {
+interface ZhuaQuZhiJieJieGuo extends ZhuaQuJieGuo {
   juJue?: boolean
 }
 

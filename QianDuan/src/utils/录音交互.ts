@@ -11,7 +11,7 @@ export function 是触摸指针(shiJian: { pointerType?: string } | null | undef
   return shiJian?.pointerType === 'touch'
 }
 
-export function 有指针类型(shiJian: { pointerType?: string } | null | undefined): boolean {
+function 有指针类型(shiJian: { pointerType?: string } | null | undefined): boolean {
   return typeof shiJian?.pointerType === 'string' && shiJian.pointerType !== ''
 }
 

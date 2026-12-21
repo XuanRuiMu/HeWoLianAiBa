@@ -10,7 +10,7 @@ export interface DuiChongPeiZhi {
   最多候选: number
 }
 
-export interface DuiChongQi {
+interface DuiChongQi {
   执行(候选: DuiChongQingQiu[]): Promise<string>
   快照(): { 在途: number; 排队: number; 胜出: number; 补发: number; 取消: number }
 }
@@ -76,13 +76,23 @@ export function 创建请求对冲器(配置: DuiChongPeiZhi): DuiChongQi {
         let 已定 = false
         let 已发 = 0
         let 失败数 = 0
-        let 计时器: ReturnType<typeof setInterval> | undefined
+        let 计时器: ReturnType<typeof setTimeout> | undefined
 
-        const 清理 = () => { if (计时器) { clearInterval(计时器); 计时器 = undefined } }
+        const 清理 = () => { if (计时器) { clearTimeout(计时器); 计时器 = undefined } }
+        const 安排下一次 = () => {
+          清理()
+          if (已定 || 已发 >= 候选.length) return
+          计时器 = setTimeout(() => {
+            计时器 = undefined
+            if (已定 || 已发 >= 候选.length) return
+            发一个(已发)
+            安排下一次()
+          }, Math.max(1, 配置.对冲毫秒))
+        }
         const 发一个 = (序号: number) => {
           if (已定 || 序号 >= 候选.length) return
           已发 += 1
-          if (序号 > 0) 补发 += 1
+           if (序号 > 0) 补发 += 1
           发起(候选[序号], 控制器[序号].signal).then((正文) => {
             if (已定) return
             已定 = true
@@ -101,18 +111,17 @@ export function 创建请求对冲器(配置: DuiChongPeiZhi): DuiChongQi {
               已定 = true
               清理()
               reject(new Error('[请求对冲] 所有候选均失败'))
+              return
+            }
+            if (已发 < 候选.length) {
+              发一个(已发)
+              安排下一次()
             }
           })
         }
 
         发一个(0)
-        if (候选.length > 1) {
-          计时器 = setInterval(() => {
-            if (已定) { 清理(); return }
-            if (已发 >= 候选.length) { 清理(); return }
-            发一个(已发)
-          }, Math.max(1, 配置.对冲毫秒))
-        }
+        if (候选.length > 1) 安排下一次()
       })
     },
     快照() { return { 在途, 排队: 闸门.排队数, 胜出, 补发, 取消 } },

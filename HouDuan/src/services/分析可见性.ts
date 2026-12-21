@@ -1,8 +1,8 @@
 import type { HaoGanDuXinXi } from '../types'
 
-export type 分析模式 = 'puTong' | 'suiJi' | 'paiWei'
+type 分析模式 = 'puTong' | 'suiJi' | 'paiWei'
 
-export interface 可见性事实 {
+interface 可见性事实 {
   标签: string
   内容: string
   玩家已知: boolean
@@ -27,18 +27,18 @@ export interface 角色可见性来源 {
   对局模式?: string | null
 }
 
-export interface 复盘结局可见性 {
+interface 复盘结局可见性 {
   结局文案?: string
   胜负?: string
   判定依据?: string
 }
 
-export interface 复盘好感度可见性 {
+interface 复盘好感度可见性 {
   总分: number
   阶段: string
 }
 
-export const 关系阶段名清单 =
+const 关系阶段名清单 =
   '冷淡、疏远、认识、熟悉、朋友、好友、暧昧、心动、热恋、深爱'
 
 export function 判分析模式(laiYuan: 角色可见性来源): 分析模式 {

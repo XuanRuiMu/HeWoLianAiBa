@@ -19,14 +19,14 @@ const 好感度 = {
 }
 
 const 历史: DuiHuaLiShiXiang[] = [
-  { id: 'u-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '在干嘛', shi_jian: '12:00' },
-  { id: 'j-1', fa_song_zhe_lei_xing: 'jiaose', fa_song_zhe_ming: '对方', nei_rong: '刚忙完，你呢', shi_jian: '12:01' },
+  { id: '11111111-1111-4111-8111-111111111111', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '在干嘛', shi_jian: '12:00' },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', fa_song_zhe_lei_xing: 'jiaose', fa_song_zhe_ming: '对方', nei_rong: '刚忙完，你呢', shi_jian: '12:01' },
 ]
 
 function 造参数(keJianXing: 分析可见性): JunShiQiuZhuCanShu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se_ming: '',
     dui_hua_li_shi: 历史,
     hao_gan_du: 好感度,
@@ -235,13 +235,13 @@ describe('撤回原文一律不进军师，只留玩家可见的撤回提示', (
         yi_che_hui: true,
         neiRongYuanWen: 原文,
       },
-      { id: 'u-1', fa_song_zhe_lei_xing: 'yonghu' as const, fa_song_zhe_ming: '用户', nei_rong: '在吗', shi_jian: '12:01' },
+      { id: '11111111-1111-4111-8111-111111111111', fa_song_zhe_lei_xing: 'yonghu' as const, fa_song_zhe_ming: '用户', nei_rong: '在吗', shi_jian: '12:01' },
     ]
   }
 
   it('撤回消息渲染成撤回提示，原文不进证据', () => {
     const 输入 = 整理军师输入(造撤回记录('我其实早就想表白了'))
-    expect(输入.证据段.map((段) => 段.原始消息ID)).toEqual(['w-1', 'u-1'])
+    expect(输入.证据段.map((段) => 段.原始消息ID)).toEqual(['w-1', '11111111-1111-4111-8111-111111111111'])
     expect(输入.证据段[0].文本).toBe(huoQuFanYi('liaoTian', 'ninCheHuiLeYiTiaoXiaoXi'))
     expect(输入.证据段[0].是撤回提示).toBe(true)
     expect(输入.文本).not.toContain('我其实早就想表白了')

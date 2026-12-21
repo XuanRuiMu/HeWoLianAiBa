@@ -42,7 +42,7 @@ vi.mock('../../redis', () => ({
 
 function zaoJiaoSe(): AIJiaoSeXinXi {
   return {
-    id: 'j-1',
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     ming_zi: '小暖',
     wei_xin_ming: '小暖',
     xing_bie: 'nv' as unknown as AIJiaoSeXinXi['xing_bie'],
@@ -131,7 +131,7 @@ describe('主动关怀生成', () => {
     expect(jiLu[0].xiaoXi[0].jiaoSe).toBe('system')
     expect(jiLu[0].xiaoXi[1].jiaoSe).toBe('user')
     expect(jiLu[0].xiaoXi[1].neiRong).toContain('你叫小暖')
-    expect(jiLu[0].xiaoXi[1].neiRong).toContain('已经 30 个小时没说话了')
+    expect(jiLu[0].xiaoXi[1].neiRong).toContain('已经 1 天 6 小时没有互相发过消息了')
     expect(jiLu[0].xiaoXi[1].neiRong).toContain('现在是下午')
   })
 
@@ -281,21 +281,21 @@ describe('时段描述', () => {
 describe('关怀原文历史', () => {
   it('读取走 lrange 最多5条，失败按空处理', async () => {
     redisLrange.mockResolvedValue(['a', 'b', ''])
-    expect(await huoQuZuiJinGuanHuaiWenAn('u-1', 'j-1')).toEqual(['a', 'b'])
-    expect(redisLrange).toHaveBeenCalledWith('guan_huai_wen_an:u-1:j-1', 0, 4)
+    expect(await huoQuZuiJinGuanHuaiWenAn('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toEqual(['a', 'b'])
+    expect(redisLrange).toHaveBeenCalledWith('guan_huai_wen_an:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 0, 4)
     redisLrange.mockRejectedValue(new Error('DUAN_KAI'))
-    expect(await huoQuZuiJinGuanHuaiWenAn('u-1', 'j-1')).toEqual([])
+    expect(await huoQuZuiJinGuanHuaiWenAn('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toEqual([])
   })
 
   it('保存走 lpush+ltrim+expire', async () => {
-    await baoCunGuanHuaiWenAn('u-1', 'j-1', '今天想到你了')
-    expect(redisLpush).toHaveBeenCalledWith('guan_huai_wen_an:u-1:j-1', '今天想到你了')
-    expect(redisLtrim).toHaveBeenCalledWith('guan_huai_wen_an:u-1:j-1', 0, 4)
-    expect(redisExpire).toHaveBeenCalledWith('guan_huai_wen_an:u-1:j-1', 30 * 24 * 3600)
+    await baoCunGuanHuaiWenAn('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '今天想到你了')
+    expect(redisLpush).toHaveBeenCalledWith('guan_huai_wen_an:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '今天想到你了')
+    expect(redisLtrim).toHaveBeenCalledWith('guan_huai_wen_an:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 0, 4)
+    expect(redisExpire).toHaveBeenCalledWith('guan_huai_wen_an:11111111-1111-4111-8111-111111111111:aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 30 * 24 * 3600)
   })
 
   it('保存失败不抛出', async () => {
     redisLpush.mockRejectedValue(new Error('DUAN_KAI'))
-    await expect(baoCunGuanHuaiWenAn('u-1', 'j-1', '今天想到你了')).resolves.toBeUndefined()
+    await expect(baoCunGuanHuaiWenAn('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '今天想到你了')).resolves.toBeUndefined()
   })
 })

@@ -89,21 +89,21 @@ const RenSheBaiMingDanZiDuan: ReadonlySet<string> = new Set([
   'ba_da_mo_kuai', 'xi_tong_ti_shi', 'voice_id',
 ])
 
-export const KeHuDuanJinZiDuan: readonly string[] = [
+const KeHuDuanJinZiDuan: readonly string[] = [
   'hao_gan_du_zong_fen',
   'zha_fa_miao_shu',
   'hua_shu',
   'bao_lu_fang_shi',
   'shi_po_xian_suo',
 ]
-export const ZhaXingYinCangZiDuan: readonly (keyof ShengChengJiaoSeJieGuo)[] = [
+const ZhaXingYinCangZiDuan: readonly (keyof ShengChengJiaoSeJieGuo)[] = [
   'shi_fou_zha_xing',
   'zha_fa_miao_shu',
   'hua_shu',
   'bao_lu_fang_shi',
   'shi_po_xian_suo',
 ]
-export const JiaoSeYinSiZiDuan: readonly (keyof ShengChengJiaoSeJieGuo)[] = [
+const JiaoSeYinSiZiDuan: readonly (keyof ShengChengJiaoSeJieGuo)[] = [
   'ming_zi',
   'zhen_shi_ming',
   'bei_jing_gu_shi',
@@ -207,7 +207,7 @@ function anYinCangZiDuanTouYing<T extends object>(jiaoSe: T, yinCang: readonly (
   return jieGuo as T
 }
 
-export function duiWaiJiaoSeBiaoShi(jiaoSe: object): string {
+function duiWaiJiaoSeBiaoShi(jiaoSe: object): string {
   const yuan = jiaoSe as Record<string, unknown>
   const bianHao = typeof yuan.gong_kai_bian_hao === 'string' ? yuan.gong_kai_bian_hao.trim() : ''
   if (bianHao) return bianHao
@@ -236,11 +236,11 @@ export function touYingGuanLiJiaoSe<T extends object>(jiaoSe: T): T {
 
 const DaiQuRenJiaoSeTtlMiao = 1800
 
-export function daiQueRenJiaoSeJian(yong_hu_id: string): string {
+function daiQueRenJiaoSeJian(yong_hu_id: string): string {
   return `${键前缀.待确认角色}${yong_hu_id}`
 }
 
-export function daiQueRenWanJiaXingBieJian(yong_hu_id: string): string {
+function daiQueRenWanJiaXingBieJian(yong_hu_id: string): string {
   return `${键前缀.待确认角色玩家性别}${yong_hu_id}`
 }
 
@@ -281,14 +281,6 @@ export async function duQuDaiQueRenJiaoSe(yong_hu_id: string): Promise<ShengChen
   }
 }
 
-export async function qingChuDaiQueRenJiaoSe(yong_hu_id: string): Promise<void> {
-  try {
-    await redis.del(daiQueRenJiaoSeJian(yong_hu_id), daiQueRenWanJiaXingBieJian(yong_hu_id))
-  } catch {
-    return
-  }
-}
-
 export interface XinMuZhongDeTaZiDing {
   wei_xin_ming?: string
   zhen_shi_ming?: string
@@ -296,7 +288,7 @@ export interface XinMuZhongDeTaZiDing {
   tong_yong_ti_shi_ci?: string
 }
 
-export interface CongTiShiCiTiQuJieGuo {
+interface CongTiShiCiTiQuJieGuo {
   nian_ling?: number
   shen_fen?: ShenFenLeiXing
   zhi_ye?: string
@@ -367,13 +359,13 @@ export function congTongYongTiShiCiTiQuRenShe(tiShiCi: string): CongTiShiCiTiQuJ
   return jieGuo
 }
 
-export interface HeBingXinMuZhongJieGuo extends CongTiShiCiTiQuJieGuo {
+interface HeBingXinMuZhongJieGuo extends CongTiShiCiTiQuJieGuo {
   wei_xin_ming?: string
   zhen_shi_ming?: string
   tong_yong_ti_shi_ci?: string
 }
 
-export function heBingMingQueYuTiQu(
+function heBingMingQueYuTiQu(
   ziDing: XinMuZhongDeTaZiDing | null | undefined,
   tiQu: CongTiShiCiTiQuJieGuo | null | undefined,
 ): HeBingXinMuZhongJieGuo {
@@ -393,7 +385,7 @@ export function heBingMingQueYuTiQu(
   return jieGuo
 }
 
-export interface ShengChengJiaoSeCanShu {
+interface ShengChengJiaoSeCanShu {
   yong_hu_id: string
   xing_bie: 性别内部形态
   mu_biao_xing_bie?: 性别内部形态 | null
@@ -490,7 +482,7 @@ const MbtiWeiDuGuanJianCi: ReadonlyArray<{ weiDu: 0 | 1 | 2 | 3; zheng: string; 
   { weiDu: 3, zheng: 'P', fu: 'J', ci: ['灵活', '随性', '自发', '享受当下', '自由', '随和', '乐观'] },
 ]
 
-export function anTongYongTiShiCiXuanZuiJinMbti(tiShiCi?: string): MBTILeiXing | null {
+function anTongYongTiShiCiXuanZuiJinMbti(tiShiCi?: string): MBTILeiXing | null {
   if (typeof tiShiCi !== 'string' || tiShiCi.trim().length === 0) return null
   const wenBen = tiShiCi
   const deFen: Record<string, number> = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 }
@@ -511,8 +503,6 @@ export function anTongYongTiShiCiXuanZuiJinMbti(tiShiCi?: string): MBTILeiXing |
   const jieGuo = `${xuan('E', 'I')}${xuan('S', 'N')}${xuan('T', 'F')}${xuan('J', 'P')}`
   return mbtiLieBiao.includes(jieGuo as MBTILeiXing) ? (jieGuo as MBTILeiXing) : null
 }
-
-export const congTongYongTiShiCiTuiCeXingGe = anTongYongTiShiCiXuanZuiJinMbti
 
 function huoQuXingBie(
   xingBie?: 性别内部形态 | null,

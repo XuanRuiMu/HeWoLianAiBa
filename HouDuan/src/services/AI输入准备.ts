@@ -9,17 +9,13 @@ import type {
   AIJiaoSeXinXi,
   DuiHuaLiShiXiang,
 } from '../types'
+import { 格式化为时分, 补两位 } from '../utils/时间格式'
 import type { 消息信息 } from './消息'
 import { 会话消息所辖, 失效消息总数缓存 } from './消息'
 import { qingLiLuoKuKuai, shiTuWenHunPaiKuai } from './消息内容块'
 import { buQiWenJianTiQuWenBen } from './文档文本提取'
-import { huoQuJieDuanMing } from './好感度'
 
-export function 取关系阶段名(zongFen: number): string {
-  return huoQuJieDuanMing(Number(zongFen) || 0)
-}
-
-export interface BaoCunJiaoSeXiaoXiCanShu {
+interface BaoCunJiaoSeXiaoXiCanShu {
   yong_hu_id: string
   jiao_se_id: string
   nei_rong: string
@@ -50,7 +46,7 @@ function 取时钟文本(zhi: unknown): string | null {
   if (zhi === null || zhi === undefined || zhi === '') return null
   const 时刻 = new Date(String(zhi))
   if (!Number.isFinite(时刻.getTime())) return null
-  return `${String(时刻.getHours()).padStart(2, '0')}:${String(时刻.getMinutes()).padStart(2, '0')}`
+  return 格式化为时分(时刻)
 }
 
 export function quXingWeiTeDian(mbtiLeiXing: string): string {
@@ -210,8 +206,8 @@ export async function huoQuZuiJinDuiHuaLiShi(
           ? 'jiaose'
           : 'xitong'
     const shiJian = new Date(String(shuJuHang.创建时间))
-    const shi = String(shiJian.getHours()).padStart(2, '0')
-    const fen = String(shiJian.getMinutes()).padStart(2, '0')
+    const shi = 补两位(shiJian.getHours())
+    const fen = 补两位(shiJian.getMinutes())
 
     const meiTiLeiBie = shuJuHang.媒体类别 ? String(shuJuHang.媒体类别) : undefined
     const shiTuXiang = meiTiLeiBie === 'tupian' || meiTiLeiBie === 'biaoqingshu'
@@ -292,10 +288,16 @@ export async function 保存角色XiaoXi(
       )
       const keHuDuanXuHao = Number(xuHaoJieGuo.rows[0]?.zui_da ?? 0) + 1
       const jieGuo = await keHuDuan.query(
-        `INSERT INTO "消息" ("用户ID", "角色ID", "内容", "发送者", "类型", "已读", "客户端序号")
-         VALUES ($1, $2, $3, 'jiaose', 'wenben', true, $4)
+        `INSERT INTO "消息" ("用户ID", "角色ID", "内容", "发送者", "类型", "已读", "客户端序号", "内容块")
+         VALUES ($1, $2, $3, 'jiaose', 'wenben', true, $4, $5::jsonb)
          RETURNING *`,
-        [canShu.yong_hu_id, canShu.jiao_se_id, canShu.nei_rong, keHuDuanXuHao],
+        [
+          canShu.yong_hu_id,
+          canShu.jiao_se_id,
+          canShu.nei_rong,
+          keHuDuanXuHao,
+          JSON.stringify([{ lei_xing: 'wenzi', nei_rong: canShu.nei_rong }]),
+        ],
       )
 
       const shuJuHang = jieGuo.rows[0]

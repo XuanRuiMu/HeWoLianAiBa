@@ -211,7 +211,7 @@
           data-ding-lan-yuan="yongHu"
           aria-hidden="false"
           tabindex="0"
-          :style="{ maxWidth: `${DaoHangPeiZhi.yongHuKuanDu}px` }"
+          :style="{ width: `${DaoHangPeiZhi.yongHuKuanDu}px` }"
           :aria-expanded="yongHuCaiDanZhanKai"
           :aria-controls="yongHuCaiDanId"
           :aria-haspopup="用户仓库.dangQianYongHu ? 'menu' : undefined"
@@ -242,7 +242,7 @@
     />
 
     <Teleport to="body">
-      <Transition name="yonghu-caidan-guodu" :duration="{ enter: 220, leave: 160 }">
+      <Transition name="yonghu-caidan-guodu">
         <div
           v-if="yongHuCaiDanZhanKai && 用户仓库.dangQianYongHu"
           :id="yongHuCaiDanId"
@@ -312,7 +312,7 @@
     </Teleport>
 
     <Teleport to="body">
-      <Transition name="qita-caidan-guodu" :duration="{ enter: 200, leave: 160 }">
+      <Transition name="qita-caidan-guodu">
         <div
           v-if="qitaCaiDanZhanKai"
           :id="qitaCaiDanId"
@@ -1195,7 +1195,7 @@ let shouNaYiXieZai = false
 
 const 条件判定: Record<顶栏显示条件, () => boolean> = {
   wuTiaoJian: () => true,
-  yiDengLu: () => !!用户仓库.dangQianYongHu,
+  yiDengLu: () => Boolean(用户仓库.dangQianYongHu || 用户仓库.令牌),
   feiDengLuYe: () => 导航三钮可见.value,
   youHuiHuaMing: () => !!xianShiHuiHuaMing.value,
   liaoTianJunShi: () => junShiKeYong.value,
@@ -1473,7 +1473,7 @@ onBeforeUnmount(() => {
   border: none;
   border-radius: var(--yuanjiao-xiao);
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background var(--dongxiao-biaozhun) ease;
 }
 
 .fanhui-anniu:hover,
@@ -1536,7 +1536,7 @@ onBeforeUnmount(() => {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background var(--dongxiao-biaozhun) ease;
   flex-shrink: 0;
 }
 
@@ -1582,11 +1582,11 @@ onBeforeUnmount(() => {
   color: var(--daohanglan-wenben);
   max-width: 120px;
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: opacity 0.4s ease;
+  transition: opacity var(--dongxiao-te-man) ease;
 }
 
 .zhankai-jiantou {
@@ -1595,7 +1595,7 @@ onBeforeUnmount(() => {
   border-left: 4px solid transparent;
   border-right: 4px solid transparent;
   border-top: 5px solid var(--daohanglan-jiantou);
-  transition: transform 0.2s ease;
+  transition: transform var(--dongxiao-biaozhun) ease;
   flex-shrink: 0;
 }
 
@@ -1658,7 +1658,7 @@ onBeforeUnmount(() => {
   background: var(--daohanglan-qianbeijing);
   border: 1px solid var(--daohanglan-qianbiankuang);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
   flex-shrink: 0;
 }
 
@@ -1705,7 +1705,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
   padding: var(--jiange-6) calc(var(--jiange-12) + var(--jiange-2));
   border-radius: 8px;
-  transition: all 0.2s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
   white-space: nowrap;
   font-weight: 500;
   flex-shrink: 0;
@@ -1738,7 +1738,7 @@ onBeforeUnmount(() => {
   background: var(--daohanglan-qianbeijing);
   border: 1px solid var(--daohanglan-qianbiankuang);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
   flex-shrink: 0;
 }
 
@@ -1788,7 +1788,7 @@ onBeforeUnmount(() => {
 }
 
 .yonghu-caidan-fuceng {
-  --quanju-yonghu-ceng: var(--ceng-caidan);
+  --quanju-yonghu-ceng: calc(var(--ceng-guodu) - 10);
   position: fixed;
   z-index: var(--quanju-yonghu-ceng);
   box-sizing: border-box;
@@ -1826,7 +1826,7 @@ onBeforeUnmount(() => {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background var(--dongxiao-biaozhun) ease;
 }
 
 .yonghu-caidan-ziliao:hover,
@@ -1904,8 +1904,8 @@ onBeforeUnmount(() => {
   text-align: left;
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease;
+    background var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease;
 }
 
 .yonghu-caidan-xiangmu {
@@ -1937,7 +1937,7 @@ onBeforeUnmount(() => {
 }
 
 .qita-caidan-fuceng {
-  --quanju-qita-ceng: var(--ceng-caidan);
+  --quanju-qita-ceng: calc(var(--ceng-guodu) - 10);
   position: fixed;
   z-index: var(--quanju-qita-ceng);
   box-sizing: border-box;
@@ -1989,7 +1989,7 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--renzheng-gundong-huakuai-se) 20%, transparent);
   pointer-events: none;
   touch-action: none;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--dongxiao-biaozhun) ease;
 }
 
 .caidan-gundong-huakuai {
@@ -2010,10 +2010,10 @@ onBeforeUnmount(() => {
   cursor: default;
   will-change: transform;
   transition:
-    left 0.18s ease,
-    right 0.18s ease,
-    opacity 0.18s ease,
-    box-shadow 0.18s ease;
+    left var(--dongxiao-biaozhun) ease,
+    right var(--dongxiao-biaozhun) ease,
+    opacity var(--dongxiao-biaozhun) ease,
+    box-shadow var(--dongxiao-biaozhun) ease;
 }
 
 .caidan-gundong-huakuai::before {
@@ -2111,15 +2111,15 @@ onBeforeUnmount(() => {
 
 .yonghu-caidan-guodu-enter-active {
   transition:
-    opacity 0.18s ease,
-    transform 0.18s var(--quxian-tan-chu);
+    opacity var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
 }
 
 .yonghu-caidan-guodu-leave-active {
   pointer-events: none;
   transition:
-    opacity 0.12s ease,
-    transform 0.12s ease;
+    opacity var(--dongxiao-kuai) ease,
+    transform var(--dongxiao-kuai) ease;
 }
 
 .yonghu-caidan-guodu-enter-from {
@@ -2134,15 +2134,15 @@ onBeforeUnmount(() => {
 
 .qita-caidan-guodu-enter-active {
   transition:
-    opacity 0.16s ease,
-    transform 0.16s var(--quxian-tan-chu);
+    opacity var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
 }
 
 .qita-caidan-guodu-leave-active {
   pointer-events: none;
   transition:
-    opacity 0.12s ease,
-    transform 0.12s ease;
+    opacity var(--dongxiao-kuai) ease,
+    transform var(--dongxiao-kuai) ease;
 }
 
 .qita-caidan-guodu-enter-from {

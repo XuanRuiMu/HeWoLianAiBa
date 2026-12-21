@@ -5,7 +5,7 @@ export const TuPianShuChuZuiDaBian = 2048
 export const CaiJianBiLiXiaXian = 0.2
 export const CaiJianBiLiShangXian = 5
 
-export interface PingYiBuLiang {
+interface PingYiBuLiang {
   x: number
   y: number
 }

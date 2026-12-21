@@ -1,7 +1,6 @@
 import { XiaoXiKuaiPeiZhi, TuPianXiaoXiLeiXing, XiaoXiPeiZhi } from '@/config/消息配置'
 import type { XiaoXiKuai, XiaoXiKuaiChuCan, XiaoXiKuaiLeiXing, 消息 } from '@/types/类型定义'
 
-
 export const XiaoXiKuaiLeiXingZhi = { wenZi: 'wenzi', tuPian: 'tupian' } as const
 
 const TuXiangMeiTiLeiBie = new Set<string>(['tupian', 'biaoqingshu'])
@@ -19,7 +18,7 @@ function shiUUID(zhi: unknown): zhi is string {
   return typeof zhi === 'string' && UuidGeShi.test(zhi.trim().toLowerCase())
 }
 
-export function guiYiKuaiLeiXing(zhi: unknown): XiaoXiKuaiLeiXing | null {
+function guiYiKuaiLeiXing(zhi: unknown): XiaoXiKuaiLeiXing | null {
   if (typeof zhi !== 'string') return null
   const xiaoXie = zhi.trim().toLowerCase()
   if (xiaoXie === XiaoXiKuaiLeiXingZhi.wenZi || xiaoXie === 'wenben') return XiaoXiKuaiLeiXingZhi.wenZi
@@ -37,7 +36,7 @@ export function guiYiXiaoXiLeiXing(leiXing: unknown): string {
   return leiXing
 }
 
-export function shiTuXiangMeiTiLeiBie(leiBie: unknown): boolean {
+function shiTuXiangMeiTiLeiBie(leiBie: unknown): boolean {
   return typeof leiBie === 'string' && TuXiangMeiTiLeiBie.has(leiBie)
 }
 
@@ -62,7 +61,7 @@ function nianKuaiMeiTiUrl(xiang: Record<string, unknown>): string | null {
   return typeof zhi === 'string' && zhi !== '' ? zhi : null
 }
 
-export function guiYiKuaiLieBiao(zhi: unknown): XiaoXiKuaiChuCan[] | null {
+function guiYiKuaiLieBiao(zhi: unknown): XiaoXiKuaiChuCan[] | null {
   let shuZu: unknown = zhi
   if (typeof shuZu === 'string') {
     const miao = shuZu.trim()
@@ -100,7 +99,7 @@ export function guiYiKuaiLieBiao(zhi: unknown): XiaoXiKuaiChuCan[] | null {
   return jieGuo.length > 0 ? jieGuo : null
 }
 
-export function fanGouKuaiCongXiaoXi(
+function fanGouKuaiCongXiaoXi(
   xiaoXi: Pick<消息, 'nei_rong' | 'lei_xing' | 'mei_ti_id' | 'mei_ti_url' | 'mei_ti_lei_bie'>,
 ): XiaoXiKuaiChuCan[] {
   const jieGuo: XiaoXiKuaiChuCan[] = []
@@ -201,7 +200,7 @@ export function keTiJiaoKuai(
   return jieGuo
 }
 
-export interface KuaiChaoXianQingKuang {
+interface KuaiChaoXianQingKuang {
   chaoXian: boolean
   yuanYin: 'kuaishu' | 'tupianshu' | 'zishu' | ''
 }
@@ -216,13 +215,6 @@ export function panDingKuaiChaoXian(kuai: XiaoXiKuai[]): KuaiChaoXianQingKuang {
   if (ziShu > XiaoXiPeiZhi.zuiDaXiaoXiChangDu) return { chaoXian: true, yuanYin: 'zishu' }
   return { chaoXian: false, yuanYin: '' }
 }
-
-export function kuaiYuLanDiZhi(kuai: Array<{ mei_ti_url?: string | null }>): string[] {
-  return kuai
-    .map((xiang) => xiang.mei_ti_url ?? '')
-    .filter((diZhi) => typeof diZhi === 'string' && diZhi.startsWith('blob:'))
-}
-
 
 export const ShuRuKongHangShou = '\u200B'
 

@@ -1,5 +1,6 @@
 import './env'
 import fs from 'fs'
+import { 记启动诊断 } from '../utils/启动诊断'
 
 function huoQuHuanJingBianLiang(ming: string, moRen: string = ''): string {
   return process.env[ming] || moRen
@@ -45,7 +46,7 @@ const MoRenWeiJinCiLieBiao = '强奸,轮奸,性侵,幼女,未成年人性行为,
 
 const MoRenShuRuWeiJinCiLieBiao = `${MoRenWeiJinCiLieBiao},恐怖袭击,制造爆炸物,煽动分裂国家,颠覆国家政权,极端组织招募,约炮,裸聊,援交,有偿一夜情,上门特殊服务,博彩,赌球,刷单返利,转账解冻,加微信领钱`
 
-export function huoQuQiDongHuanJingCuoWu(huanJing: string | undefined): string | null {
+function huoQuQiDongHuanJingCuoWu(huanJing: string | undefined): string | null {
   if (huanJing !== undefined && huanJing !== '' && heFaYunXingHuanJingLieBiao.includes(huanJing)) {
     return null
   }
@@ -67,7 +68,7 @@ if (shiFouShengChan) {
     throw new Error('启动失败：生产环境 INTERNAL_TOKEN 必填且长度≥32字节，请在部署环境中配置强随机内部令牌')
   }
 } else if (rawInternalToken && rawInternalToken.trim() !== '' && rawInternalToken.trim().length < 16) {
-  console.warn('[配置警告] INTERNAL_TOKEN 长度不足16字节，内部调用鉴别强度偏弱')
+  记启动诊断('warn', 'INTERNAL_TOKEN 长度不足16字节，内部调用鉴别强度偏弱')
 }
 const rawGaoJingShouJianRen = huoQuHuanJingBianLiang('GAO_JING_SHOU_JIAN_REN', '')
 const gaoJingShengMingJiangJi = huoQuHuanJingBianLiang('GAO_JING_SHENG_MING_JIANG_JI', 'false') === 'true'
@@ -80,7 +81,7 @@ if (shiFouShengChan) {
     throw new Error('启动失败：生产环境缺少 MAGPIE_MO_XING_CHI_MI_YAO 或为占位符，请在部署环境中配置有效的模型接口密钥')
   }
 } else if (!moRenMoXingMiYao || moRenMoXingMiYao.trim() === '') {
-  console.warn('[配置警告] 开发/测试环境未设置 MAGPIE_MO_XING_CHI_MI_YAO，AI 功能将不可用')
+  记启动诊断('warn', '开发/测试环境未设置 MAGPIE_MO_XING_CHI_MI_YAO，AI 功能将不可用')
 }
 
 const jwtMiYaoZhi = huoQuJiMi('JWT_SECRET')
@@ -89,14 +90,14 @@ if (jwtMiYaoZhi.length > 0 && jwtMiYaoZhi.length < 32) {
 }
 
 if (shiFouShengChan && !process.env.MEI_TI_QIAN_MING_MI_YAO && !process.env.MEI_TI_QIAN_MING_MI_YAO_FILE) {
-  console.warn('[配置警告] 生产环境未设置 MEI_TI_QIAN_MING_MI_YAO，媒体签名密钥将从 JWT 密钥派生独立子钥；建议显式配置独立密钥以彻底隔离密钥面')
+  记启动诊断('warn', '生产环境未设置 MEI_TI_QIAN_MING_MI_YAO，媒体签名密钥将从 JWT 密钥派生独立子钥；建议显式配置独立密钥以彻底隔离密钥面')
 }
 
 const redisLianJieZhi = huoQuHuanJingBianLiang('REDIS_URL', '')
 if (shiFouShengChan && !huoQuJiMi('REDIS_PASSWORD')) {
   throw new Error('启动失败：生产环境缺少 REDIS_PASSWORD，请在部署环境中配置与 redis-server --requirepass 一致的密码')
 } else if (!shiFouShengChan && redisLianJieZhi && !redisLianJieZhi.includes('@')) {
-  console.warn('[配置警告] REDIS_URL 未包含密码，Redis 处于无认证状态；请配置形如 redis://:<密码>@localhost:6379 的连接串')
+  记启动诊断('warn', 'REDIS_URL 未包含密码，Redis 处于无认证状态；请配置形如 redis://:<密码>@localhost:6379 的连接串')
 }
 
 export const peiZhi = {
@@ -140,9 +141,6 @@ export const peiZhi = {
     fangWenMiYaoMiMa: huoQuJiMi('ALIYUN_ACCESS_KEY_SECRET'),
     qianMing: huoQuHuanJingBianLiang('ALIYUN_SMS_SIGN_NAME', ''),
     moBanDaiMa: huoQuHuanJingBianLiang('ALIYUN_SMS_TEMPLATE_CODE', ''),
-    // 通知短信（反馈提醒等业务通知）走短信服务 dysmsapi，模板须在阿里云审核通过后填这里。
-    // 当前账号是个人主体，没有短信资质，通知通道默认不启用，只按日志 + 管理端标记降级；
-    // 将来注册企业主体后补资质与模板即可，不需要改代码。
     tongZhiMoBanDaiMa: huoQuHuanJingBianLiang('ALIYUN_SMS_TONG_ZHI_TEMPLATE_CODE', ''),
     gongYingShang: huoQuHuanJingBianLiang('ALIYUN_SMS_PROVIDER', 'dysms'),
   },

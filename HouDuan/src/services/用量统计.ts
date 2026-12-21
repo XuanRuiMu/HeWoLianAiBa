@@ -2,7 +2,7 @@ import { 数据库 } from '../数据库'
 import { redis } from '../redis'
 import { debug日志 } from '../utils/debug日志'
 
-export interface ShiYongLiangJiLu {
+interface ShiYongLiangJiLu {
   模型类型: string
   模型: string
   shuRuToken: number
@@ -12,7 +12,7 @@ export interface ShiYongLiangJiLu {
   用户ID?: string
 }
 
-export interface YongLiangHuiZong {
+interface YongLiangHuiZong {
   模型类型: string
   ciShu: number
   shuRuToken: number

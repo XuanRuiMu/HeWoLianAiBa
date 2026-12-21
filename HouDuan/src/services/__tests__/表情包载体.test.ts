@@ -18,8 +18,8 @@ function tu(faSongZhe: 'yonghu' | 'jiaose'): DuiHuaLiShiXiang {
 
 function zaoShuRu(gengDuo: Record<string, unknown> = {}): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: { nian_ling: 24, ie_lei_xing: 'E', re_shen_lei_xing: '快热' },
     hao_gan_du: { guan_xi_jie_duan: '暧昧', zong_fen: 500 },
     dui_hua_li_shi: [],
@@ -232,8 +232,8 @@ describe('节奏与回敬', () => {
   })
 
   it('不再拿角色 ID 抽签：同一人设不同角色 ID 节奏一致', () => {
-    const jiZhun = panDuanBiaoQingZaiTi(zaoShuRu({ jiao_se_id: 'j-1' }), zaoCeLue())
-    const chongFu = panDuanBiaoQingZaiTi(zaoShuRu({ jiao_se_id: 'j-1' }), zaoCeLue())
+    const jiZhun = panDuanBiaoQingZaiTi(zaoShuRu({ jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }), zaoCeLue())
+    const chongFu = panDuanBiaoQingZaiTi(zaoShuRu({ jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }), zaoCeLue())
     expect(chongFu.qiWangJianGeLunShu).toBe(jiZhun.qiWangJianGeLunShu)
     const qiTa = Array.from(
       { length: 12 },

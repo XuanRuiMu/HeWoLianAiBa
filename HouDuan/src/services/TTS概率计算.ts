@@ -7,8 +7,6 @@ const 基础概率 = TtsPeiZhi.jiChuGaiLv
 const 概率上限 = TtsPeiZhi.gaiLvShangXian
 const 概率下限 = TtsPeiZhi.gaiLvXiaXian
 
-export const TtsDouDongFuDu = TtsPeiZhi.douDongFuDu
-
 const 关系阶段系数: Record<string, number> = {
   冷淡: 0.5,
   疏远: 0.5,
@@ -56,7 +54,7 @@ function 计算人设系数(角色: AIJiaoSeXinXi): number {
 
 function 计算关系阶段系数(好感度: HaoGanDuXinXi | null): number {
   if (!好感度) return 1.0
-  
+
   return 关系阶段系数[GuiFanGuanXiJieDuanMing(好感度.guan_xi_jie_duan)] || 1.0
 }
 
@@ -86,7 +84,7 @@ function 生成随机抖动(随机数: number = Math.random()): number {
   return 1 - TtsPeiZhi.douDongFuDu + 随机数 * TtsPeiZhi.douDongFuDu * 2
 }
 
-export interface TTS概率计算输入 {
+interface TTS概率计算输入 {
   角色: AIJiaoSeXinXi
   好感度: HaoGanDuXinXi | null
   策略?: DirectorCeLue

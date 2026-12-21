@@ -254,7 +254,7 @@ function xuanZeXingBie(xingBie: 性别用户形态) {
   color: var(--kapian-shuoming-wenben);
   cursor: pointer;
   transition-property: border-color, box-shadow, transform, color, background-color;
-  transition-duration: 0.3s;
+  transition-duration: var(--dongxiao-man);
   transition-timing-function: var(--quxian-biao-zhun);
   min-width: 0;
   -webkit-user-select: none;

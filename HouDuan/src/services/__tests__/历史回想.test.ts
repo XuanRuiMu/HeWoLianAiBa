@@ -20,7 +20,7 @@ describe('历史回想', () => {
         { ID: 'c', 发送者: 'jiaose', 创建时间: '2026-11-03T10:00:00Z', 已撤回: true, 回想文本: '上次你说想学做菜' },
       ],
     })
-    const jieGuo = await huiXiangLiShiYuanWen('u-1', 'j-1', '之前听你说喜欢吃火锅')
+    const jieGuo = await huiXiangLiShiYuanWen('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '之前听你说喜欢吃火锅')
     expect(jieGuo.zhaoDao).toBe(true)
     expect(jieGuo.yuanWen).toHaveLength(2)
     const wenBen = jieGuo.yuanWen.join('\n')
@@ -30,22 +30,22 @@ describe('历史回想', () => {
 
   it('查无时返回 buZu=true，让 AI 照实说没印象', async () => {
     chaXunMock.mockResolvedValue({ rows: [] })
-    const jieGuo = await huiXiangLiShiYuanWen('u-1', 'j-1', '之前听你说去过月球')
+    const jieGuo = await huiXiangLiShiYuanWen('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '之前听你说去过月球')
     expect(jieGuo.zhaoDao).toBe(false)
     expect(jieGuo.buZu).toBe(true)
   })
 
   it('数据库异常时按查无处理，不抛错', async () => {
     chaXunMock.mockRejectedValue(new Error('db down'))
-    const jieGuo = await huiXiangLiShiYuanWen('u-1', 'j-1', '之前听你说喜欢火锅')
+    const jieGuo = await huiXiangLiShiYuanWen('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '之前听你说喜欢火锅')
     expect(jieGuo.zhaoDao).toBe(false)
     expect(jieGuo.buZu).toBe(true)
   })
 
   it('空查询或缺ID不进入数据库', async () => {
-    expect((await huiXiangLiShiYuanWen('', 'j-1', '搜')).zhaoDao).toBe(false)
-    expect((await huiXiangLiShiYuanWen('u-1', '', '搜')).zhaoDao).toBe(false)
-    expect((await huiXiangLiShiYuanWen('u-1', 'j-1', '   ')).zhaoDao).toBe(false)
+    expect((await huiXiangLiShiYuanWen('', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '搜')).zhaoDao).toBe(false)
+    expect((await huiXiangLiShiYuanWen('11111111-1111-4111-8111-111111111111', '', '搜')).zhaoDao).toBe(false)
+    expect((await huiXiangLiShiYuanWen('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '   ')).zhaoDao).toBe(false)
     expect(chaXunMock).not.toHaveBeenCalled()
   })
 })

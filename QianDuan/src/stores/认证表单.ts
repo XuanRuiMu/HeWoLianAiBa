@@ -70,7 +70,7 @@ function qianYiZiLiaoShuJu(yuanShuJu: unknown): ZiLiaoShuJuNeiRong | null {
   return xinFeng.shuJu
 }
 
-export interface 心目中的TA表单 {
+interface 心目中的TA表单 {
   weiXinMing: string
   zhenShiMing: string
   nianLing: string

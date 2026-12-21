@@ -66,7 +66,7 @@ describe('冲突弧服务：升档链、化解、计数、查询', () => {
     for (const shiYou of ['拿我家人开玩笑', '又提分手威胁', '骂人还拉黑']) {
       读档返回(dangQian)
       查询.mockResolvedValueOnce({ rows: [{ 冲突状态: dangQian }], rowCount: 1 })
-      const jieGuo = await shengJiChongTu('u-1', 'j-1', shiYou)
+      const jieGuo = await shengJiChongTu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', shiYou)
       expect(jieGuo.chengGong).toBe(true)
       expect(jieGuo.shengJi).toBe(true)
       lian.push({ cong: dangQian, dao: jieGuo.zhuangTai as string })
@@ -84,31 +84,31 @@ describe('冲突弧服务：升档链、化解、计数、查询', () => {
       expect(String(yuJu)).toContain('AND "冲突状态" = $5')
       expect(String(yuJu)).not.toMatch(/NOW\(\)|INTERVAL|AGE\(|EXTRACT\(/i)
     }
-    expect(shengJiDiaoYong[0][1]).toEqual(['u-1', 'j-1', 'lengZhan', '拿我家人开玩笑', 'wu'])
-    expect(shengJiDiaoYong[1][1]).toEqual(['u-1', 'j-1', 'huiBi', '又提分手威胁', 'lengZhan'])
-    expect(shengJiDiaoYong[2][1]).toEqual(['u-1', 'j-1', 'yiDuBuHui', '骂人还拉黑', 'huiBi'])
+    expect(shengJiDiaoYong[0][1]).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'lengZhan', '拿我家人开玩笑', 'wu'])
+    expect(shengJiDiaoYong[1][1]).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'huiBi', '又提分手威胁', 'lengZhan'])
+    expect(shengJiDiaoYong[2][1]).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'yiDuBuHui', '骂人还拉黑', 'huiBi'])
   })
 
   it('已在最高档时严重冒犯只维持同级并刷新事由，不再升档', async () => {
     读档返回('yiDuBuHui', '旧事由', 2)
     查询.mockResolvedValueOnce({ rows: [{ 冲突状态: 'yiDuBuHui' }], rowCount: 1 })
-    const jieGuo = await shengJiChongTu('u-1', 'j-1', '又骂了一次')
+    const jieGuo = await shengJiChongTu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '又骂了一次')
     expect(jieGuo).toEqual({ chengGong: true, shengJi: false, zhuangTai: 'yiDuBuHui' })
     const [, canShu] = 查询.mock.calls[1]
-    expect(canShu).toEqual(['u-1', 'j-1', 'yiDuBuHui', '又骂了一次', 'yiDuBuHui'])
+    expect(canShu).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'yiDuBuHui', '又骂了一次', 'yiDuBuHui'])
   })
 
   it('档位被并发修改导致守卫不中时升档失败且不改状态', async () => {
     读档返回('lengZhan')
     查询.mockResolvedValueOnce({ rows: [], rowCount: 0 })
-    const jieGuo = await shengJiChongTu('u-1', 'j-1', '事由')
+    const jieGuo = await shengJiChongTu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '事由')
     expect(jieGuo).toEqual({ chengGong: false, shengJi: false, zhuangTai: 'lengZhan' })
     expect(查询).toHaveBeenCalledTimes(2)
   })
 
   it('化解：任何档位归零，事由清空，升级计数清零，无任何时间条件', async () => {
     查询.mockResolvedValueOnce({ rows: [{ 冲突状态: 'wu' }], rowCount: 1 })
-    const chengGong = await huaJieChongTu('u-1', 'j-1')
+    const chengGong = await huaJieChongTu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(chengGong).toBe(true)
     const [yuJu, canShu] = 查询.mock.calls[0]
     expect(String(yuJu)).toContain('"冲突状态" = \'wu\'')
@@ -117,54 +117,54 @@ describe('冲突弧服务：升档链、化解、计数、查询', () => {
     expect(String(yuJu)).toContain('AND "冲突状态" <> \'wu\'')
     expect(String(yuJu)).toContain('RETURNING *')
     expect(String(yuJu)).not.toMatch(/NOW\(\)|INTERVAL|AGE\(|EXTRACT\(/i)
-    expect(canShu).toEqual(['u-1', 'j-1'])
+    expect(canShu).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'])
   })
 
   it('无冲突时化解返回 false，不发无效写', async () => {
     查询.mockResolvedValueOnce({ rows: [], rowCount: 0 })
-    expect(await huaJieChongTu('u-2', 'j-2')).toBe(false)
+    expect(await huaJieChongTu('22222222-2222-4222-8222-222222222222', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).toBe(false)
   })
 
   it('敷衍计数只加一且要求弧内状态，返回新计数', async () => {
     查询.mockResolvedValueOnce({ rows: [{ ji_shu: 3 }], rowCount: 1 })
-    const jiShu = await diZengFuYanJiShu('u-1', 'j-1')
+    const jiShu = await diZengFuYanJiShu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(jiShu).toBe(3)
     const [yuJu, canShu] = 查询.mock.calls[0]
     expect(String(yuJu)).toContain('"冲突升级计数" = "冲突升级计数" + 1')
     expect(String(yuJu)).toContain('AND "冲突状态" <> \'wu\'')
     expect(String(yuJu)).not.toMatch(/NOW\(\)|INTERVAL|AGE\(|EXTRACT\(/i)
-    expect(canShu).toEqual(['u-1', 'j-1'])
+    expect(canShu).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'])
   })
 
   it('查询按用户ID加角色ID定位，非法档位回退为 wu，无行返回 null', async () => {
     读档返回('lengZhan', '事由A', 2)
-    const xinXi = await huoQuChongTuXinXi('u-1', 'j-1')
+    const xinXi = await huoQuChongTuXinXi('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(xinXi).toEqual({ zhuangTai: 'lengZhan', shiYou: '事由A', shengJiJiShu: 2 })
     const [yuJu, canShu] = 查询.mock.calls[0]
     expect(String(yuJu)).toContain('FROM "好感度"')
     expect(String(yuJu)).toContain('WHERE "用户ID" = $1 AND "角色ID" = $2')
-    expect(canShu).toEqual(['u-1', 'j-1'])
+    expect(canShu).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'])
 
     查询.mockResolvedValueOnce({ rows: [造关系行('luanXieDe', '', -5)] })
-    const jieGuo = await huoQuChongTuXinXi('u-3', 'j-3')
+    const jieGuo = await huoQuChongTuXinXi('33333333-3333-4333-8333-333333333333', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')
     expect(jieGuo).toEqual({ zhuangTai: 'wu', shiYou: '', shengJiJiShu: 0 })
 
     查询.mockResolvedValueOnce({ rows: [] })
-    expect(await huoQuChongTuXinXi('u-4', 'j-4')).toBeNull()
+    expect(await huoQuChongTuXinXi('44444444-4444-4444-8444-444444444444', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd')).toBeNull()
     查询.mockResolvedValueOnce({ rows: [] })
-    expect(await huoQuChongTuZhuangTai('u-4', 'j-4')).toBe('wu')
+    expect(await huoQuChongTuZhuangTai('44444444-4444-4444-8444-444444444444', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd')).toBe('wu')
   })
 
   it('标记已读复用「消息.已读」写入路径，非法ID被过滤，空列表不发语句', async () => {
     const heFa = '3f2504e0-4f89-11d3-9a0c-0305e82c3301'
-    await biaoJiXiaoXiYiDu('u-1', 'j-1', [heFa, '不是uuid', '', 123 as unknown as string])
+    await biaoJiXiaoXiYiDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', [heFa, '不是uuid', '', 123 as unknown as string])
     const [yuJu, canShu] = 查询.mock.calls[0]
     expect(String(yuJu)).toContain('UPDATE "消息" SET "已读" = true')
     expect(String(yuJu)).toContain('WHERE "用户ID" = $1 AND "角色ID" = $2 AND "ID" = ANY($3::uuid[])')
-    expect(canShu).toEqual(['u-1', 'j-1', [heFa]])
+    expect(canShu).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', [heFa]])
 
     查询.mockClear()
-    await biaoJiXiaoXiYiDu('u-1', 'j-1', ['bad-id'])
+    await biaoJiXiaoXiYiDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', ['bad-id'])
     expect(查询).not.toHaveBeenCalled()
   })
 

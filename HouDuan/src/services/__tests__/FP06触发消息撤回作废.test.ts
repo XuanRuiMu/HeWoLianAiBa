@@ -65,7 +65,7 @@ beforeEach(() => {
       return { rows: xiaoXiZhuangTaiRows(lieBiao) }
     }
     if (wenBen.includes('FROM "角色" WHERE "ID" = $1')) {
-      return { rows: [{ 用户ID: 'u-1', 是否渣型: false }] }
+      return { rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111', 是否渣型: false }] }
     }
     if (wenBen.includes('FROM "好感度" WHERE')) {
       return { rows: [{ 总分: 900, 关系阶段: '热恋' }] }
@@ -146,7 +146,7 @@ describe('结局结算的撤回作废兜底', () => {
         },
       }
     })
-    const jieGuo = await chuLiYouXiJieShu('u-1', 'j-1', 'sheng_li_ai_qing', { lei_xing: '测试' }, ['m-1'])
+    const jieGuo = await chuLiYouXiJieShu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'sheng_li_ai_qing', { lei_xing: '测试' }, ['m-1'])
     expect(jieGuo).toBeNull()
     expect(ZhiXingJiLu).toContain('BEGIN')
     expect(ZhiXingJiLu).toContain('ROLLBACK')
@@ -155,7 +155,7 @@ describe('结局结算的撤回作废兜底', () => {
 
   it('触发消息未撤回时正常提交结局', async () => {
     sheZhiCheHui(['m-1'], false)
-    const jieGuo = await chuLiYouXiJieShu('u-1', 'j-1', 'sheng_li_ai_qing', { lei_xing: '测试' }, ['m-1'])
+    const jieGuo = await chuLiYouXiJieShu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'sheng_li_ai_qing', { lei_xing: '测试' }, ['m-1'])
     expect(jieGuo?.jie_guo_lei_xing).toBe('sheng_li_ai_qing')
     expect(jieGuo?.ke_ji_xu_liao_tian).toBe(true)
     expect(ZhiXingJiLu).toContain('COMMIT')
@@ -163,7 +163,7 @@ describe('结局结算的撤回作废兜底', () => {
   })
 
   it('未提供触发消息ID时保持原行为，正常结算', async () => {
-    const jieGuo = await chuLiYouXiJieShu('u-1', 'j-1', 'shi_bai_guo_zao_biao_bai', { lei_xing: '过早表白' })
+    const jieGuo = await chuLiYouXiJieShu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'shi_bai_guo_zao_biao_bai', { lei_xing: '过早表白' })
     expect(jieGuo?.jie_guo_lei_xing).toBe('shi_bai_guo_zao_biao_bai')
     expect(jieGuo?.ke_ji_xu_liao_tian).toBe(false)
     expect(ZhiXingJiLu).toContain('COMMIT')

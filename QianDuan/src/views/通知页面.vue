@@ -1,5 +1,5 @@
 <template>
-  <div class="tongzhi-yemian">
+  <div ref="页根" class="tongzhi-yemian">
     <div class="tongzhi-rongqi">
       <header class="tongzhi-dingbu">
         <div class="tongzhi-biaoti-zu">
@@ -96,10 +96,13 @@ import { weiDuFengDing } from '@/utils/未读封顶'
 import RequestError from '@/components/请求错误.vue'
 import ZhuangTaiJuZhongKe from '@/components/状态居中壳.vue'
 import { use前台错误 } from '@/composables/use前台错误'
+import { use页面就绪 } from '@/composables/use页面就绪'
 
 const 通知仓库 = 使用通知仓库()
 const caoZuoZhong = ref(false)
 const { cuoWu: qianTaiCuoWu, zhuangTai: qianTaiZhuangTai, yunXing, chongShi } = use前台错误()
+const 页根 = ref<HTMLElement | null>(null)
+const { 首屏就绪 } = use页面就绪(() => 页根.value)
 
 const jiaoChiShu = computed(() => weiDuFengDing(通知仓库.weiDuShu))
 
@@ -135,9 +138,10 @@ async function biaoJiQuanBuYiDu() {
   caoZuoZhong.value = false
 }
 
-onMounted(() => {
-  if (!通知仓库.yiJiaZaiGuo) void jiaZaiTongZhi()
+onMounted(async () => {
+  if (!通知仓库.yiJiaZaiGuo) await jiaZaiTongZhi()
   通知仓库.lianJieSocket()
+  await 首屏就绪()
 })
 </script>
 
@@ -259,7 +263,7 @@ onMounted(() => {
   border: 1px solid var(--boli-biankuang);
   font-size: 13px;
   font-weight: 600;
-  transition: background 0.2s ease, opacity 0.2s ease;
+  transition: background var(--dongxiao-biaozhun) ease, opacity var(--dongxiao-biaozhun) ease;
 }
 
 .quanbu-anniu svg {
@@ -335,9 +339,9 @@ onMounted(() => {
   border-radius: var(--yuanjiao-zhong);
   cursor: pointer;
   transition:
-    background 0.18s ease,
-    border-color 0.18s ease,
-    transform 0.18s ease;
+    background var(--dongxiao-biaozhun) ease,
+    border-color var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) ease;
 }
 
 .tongzhi-xiang:hover {
@@ -419,7 +423,7 @@ onMounted(() => {
   color: var(--tongzhi-fen-wenben);
   font-size: 12px;
   font-weight: 600;
-  transition: background 0.18s ease, transform 0.18s ease;
+  transition: background var(--dongxiao-biaozhun) ease, transform var(--dongxiao-biaozhun) ease;
 }
 
 :root[data-theme='light'] .yidu-anniu {
@@ -443,11 +447,11 @@ onMounted(() => {
 }
 
 .liebiao-guodu-enter-active {
-  transition: all 0.35s var(--quxian-biao-zhun);
+  transition: all var(--dongxiao-te-man) var(--quxian-biao-zhun);
 }
 
 .liebiao-guodu-leave-active {
-  transition: all 0.25s var(--quxian-biao-zhun);
+  transition: all var(--dongxiao-man) var(--quxian-biao-zhun);
 }
 
 .liebiao-guodu-enter-from {
@@ -461,7 +465,7 @@ onMounted(() => {
 }
 
 .liebiao-guodu-move {
-  transition: transform 0.35s var(--quxian-biao-zhun);
+  transition: transform var(--dongxiao-te-man) var(--quxian-biao-zhun);
 }
 
 @media (max-width: 480px) {

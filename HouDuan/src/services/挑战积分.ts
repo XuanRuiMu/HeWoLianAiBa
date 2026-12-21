@@ -17,7 +17,7 @@ import {
   type 性别展示形态,
 } from '../utils/性别'
 
-export interface TiaoZhanDuiJuXinXi {
+interface TiaoZhanDuiJuXinXi {
   id: string
   jiao_se_id: string
   wan_jia_xing_bie: 性别展示形态
@@ -27,7 +27,7 @@ export interface TiaoZhanDuiJuXinXi {
   chuang_jian_shi_jian: string
 }
 
-export interface PaiHangXiangMu {
+interface PaiHangXiangMu {
   pai_ming: number
   yong_hu_ming: string
   ji_fen: number
@@ -38,7 +38,7 @@ export interface PaiHangXiangMu {
   zui_gao_lian_sheng: number
 }
 
-export interface ZuBieGaiKuang {
+interface ZuBieGaiKuang {
   zu_bie: ZuBie
   ji_fen: number | null
   duan_wei: string | null

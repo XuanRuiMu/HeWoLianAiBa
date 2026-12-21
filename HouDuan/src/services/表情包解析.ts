@@ -3,9 +3,9 @@ import { 微信表情按情绪 } from './表情码表'
 import { 解析表情 } from './表情标记'
 import { 取全部启用, 按短名查, type 表情包条目 } from './表情包库'
 
-export type JieXiLaiYuan = '图库' | '微信表情' | '未命中'
+type JieXiLaiYuan = '图库' | '微信表情' | '未命中'
 
-export type JieXiFangShi = '精确' | '归一' | '微信名' | '唯一子串' | '未命中'
+type JieXiFangShi = '精确' | '归一' | '微信名' | '唯一子串' | '未命中'
 
 export interface JieXiJieGuo {
   laiYuan: JieXiLaiYuan

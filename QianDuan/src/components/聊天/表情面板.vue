@@ -370,7 +370,7 @@ onBeforeUnmount(qingLiEmojiZiYuan)
   font-size: var(--biaoqing-danyuan-tu-biao);
   line-height: 1;
   cursor: pointer;
-  transition: background-color 0.15s var(--quxian-biao-zhun), transform 0.15s var(--quxian-biao-zhun);
+  transition: background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .weixin-biaoqing-xiangmu {
@@ -386,7 +386,7 @@ onBeforeUnmount(qingLiEmojiZiYuan)
   background: transparent;
   color: var(--wenben-zhuse);
   cursor: pointer;
-  transition: background-color 0.15s var(--quxian-biao-zhun), transform 0.15s var(--quxian-biao-zhun);
+  transition: background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 @media (hover: hover) {
@@ -497,8 +497,8 @@ onBeforeUnmount(qingLiEmojiZiYuan)
   color: var(--wenben-zhuse);
   cursor: pointer;
   transition:
-    background-color 0.15s var(--quxian-biao-zhun),
-    border-color 0.15s var(--quxian-biao-zhun);
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 @media (hover: hover) {

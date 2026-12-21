@@ -1,13 +1,13 @@
 import { baoCunShuJu, duQuShuJu } from './本地存储'
 
-export interface DaiFaXiang {
+interface DaiFaXiang {
   jian: string
   lei_xing: string
   zai_he: Record<string, unknown> & MiDengJianZaiTi
   shi_jian_chuo: number
 }
 
-export interface MiDengJianZaiTi {
+interface MiDengJianZaiTi {
   mi_deng_jian?: string | null
 }
 
@@ -53,19 +53,7 @@ function tongZhiBianGeng(): void {
   }
 }
 
-export function jiaRuFaJianXiang(
-  lei_xing: string,
-  zai_he: Record<string, unknown> & MiDengJianZaiTi,
-): string {
-  const jian = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-  const lieBiao = duQuLieBiao()
-  lieBiao.push({ jian, lei_xing, zai_he, shi_jian_chuo: Date.now() })
-  baoCunShuJu(FaJianXiangJian, lieBiao.slice(-100))
-  tongZhiBianGeng()
-  return jian
-}
-
-export function yiChuFaJianXiang(jian: string): void {
+function yiChuFaJianXiang(jian: string): void {
   baoCunShuJu(
     FaJianXiangJian,
     duQuLieBiao().filter((x) => x.jian !== jian),
@@ -77,7 +65,7 @@ export function duQuDaiFaSongShu(): number {
   return duQuLieBiao().length
 }
 
-export function tiaoMuMiDengJian(jian: string): string | null {
+function tiaoMuMiDengJian(jian: string): string | null {
   const lieBiao = duQuLieBiao()
   const xiang = lieBiao.find((x) => x.jian === jian)
   if (!xiang) return null
@@ -94,22 +82,4 @@ export function jianTingDaiFaSong(ting: (shu: number) => void): () => void {
   return () => {
     JianTingZhe.delete(ting)
   }
-}
-
-export async function chongFaFaJianXiang(faSong: (xiang: DaiFaXiang) => Promise<unknown>): Promise<{ cheng_gong: number; shi_bai: number }> {
-  const lieBiao = duQuLieBiao()
-  let cheng_gong = 0
-  let shi_bai = 0
-  for (const xiang of lieBiao) {
-    const miDengJian = tiaoMuMiDengJian(xiang.jian)
-    if (miDengJian) xiang.zai_he.mi_deng_jian = miDengJian
-    try {
-      await faSong(xiang)
-      yiChuFaJianXiang(xiang.jian)
-      cheng_gong += 1
-    } catch {
-      shi_bai += 1
-    }
-  }
-  return { cheng_gong, shi_bai }
 }

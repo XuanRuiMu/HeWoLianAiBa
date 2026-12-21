@@ -18,29 +18,29 @@ export function 验证用户名(值: unknown): 值 is string {
   return !peiZhi.yongHuMing.teShuZiFu.test(值.trim())
 }
 
-export function 验证性别(值: unknown): 值 is string {
+function 验证性别(值: unknown): 值 is string {
   return typeof 值 === 'string' && 是可识别性别(值)
 }
 
-export function 验证聊天内容(值: unknown): 值 is string {
+function 验证聊天内容(值: unknown): 值 is string {
   return typeof 值 === 'string' && 值.length <= 500
 }
 
-export const 反馈聊天页面集合: readonly string[] = ['liaoTian', 'haoYouLiaoTian']
+const 反馈聊天页面集合: readonly string[] = ['liaoTian', 'haoYouLiaoTian']
 
-export const 反馈聊天分类集合: readonly string[] = ['aiLiaoTian', 'biaoQingBao', 'yuYin', 'qiTa']
+const 反馈聊天分类集合: readonly string[] = ['aiLiaoTian', 'biaoQingBao', 'yuYin', 'qiTa']
 
-export const 反馈通用分类集合: readonly string[] = ['gongNengYiChang', 'jieMianXianShi', 'tiYanJianYi', 'qiTa']
+const 反馈通用分类集合: readonly string[] = ['gongNengYiChang', 'jieMianXianShi', 'tiYanJianYi', 'qiTa']
 
 export const 反馈全部分类集合: readonly string[] = [...反馈聊天分类集合, ...反馈通用分类集合]
 
 export const 反馈状态集合: readonly string[] = ['xinJian', 'chuLiZhong', 'yiJieJue', 'yiJuJue', 'yiCheHui']
 
-export const 反馈消息类型集合: readonly string[] = ['wenben', 'xitong', 'neiXinHuoDong', 'tuPian', 'biaoQingBao', 'yuYin', 'wenJian']
+const 反馈消息类型集合: readonly string[] = ['wenben', 'xitong', 'neiXinHuoDong', 'tuPian', 'biaoQingBao', 'yuYin', 'wenJian']
 
-export const 反馈发送者类型集合: readonly string[] = ['yonghu', 'jiaose', 'xitong']
+const 反馈发送者类型集合: readonly string[] = ['yonghu', 'jiaose', 'xitong']
 
-export const 反馈标签按分类: Readonly<Record<string, readonly string[]>> = {
+const 反馈标签按分类: Readonly<Record<string, readonly string[]>> = {
   aiLiaoTian: [
     'biaoQianHuiFuZhiLiangCha',
     'biaoQianRenSheBuFu',
@@ -62,10 +62,10 @@ export const 反馈标签按分类: Readonly<Record<string, readonly string[]>> 
   ],
 }
 
-export const 反馈正文最少字数 = 10
-export const 反馈正文最多字数 = 1000
+const 反馈正文最少字数 = 10
+const 反馈正文最多字数 = 1000
 
-export function 反馈页面允许分类(页面标识: string): readonly string[] {
+function 反馈页面允许分类(页面标识: string): readonly string[] {
   return 反馈聊天页面集合.includes(页面标识) ? 反馈聊天分类集合 : 反馈通用分类集合
 }
 
@@ -157,7 +157,7 @@ export function 验证反馈提交内容(内容: FanKuiTiJiaoNeiRong): string | 
   return null
 }
 
-export function 获取请求字符串(
+function 获取请求字符串(
   请求: Request,
   键: string,
   备用键?: string,

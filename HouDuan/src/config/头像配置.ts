@@ -24,21 +24,9 @@ export const TouXiangPeiZhi = {
   houBeiDuiLieZuiDaTiaoShu: duQuZhengShu('TOU_XIANG_HOU_BEI_DUI_LIE_ZUI_DA_TIAO_SHU', 200),
 } as const
 
-export const TouXiangYanJingShuXian = '目光望向画面侧边，不与观看者对视'
-
-export const QiZhiQiDiao = {
-  冷感: '阴郁',
-  沉稳: '平静',
-  文艺: '平静',
-  温柔: '明朗',
-  活泼: '明朗',
-} as const
-
-export type TouXiangQiZhi = keyof typeof QiZhiQiDiao
+export type TouXiangQiZhi = '冷感' | '沉稳' | '文艺' | '温柔' | '活泼'
 
 export type QingXuJiDiao = '阴郁' | '平静' | '明朗'
-
-export const JiDiaoYanJinShunXu: readonly QingXuJiDiao[] = ['阴郁', '平静', '明朗']
 
 export const JiDiaoQiZhi: Record<QingXuJiDiao, TouXiangQiZhi> = {
   阴郁: '冷感',
@@ -71,9 +59,4 @@ export function 推导情绪基调(xingGeWenBen: string): QingXuJiDiao {
   if (yinYuCi.some((ci) => xingGeWenBen.includes(ci))) return '阴郁'
   if (mingLangCi.some((ci) => xingGeWenBen.includes(ci))) return '明朗'
   return '平静'
-}
-
-export function qianJinJiDiao(dangQian: QingXuJiDiao): QingXuJiDiao {
-  const suoYin = JiDiaoYanJinShunXu.indexOf(dangQian)
-  return JiDiaoYanJinShunXu[Math.min(suoYin + 1, JiDiaoYanJinShunXu.length - 1)]
 }

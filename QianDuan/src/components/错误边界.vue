@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import { 前端日志 } from '@/utils/前端日志'
 import { ref, computed, onErrorCaptured } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { 强制刷新当前页面 } from '@/utils/页面刷新'
@@ -113,7 +114,7 @@ onErrorCaptured((cuoWu, shiLi, xinXi) => {
     shiJianChuo: Date.now(),
   }
   emit('cuoWuBuHuo', xinXiRong)
-  if (import.meta.env.DEV) console.error('[错误边界] 捕获渲染错误:', cuoWu, xinXi)
+  前端日志.error('错误边界', '捕获渲染错误', { cuoWu, xinXi })
   return false
 })
 

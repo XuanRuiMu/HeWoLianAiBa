@@ -53,7 +53,7 @@ function zhuangHuaBiaoQingXing(hang: Record<string, unknown>, 用户ID: string):
   }
 }
 
-export const BiaoQingYuJu = {
+const BiaoQingYuJu = {
   查列表: `
   SELECT b."ID" AS id, b."媒体ID" AS mei_ti_id, m."SHA256" AS sha256, m."MIME" AS mime,
          b."短名" AS duan_ming, b."排序" AS pai_xu, b."创建时间" AS chuang_jian_shi_jian
@@ -91,7 +91,7 @@ export const BiaoQingYuJu = {
   取登记锁: `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
 } as const
 
-export function biaoQingDengJiSuoJian(用户ID: string): string {
+function biaoQingDengJiSuoJian(用户ID: string): string {
   return `biaoqing-dengji:${用户ID}`
 }
 

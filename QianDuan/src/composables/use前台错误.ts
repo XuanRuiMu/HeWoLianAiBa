@@ -1,10 +1,10 @@
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
 import { 归一前台错误, type QianTaiCuoWu } from '@/utils/前台错误'
 
-export type QianTaiZhuangTai = 'idle' | 'loading' | 'error'
-export type QianTaiChongShiDongZuo = () => Promise<unknown> | unknown
+type QianTaiZhuangTai = 'idle' | 'loading' | 'error'
+type QianTaiChongShiDongZuo = () => Promise<unknown> | unknown
 
-export interface YunXingQianTaiCuoWuXuanXiang {
+interface YunXingQianTaiCuoWuXuanXiang {
   xianShiJiaZai?: boolean
   chongShi?: QianTaiChongShiDongZuo
   chuLiCuoWu?: (zhengChangHua: QianTaiCuoWu) => void

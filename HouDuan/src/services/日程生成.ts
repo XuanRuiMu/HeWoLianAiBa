@@ -15,6 +15,39 @@ const ZhouMing: Record<number, string> = {
   7: '周日',
 }
 
+const 负缓存TTL毫秒 = 30 * 60 * 1000
+const 失败缓存 = new Map<string, number>()
+
+export function 重置日程负缓存(): void {
+  失败缓存.clear()
+}
+
+function 负缓存Key(jiaoSeId: string, riQi: string, xingQi: number): string {
+  return `${jiaoSeId}:${riQi}:${xingQi}`
+}
+
+function 负缓存命中(key: string): boolean {
+  const 过期 = 失败缓存.get(key)
+  if (过期 === undefined) return false
+  if (Date.now() > 过期) {
+    失败缓存.delete(key)
+    return false
+  }
+  return true
+}
+
+function 写入负缓存(key: string): void {
+  const 现在 = Date.now()
+  for (const [已有Key, 过期] of 失败缓存) {
+    if (现在 > 过期) 失败缓存.delete(已有Key)
+  }
+  失败缓存.set(key, 现在 + 负缓存TTL毫秒)
+}
+
+function 清除负缓存(key: string): void {
+  失败缓存.delete(key)
+}
+
 export interface RiChengJiaoSe {
   ming_zi?: string
   shen_fen?: string
@@ -51,36 +84,72 @@ export function gouJianRiChengPrompt(jiaoSe: RiChengJiaoSe, xingQi: number): str
   ].join('\n')
 }
 
+function 提取顶层JSON(文本: string): string | null {
+  const 栈: string[] = []
+  let 开始 = -1
+  for (let i = 0; i < 文本.length; i++) {
+    const ch = 文本[i]
+    if (ch === '[' || ch === '{') {
+      if (栈.length === 0) 开始 = i
+      栈.push(ch === '[' ? ']' : '}')
+    } else if (ch === ']' || ch === '}') {
+      if (栈.length && 栈[栈.length - 1] === ch) {
+        栈.pop()
+        if (栈.length === 0 && 开始 >= 0) return 文本.slice(开始, i + 1)
+      }
+    }
+  }
+  return null
+}
+
 export function jieXiRiChengShuZu(yuanWen: string): RiChengDuan[] {
+  const 候选片段: string[] = []
   const qingLi = yuanWen
     .trim()
     .replace(/^```json\s*/i, '')
     .replace(/^```\s*/i, '')
     .replace(/```$/i, '')
     .trim()
-  try {
-    const zhi = JSON.parse(qingLi) as unknown
-    const yuan = zhi as Record<string, unknown>
-    let lieBiao: unknown[] = []
-    if (Array.isArray(zhi)) lieBiao = zhi
-    else if (Array.isArray(yuan?.schedule)) lieBiao = yuan.schedule as unknown[]
-    else if (Array.isArray(yuan?.riCheng)) lieBiao = yuan.riCheng as unknown[]
-    else if (typeof yuan?.shi_jian === 'string' || typeof yuan?.time === 'string') lieBiao = [yuan]
-    const jieGuo: RiChengDuan[] = []
-    for (const xiang of lieBiao) {
-      if (typeof xiang !== 'object' || xiang === null) continue
-      const kuai = xiang as Record<string, unknown>
-      const shiJian = String(kuai.shi_jian ?? kuai.time ?? '').trim()
-      const huoDong = String(kuai.huo_dong ?? kuai.activity ?? '').trim()
-      if (!/^\d{1,2}:\d{2}$/.test(shiJian)) continue
-      if (huoDong === '') continue
-      jieGuo.push({ shiJian, huoDong })
+  候选片段.push(qingLi)
+  const 片段 = 提取顶层JSON(qingLi)
+  if (片段 && 片段 !== qingLi) 候选片段.push(片段)
+
+  const 解析一次 = (文本: string): RiChengDuan[] | null => {
+    try {
+      const zhi = JSON.parse(文本) as unknown
+      const yuan = zhi as Record<string, unknown>
+      let lieBiao: unknown[] = []
+      if (Array.isArray(zhi)) lieBiao = zhi
+      else if (Array.isArray(yuan?.schedule)) lieBiao = yuan.schedule as unknown[]
+      else if (Array.isArray(yuan?.riCheng)) lieBiao = yuan.riCheng as unknown[]
+      else if (typeof yuan?.shi_jian === 'string' || typeof yuan?.time === 'string') lieBiao = [yuan]
+      else return null
+      const jieGuo: RiChengDuan[] = []
+      for (const xiang of lieBiao) {
+        if (typeof xiang !== 'object' || xiang === null) continue
+        const kuai = xiang as Record<string, unknown>
+        const shiJian = String(kuai.shi_jian ?? kuai.time ?? '').trim()
+        const huoDong = String(kuai.huo_dong ?? kuai.activity ?? '').trim()
+        const 时间匹配 = /^(\d{1,2}):([0-5]\d)$/.exec(shiJian)
+        if (!时间匹配) continue
+        const 小时 = Number(时间匹配[1])
+        if (小时 > 23) continue
+        const 归一化时间 = `${String(小时).padStart(2, '0')}:${时间匹配[2]}`
+        if (huoDong === '') continue
+        jieGuo.push({ shiJian: 归一化时间, huoDong })
+      }
+      return jieGuo
+    } catch {
+      return null
     }
-    return jieGuo
-  } catch (错误) {
-    debug日志.warn(RiZhiLeiXing, '日程 JSON 解析失败', { xiang_qing: { cuo_wu: String(错误) } })
-    return []
   }
+
+  for (const 文本 of 候选片段) {
+    const jieGuo = 解析一次(文本)
+    if (jieGuo !== null) return jieGuo
+  }
+  debug日志.warn(RiZhiLeiXing, '日程 JSON 解析失败', { xiang_qing: { 原文: yuanWen.slice(0, 200) } })
+  return []
 }
 
 export async function shengChengBingLuoKuRiCheng(
@@ -92,21 +161,36 @@ export async function shengChengBingLuoKuRiCheng(
   const riQi = zhengZeRiQi(new Date(), shiQu)
   if (riQi.riQi === '') return false
 
+  const key = 负缓存Key(jiaoSeId, riQi.riQi, riQi.xingQi)
+  if (负缓存命中(key)) {
+    debug日志.debug(RiZhiLeiXing, '日程生成负缓存命中，跳过模型调用', { xiang_qing: { jiao_se_id: jiaoSeId, ri_qi: riQi.riQi } })
+    return false
+  }
+
   try {
-    const xiangYing = await 按配置调用('QingGanFenXi', [
+    const xiangYing = await 按配置调用('RiChengShengCheng', [
       { jiaoSe: 'system', neiRong: '你给角色排日程，只输出 JSON 数组。' },
       { jiaoSe: 'user', neiRong: gouJianRiChengPrompt(jiaoSe, riQi.xingQi) },
-    ], shangXiaWen)
+    ], shangXiaWen, undefined, '后台')
 
     const duanLu = jieXiRiChengShuZu(xiangYing.neiRong)
     if (duanLu.length === 0) {
-      debug日志.warn(RiZhiLeiXing, '日程为空', { xiang_qing: { jiao_se_id: jiaoSeId } })
+      写入负缓存(key)
+      debug日志.warn(RiZhiLeiXing, '日程为空，已写入负缓存', { xiang_qing: { jiao_se_id: jiaoSeId, ri_qi: riQi.riQi } })
       return false
     }
-    return xieRuRiCheng(jiaoSeId, riQi.riQi, riQi.xingQi, duanLu)
+    const 落库结果 = await xieRuRiCheng(jiaoSeId, riQi.riQi, riQi.xingQi, duanLu)
+    if (落库结果) {
+      清除负缓存(key)
+      return true
+    }
+    写入负缓存(key)
+    debug日志.warn(RiZhiLeiXing, '日程落库失败，已写入负缓存', { xiang_qing: { jiao_se_id: jiaoSeId, ri_qi: riQi.riQi } })
+    return false
   } catch (错误) {
+    写入负缓存(key)
     debug日志.error(RiZhiLeiXing, '日程生成失败', {
-      xiang_qing: { jiao_se_id: jiaoSeId, cuo_wu: String(错误) },
+      xiang_qing: { jiao_se_id: jiaoSeId, ri_qi: riQi.riQi, cuo_wu: String(错误) },
     })
     return false
   }

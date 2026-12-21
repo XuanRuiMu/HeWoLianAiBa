@@ -101,7 +101,7 @@ const BaiMingDan = [
 function qiWangZengLiang(shiJianId: string): HaoGanDuZengLiangShiJian {
   return {
     shi_jian_id: shiJianId,
-    jiao_se_id: 'j-1',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     xin_ren_du_bian_hua: 2,
     qin_mi_du_bian_hua: 2,
     qu_wei_du_bian_hua: 1,
@@ -116,7 +116,7 @@ beforeEach(() => {
 
 describe('好感度增量事件安全契约', () => {
   it('权威提交成功后返回仅含白名单字段的事件负载且数值为旧值到新值的有符号差', async () => {
-    const jieGuo = await gengXinHaoGanDu('u-1', 'j-1', {
+    const jieGuo = await gengXinHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
       xin_ren_du_bian_hua: 2,
       qin_mi_du_bian_hua: 2,
       qu_wei_du_bian_hua: 1,
@@ -134,7 +134,7 @@ describe('好感度增量事件安全契约', () => {
   })
 
   it('事件负载不含累计值、初始值、渣型、原始增量、系数、理由、互动次数等禁发信息', async () => {
-    const jieGuo = await gengXinHaoGanDu('u-1', 'j-1', {
+    const jieGuo = await gengXinHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
       xin_ren_du_bian_hua: 1,
       qin_mi_du_bian_hua: 0,
       qu_wei_du_bian_hua: 0,
@@ -159,7 +159,7 @@ describe('好感度增量事件安全契约', () => {
 
   it('好感度记录不存在时不产生事件', async () => {
     vi.mocked(数据库.query).mockImplementationOnce(async () => ({ rows: [], rowCount: 0 }))
-    const jieGuo = await gengXinHaoGanDu('u-1', 'j-1', {
+    const jieGuo = await gengXinHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
       xin_ren_du_bian_hua: 1,
       qin_mi_du_bian_hua: 1,
       qu_wei_du_bian_hua: 1,
@@ -173,7 +173,7 @@ describe('好感度增量事件安全契约', () => {
     vi.mocked(数据库.query).mockImplementationOnce(async () => {
       throw new Error('数据库不可用')
     })
-    const jieGuo = await gengXinHaoGanDu('u-1', 'j-1', {
+    const jieGuo = await gengXinHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
       xin_ren_du_bian_hua: 1,
       qin_mi_du_bian_hua: 1,
       qu_wei_du_bian_hua: 1,
@@ -185,13 +185,13 @@ describe('好感度增量事件安全契约', () => {
 
   it('并发提交产生互相独立且事件ID不重复的事件', async () => {
     const [jia, yi] = await Promise.all([
-      gengXinHaoGanDu('u-1', 'j-1', {
+      gengXinHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
         xin_ren_du_bian_hua: 1,
         qin_mi_du_bian_hua: 0,
         qu_wei_du_bian_hua: 0,
         guan_huai_du_bian_hua: 0,
       }),
-      gengXinHaoGanDu('u-1', 'j-1', {
+      gengXinHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
         xin_ren_du_bian_hua: 0,
         qin_mi_du_bian_hua: 2,
         qu_wei_du_bian_hua: 0,
@@ -210,7 +210,7 @@ describe('AI调度器好感度增量投递', () => {
     const emit = vi.fn()
     const fangJian = vi.fn(() => ({ emit }))
     const io = { to: fangJian } as unknown as Server
-    const tiaoDuQi = new AI回复调度器('j-1', 'u-1', 'I', io)
+    const tiaoDuQi = new AI回复调度器('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'I', io, 'JS3240C0103E80AE41')
     return { tiaoDuQi, fangJian, emit }
   }
 
@@ -226,7 +226,7 @@ describe('AI调度器好感度增量投递', () => {
     }
     await shiJianBuKeYong.更新好感度('在吗', ['在的'])
 
-    expect(fangJian).toHaveBeenCalledWith('u-1')
+    expect(fangJian).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111')
     expect(emit).toHaveBeenCalledTimes(1)
     const [ming, fuZai] = emit.mock.calls[0]
     expect(ming).toBe('好感度增量')

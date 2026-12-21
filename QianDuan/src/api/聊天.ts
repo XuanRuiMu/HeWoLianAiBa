@@ -37,18 +37,13 @@ export async function chuangJianHuiHua(jiaoSeId: string): Promise<HuiHua> {
   return 响应.data.shu_ju
 }
 
-export async function huoQuHuiHuaLieBiao(): Promise<HuiHua[]> {
-  const 响应 = await http.get<{ cheng_gong: boolean; shu_ju: HuiHua[] }>('/聊天/会话')
-  return 响应.data.shu_ju
-}
-
-export interface XiaoXiLieBiaoYouBiao {
+interface XiaoXiLieBiaoYouBiao {
   xu_hao: number | null
   shi_jian_chuo: number
   id: string
 }
 
-export interface XiaoXiLieBiaoJieGuo {
+interface XiaoXiLieBiaoJieGuo {
   lie_biao: Xiaoxi[]
   zong_shu: number
   hai_you_geng_duo?: boolean
@@ -151,7 +146,7 @@ export async function shangChuanMeiTi(
   return 响应.data.shu_ju
 }
 
-export interface FaSongXiaoXiCanShu {
+interface FaSongXiaoXiCanShu {
   huiHuaId: string
   neiRong: string
   miDengJian?: string | null
@@ -220,7 +215,7 @@ export async function cheHuiXiaoXi(huiHuaId: string, xiaoXiId: string): Promise<
   await http.put(`/聊天/会话/${huiHuaId}/消息/${xiaoXiId}/撤回`)
 }
 
-export type ZuoFeiWeiMingZhongYuanYin = 'chao_chuang_kou' | 'wei_ming_zhong'
+type ZuoFeiWeiMingZhongYuanYin = 'chao_chuang_kou' | 'wei_ming_zhong'
 
 export async function cheHuiWeiSongDaXiaoXi(
   huiHuaId: string,
@@ -283,7 +278,7 @@ export async function huoQuFuWuQiShiJianChuo(): Promise<number | null> {
   return typeof zhi === 'number' && Number.isFinite(zhi) ? zhi : null
 }
 
-export interface HaoGanDuLeiJiBianHua {
+interface HaoGanDuLeiJiBianHua {
   lun_ci_shu: number
   xin_ren_du_bian_hua: number
   qin_mi_du_bian_hua: number
@@ -488,14 +483,7 @@ export async function paiXuFenLeiNeiZhanJi(
   return 响应.data.shu_ju
 }
 
-export async function huoQuDangAnXiangQing(dangAnId: string): Promise<DangAnXiangQing> {
-  const 响应 = await http.get<{ cheng_gong: boolean; shu_ju: DangAnXiangQing }>(
-    `/战绩/详情/${dangAnId}`,
-  )
-  return 响应.data.shu_ju
-}
-
-export interface 心目中的TA请求参数 {
+interface 心目中的TA请求参数 {
   weiXinMing?: string
   zhenShiMing?: string
   nianLing?: string
@@ -555,7 +543,7 @@ export async function queRenJiaoSe(
   return 响应.data.shu_ju
 }
 
-export interface 档案状态 {
+interface 档案状态 {
   jie_guo_lei_xing: string
   shi_fou_feng_cun: boolean
   you_xi_yi_jie_shu: boolean
@@ -581,7 +569,7 @@ export async function huoQuJiaoSeXiangQing(jiaoSeId: string): Promise<{
   return 响应.data.shu_ju
 }
 
-export interface 军师指导记录项 {
+interface 军师指导记录项 {
   shi_jian: string
   jiao_se_ming_zi: string
   jun_shi_ming_chen: string
@@ -590,7 +578,7 @@ export interface 军师指导记录项 {
   dui_hua_zhai_yao: string
 }
 
-export interface 关键事件项 {
+interface 关键事件项 {
   shi_jian: string
   shi_jian_lei_xing: string
   miao_shu: string
@@ -618,7 +606,7 @@ export interface 复盘段项 {
   pi_zhu?: 复盘批注项
 }
 
-export interface 复盘分组项 {
+interface 复盘分组项 {
   id: string
   fan_wei: { qi: number; zhi: number }
   duan_lie_biao: 复盘段项[]
@@ -633,7 +621,7 @@ export const 复盘状态 = {
   生成失败: 'sheng_cheng_shi_bai',
 } as const
 
-export type 复盘状态值 = (typeof 复盘状态)[keyof typeof 复盘状态]
+type 复盘状态值 = (typeof 复盘状态)[keyof typeof 复盘状态]
 
 export interface 复盘响应 {
   fu_pan_nei_rong: string | null
@@ -647,34 +635,17 @@ export interface 复盘响应 {
   jun_shi_zhi_dao_ji_lu: 军师指导记录项[]
   guan_jian_shi_jian: 关键事件项[]
   fu_pan_zhuang_tai: 复盘状态值
+  fu_pan_shi_bai_yuan_yin?: string | null
+  dui_xiang_lei_xing?: string | null
+  xing_ge?: string | null
 }
 
-export interface DuoMoTaiPeiZhi {
+interface DuoMoTaiPeiZhi {
   yuYinLiJieQiYong: boolean
   shiPinLiJieQiYong: boolean
   tuXiangShengChengQiYong: boolean
   shiPinShengChengQiYong: boolean
   meiRiShengChengShangXian: number
-}
-
-export async function huoQuDuoMoTaiPeiZhi(): Promise<DuoMoTaiPeiZhi> {
-  const 响应 = await http.get<{ cheng_gong: boolean; shu_ju: DuoMoTaiPeiZhi }>('/聊天/多模态配置')
-  return 响应.data.shu_ju
-}
-
-export async function qingQiuYuYinLiJie(
-  huiHuaId: string,
-  canShu: {
-    zhuanXieWenBen?: string
-    yinPinShiJianMiaoShu?: string
-    shiChangHaoMiao?: number | null
-  },
-): Promise<string> {
-  const 响应 = await http.post<{ cheng_gong: boolean; shu_ju: { keDuWenBen: string } }>(
-    `/聊天/会话/${huiHuaId}/语音理解`,
-    canShu,
-  )
-  return 响应.data.shu_ju.keDuWenBen
 }
 
 export async function qingQiuShengTu(huiHuaId: string, tiShiCi: string): Promise<Xiaoxi> {

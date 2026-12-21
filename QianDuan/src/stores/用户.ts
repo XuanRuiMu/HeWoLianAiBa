@@ -27,7 +27,7 @@ import { 使用聊天仓库 } from './聊天'
 
 const TuPianShouQuanJian = 'hewolianba_tuPianShouQuan'
 
-export type 认证状态类型 = '冷启动' | '恢复中' | '已认证' | '匿名' | '恢复失败可重试'
+type 认证状态类型 = '冷启动' | '恢复中' | '已认证' | '匿名' | '恢复失败可重试'
 
 export const 使用用户仓库 = defineStore('用户', () => {
   const dangQianYongHu = ref<用户 | null>(null)

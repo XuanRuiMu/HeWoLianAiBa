@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, readonly, ref, type ComputedRef, type Ref } from 'vue'
 
-export const 键盘最小高度 = 80
+const 键盘最小高度 = 80
 
 const 基线 = ref(0)
 const 键盘高 = ref(0)

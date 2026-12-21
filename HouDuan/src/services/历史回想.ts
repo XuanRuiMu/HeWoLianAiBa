@@ -2,7 +2,7 @@ import { 数据库 } from '../数据库'
 import { debug日志 } from '../utils/debug日志'
 import { AI配置 } from '../config/AI配置'
 
-export interface HuiXiangDuanLuo {
+interface HuiXiangDuanLuo {
   发送者: 'yonghu' | 'jiaose'
   创建时间: string
   顺序: number
@@ -10,7 +10,7 @@ export interface HuiXiangDuanLuo {
   已撤回: boolean
 }
 
-export interface HuiXiangJieGuo {
+interface HuiXiangJieGuo {
   zhaoDao: boolean
   yuanWen: string[]
   buZu: boolean
@@ -49,15 +49,9 @@ const TongYiCiBiao: Record<string, string[]> = {
   加油: ['打气', '鼓劲'],
 }
 
-export const HuiXiangBanShuaiHaoMiao = 30 * 24 * 60 * 60 * 1000
+const HuiXiangBanShuaiHaoMiao = 30 * 24 * 60 * 60 * 1000
 
-export function huiXiangShuaiJianFen(fenShu: number, juJinHaoMiao: number): number {
-  if (!Number.isFinite(fenShu) || fenShu <= 0) return 0
-  if (!Number.isFinite(juJinHaoMiao) || juJinHaoMiao < 0) return fenShu
-  return fenShu * Math.pow(0.5, juJinHaoMiao / HuiXiangBanShuaiHaoMiao)
-}
-
-export function zhanKaiTongYiCi(ciZu: string[]): string[] {
+function zhanKaiTongYiCi(ciZu: string[]): string[] {
   const yuanCi: string[] = []
   for (const ci of ciZu) {
     if (!yuanCi.includes(ci)) yuanCi.push(ci)
@@ -108,7 +102,7 @@ function chaiFenCiZu(chaXun: string): string[] {
   return [...ciZu]
 }
 
-export interface HuiXiangChaXunYuJu {
+interface HuiXiangChaXunYuJu {
   yuJu: string
   canShu: unknown[]
 }

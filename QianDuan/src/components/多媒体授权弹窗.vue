@@ -108,7 +108,7 @@ function juJue() {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: all var(--dongxiao-man) ease;
   border: none;
 }
 
@@ -134,17 +134,17 @@ function juJue() {
 }
 
 .motaikuang-enter-active {
-  transition: opacity 0.3s ease;
+  transition: opacity var(--dongxiao-man) ease;
 }
 
 .motaikuang-enter-active .shouquan-tanchuang {
   transition:
-    transform 0.3s var(--quxian-tan-chu),
-    opacity 0.3s ease;
+    transform var(--dongxiao-man) var(--quxian-tan-chu),
+    opacity var(--dongxiao-man) ease;
 }
 
 .motaikuang-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dongxiao-biaozhun) ease;
 }
 
 .motaikuang-enter-from {

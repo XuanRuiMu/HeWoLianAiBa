@@ -207,15 +207,15 @@ describe('岔开倾向系数', () => {
 
 describe('在忙池', () => {
   it('同一种子生成同一组，不同种子会不同', () => {
-    const 甲 = shengChengZaiMang(true, zaoSuiJi('j-1'))
-    const 乙 = shengChengZaiMang(true, zaoSuiJi('j-1'))
+    const 甲 = shengChengZaiMang(true, zaoSuiJi('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'))
+    const 乙 = shengChengZaiMang(true, zaoSuiJi('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'))
     expect(甲).toEqual(乙)
     expect(甲.length).toBe(5)
     expect(new Set(甲).size).toBe(5)
   })
 
   it('说过的会被摘掉，换说法也能摘掉', () => {
-    const 待办 = shengChengZaiMang(true, zaoSuiJi('j-2'))
+    const 待办 = shengChengZaiMang(true, zaoSuiJi('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'))
     expect(quZaiMangWeiShuo(待办, ['我今天提过' + 待办[0]])).not.toContain(待办[0])
     expect(quZaiMangWeiShuo(待办, 待办).length).toBe(5)
 
@@ -229,7 +229,7 @@ describe('在忙池', () => {
 
 describe('语态指令块', () => {
   it('结构完整且每种语态都有实质指令', () => {
-    const 待办 = shengChengZaiMang(true, zaoSuiJi('j-3'))
+    const 待办 = shengChengZaiMang(true, zaoSuiJi('cccccccc-cccc-4ccc-8ccc-cccccccccccc'))
     const 块 = gouJianYuTaiKuai('另起', 待办)
     expect(块).toContain('【你最近在忙】')
     expect(块).toContain('【这一轮你就这样回】')

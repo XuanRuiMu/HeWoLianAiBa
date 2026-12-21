@@ -177,7 +177,7 @@
         :biao-ti="huoQuFanYi('haoYou', 'zanWuShenQing')"
         :ti-shi="huoQuFanYi('haoYou', 'zanWuShenQingTiShi')"
       />
-      <ul v-else class="shen-qing-lie-biao">
+      <TransitionGroup v-else tag="ul" name="hao-you-lie-biao" class="shen-qing-lie-biao">
         <li v-for="shenQing in shouDaoLieBiao" :key="shenQing.id" class="shen-qing-tiao">
           <button class="zhi-liao-anniu" type="button" :aria-label="huoQuFanYi('haoYou', 'ziLiaoKa')" @click="daKaiZiLiaoKa(shenQing.shen_qing_zhe_id || shenQing.id)">
             <span class="zhi-liao-tou-xiang">
@@ -193,7 +193,7 @@
             <button class="ci-anniu" type="button" @click="juJue(shenQing.id)">{{ huoQuFanYi('haoYou', 'juJue') }}</button>
           </span>
         </li>
-      </ul>
+      </TransitionGroup>
 
       <h3 class="fen-ku-biao-ti">{{ huoQuFanYi('haoYou', 'faChuShenQing') }}</h3>
       <p v-if="haoYouCangKu.shenQingCuoWu" class="cuo-wu-ti-shi" role="status">
@@ -204,7 +204,7 @@
         :biao-ti="huoQuFanYi('haoYou', 'zanWuFaChuShenQing')"
         :ti-shi="huoQuFanYi('haoYou', 'zanWuFaChuShenQingTiShi')"
       />
-      <ul v-else class="shen-qing-lie-biao">
+      <TransitionGroup v-else tag="ul" name="hao-you-lie-biao" class="shen-qing-lie-biao">
         <li v-for="shenQing in faChuLieBiao" :key="shenQing.id" class="shen-qing-tiao">
           <button class="zhi-liao-anniu" type="button" :aria-label="huoQuFanYi('haoYou', 'ziLiaoKa')" @click="daKaiZiLiaoKa(shenQing.jie_shou_zhe_id || shenQing.id)">
             <span class="zhi-liao-tou-xiang">
@@ -216,7 +216,7 @@
             <span class="jie-guo-fu">{{ huoQuFanYi('haoYou', 'yiFaSongDengDai') }}</span>
           </span>
         </li>
-      </ul>
+      </TransitionGroup>
     </section>
 
     <section v-else class="mian-ban" data-testid="hao-you-ming-ce">
@@ -243,7 +243,7 @@
             <span class="fen-zu-zi">{{ huoQuFanYi('haoYou', 'zuiJinLianXi') }}</span>
             <span class="fen-zu-xian" aria-hidden="true"></span>
           </h2>
-          <ul class="lie-biao">
+          <TransitionGroup tag="ul" name="hao-you-lie-biao" class="lie-biao">
             <HaoYouTiao
               v-for="haoYou in zuiJinLianXiLieBiao"
               :key="'zui-jin-' + haoYou.id"
@@ -261,7 +261,7 @@
               @bao-cun-bei-zhu="baoCunBeiZhu"
               @shan-chu="shanChu"
             />
-          </ul>
+          </TransitionGroup>
         </section>
 
         <section v-for="fenZu in fenZuLieBiao" :key="fenZu.shouZiMu" class="fen-zu" :data-fen-zu="fenZu.shouZiMu">
@@ -270,7 +270,7 @@
             <span class="fen-zu-shu">{{ fenZu.lieBiao.length }}</span>
             <span class="fen-zu-xian" aria-hidden="true"></span>
           </h2>
-          <ul class="lie-biao">
+          <TransitionGroup tag="ul" name="hao-you-lie-biao" class="lie-biao">
             <HaoYouTiao
               v-for="haoYou in fenZu.lieBiao"
               :key="haoYou.id"
@@ -288,7 +288,7 @@
               @bao-cun-bei-zhu="baoCunBeiZhu"
               @shan-chu="shanChu"
             />
-          </ul>
+          </TransitionGroup>
         </section>
       </template>
 
@@ -305,13 +305,15 @@
     </Transition>
 
     <Teleport to="body">
-      <YongHuZiLiaoKa
-        v-if="ziLiaoKaYongHuId"
-        :yong-hu-id="ziLiaoKaYongHuId"
-        @guan-bi="guanBiZiLiaoKa"
-        @fa-xiao-xi="jinRuLiaoTian"
-        @tian-jia="chuLiZiLiaoKaTianJia"
-      />
+      <Transition name="ziliao-ka-fu-ceng">
+        <YongHuZiLiaoKa
+          v-if="ziLiaoKaYongHuId"
+          :yong-hu-id="ziLiaoKaYongHuId"
+          @guan-bi="guanBiZiLiaoKa"
+          @fa-xiao-xi="jinRuLiaoTian"
+          @tian-jia="chuLiZiLiaoKaTianJia"
+        />
+      </Transition>
     </Teleport>
   </div>
 </template>
@@ -341,6 +343,7 @@ import HaoYouTiao from '@/components/好友/好友条目.vue'
 import HaoYouKongTai from '@/components/好友/好友空态.vue'
 import { 使用好友仓库 } from '@/stores/好友'
 import { 使用通知仓库 } from '@/stores/通知'
+import { use页面就绪 } from '@/composables/use页面就绪'
 
 const router = useRouter()
 const haoYouCangKu = 使用好友仓库()
@@ -366,6 +369,7 @@ let dingBuGuanCha: ResizeObserver | null = null
 
 const { cuoWu: qianTaiCuoWu, zhuangTai: qianTaiZhuangTai, jieShou: jieShouQianTai, chongShi, qingLi } = use前台错误()
 const qianTaiCuoWuZhi = computed(() => qianTaiCuoWu.value)
+const { 首屏就绪 } = use页面就绪(() => yeGen.value)
 
 const shouDaoLieBiao = computed(() => haoYouCangKu.shouDaoLieBiao ?? [])
 const faChuLieBiao = computed(() => haoYouCangKu.faChuLieBiao ?? [])
@@ -609,28 +613,56 @@ function gunDongXingWei() {
   return jianShaoDongXiaoGuo() ? 'auto' : 'smooth'
 }
 
+let 概览任务: Promise<void> = Promise.resolve()
+let 等首次加载停: (() => void) | null = null
+let 概览可接管 = false
+
 watch(
   () => haoYouCangKu.haoYouLieBiao,
   (lieBiao) => {
-    void gaiLan.jiaZai(lieBiao ?? [])
+    if (!概览可接管) return
+    概览任务 = gaiLan.jiaZai(lieBiao ?? [])
   },
-  { immediate: true },
 )
 
-onMounted(() => {
-  if (!haoYouCangKu.yiChuShiHua) void haoYouCangKu.chuShiHua()
+function 等首次加载完成(): Promise<void> {
+  if (haoYouCangKu.yiChuShiHua) return Promise.resolve()
+  const 等待 = new Promise<void>((jieJue) => {
+    等首次加载停 = watch(
+      () => haoYouCangKu.yiChuShiHua,
+      (完成) => {
+        if (!完成) return
+        等首次加载停?.()
+        等首次加载停 = null
+        jieJue()
+      },
+      { flush: 'sync' },
+    )
+  })
+  void haoYouCangKu.chuShiHua()
+  return 等待
+}
+
+onMounted(async () => {
   gengXinDingBuGao()
   window.addEventListener('resize', gengXinDingBuGao)
   if (typeof ResizeObserver !== 'undefined' && dingBu.value) {
     dingBuGuanCha = new ResizeObserver(gengXinDingBuGao)
     dingBuGuanCha.observe(dingBu.value)
   }
+  await 等首次加载完成()
+  概览可接管 = true
+  概览任务 = gaiLan.jiaZai(haoYouCangKu.haoYouLieBiao ?? [])
+  await 概览任务
+  await 首屏就绪()
 })
 
 onUnmounted(() => {
   window.removeEventListener('resize', gengXinDingBuGao)
   dingBuGuanCha?.disconnect()
   dingBuGuanCha = null
+  等首次加载停?.()
+  等首次加载停 = null
   haoYouCangKu.qingKong()
   gaiLan.qingKong()
 })
@@ -751,7 +783,7 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
   border: 1px solid transparent;
   color: var(--hao-you-ye-ci-wen-ben);
   cursor: pointer;
-  transition: border-color 0.2s var(--quxian-biao-zhun), color 0.2s var(--quxian-biao-zhun);
+  transition: border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .shua-xin-anniu svg {
@@ -786,7 +818,7 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
   border-radius: var(--hao-you-sou-suo-yuan-jiao);
   background: var(--hao-you-sou-suo-di);
   border: 1px solid var(--hao-you-sou-suo-bian);
-  transition: border-color 0.2s var(--quxian-biao-zhun);
+  transition: border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 :root[data-theme='light'] .hao-you-sou-suo {
@@ -858,7 +890,7 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
   border-radius: var(--hao-you-sou-suo-yuan-jiao);
   color: var(--hao-you-sou-suo-tu-se);
   cursor: pointer;
-  transition: color 0.2s var(--quxian-biao-zhun);
+  transition: color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .hao-you-sou-suo-qing svg {
@@ -894,7 +926,7 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
   text-align: left;
   color: var(--hao-you-ye-wen-ben);
   cursor: pointer;
-  transition: border-color 0.2s var(--quxian-biao-zhun), transform 0.2s var(--quxian-tan-chu);
+  transition: border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
 }
 
 .ru-kou-ka:hover {
@@ -1024,7 +1056,7 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.2s var(--quxian-biao-zhun), color 0.2s var(--quxian-biao-zhun);
+  transition: border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .zi-mu-anniu:hover {
@@ -1071,6 +1103,7 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
 .lie-biao,
 .shen-qing-lie-biao,
 .jie-guo-lie-biao {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1150,7 +1183,7 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: filter 0.2s var(--quxian-biao-zhun);
+  transition: filter var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .zhu-anniu,
@@ -1231,7 +1264,7 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
 
 .hao-you-mian-ban-enter-active,
 .hao-you-mian-ban-leave-active {
-  transition: opacity 0.22s var(--quxian-biao-zhun), transform 0.22s var(--quxian-tan-chu);
+  transition: opacity var(--dongxiao-biaozhun) var(--quxian-biao-zhun), transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
 }
 
 .hao-you-mian-ban-enter-from {
@@ -1251,6 +1284,40 @@ defineExpose({ dangQianMianBan, guanJianZi, benDiJieGuo, haoYouLieBiao })
   .hao-you-mian-ban-enter-active,
   .hao-you-mian-ban-leave-active {
     transition: none;
+  }
+}
+
+.hao-you-lie-biao-enter-active,
+.hao-you-lie-biao-leave-active,
+.hao-you-lie-biao-move {
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.hao-you-lie-biao-enter-from,
+.hao-you-lie-biao-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.hao-you-lie-biao-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hao-you-lie-biao-enter-active,
+  .hao-you-lie-biao-leave-active,
+  .hao-you-lie-biao-move {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  .hao-you-lie-biao-enter-from,
+  .hao-you-lie-biao-leave-to {
+    transform: none;
   }
 }
 </style>

@@ -68,7 +68,7 @@ describe('复盘出参确定性过滤（对齐军师侧强度）', () => {
   it('战绩路由回传前对存量库内容同样生效', () => {
     const dangAn = {
       id: 'd-1',
-      jiao_se_id: 'j-1',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       fu_pan_nei_rong: '信任度现在是120分，说明还早',
       fu_pan_pi_zhu: [{ xu_hao: 1, ping_lun: '聊得挺稳', qing_gan: '中性' }],
       fu_pan_shu_ju: [],

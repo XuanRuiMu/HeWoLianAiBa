@@ -41,10 +41,10 @@ import { 沉默配置 } from '../../config/沉默配置'
 
 function 造输入(eWai: Partial<AIYinQingShuRu> = {}): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: {
-      id: 'j-1', ming_zi: '陈雨桐', wei_xin_ming: '小懒猫', xing_bie: 'nv', mbti_lei_xing: 'INFP', ie_lei_xing: 'I',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', ming_zi: '陈雨桐', wei_xin_ming: '小懒猫', xing_bie: 'nv', mbti_lei_xing: 'INFP', ie_lei_xing: 'I',
       re_shen_lei_xing: '慢热', nian_ling: 20, shen_fen: '大学生', wai_mao: '长发温柔', xing_ge: '安静内向',
       bei_jing_gu_shi: '来自杭州的大学生', xi_hao: ['阅读'], yan_yu_feng_ge: '轻声细语', xing_wei_te_dian: '',
       tou_xiang: '🌙', xi_huan_de_lei_xing: '温柔的人', jia_ting_bei_jing: '独生女', qing_gan_jing_li: '没谈过恋爱',

@@ -14,7 +14,7 @@ export function shiHeFaKeJianXing(zhi: unknown): zhi is KeJianXing {
   return typeof zhi === 'string' && (KeJianXingLieBiao as readonly string[]).includes(zhi)
 }
 
-export interface KeJianShangXiaWen {
+interface KeJianShangXiaWen {
   chaKanZheId: string | null
   yongYouZheId: string
   shiHaoYou: boolean
@@ -53,7 +53,7 @@ export async function chaXunShiHaoYou(a: string, b: string): Promise<boolean> {
   return jieGuo.rows.length > 0
 }
 
-export interface QianMingKeJianXinXi {
+interface QianMingKeJianXinXi {
   qianMing: string | null
   keJianXing: KeJianXing
   白名单: string[]
@@ -73,20 +73,4 @@ export async function duQuQianMingKeJianXinXi(用户ID: string): Promise<QianMin
     keJianXing: shiHeFaKeJianXing(keJianXingRaw) ? keJianXingRaw : 'gong_kai',
     白名单: Array.isArray(白名单Raw) ? 白名单Raw.map((x) => String(x)) : [],
   }
-}
-
-export async function guoLvQianMing(
-  yongYouZheId: string,
-  chaKanZheId: string | null,
-): Promise<string | null> {
-  const xinXi = await duQuQianMingKeJianXinXi(yongYouZheId)
-  if (!xinXi || !xinXi.qianMing) return null
-  const shiHaoYou = chaKanZheId ? await chaXunShiHaoYou(chaKanZheId, yongYouZheId) : false
-  const keJian = panDuanKeJian(xinXi.keJianXing, {
-    chaKanZheId,
-    yongYouZheId,
-    shiHaoYou,
-    白名单: xinXi.白名单,
-  })
-  return keJian ? xinXi.qianMing : null
 }

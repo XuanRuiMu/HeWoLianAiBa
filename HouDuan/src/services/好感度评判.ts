@@ -265,19 +265,6 @@ export async function pingPanHaoGanDuBianHuaNei(
   }
 }
 
-export async function pingPanHaoGanDuBianHua(
-  yongHuXiaoXi: string,
-  jiaoSeHuiFu: string,
-  jiaoSeMing: string,
-  shangXiaWen?: 参数上下文,
-  huiHuaJian?: string,
-  用户ID?: string,
-  jiaoSeId?: string,
-): Promise<HaoGanDuPingPanJieGuo> {
-  const { jieGuo } = await pingPanHaoGanDuBianHuaNei(yongHuXiaoXi, jiaoSeHuiFu, jiaoSeMing, shangXiaWen, huiHuaJian, 用户ID, jiaoSeId)
-  return jieGuo
-}
-
 export async function pingPanHaoGanDuPiLiangNei(
   yongHuXiaoXi: string,
   jiaoSeHuiFuLieBiao: string[],
@@ -348,19 +335,6 @@ export async function pingPanHaoGanDuPiLiangNei(
     void paiRuZhongShiDuiLie({ leiXing: 'HaoGanDuPingPan', yuanYin: 'pi_liang_diao_yong_yi_chang' })
     return { jieGuo: { ...空结果, li_you: 'unknown' }, ...空系数 }
   }
-}
-
-export async function pingPanHaoGanDuPiLiang(
-  yongHuXiaoXi: string,
-  jiaoSeHuiFuLieBiao: string[],
-  jiaoSeMing: string,
-  shangXiaWen?: 参数上下文,
-  huiHuaJian?: string,
-  用户ID?: string,
-  jiaoSeId?: string,
-): Promise<HaoGanDuPingPanJieGuo> {
-  const { jieGuo } = await pingPanHaoGanDuPiLiangNei(yongHuXiaoXi, jiaoSeHuiFuLieBiao, jiaoSeMing, shangXiaWen, huiHuaJian, 用户ID, jiaoSeId)
-  return jieGuo
 }
 
 export async function pingPanXiuFu(

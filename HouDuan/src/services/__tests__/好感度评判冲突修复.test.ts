@@ -80,7 +80,7 @@ describe('好感度评判修复维度解析', () => {
   it('弧内评判输出修复成立 → xiuFuPanDing 为 chengLi，四维分数照常解析', async () => {
     chongTuHu.huoQuChongTuXinXi.mockResolvedValue(弧内冲突)
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: 评判响应(10, '修复成立') })
-    const jieGuo = await pingPanHaoGanDuPiLiangNei('对不起我赔你一个', ['哼。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')
+    const jieGuo = await pingPanHaoGanDuPiLiangNei('对不起我赔你一个', ['哼。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(jieGuo.xiuFuPanDing).toBe('chengLi')
     expect(jieGuo.jieGuo.xin_ren_du_bian_hua).toBe(10)
     expect(jieGuo.jieGuo.li_you).toBe('有诚意')
@@ -89,17 +89,17 @@ describe('好感度评判修复维度解析', () => {
   it('敷衍与无关话术分别解析为 fuYan 与 wuGuan，非法值兜底为 wuGuan', async () => {
     chongTuHu.huoQuChongTuXinXi.mockResolvedValue(弧内冲突)
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: 评判响应(10, '敷衍') })
-    expect((await pingPanHaoGanDuPiLiangNei('哦', ['嗯。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')).xiuFuPanDing).toBe('fuYan')
+    expect((await pingPanHaoGanDuPiLiangNei('哦', ['嗯。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).xiuFuPanDing).toBe('fuYan')
 
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: 评判响应(10, '无关') })
-    expect((await pingPanHaoGanDuPiLiangNei('今天天气不错', ['嗯。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')).xiuFuPanDing).toBe('wuGuan')
+    expect((await pingPanHaoGanDuPiLiangNei('今天天气不错', ['嗯。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).xiuFuPanDing).toBe('wuGuan')
 
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: 评判响应(10, '随口编的档位') })
-    expect((await pingPanHaoGanDuPiLiangNei('随便说说', ['嗯。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')).xiuFuPanDing).toBe('wuGuan')
+    expect((await pingPanHaoGanDuPiLiangNei('随便说说', ['嗯。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).xiuFuPanDing).toBe('wuGuan')
   })
 
   it('无冲突时不注入修复维度，也不解析修复字段', async () => {
-    const jieGuo = await pingPanHaoGanDuPiLiangNei('在干嘛', ['没干嘛。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')
+    const jieGuo = await pingPanHaoGanDuPiLiangNei('在干嘛', ['没干嘛。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(jieGuo.xiuFuPanDing).toBeUndefined()
     const tiShiCi = quTiShiCi()
     expect(tiShiCi).not.toContain('冲突修复判定')
@@ -109,7 +109,7 @@ describe('好感度评判修复维度解析', () => {
   it('修复维度注入冲突事由、档位与人设特征，判定标准按人设走', async () => {
     chongTuHu.huoQuChongTuXinXi.mockResolvedValue(弧内冲突)
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: 评判响应(10, '修复成立') })
-    await pingPanHaoGanDuPiLiangNei('对不起我赔你一个', ['哼。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')
+    await pingPanHaoGanDuPiLiangNei('对不起我赔你一个', ['哼。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     const tiShiCi = quTiShiCi()
     expect(tiShiCi).toContain('冲突修复判定')
     expect(tiShiCi).toContain('摔了TA的手办')
@@ -125,7 +125,7 @@ describe('敷衍计数从严', () => {
   it('冲突升级计数大于零时，提示词声明第 N 次敷衍并要求从严', async () => {
     chongTuHu.huoQuChongTuXinXi.mockResolvedValue({ zhuangTai: 'huiBi', shiYou: '又放鸽子', shengJiJiShu: 2 })
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: 评判响应(10, '敷衍') })
-    await pingPanHaoGanDuPiLiangNei('这次真有事', ['嗯。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')
+    await pingPanHaoGanDuPiLiangNei('这次真有事', ['嗯。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     const tiShiCi = quTiShiCi()
     expect(tiShiCi).toContain('2 次')
     expect(tiShiCi).toContain('从严')
@@ -134,7 +134,7 @@ describe('敷衍计数从严', () => {
 
   it('计数为零时不带从严声明', async () => {
     chongTuHu.huoQuChongTuXinXi.mockResolvedValue(弧内冲突)
-    await pingPanHaoGanDuPiLiangNei('对不起', ['哼。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')
+    await pingPanHaoGanDuPiLiangNei('对不起', ['哼。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(quTiShiCi()).not.toContain('从严')
   })
 })
@@ -143,7 +143,7 @@ describe('已读不回档的修复专项判定', () => {
   it('弧内消息按人设判修复，判定结果只看内容', async () => {
     chongTuHu.huoQuChongTuXinXi.mockResolvedValue({ zhuangTai: 'yiDuBuHui', shiYou: '放了鸽子', shengJiJiShu: 1 })
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: JSON.stringify({ 冲突修复: '敷衍' }) })
-    expect(await pingPanXiuFu('哦', 吃软不吃硬人设, 'u-1', 'j-1')).toBe('fuYan')
+    expect(await pingPanXiuFu('哦', 吃软不吃硬人设, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toBe('fuYan')
     const tiShiCi = quTiShiCi()
     expect(tiShiCi).toContain('放了鸽子')
     expect(tiShiCi).toContain('已读不回')
@@ -151,23 +151,23 @@ describe('已读不回档的修复专项判定', () => {
     expect(tiShiCi).toContain('1 次')
 
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: JSON.stringify({ 冲突修复: '修复成立' }) })
-    expect(await pingPanXiuFu('我错了，我把你最爱吃的带过来了', 吃软不吃硬人设, 'u-1', 'j-1')).toBe('chengLi')
+    expect(await pingPanXiuFu('我错了，我把你最爱吃的带过来了', 吃软不吃硬人设, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toBe('chengLi')
   })
 
   it('无冲突时不调用模型直接返回 undefined', async () => {
-    expect(await pingPanXiuFu('在吗', 吃软不吃硬人设, 'u-1', 'j-1')).toBeUndefined()
+    expect(await pingPanXiuFu('在吗', 吃软不吃硬人设, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toBeUndefined()
     expect(anPeiZhiDiaoYong).not.toHaveBeenCalled()
   })
 
   it('缺用户或角色维度时不判定', async () => {
-    expect(await pingPanXiuFu('对不起', 吃软不吃硬人设, undefined, 'j-1')).toBeUndefined()
-    expect(await pingPanXiuFu('对不起', 吃软不吃硬人设, 'u-1', undefined)).toBeUndefined()
+    expect(await pingPanXiuFu('对不起', 吃软不吃硬人设, undefined, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toBeUndefined()
+    expect(await pingPanXiuFu('对不起', 吃软不吃硬人设, '11111111-1111-4111-8111-111111111111', undefined)).toBeUndefined()
   })
 
   it('模型调用失败按未修复处理（wuGuan），不误判成修复也不计敷衍', async () => {
     chongTuHu.huoQuChongTuXinXi.mockResolvedValue(弧内冲突)
     anPeiZhiDiaoYong.mockRejectedValue(new Error('超时'))
-    expect(await pingPanXiuFu('对不起', 吃软不吃硬人设, 'u-1', 'j-1')).toBe('wuGuan')
+    expect(await pingPanXiuFu('对不起', 吃软不吃硬人设, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toBe('wuGuan')
   })
 })
 
@@ -175,7 +175,7 @@ describe('修复判定零时间路径', () => {
   it('修复判定提示词不含任何时间化解因素', async () => {
     chongTuHu.huoQuChongTuXinXi.mockResolvedValue({ zhuangTai: 'lengZhan', shiYou: '摔了TA的手办', shengJiJiShu: 3 })
     anPeiZhiDiaoYong.mockResolvedValue({ neiRong: 评判响应(10, '敷衍') })
-    await pingPanHaoGanDuPiLiangNei('对不起', ['哼。'], '对方', 吃软不吃硬人设, undefined, 'u-1', 'j-1')
+    await pingPanHaoGanDuPiLiangNei('对不起', ['哼。'], '对方', 吃软不吃硬人设, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     const tiShiCi = quTiShiCi()
     expect(tiShiCi).not.toMatch(/上次修复|间隔|冷却|过期|衰减|天前|小时前|分钟前|TTL/)
   })

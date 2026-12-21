@@ -4,13 +4,13 @@ import { huoQuFanYi } from '@/config/翻译表'
 
 export type 好友活跃态 = 'zaiXian' | 'jinRi' | 'zuiJin' | 'liXian' | 'weiZhi'
 
-export interface 好友最近动态 {
+interface 好友最近动态 {
   zhaiYao: string
   shiJianChuo: number
   shiWoFaChu: boolean
 }
 
-export interface Use好友概览返回值 {
+interface Use好友概览返回值 {
   zuiJinDongTai: Ref<Record<string, 好友最近动态>>
   jiaZaiZhong: Ref<boolean>
   jiaZai: (haoYouLieBiao: HaoYouXiang[]) => Promise<void>

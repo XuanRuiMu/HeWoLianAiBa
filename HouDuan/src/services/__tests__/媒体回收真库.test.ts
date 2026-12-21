@@ -19,8 +19,9 @@ vi.mock('../../redis', () => ({
   gouJianRedisLianJiePeiZhi: vi.fn(() => ({ host: '127.0.0.1', port: 6379 })),
 }))
 
-vi.mock('../公开编号', () => ({
-  huoQuJiaoSeBianHao: vi.fn(async () => 'dui-wai-zhen-ku'),
+vi.mock('../公开编号', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../公开编号')>()),
+  huoQuJiaoSeBianHao: vi.fn(async () => 'JS0000000000000002'),
 }))
 
 vi.mock('../../socket/io', () => ({

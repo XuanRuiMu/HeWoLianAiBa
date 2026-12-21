@@ -22,7 +22,6 @@ function jieXiRedisLianJie(lianJie: string): { shiFouTLS: boolean; zhuJi: string
     try {
       miMa = decodeURIComponent(miMa)
     } catch {
-      // 非编码密码原样使用
     }
   }
   if (!miMa && process.env.REDIS_PASSWORD) miMa = process.env.REDIS_PASSWORD
@@ -32,10 +31,10 @@ function jieXiRedisLianJie(lianJie: string): { shiFouTLS: boolean; zhuJi: string
 const redisPeiZhi = jieXiRedisLianJie(peiZhi.redisLianJie)
 
 if (redisPeiZhi.shiFouTLS) {
-  console.info('[Redis] 检测到rediss加密连接串，已启用TLS传输')
+  debug日志.info('Redis', '检测到rediss加密连接串，已启用TLS传输')
 }
 
-export interface RedisLianJiePeiZhi {
+interface RedisLianJiePeiZhi {
   host: string
   port: number
   password?: string

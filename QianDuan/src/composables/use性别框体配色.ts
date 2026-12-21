@@ -55,7 +55,7 @@ function 组装选中样式(
   }
 }
 
-export interface 性别框体配色输入 {
+interface 性别框体配色输入 {
   自身性别: MaybeRefOrGetter<unknown>
   默认性别: MaybeRefOrGetter<unknown>
   对象性别?: MaybeRefOrGetter<unknown>
@@ -84,7 +84,7 @@ export function 使用默认性别卡配色(输入: 性别框体配色输入) {
   return { 色档, 样式 }
 }
 
-export interface 通用性别框体配色输入 {
+interface 通用性别框体配色输入 {
   自身性别: MaybeRefOrGetter<unknown>
   对象性别?: MaybeRefOrGetter<unknown>
 }

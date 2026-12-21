@@ -6,6 +6,8 @@ import { huoQuIo } from '../socket/io'
 import { redis } from '../redis'
 import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
 import { 保存角色XiaoXi } from './AI输入准备'
+import { 发出角色事件 } from '../socket/事件出口'
+import { 转对外消息列表 } from './消息出参收口'
 import { BeiChaQuPeiZhi, ShengLiShiBaiPeiZhi, QueXinDuYueShu } from '../config/胜利失败配置'
 import { HaoGanDuPeiZhi } from '../config/好感度配置'
 import {
@@ -19,7 +21,7 @@ import {
 import { debug日志, jiLuYouXiJieJu, jiLuSocketShiJian } from '../utils/debug日志'
 import { 是否通关结局, 渲染被删原因, 渲染结局文案, 随机结局趣味文案, 解析结局类型 } from '../utils/结局'
 import { 归一角色性别, type 角色性别 } from '../utils/性别'
-import { 判早表白 } from './复盘消息整理'
+import { 判早表白, 早表白前三阶段 } from './复盘消息整理'
 import { yanZhengUUID } from '../utils/验证'
 import { jieSuanTiaoZhanDuiJu } from './挑战积分'
 import type {
@@ -58,7 +60,7 @@ function pinJieYongHuNeiRong(wenBen: string, tuXiangKuai?: 对话块[]): string 
     : wenBen
 }
 
-export interface 四联件输出 {
+interface 四联件输出 {
   biao_bai: BiaoBaiJianCeJieGuo
   hu_shan: HuShanJianCeJieGuo
   shi_po: ShiPoJianCeJieGuo
@@ -96,17 +98,6 @@ const BiaoBaiLeiXingYingShe: Record<string, BiaoBaiJianCeJieGuo['biao_bai_lei_xi
   直接表白: 'zhi_jie_biao_bai',
   暗示表白: 'an_shi_biao_bai',
   要求确立关系: 'yao_qiu_que_li_guan_xi' }
-
-const MingQueBiaoBaiTeZheng = /(我(?:真的|很|挺|好|特别|超|蛮)?(?:喜欢|爱)(?:上)?(?:你|上你)|我(?:好像|感觉|觉得)?(?:有点|挺|真的|可能)?(?:喜欢|爱)(?:上)?你了|我(?:好像|真的)?(?:喜欢|爱)上你了|做我(?:的)?(?:男朋友|女朋友|对象|男票|女票|老公|老婆)|和(?:我|你)(?:在)?一起吧|跟(?:我|你)(?:在)?一起吧|(?:我们|咱们|咱俩)(?:在)?(?:一起|交往|谈恋爱|处对象)吧|(?:愿意|肯)(?:做|当)我(?:的)?(?:男朋友|女朋友|对象|男票|女票|老公|老婆)|(?:我|俺)(?:要|想)?追你|(?:请|能)(?:和|跟)我交往|你(?:愿意|肯)(?:做|当)我(?:的)?(?:男朋友|女朋友|对象)|你(?:愿意|肯)?(?:跟|和|与)(?:我|俺)(?:一起)?(?:试试|试着|在一起)|(?:跟我|和我|同我)(?:试着)?(?:在一起|处对象|交往)|(?:愿意|肯)(?:跟|和)(?:我|俺)(?:试着)?(?:在一起|交往)|(?:能|可以)(?:不能|不可以)?(?:做|当)我(?:的)?(?:对象|男朋友|女朋友)|(?:我们|咱们|咱俩)(?:谈|处)(?:个)?(?:恋爱|对象)|我(?:想|要)(?:和你|跟你)(?:在)?一起(?!看|去|吃|玩|做|睡|走|回|上|下|出|逛|喝|买|学|打|聊|说)|(?:接受|答应)我(?:吧|好吗)$|(?:在一起|交往)(?:好吗|行吗|可以吗)$|(?:我们|咱们|咱俩)(?:试试|试着)(?:在一起|处|交往|谈恋爱)?吧|我(?:有点|真的|好像)?(?:喜欢你|爱你)了?|(?:我们|咱们|咱俩)(?:做|当)(?:个)?(?:对象|情侣|男女朋友)吧?|(?:做|当)(?:个)?对象吧?|当?(?:我)?(?:的)?对象吧|要不要(?:在一起|交往|试试|做我))/
-
-const JiaSheTanShiCongJu = /(?:如果|要是|假如|倘若|万一|假设)(?:我)?(?:说|讲|问|真的?说)[\s\S]*?(?:你会不会|你会觉得|你会|你是不是|你愿意|你肯|你答应|行不行|好不好|好吗|吗)/g
-
-export function shiMingQueBiaoBai(yuanWen: string): boolean {
-  const guiYi = yuanWen.replace(/[\s，。！？、~～…,.!?]/g, '')
-  if (!guiYi) return false
-  const quDiaoJiaShe = guiYi.replace(JiaSheTanShiCongJu, '')
-  return MingQueBiaoBaiTeZheng.test(quDiaoJiaShe)
-}
 
 const ZhanJieZhongShiCiShu = ShengLiShiBaiPeiZhi.zhanJieZhongShiCiShu
 
@@ -180,6 +171,7 @@ export async function jianCeSiLianHeYi(
           '不算的情况：只是表达期待、想见面、想约饭、想一起玩；只是问你会不会觉得太快、会不会介意、会不会吓到你；只是夸你好看、说跟你聊天舒服、说记得你；只是试探你对他的感觉、问你觉得他怎么样、问他有没有机会；只是撒娇、暧昧、撩你、说想你、说心动、说上头；只是聊未来的打算、说以后要是能常见面就好了。',
           '上面这些不算的情况一律填 false，哪怕语气很热情、很像在表白也一样填 false。',
           '只有对方把话说到"我们在一起"这个份上，才填 true。',
+          '对方拿"如果/要是/假如"把表白包在假设里、在开玩笑反串、在复述台词、在起哄打赌，都不算表白，一律填 false；只有对方把话真的说出口、当下就在等一个答复，才算。',
           '填 true 时，"表白类型"按对方说得多明确来选：对方直接说喜欢你、爱你，或者明确要求确立关系的，填"直接表白"或"要求确立关系"；只有几乎等于明说、但还留了半句余地（比如"要不我们试试"）的，才填"暗示表白"。',
           '判 false 时"表白类型"填"非表白"，"表白确信度"填 0。',
           '',
@@ -286,7 +278,7 @@ export async function jianCeSiLianHeYi(
       : kongBeiShaQu }
 }
 
-export async function jianCeYongHuXiaoXi(
+async function jianCeYongHuXiaoXi(
   xiaoXi: string,
   duiHuaLiShi: DuiHuaLiShiXiang[] = [],
   jiaoSe?: AIJiaoSeXinXi,
@@ -401,28 +393,36 @@ async function gengXinYouXiDangAn(
   )
 }
 
-function tuiSongYouXiShiJian(
+export async function tuiSongYouXiShiJian(
   yong_hu_id: string,
   jiao_se_id: string,
   jie_guo: YouXiJieShuJieGuo,
-): void {
+): Promise<void> {
   const io = huoQuIo()
-  if (io) {
-    io.to(yong_hu_id).emit('游戏事件', {
-      角色ID: jiao_se_id,
+  if (!io) return
+  const yiFaChu = await 发出角色事件({
+    io,
+    房间: yong_hu_id,
+    事件名: '游戏事件',
+    角色ID: jiao_se_id,
+    构造载荷: (gongKaiBianHao) => ({
+      角色ID: gongKaiBianHao,
       lei_xing: jie_guo.jie_guo_lei_xing,
       xiao_xi: jie_guo.zhuang_tai_wen_ben,
       ke_ji_xu_liao_tian: jie_guo.ke_ji_xu_liao_tian,
       jie_guo_wen_an: jie_guo.jie_guo_wen_an,
       shi_fou_tong_guan: jie_guo.shi_fou_tong_guan,
       shi_fou_zha_xing: jie_guo.shi_fou_zha_xing,
-      dang_an_id: jie_guo.dang_an_id })
-    jiLuSocketShiJian('游戏事件', yong_hu_id, {
-      jiao_se_id,
-      jie_guo_lei_xing: jie_guo.jie_guo_lei_xing,
-      ke_ji_xu_liao_tian: jie_guo.ke_ji_xu_liao_tian,
-      shi_fou_tong_guan: jie_guo.shi_fou_tong_guan })
-  }
+      dang_an_id: jie_guo.dang_an_id,
+    }),
+  })
+  if (!yiFaChu) return
+  jiLuSocketShiJian('游戏事件', yong_hu_id, {
+    jiao_se_id,
+    jie_guo_lei_xing: jie_guo.jie_guo_lei_xing,
+    ke_ji_xu_liao_tian: jie_guo.ke_ji_xu_liao_tian,
+    shi_fou_tong_guan: jie_guo.shi_fou_tong_guan,
+  })
 }
 
 export async function 触发消息已全部撤回(
@@ -618,7 +618,10 @@ export async function chuLiYouXiJieShu(
     dang_an_id: jieSuanChaXun.rows[0]?.档案ID ? String(jieSuanChaXun.rows[0].档案ID) : null }
 
   if (jieJuXieRuChengGong || yuanJieJu !== jie_guo_lei_xing) {
-    tuiSongYouXiShiJian(yong_hu_id, jiao_se_id, jieGuo)
+    await tuiSongYouXiShiJian(yong_hu_id, jiao_se_id, jieGuo).catch((cuo_wu) => {
+      debug日志.error('胜负判定', '游戏事件推送失败，不阻断结算落库', {
+        xiang_qing: { yong_hu_id, jiao_se_id, jie_guo_lei_xing: jieGuo.jie_guo_lei_xing, cuo_wu: String(cuo_wu) } })
+    })
     void yiBuChuFaFuPanShengCheng(yong_hu_id, jiao_se_id)
     void jieSuanTiaoZhanDuiJu(yong_hu_id, jiao_se_id, jie_guo_lei_xing)
   }
@@ -630,43 +633,48 @@ export async function chuLiYongHuBiaoBai(
   yong_hu_id: string,
   jiao_se_id: string,
   hao_gan_du_zong_fen: number,
+  biao_bai_que_xin_du: number,
   chuFaXiaoXiIdLieBiao?: string[],
-  yuanWen?: string,
   dui_hua_li_shi?: DuiHuaLiShiXiang[],
 ): Promise<YouXiJieShuJieGuo | null> {
-  if (typeof yuanWen === 'string' && !shiMingQueBiaoBai(yuanWen)) {
-    debug日志.info('胜负判定', '判定为表白但原文不含明确表白用语，按亲近表达处理', {
-      yong_hu_id,
-      jiao_se_id,
-      xiang_qing: { yuan_wen: yuanWen, hao_gan_du: hao_gan_du_zong_fen } })
-    return null
-  }
-
-  if (await shiZaoQiBiaoBai(yong_hu_id, jiao_se_id, dui_hua_li_shi)) {
-    await kouChuZaoQiBiaoBaiXinRenDu(yong_hu_id, jiao_se_id)
-    return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'shi_bai_guo_zao_biao_bai', {
-      lei_xing: '过早表白',
-      hao_gan_du: hao_gan_du_zong_fen }, chuFaXiaoXiIdLieBiao)
-  }
-
   const jiaoSe = await huoQuJiaoSeJiBenXinXi(jiao_se_id)
   if (!jiaoSe || !jiaoSe.yong_hu_id || jiaoSe.yong_hu_id !== yong_hu_id) return null
 
-  if (jiaoSe.shi_fou_zha_xing) {
-    return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'shi_bai_bei_qi_pian', {
-      lei_xing: '用户向渣型表白',
-      hao_gan_du: hao_gan_du_zong_fen }, chuFaXiaoXiIdLieBiao)
+  const shiZaoQi = await shiZaoQiBiaoBai(yong_hu_id, jiao_se_id, dui_hua_li_shi)
+  const xiangZhaXingBiaoBai = !shiZaoQi && jiaoSe.shi_fou_zha_xing
+  const daDaoYuZhi =
+    hao_gan_du_zong_fen >= ShengLiShiBaiPeiZhi.biaoBaiHaoGanDuYuZhi
+  const jieGuoLeiXing: YouXiJieGuoLeiXing = shiZaoQi
+    ? 'shi_bai_guo_zao_biao_bai'
+    : xiangZhaXingBiaoBai
+      ? 'shi_bai_bei_qi_pian'
+      : daDaoYuZhi
+        ? 'sheng_li_ai_qing'
+        : 'shi_bai_guo_zao_biao_bai'
+  const leiXing = daDaoYuZhi && !shiZaoQi && !xiangZhaXingBiaoBai
+    ? '用户主动表白成功'
+    : xiangZhaXingBiaoBai
+      ? '用户向渣型表白'
+      : '过早表白'
+
+  debug日志.info('胜负判定', '用户表白判定完成，按模型语义结论结算', {
+    yong_hu_id,
+    jiao_se_id,
+    xiang_qing: {
+      shi_fou_biao_bai: true,
+      que_xin_du: biao_bai_que_xin_du,
+      zou_xiang: jieGuoLeiXing,
+      lei_xing: leiXing,
+      hao_gan_du: hao_gan_du_zong_fen,
+    },
+  })
+
+  if (jieGuoLeiXing === 'shi_bai_guo_zao_biao_bai') {
+    await kouChuZaoQiBiaoBaiXinRenDu(yong_hu_id, jiao_se_id)
   }
 
-  if (hao_gan_du_zong_fen >= ShengLiShiBaiPeiZhi.biaoBaiHaoGanDuYuZhi) {
-    return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'sheng_li_ai_qing', {
-      lei_xing: '用户主动表白成功',
-      hao_gan_du: hao_gan_du_zong_fen }, chuFaXiaoXiIdLieBiao)
-  }
-
-  await kouChuZaoQiBiaoBaiXinRenDu(yong_hu_id, jiao_se_id)
-  return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, 'shi_bai_guo_zao_biao_bai', {
-    lei_xing: '过早表白',
+  return chuLiYouXiJieShu(yong_hu_id, jiao_se_id, jieGuoLeiXing, {
+    lei_xing: leiXing,
     hao_gan_du: hao_gan_du_zong_fen }, chuFaXiaoXiIdLieBiao)
 }
 
@@ -677,16 +685,15 @@ async function shiZaoQiBiaoBai(
 ): Promise<boolean> {
   if (!Array.isArray(dui_hua_li_shi) || dui_hua_li_shi.length === 0) return false
   const 关系阶段 = await huoQuDangQianJieDuanMing(yong_hu_id, jiao_se_id)
-  return 判早表白(dui_hua_li_shi, 关系阶段) !== null
+  return 判早表白(dui_hua_li_shi, 关系阶段, true) !== null
 }
 
 async function kouChuZaoQiBiaoBaiXinRenDu(
   yong_hu_id: string,
   jiao_se_id: string,
 ): Promise<void> {
-  const qianSanJieDuan = ['冷淡', '疏远', '认识']
   const dangQianJieDuanMing = await huoQuDangQianJieDuanMing(yong_hu_id, jiao_se_id)
-  if (qianSanJieDuan.includes(dangQianJieDuanMing)) {
+  if (早表白前三阶段.includes(dangQianJieDuanMing)) {
     await gengXinHaoGanDu(yong_hu_id, jiao_se_id, {
       xin_ren_du_bian_hua: ShengLiShiBaiPeiZhi.guoZaoBiaoBaiKouFen,
       qin_mi_du_bian_hua: 0,
@@ -706,7 +713,7 @@ async function huoQuDangQianJieDuanMing(
   return jieGuo.rows[0]?.关系阶段 ? String(jieGuo.rows[0].关系阶段) : ''
 }
 
-export async function chuLiHuShan(
+async function chuLiHuShan(
   yong_hu_id: string,
   jiao_se_id: string,
   chuFaXiaoXiIdLieBiao?: string[],
@@ -723,7 +730,7 @@ export async function chuLiHuShan(
     lei_xing: '用户与正常角色互删' }, chuFaXiaoXiIdLieBiao)
 }
 
-export async function chuLiShiPo(
+async function chuLiShiPo(
   yong_hu_id: string,
   jiao_se_id: string,
   chuFaXiaoXiIdLieBiao?: string[],
@@ -822,8 +829,17 @@ export async function chuLiShenJingBing(
       nei_rong: fanYingNeiRong })
     const io = huoQuIo()
     if (io) {
-      io.to(yong_hu_id).emit('角色回复', { 角色ID: jiao_se_id, 消息列表: [baoCunJieGuo] })
-      jiLuSocketShiJian('角色回复', yong_hu_id, { jiao_se_id, lai_yuan: 'shen_jing_bing_jing_gao' })
+      const yiFaChu = await 发出角色事件({
+        io,
+        房间: yong_hu_id,
+        事件名: '角色回复',
+        角色ID: jiao_se_id,
+        构造载荷: (gongKaiBianHao) => ({
+          角色ID: gongKaiBianHao,
+          消息列表: 转对外消息列表([baoCunJieGuo], jiao_se_id, gongKaiBianHao),
+        }),
+      })
+      if (yiFaChu) jiLuSocketShiJian('角色回复', yong_hu_id, { jiao_se_id, lai_yuan: 'shen_jing_bing_jing_gao' })
     }
   } catch (cuo_wu) {
     debug日志.warn('胜负判定', '神经病警告反应生成失败，跳过角色消息，仅执行好感度扣除', { xiang_qing: { cuo_wu: String(cuo_wu) } })
@@ -877,8 +893,17 @@ async function zhaoShuBeiChaQuJingGao(
     const baoCunJieGuo = await 保存角色XiaoXi({ yong_hu_id, jiao_se_id, nei_rong: fanYingNeiRong })
     const io = huoQuIo()
     if (io) {
-      io.to(yong_hu_id).emit('角色回复', { 角色ID: jiao_se_id, 消息列表: [baoCunJieGuo] })
-      jiLuSocketShiJian('角色回复', yong_hu_id, { jiao_se_id, lai_yuan: 'bei_sha_qu_jing_gao' })
+      const yiFaChu = await 发出角色事件({
+        io,
+        房间: yong_hu_id,
+        事件名: '角色回复',
+        角色ID: jiao_se_id,
+        构造载荷: (gongKaiBianHao) => ({
+          角色ID: gongKaiBianHao,
+          消息列表: 转对外消息列表([baoCunJieGuo], jiao_se_id, gongKaiBianHao),
+        }),
+      })
+      if (yiFaChu) jiLuSocketShiJian('角色回复', yong_hu_id, { jiao_se_id, lai_yuan: 'bei_sha_qu_jing_gao' })
     }
   } catch (cuoWu) {
     debug日志.warn('胜负判定', '删除警告反应生成失败，跳过角色消息，仅执行好感度扣除', { xiang_qing: { cuo_wu: String(cuoWu) } })
@@ -1003,7 +1028,7 @@ export async function chuLiAIJieShouBiaoBai(
     lei_xing: 'AI主动表白成功' })
 }
 
-export async function chuLiYongHuJuJueAIHuoJieShou(
+async function chuLiYongHuJuJueAIHuoJieShou(
   yong_hu_id: string,
   jiao_se_id: string,
   jiao_se: AIJiaoSeXinXi,
@@ -1110,7 +1135,14 @@ export async function jianCeYongHuXiaoXiBingChuLi(
 
   const tongYongYueShu = QueXinDuYueShu.tongYongJianCe
   if (jianCeJieGuo.biao_bai.shi_fou_biao_bai && jianCeJieGuo.biao_bai.que_xin_du > tongYongYueShu) {
-    return chuLiYongHuBiaoBai(yong_hu_id, jiao_se_id, hao_gan_du_zong_fen, chuFaXiaoXiIdLieBiao, xiao_xi, dui_hua_li_shi)
+    return chuLiYongHuBiaoBai(
+      yong_hu_id,
+      jiao_se_id,
+      hao_gan_du_zong_fen,
+      jianCeJieGuo.biao_bai.que_xin_du,
+      chuFaXiaoXiIdLieBiao,
+      dui_hua_li_shi,
+    )
   }
 
   if (jianCeJieGuo.hu_shan.shi_fou_hu_shan && jianCeJieGuo.hu_shan.que_xin_du > tongYongYueShu) {
@@ -1189,7 +1221,7 @@ async function 暂存神经病判定(
   }
 }
 
-export async function 读取暂存神经病判定(
+async function 读取暂存神经病判定(
   yong_hu_id: string,
   jiao_se_id: string,
 ): Promise<神经病暂存载荷 | null> {
@@ -1205,7 +1237,7 @@ export async function 读取暂存神经病判定(
   }
 }
 
-export async function 清除暂存神经病判定(yong_hu_id: string, jiao_se_id: string): Promise<void> {
+async function 清除暂存神经病判定(yong_hu_id: string, jiao_se_id: string): Promise<void> {
   try {
     await redis.del(神经病暂存键(yong_hu_id, jiao_se_id))
   } catch {

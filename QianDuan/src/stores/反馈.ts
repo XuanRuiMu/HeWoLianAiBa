@@ -21,13 +21,11 @@ import type {
 
 export const FuJianXiaoXiShangXian = 10
 export const BiaoQingXuanZeShangXian = 5
-export const WoDeFanKuiMeiYeTiaoShu = 20
 export const FanKuiZhengWenZuiShaoZiShu = 3
 export const FanKuiZhengWenZuiDuoZiShu = 1000
-export const FanKuiBiaoQianShangXian = 5
-export const FanKuiZhaiYaoZuiDaZiFu = 200
+const FanKuiZhaiYaoZuiDaZiFu = 200
 
-export type FuJianQieHuanJieGuo = 'tianJia' | 'yiChu' | 'yiMan' | 'wuXiao'
+type FuJianQieHuanJieGuo = 'tianJia' | 'yiChu' | 'yiMan' | 'wuXiao'
 
 export interface FanKuiKeXuanXiaoXi {
   id: string
@@ -41,7 +39,7 @@ export interface FanKuiKeXuanXiaoXi {
   mei_ti_shi_chang_hao_miao?: number | null
 }
 
-export type XiaoXiLaiYuanHuoQu = () => readonly FanKuiKeXuanXiaoXi[] | null
+type XiaoXiLaiYuanHuoQu = () => readonly FanKuiKeXuanXiaoXi[] | null
 
 interface KuaiZhaoLaiYuanXiaoXi {
   id?: unknown

@@ -6,7 +6,7 @@ import type { 消息 } from '@/types/类型定义'
 
 export type { TianJiaJieGuo }
 
-export interface BiaoQingMuBiaoXiaoXi {
+interface BiaoQingMuBiaoXiaoXi {
   id: string
   ke_hu_duan_id?: string
 }

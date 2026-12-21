@@ -179,7 +179,7 @@ onUnmounted(() => {
   border-radius: 8px;
   font-size: var(--ziti-xiao);
   font-weight: 600;
-  transition: all 0.2s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .fuzhi-anniu:hover {

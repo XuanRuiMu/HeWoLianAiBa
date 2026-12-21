@@ -55,20 +55,3 @@ export const TtsPeiZhi = {
   tuiSongZuiDaZiFu: duQuZhengShu('TTS_TUI_SONG_ZUI_DA_ZI_FU', 500, 1, 5000),
 } as const
 
-export type TTS触发场景 = 'biaoBai' | 'wanAn' | 'siNian' | 'daoQian' | 'riChang'
-
-const ChangJingBaiMingDan: ReadonlySet<string> = new Set(['biaoBai', 'wanAn', 'siNian', 'daoQian', 'riChang'])
-
-function guiFanChangJing(changJing: unknown): TTS触发场景 {
-  if (typeof changJing === 'string' && ChangJingBaiMingDan.has(changJing)) return changJing as TTS触发场景
-  return 'riChang'
-}
-
-export function shiTTSChangJingBaiMingDan(changJing: unknown): boolean {
-  return typeof changJing === 'string' && ChangJingBaiMingDan.has(changJing)
-}
-
-export function panDingTTSChangJingYunXu(changJing: unknown): { yunXu: boolean; guiFanHou: TTS触发场景 } {
-  const guiFanHou = guiFanChangJing(changJing)
-  return { yunXu: true, guiFanHou }
-}

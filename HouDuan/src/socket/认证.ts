@@ -51,11 +51,7 @@ async function huoQuCheXiaoShiJianCuoDaiHuanCun(用户ID: string): Promise<numbe
   return jieXiZhi
 }
 
-export function qingLiCheXiaoHuanCun(): void {
-  cheXiaoShiJianCuoHuanCun.clear()
-}
-
-export function guaZaiCheXiaoShouWei(socket: RenZhengSocket): void {
+function guaZaiCheXiaoShouWei(socket: RenZhengSocket): void {
   const 用户ID = socket.yong_hu?.用户ID
   if (!用户ID) return
   const qianFaHaoMiao =

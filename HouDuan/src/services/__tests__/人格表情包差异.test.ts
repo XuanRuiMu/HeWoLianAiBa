@@ -5,8 +5,8 @@ import type { AIYinQingShuRu } from '../../types'
 
 function 输入(ie: 'I' | 'E', 消息 = '哈哈太搞笑了'): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: { nian_ling: 24, ie_lei_xing: ie, re_shen_lei_xing: '快热' },
     hao_gan_du: { guan_xi_jie_duan: '好友', zong_fen: 550 },
     dui_hua_li_shi: [],

@@ -36,7 +36,7 @@ import {
   type FuPanPiZhuDingWei,
 } from './复盘消息整理'
 
-export class FuPanShengChengCuoWu extends Error {
+class FuPanShengChengCuoWu extends Error {
   constructor() {
     super('复盘生成未完成')
     this.name = 'FuPanShengChengCuoWu'
@@ -58,6 +58,13 @@ export interface 复盘生成结果 {
   legacy_pi_zhu_ke_ding_wei?: boolean
 }
 
+type 复盘清洗结果 = 复盘生成结果 & {
+  fu_pan_ju_pi_zhu: FuPanJuPiZhu[]
+  fu_pan_duan_pi_zhu: FuPanPiZhuDingWei[]
+}
+
+export type { FuPanDuan, FuPanDuanFenZu, FuPanJuPiZhu } from './复盘消息整理'
+
 export const 复盘状态 = {
   生成中: 'sheng_cheng_zhong',
   已完成: 'yi_wan_cheng',
@@ -65,6 +72,68 @@ export const 复盘状态 = {
   生成失败: 'sheng_cheng_shi_bai',
   未生成: 'wei_sheng_cheng',
 } as const
+
+interface 复盘状态推导入参 {
+  jie_guo_lei_xing_yuan?: string | null
+  ku_cun_zhuang_tai?: string | null
+  shu_ju_wan_zheng: boolean
+}
+
+export interface 复盘状态推导结果 {
+  zhuang_tai: string
+  shi_bai_yuan_yin: string | null
+}
+
+const 复盘空数据 = {
+  fu_pan_nei_rong: null as string | null,
+  fu_pan_pi_zhu: null as 复盘批注[] | null,
+  fu_pan_ju_pi_zhu: [] as FuPanJuPiZhu[],
+  fu_pan_duan: [] as FuPanDuan[],
+  fu_pan_fen_zu: [] as FuPanDuanFenZu[],
+  fu_pan_zong_duan_shu: 0,
+  fu_pan_hai_you_geng_duo: false,
+}
+
+export function 推导复盘状态(ruCan: 复盘状态推导入参): 复盘状态推导结果 {
+  if (String(ruCan.jie_guo_lei_xing_yuan ?? '') === 'jinxing_zhong') {
+    return { zhuang_tai: 复盘状态.未生成, shi_bai_yuan_yin: null }
+  }
+  if (ruCan.shu_ju_wan_zheng) {
+    return { zhuang_tai: 复盘状态.已完成, shi_bai_yuan_yin: null }
+  }
+  if (ruCan.ku_cun_zhuang_tai === 复盘状态.无聊天记录) {
+    return { zhuang_tai: 复盘状态.无聊天记录, shi_bai_yuan_yin: null }
+  }
+  if (ruCan.ku_cun_zhuang_tai === 复盘状态.生成失败) {
+    return {
+      zhuang_tai: 复盘状态.生成失败,
+      shi_bai_yuan_yin: huoQuFanYi('zhanJi', 'fuPanShengChengShiBai'),
+    }
+  }
+  return { zhuang_tai: 复盘状态.生成中, shi_bai_yuan_yin: null }
+}
+
+export function 收口复盘载荷(
+  zhuangTai: string,
+  shiBaiYuanYin: string | null,
+  quanLiang: Record<string, unknown>,
+): Record<string, unknown> {
+  if (zhuangTai === 复盘状态.已完成) {
+    return { ...quanLiang, fu_pan_zhuang_tai: zhuangTai, fu_pan_shi_bai_yuan_yin: null }
+  }
+  return {
+    ...复盘空数据,
+    dui_xiang_lei_xing: null,
+    xing_ge: null,
+    legacy_pi_zhu: null,
+    legacy_pi_zhu_ke_ding_wei: false,
+    jun_shi_zhi_dao_ji_lu: Array.isArray(quanLiang.jun_shi_zhi_dao_ji_lu)
+      ? quanLiang.jun_shi_zhi_dao_ji_lu
+      : [],
+    fu_pan_zhuang_tai: zhuangTai,
+    fu_pan_shi_bai_yuan_yin: shiBaiYuanYin,
+  }
+}
 
 export const FuPanYouXiaoXiaoXiShuYuJu = `
   SELECT COUNT(*)::int AS "有效消息数"
@@ -115,7 +184,6 @@ interface JiaoSeJiBenXinXi {
   对局模式: string
 }
 
-// 本局结局：类型 + 胜负语义 + 触发原因，供提示词与总结字段共用。
 interface FuPanBenJuJieJu {
   leiXing: YouXiJieGuoLeiXing
   leiXingWenAn: string
@@ -185,8 +253,8 @@ const DuanJuZiShu = 20
 const XiangLinFenZhong = 2
 const YuJuZuiDaZiShu = 60
 
-export const FuPanPiZhuZuiDaTiaoShu = 8
-export const FuPanPiZhuDanTiaoZuiDaZiShu = 50
+const FuPanPiZhuZuiDaTiaoShu = 8
+const FuPanPiZhuDanTiaoZuiDaZiShu = 50
 export const FuPanZongZiShuYuSuan = 700
 const ZongJieZiDuanZiShu = {
   jieJuLeiXing: 20,
@@ -232,7 +300,6 @@ function jieXiFenZhong(shiJian: string): number | null {
   return xiaoShi * 60 + fenZhong
 }
 
-/** 注入与无厘头不分析；保留旧接口由统一证据纯函数实现，避免HH:MM负差误合并。 */
 export function fenLeiBingHeBingXiaoXi(xiaoXiLieBiao: DuiHuaLiShiXiang[]): XiaoXiFenLeiJieGuo {
   const youWanZhengShiJian = xiaoXiLieBiao.every((xiaoXi) => Number.isFinite(Number((xiaoXi as DuiHuaLiShiXiang & { shi_jian_chuo?: unknown }).shi_jian_chuo)))
   if (youWanZhengShiJian) {
@@ -297,7 +364,6 @@ export function fenLeiBingHeBingXiaoXi(xiaoXiLieBiao: DuiHuaLiShiXiang[]): XiaoX
   return { yuJuLieBiao, beiHuLueXuHao }
 }
 
-/** 聊天早期（表白落在前 20% 或本来就没聊几句）且关系还没走出前三个阶段，就是早表白。 */
 export function jianCeBiaoBaiTaiKuai(
   xiaoXiLieBiao: DuiHuaLiShiXiang[],
   zongFen?: number,
@@ -318,7 +384,6 @@ export function 渲染段号证据(duanLieBiao: FuPanDuan[], xiaoXiXuHao: number
   return duanHao === null ? '' : `『${yuanWen}』`
 }
 
-/** 用后台特质词当探测器，只输出聊天里真实出现的句子作为渣型迹象。 */
 export function tiQuZhaXingJiXiang(
   xiaoXiLieBiao: DuiHuaLiShiXiang[],
   zhaXingTeZhi?: ZhaXingTeZhi,
@@ -437,14 +502,12 @@ function guiYiZhaiYao(zhi: unknown): Record<string, unknown> {
   return {}
 }
 
-// 摘要里的 lei_xing 是后台口径（如「渣型角色诱导用户被视为神经病」），
-// 直接上屏会露出后台身份词；有对照文案就换成玩家能读的说法，没有就原样带给模型判断。
 export function zhuanHuanJieJuYuanYin(值: string): string {
   const duiZhao = fanYi.fuPanJieJuYuanYin as Record<string, string>
   return duiZhao[值] ?? 值
 }
 
-export function tiQuJieJuYuanYin(zhaiYao: unknown): string {
+function tiQuJieJuYuanYin(zhaiYao: unknown): string {
   const biao = guiYiZhaiYao(zhaiYao)
   const buJian = [biao.lei_xing, biao.biao_bai_lei_xing, biao.yuan_yin]
     .map((zhi) => zhuanHuanWeiWenBen(zhi).trim())
@@ -453,9 +516,7 @@ export function tiQuJieJuYuanYin(zhaiYao: unknown): string {
   return [...new Set(buJian)].join('，')
 }
 
-// 复盘讲“本局怎么收场”：优先用 角色.结局状态 的当前值（每次结算都会更新），
-// 取不到再退回 游戏结局.结果状态 的首次结算快照；触发原因只有快照的 摘要 里有。
-export function jieXiBenJuJieJu(
+function jieXiBenJuJieJu(
   dangQianZhuangTai: unknown,
   kuaiZhaoZhuangTai: unknown,
   kuaiZhaoZhaiYao: unknown,
@@ -472,7 +533,7 @@ export function jieXiBenJuJieJu(
   }
 }
 
-export function gouJianBenJuJieJuBuFen(jieJu: FuPanBenJuJieJu | undefined): string {
+function gouJianBenJuJieJuBuFen(jieJu: FuPanBenJuJieJu | undefined): string {
   const biaoTi = '【本局结局】'
   if (!jieJu) {
     return [
@@ -631,8 +692,6 @@ export function shengChengFuPanZongJie(
   if (typeof zhi === 'object') {
     const obj = zhi as FuPanZongJieDuiXiang
     const buJian: string[] = []
-    // 结局与原因排在最前面：玩家第一眼就要看到这局是怎么结束的、为什么。
-    // 结局名称以 utils/结局 的映射为准（真实结算值），模型写的只作兜底，避免自造结局名。
     const jieJuLeiXing = benJuJieJu?.leiXingWenAn || zhuanHuanWeiWenBen(obj.jie_ju_lei_xing).trim()
     if (jieJuLeiXing) {
       const shengFu = benJuJieJu
@@ -668,7 +727,7 @@ export function shengChengFuPanZongJie(
   return zhuanHuanWeiWenBen(zhi).trim().split('\n').slice(0, ZongJieZuiDaHangShu).join('\n')
 }
 
-export function yaSuoFuPanPiZhu(piZhu: 复盘批注[]): 复盘批注[] {
+function yaSuoFuPanPiZhu(piZhu: 复盘批注[]): 复盘批注[] {
   return piZhu
     .slice(0, FuPanPiZhuZuiDaTiaoShu)
     .map((xiang) => ({ ...xiang, ping_lun: jieDuanWenBen(xiang.ping_lun, FuPanPiZhuDanTiaoZuiDaZiShu) }))
@@ -763,7 +822,32 @@ function shuangChongGuolv(wenBen: string): string {
   return guoLvFenXiBiaoDa(xiaoChuShuZhiXieLu(wenBen), '复盘', { 身份词策略: 'jinZhiWaiHao' })
 }
 
-export function guoLvFuPanChuCan(jieGuo: 复盘生成结果): 复盘生成结果 {
+export function 规范点评文本(wenBen: string): string {
+  const 零宽字符 = new Set([String.fromCharCode(0x200b), String.fromCharCode(0x200c), String.fromCharCode(0x200d), String.fromCharCode(0xfeff)])
+  return [...wenBen]
+    .filter((c) => !零宽字符.has(c))
+    .join('')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/[。！？；：，、…—]/g, (m) => ({ '。': '.', '！': '!', '？': '?', '；': ';', '：': ':', '，': ',', '、': ',', '…': '...', '—': '-' }[m] ?? m))
+    .replace(/([.,!?;:…—-])\s+/g, '$1')
+    .replace(/\s+([.,!?;:…—-])/g, '$1')
+    .replace(/([!?.,;:-])\1+/g, '$1')
+}
+
+function 过滤复盘正文(zhengWen: string): string {
+  const biaoJi = huoQuFanYi('zhanJi', 'jieJuLeiXing')
+  const hangLie = zhengWen.split('\n')
+  const jieJuHang = hangLie.find((hang) => hang.startsWith(`${biaoJi}：`) || hang.startsWith(`${biaoJi}:`)) ?? ''
+  const qiYu = hangLie.filter((hang) => hang !== jieJuHang).join('\n')
+  const guoLvHou = baoHuDuiXiangLeiXingZiDuan(抹去证据段编号(xiaoChuShuZhiXieLu(qiYu)))
+  return jieJuHang ? `${jieJuHang}\n${guoLvHou}`.trim() : guoLvHou
+}
+
+export function guoLvFuPanChuCan(
+  jieGuo: 复盘生成结果,
+  xianShiDuanHao?: ReadonlySet<number>,
+): 复盘清洗结果 {
   const piZhu = (jieGuo.fu_pan_pi_zhu ?? []).flatMap((xiang) => {
     const pingLun = shuangChongGuolv(xiang.ping_lun)
     if (!pingLun) return []
@@ -783,7 +867,18 @@ export function guoLvFuPanChuCan(jieGuo: 复盘生成结果): 复盘生成结果
       return neiRong ? [{ ...xiang, ping_lun: neiRong }] : []
     }),
   }))
-  const juPiZhu = (jieGuo.fu_pan_ju_pi_zhu ?? []).flatMap((xiang) => {
+  const duanPiZhuByXiaoXi = new Map<string, string>()
+  for (const duanXiang of duan) {
+    if (xianShiDuanHao && !xianShiDuanHao.has(duanXiang.xu_hao)) continue
+    if (!duanXiang.pi_zhu?.ping_lun) continue
+    const gui = 规范点评文本(duanXiang.pi_zhu.ping_lun)
+    if (!gui) continue
+    for (const id of duanXiang.xiao_xi_ids) {
+      if (!duanPiZhuByXiaoXi.has(id)) duanPiZhuByXiaoXi.set(id, gui)
+    }
+  }
+  const juJiLu = new Set<string>()
+  const juYuan = (jieGuo.fu_pan_ju_pi_zhu ?? []).flatMap((xiang) => {
     const pingLun = shuangChongGuolv(xiang.ping_lun)
     if (!pingLun) return []
     const qingGan = xiang.qing_gan ? shuangChongGuolv(xiang.qing_gan) : ''
@@ -793,9 +888,18 @@ export function guoLvFuPanChuCan(jieGuo: 复盘生成结果): 复盘生成结果
       ...(qingGan ? { qing_gan: qingGan } : {}),
     }]
   })
+  const juQuZhong = juYuan.filter((xiang) => {
+    const guiPingLun = 规范点评文本(xiang.ping_lun)
+    if (duanPiZhuByXiaoXi.get(xiang.xiao_xi_id) === guiPingLun) return false
+    const jiLuKuo = `${xiang.xiao_xi_id}\0${guiPingLun}`
+    if (juJiLu.has(jiLuKuo)) return false
+    juJiLu.add(jiLuKuo)
+    return true
+  })
+  const juPiZhu = juQuZhong.length === 0 && juYuan.length > 0 ? juYuan : juQuZhong
   const duanPiZhu = duan.flatMap((xiang) => xiang.pi_zhu ? [xiang.pi_zhu] : [])
-  const jieGuoFuPan: 复盘生成结果 = {
-    fu_pan_nei_rong: baoHuDuiXiangLeiXingZiDuan(抹去证据段编号(xiaoChuShuZhiXieLu(jieGuo.fu_pan_nei_rong))),
+  const jieGuoFuPan: 复盘清洗结果 = {
+    fu_pan_nei_rong: 过滤复盘正文(jieGuo.fu_pan_nei_rong),
     fu_pan_pi_zhu: piZhu,
     fu_pan_ju_pi_zhu: juPiZhu,
     fu_pan_duan_pi_zhu: duanPiZhu,
@@ -886,11 +990,8 @@ function gouJianZhaDianTiShi(
   } else if (zhaDian && typeof zhaDian === 'object') {
     neiRong = zhuanHuanWeiWenBen(zhaDian).trim()
   }
-  // 单视角表达：警示正文只能来自可见聊天。模型若甩后台身份断言（渣男/渣女等），
-  // 先过滤；过滤空了就用聊天里真实出现过的迹象句子。
   neiRong = shuangChongGuolv(neiRong)
   if (!neiRong) neiRong = jiXiang
-  // 没有任何可见迹象就没有可追溯的结论；此时不输出警示，避免空标题或后台身份话术。
   if (!neiRong) return ''
 
   const biaoTi = huoQuFanYi('fuPan', 'zhaXingJingShiBiaoTi')
@@ -1028,12 +1129,12 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
   )
   let guiJi = haoGanDu
   if (shiFouMiJi && dangAn?.秘籍前好感度 != null) guiJi = { zuiZhongFen: Number(dangAn.秘籍前好感度), guanXiJieDuan: huoQuJieDuanMing(Number(dangAn.秘籍前好感度)) }
-  const zaoBiaoBaiJianCe = 判早表白(yuanXiaoXiLieBiao, guiJi?.guanXiJieDuan)
-  const duiXiangLeiXingWenBen =
-    zaoBiaoBaiJianCe && jiaoSeJiBenXinXi.shiFouZhaXing
-      ? ''
-      : huoQuFanYi('fuPan', jiaoSeJiBenXinXi.shiFouZhaXing ? 'duiXiangLeiXingZha' : 'duiXiangLeiXingZhengChang')
-  if (zaoBiaoBaiJianCe) {
+  const zhaXingShiLi = jiaoSeJiBenXinXi.shiFouZhaXing && benJuJieJu !== undefined && !benJuJieJu.shiFouTongGuan
+  const zaoBiaoBaiKeGuiYin = benJuJieJu === undefined || zhaXingShiLi
+  const zaoBiaoBaiJianCe = zaoBiaoBaiKeGuiYin
+    ? 判早表白(yuanXiaoXiLieBiao, guiJi?.guanXiJieDuan)
+    : null
+  if (zaoBiaoBaiKeGuiYin && zaoBiaoBaiJianCe) {
     benJuJieJu = {
       leiXing: 'shi_bai_guo_zao_biao_bai',
       leiXingWenAn: 渲染结局文案('shi_bai_guo_zao_biao_bai', jiaoSeJiBenXinXi.xingBie),
@@ -1041,6 +1142,10 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
       yuanYin: huoQuFanYi('fuPan', 'guoZaoBiaoBaiYuanYin'),
     }
   }
+  const duiXiangLeiXingWenBen =
+    zaoBiaoBaiJianCe && jiaoSeJiBenXinXi.shiFouZhaXing
+      ? ''
+      : huoQuFanYi('fuPan', jiaoSeJiBenXinXi.shiFouZhaXing ? 'duiXiangLeiXingZha' : 'duiXiangLeiXingZhengChang')
   const zhaXingTeZhi = !zaoBiaoBaiJianCe && jiaoSeJiBenXinXi.shiFouZhaXing ? huoQuZhaXingTeZhi(jiaoSeJiBenXinXi.mbtiLeiXing) ?? undefined : undefined
   const jiXiang = tiQuZhaXingJiXiang(yuanXiaoXiLieBiao, zhaXingTeZhi)
     .map((xiang) => 渲染段号证据(duanLieBiao, xiang.消息序号, xiang.原文))
@@ -1074,6 +1179,7 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
     neiRong = jieDuanWenBen(neiRong, FuPanZongZiShuYuSuan)
   }
   const duanPiZhuZhiJie = zhuanHuanDuanPiZhu(jieGou, duanLieBiao)
+  const 显式段号 = new Set(duanPiZhuZhiJie.map((xiang) => xiang.xu_hao))
   const duanPiZhu = [...duanPiZhuZhiJie, ...juHeDuanPiZhu(juPiZhu, duanLieBiao, duanPiZhuZhiJie)].sort((zuo, you) => zuo.xu_hao - you.xu_hao)
   duanLieBiao = guoLvFuPanDuanLieBiao(duanLieBiao, duanPiZhu)
   const jieGuo: 复盘生成结果 = {
@@ -1089,9 +1195,9 @@ export async function shengChengFuPan(yong_hu_id: string, jiao_se_id: string, da
   jieGuo.fu_pan_fen_zu = fenZu.fen_zu
   jieGuo.fu_pan_zong_duan_shu = fenZu.zong_duan_shu
   jieGuo.fu_pan_hai_you_geng_duo = fenZu.hai_you_geng_duo
-  const guoLv = guoLvFuPanChuCan(jieGuo)
+  const guoLv = guoLvFuPanChuCan(jieGuo, 显式段号)
   if (!guoLv.fu_pan_nei_rong) throw new FuPanShengChengCuoWu()
-  if (!guoLv.fu_pan_ju_pi_zhu?.length || !guoLv.fu_pan_duan_pi_zhu?.length) throw new FuPanShengChengCuoWu()
+  if (!guoLv.fu_pan_ju_pi_zhu.length || !guoLv.fu_pan_duan_pi_zhu.length) throw new FuPanShengChengCuoWu()
   await gengXinFuPanNeiRong(dang_an_id, guoLv.fu_pan_nei_rong, guoLv.fu_pan_pi_zhu, { duan: guoLv.fu_pan_duan, fen_zu: guoLv.fu_pan_fen_zu, zong_duan_shu: guoLv.fu_pan_zong_duan_shu, hai_you_geng_duo: guoLv.fu_pan_hai_you_geng_duo, ju_pi_zhu: guoLv.fu_pan_ju_pi_zhu, duan_pi_zhu: guoLv.fu_pan_duan_pi_zhu, zhuang_tai: 复盘状态.已完成, dui_xiang_lei_xing: guoLv.dui_xiang_lei_xing, xing_ge: guoLv.xing_ge, legacy_pi_zhu: guoLv.legacy_pi_zhu, legacy_pi_zhu_ke_ding_wei: guoLv.legacy_pi_zhu_ke_ding_wei, sheng_cheng_ci_shu: 0 })
   return guoLv
 }

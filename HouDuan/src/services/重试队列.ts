@@ -1,9 +1,9 @@
 import { redis } from '../redis'
 import { debug日志 } from '../utils/debug日志'
 
-export type ZhongShiLeiXing = 'DaoYan' | 'HaoGanDuPingPan' | 'quAiWeiChouJian' | 'touXiangShengCheng'
+type ZhongShiLeiXing = 'DaoYan' | 'HaoGanDuPingPan' | 'quAiWeiChouJian' | 'touXiangShengCheng'
 
-export interface ZhongShiXiang {
+interface ZhongShiXiang {
   leiXing: ZhongShiLeiXing
   yuanYin: string
   shiJianCuo: number

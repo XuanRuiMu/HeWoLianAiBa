@@ -26,7 +26,7 @@ import type { AIYinQingShuRu, DirectorCeLue, DuiHuaLiShiXiang, FaTuJueCe } from 
 
 const RiZhiLeiXing = '表情载体'
 
-export type BiaoQingZaiTiYuanYin =
+type BiaoQingZaiTiYuanYin =
   | '放行'
   | '回敬'
   | '总开关关闭'
@@ -37,7 +37,7 @@ export type BiaoQingZaiTiYuanYin =
   | '强负面'
   | '门控异常'
 
-export type FaTuQiangDu = '高' | '中' | '低'
+type FaTuQiangDu = '高' | '中' | '低'
 
 export const FaTuYuanYin = {
   fangXing: '放行',
@@ -241,7 +241,7 @@ function 是正经事(shuRu: AIYinQingShuRu): boolean {
   return !命中词列(用户, 表情三层闸配置.zhengJingShiPaiChuCi)
 }
 
-export interface BiaoQingChangHePanDing {
+interface BiaoQingChangHePanDing {
   yunXu: boolean
   yuanYin: BiaoQingZaiTiYuanYin | null
   yunXuQingXu: readonly string[] | null

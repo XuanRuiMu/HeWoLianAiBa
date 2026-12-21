@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import 图文输入区 from '@/components/聊天/图文输入区.vue'
 import 输入工具栏 from '@/components/聊天/输入工具栏.vue'
 import { 按档解析全部, 声明块清单 } from './主题令牌真源'
@@ -12,6 +12,8 @@ const 读 = (xiangDui: string): string => readFileSync(resolve(根, xiangDui), '
 const 输入区源 = 读('components/聊天/图文输入区.vue')
 const 输入栏源 = 读('components/聊天/输入工具栏.vue')
 const 令牌源 = 读('styles/设计令牌.css')
+
+let 内容高 = 216
 
 const 块们 = 声明块清单()
 const 浅色 = 按档解析全部('light', 块们)
@@ -248,10 +250,10 @@ describe('文本输入框与语音待机框外高完全相等', () => {
       expect(文本外高, '文本态外高与令牌推导不一致').toBeCloseTo(令牌值, 6)
       expect(语音外高, '语音态外高与令牌推导不一致').toBeCloseTo(令牌值, 6)
       expect(文本外高).toBeCloseTo(语音外高, 6)
-      expect(令牌值).toBeCloseTo(59.4, 6)
+      expect(令牌值).toBeCloseTo(36.2, 6)
 
       const 边宽 = 求几何('var(--shuru-kuang-biankuang)')
-      const 两行内容高 = 求几何('var(--shuru-changtai-gao-du)')
+      const 单行内容高 = 求几何('var(--shuru-changtai-gao-du)')
       const 语音按钮 = getComputedStyle(语音.find('.yuyin-zhunbei-an').element)
       expect(语音按钮.borderTopWidth, '语音按钮自身不再画边框').toBe('0px')
       expect(语音按钮.paddingTop, '语音按钮上下内缩与文本输入框同源').toBe(
@@ -263,12 +265,12 @@ describe('文本输入框与语音待机框外高完全相等', () => {
       expect(getComputedStyle(语音壳.element).borderRadius).toBe(
         getComputedStyle(文本壳.element).borderRadius,
       )
-      expect(令牌值 - 边宽 * 2, '外壳扣掉两侧边框后必须等于两行内容高').toBeCloseTo(两行内容高, 6)
+      expect(令牌值 - 边宽 * 2, '外壳扣掉两侧边框后必须等于单行内容高').toBeCloseTo(单行内容高, 6)
       const 字高 = 求几何('var(--shuru-kuang-zihao)')
-      expect(两行内容高).toBeGreaterThan(0)
+      expect(单行内容高).toBeGreaterThan(0)
       expect(字高).toBe(16)
-      expect(两行内容高).toBeCloseTo(
-        字高 * 求几何('var(--shuru-kuang-hangao)') * 2 + 求几何('var(--shuru-kuang-shang-xia-neidian)') * 2,
+      expect(单行内容高).toBeCloseTo(
+        字高 * 求几何('var(--shuru-kuang-hangao)') + 求几何('var(--shuru-kuang-shang-xia-neidian)') * 2,
         6,
       )
     } finally {
@@ -280,12 +282,94 @@ describe('文本输入框与语音待机框外高完全相等', () => {
 
   it('强断言能失败：任一侧改回裸高度或把边框吃进按钮，外高推导立刻不等', () => {
     const 原规则 = 取规则(输入栏源, '.yuyin-zhunbei-waike')
-    expect(外高(原规则)).toBeCloseTo(59.4, 6)
+    expect(外高(原规则)).toBeCloseTo(36.2, 6)
     const 旧写法 = 原规则
       .replace('min-height: var(--shuru-tiao-zong-gao);', 'height: var(--shuru-kongzhi-gao-du);')
       .replace('border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);', 'border: none;')
     expect(旧写法, '反例构造失败：未替换到旧写法').not.toBe(原规则)
     expect(外高(旧写法), '旧写法（35px 无边框）必须推导出不同外高').toBe(35)
     expect(外高(旧写法)).not.toBeCloseTo(外高(取规则(输入区源, '.shuru-kuang-waike')), 6)
+  })
+
+  it('展开态内容变短时高度跟着收，只收到一行与可用高度之间', async () => {
+    const 原取样式 = window.getComputedStyle
+    const 原范围矩 = Range.prototype.getBoundingClientRect
+    Range.prototype.getBoundingClientRect = () =>
+      ({
+        height: Math.max(0, 内容高 - 16),
+        width: 300,
+        top: 0,
+        left: 0,
+        bottom: 0,
+        right: 300,
+        x: 0,
+        y: 0,
+      }) as DOMRect
+    vi.stubGlobal('getComputedStyle', (元素: Element) =>
+      ({
+        maxHeight: (元素 as HTMLElement).classList.contains('zhan-kai') ? '400px' : '35px',
+        minHeight: '35px',
+        lineHeight: '20px',
+        fontSize: '16px',
+        paddingTop: '8px',
+        paddingBottom: '8px',
+        transitionDuration: '0.18s',
+        transitionProperty: 'height',
+      }) as unknown as CSSStyleDeclaration,
+    )
+    内容高 = 216
+    const 包 = mount(图文输入区, {
+      props: {
+        kuaiLieBiao: [],
+        wenBen: '一段内容',
+        guangBiao: { kuaiId: '', pianYi: 0 },
+        zhanWeiFu: '输入消息',
+        zuiDaChangDu: 500,
+        zhanKai: false,
+      },
+      attachTo: document.body,
+    })
+    const 编辑区 = 包.get('[data-testid="tuwen-shuruqu"]').element as HTMLElement
+    Object.defineProperty(编辑区, 'scrollHeight', {
+      configurable: true,
+      get: () => {
+        const 内联 = 编辑区.style.height
+        const 底 = 内联 === '' || 内联 === 'auto' ? 0 : Number.parseFloat(内联) || 0
+        return Math.max(内容高, 底)
+      },
+    })
+    编辑区.getBoundingClientRect = () =>
+      ({
+        height: Number.parseFloat(编辑区.style.height) || 35,
+        width: 300,
+        top: 0,
+        left: 0,
+        bottom: 0,
+        right: 300,
+        x: 0,
+        y: 0,
+      }) as DOMRect
+    try {
+      await 包.setProps({ zhanKai: true })
+      await 包.vm.$nextTick()
+      await 包.vm.$nextTick()
+      expect(编辑区.style.height, '展开时按内容高铺开').toBe('216px')
+      内容高 = 96
+      编辑区.dispatchEvent(new Event('input'))
+      await new Promise((迟) => setTimeout(迟, 80))
+      expect(编辑区.style.height, '内容变短后高度必须跟着收，不能停在旧高度').toBe('96px')
+      内容高 = 900
+      编辑区.dispatchEvent(new Event('input'))
+      await new Promise((迟) => setTimeout(迟, 80))
+      const 收后 = Number.parseFloat(编辑区.style.height)
+      expect(收后, '超出可用高度必须钳住，不能按 900 撑出去').toBeLessThan(900)
+      expect(收后, '钳制下限仍是一行高').toBeGreaterThanOrEqual(35)
+      expect(收后, '钳制上限是视口物理余量').toBeLessThanOrEqual(window.innerHeight)
+    } finally {
+      包.unmount()
+      Range.prototype.getBoundingClientRect = 原范围矩
+      vi.stubGlobal('getComputedStyle', 原取样式)
+      vi.unstubAllGlobals()
+    }
   })
 })

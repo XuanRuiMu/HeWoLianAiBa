@@ -9,7 +9,7 @@ describe('发送层人格约束', () => {
       return { ...shiJi }
     })
     const { 发送表情包消息 } = await import('../表情包选取')
-    const 结果 = await 发送表情包消息('u-1', 'j-1', '   ')
+    const 结果 = await 发送表情包消息('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '   ')
     expect(结果).toBeNull()
     expect(查库).not.toHaveBeenCalled()
   })
@@ -33,7 +33,7 @@ describe('发送层人格约束', () => {
       return { ...shiJi, 解析短名: 解析 }
     })
     const { 发送表情包消息 } = await import('../表情包选取')
-    const 结果 = await 发送表情包消息('u-1', 'j-1', '不存在的梗图')
+    const 结果 = await 发送表情包消息('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '不存在的梗图')
     expect(解析, '必须真的按短名查过一次').toHaveBeenCalledWith('不存在的梗图')
     expect(结果).toBeNull()
   })

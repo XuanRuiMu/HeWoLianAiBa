@@ -1,10 +1,10 @@
-export interface TuPianBeiJingCeng {
+interface TuPianBeiJingCeng {
   url: string
   daXiao: string
   fuGai: { r: number; g: number; b: number; a: number } | null
 }
 
-export interface TuPianHuiZhi {
+interface TuPianHuiZhi {
   kuan: number
   gao: number
   x: number

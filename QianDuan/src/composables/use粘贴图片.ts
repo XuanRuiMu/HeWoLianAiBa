@@ -15,7 +15,7 @@ const JuJueFanYiJian = {
 
 export type TuPianJuJueYuanYin = 'leiXing' | 'guoDa' | 'weiKong'
 
-export interface TuPianWenJianYueShu {
+interface TuPianWenJianYueShu {
   zuiDaZiJieZiJie: number
   yunXuMIME: readonly string[]
 }

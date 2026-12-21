@@ -2,19 +2,13 @@ import * as fs from 'fs/promises'
 import * as path from 'path'
 import { debug日志 } from '../utils/debug日志'
 
-export interface CiKuCiTiao {
-  leiBie: string
-  ciTiao: string[]
-  ceShiYangBen: string[]
-}
-
-export interface CiKuLeiBie {
+interface CiKuLeiBie {
   miaoShu: string
   ciTiao: string[]
   ceShiYangBen: string[]
 }
 
-export interface CiKuBanBen {
+interface CiKuBanBen {
   banBen: string
   gengXinShiJian: string
   leiBie: Record<string, CiKuLeiBie>
@@ -66,22 +60,6 @@ export async function jiaZaiZuiXinCiKu(qiangZhiShuaXin = false): Promise<CiKuBan
   }
 }
 
-export function huoQuSuoYouLeiBie(ciKu: CiKuBanBen): string[] {
-  return Object.keys(ciKu.leiBie)
-}
-
-export function huoQuLeiBieCiTiao(ciKu: CiKuBanBen, leiBie: string): string[] {
-  return ciKu.leiBie[leiBie]?.ciTiao || []
-}
-
-export function huoQuSuoYouCiTiao(ciKu: CiKuBanBen): string[] {
-  const suoYouCiTiao: string[] = []
-  for (const leiBie of Object.values(ciKu.leiBie)) {
-    suoYouCiTiao.push(...leiBie.ciTiao)
-  }
-  return suoYouCiTiao
-}
-
 export function saoMiaoNeiRong(neiRong: string, ciKu: CiKuBanBen): { weiGui: boolean; leiBie?: string; mingZhongCi?: string } {
   const xiaoXieNeiRong = neiRong.toLowerCase()
 
@@ -94,39 +72,6 @@ export function saoMiaoNeiRong(neiRong: string, ciKu: CiKuBanBen): { weiGui: boo
   }
 
   return { weiGui: false }
-}
-
-export function huoQuCeShiYangBen(ciKu: CiKuBanBen, leiBie: string): string[] {
-  return ciKu.leiBie[leiBie]?.ceShiYangBen || []
-}
-
-export function yiZhengCeShiYangBen(ciKu: CiKuBanBen): Array<{ leiBie: string; yangBen: string }> {
-  const jieGuo: Array<{ leiBie: string; yangBen: string }> = []
-  for (const [leiBie, leiBieShuJu] of Object.entries(ciKu.leiBie)) {
-    for (const yangBen of leiBieShuJu.ceShiYangBen) {
-      jieGuo.push({ leiBie, yangBen })
-    }
-  }
-  return jieGuo
-}
-
-export async function yanZhengCeShiYangBen(): Promise<{ tongGuo: boolean; xiangQing: Array<{ leiBie: string; yangBen: string; tongGuo: boolean; mingZhongCi?: string }> }> {
-  const ciKu = await jiaZaiZuiXinCiKu()
-  const yangBenLieBiao = yiZhengCeShiYangBen(ciKu)
-  const xiangQing: Array<{ leiBie: string; yangBen: string; tongGuo: boolean; mingZhongCi?: string }> = []
-
-  for (const { leiBie, yangBen } of yangBenLieBiao) {
-    const saoMiaoJieGuo = saoMiaoNeiRong(yangBen, ciKu)
-    xiangQing.push({
-      leiBie,
-      yangBen,
-      tongGuo: saoMiaoJieGuo.weiGui,
-      mingZhongCi: saoMiaoJieGuo.mingZhongCi,
-    })
-  }
-
-  const tongGuo = xiangQing.every((x) => x.tongGuo)
-  return { tongGuo, xiangQing }
 }
 
 function qingChuHuanCunNeiBu(): void {

@@ -51,7 +51,7 @@ export const AiWeiGuoLvPeiZhi = {
   ciBiao: duQuCiBiao('QU_AI_WEI_GUO_LV_CI_BIAO', MoRenGuoLvCiBiao),
 } as const
 
-export interface AiWeiGuoLvJieGuo {
+interface AiWeiGuoLvJieGuo {
   baoLiu: string[]
   beiFengSha: string[]
 }
@@ -69,14 +69,14 @@ export function guoLvAiWeiXiaoXi(xiaoXiLieBiao: readonly string[], ciBiao: reado
   return { baoLiu, beiFengSha }
 }
 
-export const QuAiWeiPeiZhi = {
+const QuAiWeiPeiZhi = {
   ciBiao: duQuCiBiao('QU_AI_WEI_CI_BIAO', MoRenCiBiao),
   caiYangBiLi: duQuFuDian('QU_AI_WEI_CAI_YANG_BI_LI', 0.1, 0, 1),
   模型抽检比例: duQuFuDian('QU_AI_WEI_MO_XING_CHOU_JIAN_BI_LI', 0.05, 0, 1),
   huiDuKaiGuan: (process.env['QU_AI_WEI_HUI_DU_QI_YONG'] || '').trim().toLowerCase() !== 'false',
 } as const
 
-export interface QuAiWeiJianChaJieGuo {
+interface QuAiWeiJianChaJieGuo {
   mingZhong: string[]
   tongGuo: boolean
 }
@@ -98,8 +98,6 @@ export function panDuanShiFouMoXingChouJian(suiJiShu: number = Math.random()): b
   return suiJiShu < QuAiWeiPeiZhi.模型抽检比例
 }
 
-export const quAiWeiHuiDuGuanJian = 'QU_AI_WEI_HUI_DU'
-
 const TaoHuaCiBiao = [
   '抱抱你',
   '抱紧你',
@@ -120,7 +118,7 @@ export const TaoHuaPeiZhi = {
   caiYangBiLi: duQuFuDian('TAO_HUA_CAI_YANG_BI_LI', 0.5, 0, 1),
 } as const
 
-export interface TaoHuaJianChaJieGuo {
+interface TaoHuaJianChaJieGuo {
   mingZhong: string[]
   tongGuo: boolean
 }
@@ -161,7 +159,7 @@ export interface PaiBiPeiZhiJieGou {
   zuiXiaoBingLieXiangShu: number
 }
 
-export const PaiBiPeiZhi: PaiBiPeiZhiJieGou = {
+const PaiBiPeiZhi: PaiBiPeiZhiJieGou = {
   yinDaoCi: duQuCiBiao('QU_AI_WEI_PAI_BI_YIN_DAO_CI', MoRenPaiBiYinDaoCi),
   jieGouMoShi: duQuCiBiao('QU_AI_WEI_PAI_BI_JIE_GOU_MO_SHI', MoRenPaiBiJieGouMoShi),
   zuiXiaoBingLieXiangShu: Math.max(2, Math.trunc(duQuFuDian('QU_AI_WEI_PAI_BI_ZUI_XIAO_XIANG', 3, 2, 8))),
@@ -231,7 +229,7 @@ export function jianChaPaiBi(wenBen: string, peiZhi: PaiBiPeiZhiJieGou = PaiBiPe
   return { mingZhong, tongGuo: mingZhong.length === 0 }
 }
 
-export const 真人语体统计 = {
+const 真人语体统计 = {
   平均每条字数: 11.4,
   单条字数标准差: 10.5,
   一次连发平均条数: 2.8,
@@ -240,7 +238,7 @@ export const 真人语体统计 = {
   连发四条以上比例: 10.3,
 } as const
 
-export interface 语体量化输入 {
+interface 语体量化输入 {
   话多?: boolean
   语气词偏好?: string[]
 }
@@ -280,7 +278,7 @@ const 出戏特征: readonly RegExp[] = [
   /我的设定是/,
 ]
 
-export interface 出戏检查结果 {
+interface 出戏检查结果 {
   命中: boolean
   命中词: string[]
 }

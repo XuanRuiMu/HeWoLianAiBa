@@ -17,13 +17,13 @@ describe('主动关怀时段', () => {
         { xiao_shi: 18, shu: 2 },
       ],
     })
-    const fenBu = await huoQuYongHuHuoDongFenBu('u-1', 'j-1')
+    const fenBu = await huoQuYongHuHuoDongFenBu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(fenBu).toEqual([{ xiaoShi: 12, quanZhong: 5 }, { xiaoShi: 18, quanZhong: 2 }])
   })
 
   it('无历史时使用默认时段', async () => {
     chaXunMock.mockResolvedValue({ rows: [] })
-    const fenBu = await huoQuYongHuHuoDongFenBu('u-1', 'j-1')
+    const fenBu = await huoQuYongHuHuoDongFenBu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(fenBu.length).toBeGreaterThan(0)
   })
 

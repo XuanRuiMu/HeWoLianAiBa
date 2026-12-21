@@ -13,7 +13,7 @@ import {
 import { anYongHuIdJuBeiNengLi } from '../middleware/管理员'
 import { debug日志, jiLuSocketShiJian, jiLuXiaoXiCaoZuo } from '../utils/debug日志'
 import { yanZhengUUID, maDianChangDu } from '../utils/验证'
-import { huoQuJiaoSeBianHao } from '../services/公开编号'
+import { 发出角色事件 } from './事件出口'
 import { huoQuFanYi } from '../config/translations'
 
 const DuoSheHuiFuNeiRongZuiDaMaDian = 2000
@@ -109,7 +109,13 @@ export function chuShiHuaDuoSheSocket(io: Server): void {
       if (!用户ID) return
 
       jiLuSocketShiJian('开始输入', yongHu.用户ID, { jiao_se_id: jiaoSeId, mu_biao_yong_hu_id: 用户ID, socket_id: socket.id })
-      io.to(用户ID).emit('对方正在输入', jiaoSeId)
+      await 发出角色事件({
+        io,
+        房间: 用户ID,
+        事件名: '对方正在输入',
+        角色ID: jiaoSeId,
+        构造载荷: (gongKaiBianHao) => gongKaiBianHao,
+      })
     })
 
     socket.on('夺舍回复', async (shuJu: unknown, huiDiao?: (jieGuo: unknown) => void) => {
@@ -143,12 +149,15 @@ export function chuShiHuaDuoSheSocket(io: Server): void {
 
       try {
         const xiaoXi = await 保存角色XiaoXi({ yong_hu_id: suoYouZheId, jiao_se_id: jiaoSeId, nei_rong: neiRong })
-        const duiWaiJiaoSeId = await huoQuJiaoSeBianHao(jiaoSeId)
-        const duiWaiXiaoXi: Record<string, unknown> = { ...xiaoXi, hui_hua_id: duiWaiJiaoSeId }
-        delete duiWaiXiaoXi.neiRongYuanWen
-        io.to(suoYouZheId).emit('角色回复', {
-          角色ID: duiWaiJiaoSeId,
-          消息列表: [duiWaiXiaoXi],
+        await 发出角色事件({
+          io,
+          房间: suoYouZheId,
+          事件名: '角色回复',
+          角色ID: jiaoSeId,
+          构造载荷: (gongKaiBianHao) => ({
+            角色ID: gongKaiBianHao,
+            消息列表: [{ ...xiaoXi, hui_hua_id: gongKaiBianHao }],
+          }),
         })
         jiLuXiaoXiCaoZuo('夺舍回复发送', suoYouZheId, jiaoSeId, 'jiaose', { socket_id: socket.id, guan_li_yuan_id: yongHu.用户ID })
         if (huiDiao) huiDiao({ cheng_gong: true, xiao_xi: xiaoXi })
@@ -175,9 +184,15 @@ export async function zhuanFaYongHuXiaoXiGeiGuanLiYuan(
   yong_hu_id: string,
   xiao_xi: unknown,
 ): Promise<void> {
-  io.to(shengChengDuoSheFangJian(jiao_se_id)).emit('夺舍消息', {
-    jiao_se_id,
-    yong_hu_id,
-    xiao_xi,
+  await 发出角色事件({
+    io,
+    房间: shengChengDuoSheFangJian(jiao_se_id),
+    事件名: '夺舍消息',
+    角色ID: jiao_se_id,
+    构造载荷: (gongKaiBianHao) => ({
+      jiao_se_id: gongKaiBianHao,
+      yong_hu_id,
+      xiao_xi,
+    }),
   })
 }

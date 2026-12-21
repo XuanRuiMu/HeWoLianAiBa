@@ -40,31 +40,12 @@ export interface YongHuXinXi {
   tu_pian_shou_quan?: boolean
 }
 
-export interface DengLuXiangYing {
-  令牌: string
-  刷新令牌?: string
-  刷新令牌ID?: string
-  用户: YongHuXinXi
-  新用户: boolean
-}
-
 export interface RenZhengQingQiu {
   shou_ji_hao: string
   yan_zheng_ma?: string
   yong_hu_ming?: string
   mi_ma?: string
   tong_yi_xie_yi?: boolean
-}
-
-export interface GengGaiMiMaQingQiu {
-  jiu_mi_ma: string
-  xin_mi_ma: string
-  que_ren_xin_mi_ma: string
-  yan_zheng_ma: string
-}
-
-export interface GengGaiYongHuMingQingQiu {
-  yong_hu_ming: string
 }
 
 export interface ShenJiRiZhi {
@@ -307,11 +288,6 @@ export interface AIYinQingShuChu {
   yuan_wen?: string
 }
 
-export interface QingGanFenXiJieGuo {
-  fen_shu: number
-  fen_xi?: string
-}
-
 export type 行为键 = '有效交流' | '客套' | '过界玩笑' | '低情商' | '严重冒犯'
 
 export interface HaoGanDuPingPanJieGuo {
@@ -328,11 +304,6 @@ export interface AnQuanShenHeJieGuo {
   yan_zhong_cheng_du?: 'qing_wei' | 'zhong_deng' | 'yan_zhong'
   lei_xing?: string
   li_you?: string
-}
-
-export interface JiYiZhaiYaoJieGuo {
-  zhai_yao: string
-  guan_jian_ci?: string[]
 }
 
 export interface GongJianShiJianJieGuo {
@@ -401,14 +372,6 @@ export interface BeiChaQuJianCeJieGuo {
   yuan_yin: string
   que_xin_du: number
   li_you?: string
-}
-
-export interface YongHuXiaoXiJianCeJieGuo {
-  biao_bai: BiaoBaiJianCeJieGuo
-  hu_shan: HuShanJianCeJieGuo
-  shi_po: ShiPoJianCeJieGuo
-  shen_jing_bing: ShenJingBingJianCeJieGuo
-  bei_sha_qu: BeiChaQuJianCeJieGuo
 }
 
 export interface TongZhi {

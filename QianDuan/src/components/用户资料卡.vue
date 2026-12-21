@@ -2,6 +2,7 @@
   <div class="ziliaoka-zhezhao" @click.self="guanBi">
     <div class="ziliaoka-rongqi" role="dialog" aria-modal="true" :aria-label="huoQuFanYi('haoYou', 'ziLiaoKa')">
       <button class="ziliaoka-guanbi" :aria-label="huoQuFanYi('tongYong', 'guanBi')" @click="guanBi">×</button>
+      <component :is="横滑切换过渡" :键="资料卡状态键" 过渡="淡化">
       <div v-if="qianTaiZhuangTai === 'loading'" class="ziliaoka-jiazai" role="status">
         {{ huoQuFanYi('liaoTian', 'jiaZaiZhong') }}
       </div>
@@ -32,16 +33,18 @@
           </button>
         </div>
       </div>
+      </component>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { huoQuMingPian, type MingPian } from '@/api/资料'
 import TouXiang from '@/components/头像.vue'
 import RequestError from '@/components/请求错误.vue'
+import 横滑切换过渡 from '@/components/横滑切换过渡.vue'
 import { use前台错误 } from '@/composables/use前台错误'
 
 const props = defineProps<{
@@ -55,6 +58,11 @@ const emit = defineEmits<{
 }>()
 
 const mingPian = ref<MingPian | null>(null)
+const 资料卡状态键 = computed(() => {
+  if (qianTaiZhuangTai.value === 'loading') return 'jia-zai'
+  if (qianTaiCuoWu.value) return 'cuo-wu'
+  return mingPian.value ? 'ming-pian' : 'kong'
+})
 const { cuoWu: qianTaiCuoWu, zhuangTai: qianTaiZhuangTai, yunXing, chongShi } = use前台错误()
 
 async function jiaZai() {
@@ -84,6 +92,44 @@ onMounted(() => {
 </script>
 
 <style scoped>
+
+.ziliao-ka-fu-ceng-enter-active,
+.ziliao-ka-fu-ceng-leave-active {
+  transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.ziliao-ka-fu-ceng-leave-active {
+  pointer-events: none;
+}
+
+.ziliao-ka-fu-ceng-enter-active .ziliaoka-rongqi,
+.ziliao-ka-fu-ceng-leave-active .ziliaoka-rongqi {
+  transition: transform var(--dongxiao-man) var(--quxian-tan-chu);
+}
+
+.ziliao-ka-fu-ceng-enter-from,
+.ziliao-ka-fu-ceng-leave-to {
+  opacity: 0;
+}
+
+.ziliao-ka-fu-ceng-enter-from .ziliaoka-rongqi,
+.ziliao-ka-fu-ceng-leave-to .ziliaoka-rongqi {
+  transform: translateY(14px) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ziliao-ka-fu-ceng-enter-active,
+  .ziliao-ka-fu-ceng-leave-active,
+  .ziliao-ka-fu-ceng-enter-active .ziliaoka-rongqi,
+  .ziliao-ka-fu-ceng-leave-active .ziliaoka-rongqi {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  .ziliao-ka-fu-ceng-enter-from .ziliaoka-rongqi,
+  .ziliao-ka-fu-ceng-leave-to .ziliaoka-rongqi {
+    transform: none;
+  }
+}
 .ziliaoka-zhezhao {
   position: fixed;
   inset: 0;

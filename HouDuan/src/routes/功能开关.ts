@@ -7,7 +7,7 @@ type TeZhengKaiGuanBiao = Record<string, boolean>
 
 const MoRenKaiGuan: TeZhengKaiGuanBiao = { junShi: true }
 
-export function jieXiTeZhengKaiGuan(yuanWen: string | undefined): TeZhengKaiGuanBiao {
+function jieXiTeZhengKaiGuan(yuanWen: string | undefined): TeZhengKaiGuanBiao {
   if (!yuanWen || yuanWen.trim() === '') {
     return { ...MoRenKaiGuan }
   }

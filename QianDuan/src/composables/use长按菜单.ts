@@ -25,7 +25,7 @@ export interface CaiDanXiaoXi {
   ke_hu_duan_id?: string
 }
 
-export type CaiDanLeiXing = XiaoXiCaiDanLeiXing
+type CaiDanLeiXing = XiaoXiCaiDanLeiXing
 
 export interface CaiDanJiDian {
   x: number

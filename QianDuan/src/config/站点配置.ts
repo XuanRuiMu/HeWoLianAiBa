@@ -13,7 +13,7 @@ export const DaoHangPeiZhi = {
   yongHuKuanDu: 116,
 } as const
 
-export interface CaoDiPeiZhi {
+interface CaoDiPeiZhi {
   fenXiQiYong: boolean
   pingBiYuMing: readonly string[]
   xiangSuBiFengDing: number
@@ -31,6 +31,10 @@ export interface CaoDiPeiZhi {
   fuZhenSanWeiLunXunJianGeHaoMiao: number
   fuZhenSanWeiChaoShiHaoMiao: number
   luoPanZhiZhenYouXianHaoMiao: number
+  caoDiGuoDuDengDaiHaoMiao: number
+  caoDiShouCiYanChiHaoMiao: number
+  caoDiZhuRuChaoShiHaoMiao: number
+  caoDiGuoDuYiZhiShangXianHaoMiao: number
 }
 
 export const caoDiPeiZhi: CaoDiPeiZhi = {
@@ -51,4 +55,8 @@ export const caoDiPeiZhi: CaoDiPeiZhi = {
   fuZhenSanWeiLunXunJianGeHaoMiao: 60,
   fuZhenSanWeiChaoShiHaoMiao: 12000,
   luoPanZhiZhenYouXianHaoMiao: 260,
+  caoDiGuoDuDengDaiHaoMiao: 4000,
+  caoDiShouCiYanChiHaoMiao: 6000,
+  caoDiZhuRuChaoShiHaoMiao: 15000,
+  caoDiGuoDuYiZhiShangXianHaoMiao: 5000,
 }

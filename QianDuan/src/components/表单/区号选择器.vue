@@ -239,7 +239,7 @@ onBeforeUnmount(卸载监听)
   line-height: normal;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: color 0.2s var(--quxian-biao-zhun);
+  transition: color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .qu-hao-chu:hover {
@@ -260,7 +260,7 @@ onBeforeUnmount(卸载监听)
   width: var(--shuru-qu-hao-jian-tou-chi-cun);
   height: var(--shuru-qu-hao-jian-tou-chi-cun);
   flex: none;
-  transition: transform 0.2s var(--quxian-biao-zhun);
+  transition: transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .qu-hao-chu[aria-expanded='true'] .qu-hao-chu-jian {
@@ -338,7 +338,7 @@ onBeforeUnmount(卸载监听)
   font-size: var(--ziti-xiao);
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.16s var(--quxian-biao-zhun);
+  transition: background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .qu-hao-tiao:hover,

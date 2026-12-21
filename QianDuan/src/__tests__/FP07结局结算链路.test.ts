@@ -85,6 +85,7 @@ describe('结算链路的投递与恢复', () => {
 
 describe('结算界面契约', () => {
   const 层 = 读源('components/结算层.vue')
+  const 根组件 = 读源('根组件.vue')
   const 聊天页 = 读源('views/聊天页面.vue')
 
   it('结算层用层级令牌且高于军师等聊天浮层，跳转前先清结算态', () => {
@@ -96,7 +97,9 @@ describe('结算界面契约', () => {
     const 结算层 = Number(令牌.match(/--ceng-jiesuan: (\d+)/)?.[1])
     const 军师 = Number(令牌.match(/--ceng-junshi: (\d+)/)?.[1])
     expect(结算层).toBeGreaterThan(军师)
-    expect(聊天页.indexOf('qingKongJieSuan()')).toBeLessThan(聊天页.indexOf("router.push('/guo-wang-zhan-ji')"))
+    expect(根组件.indexOf('guanBiJieSuanCeng()')).toBeLessThan(
+      根组件.indexOf("router.push('/guo-wang-zhan-ji')"),
+    )
   })
 
   it('不让点遮罩或 ESC 静默关掉，必须走三个去路之一', () => {
@@ -119,17 +122,20 @@ describe('结算界面契约', () => {
     expect(层).toContain('prefers-reduced-motion')
   })
 
-  it('聊天页用结算层替换掉旧弹窗，去复盘带档案 ID，查看战绩与回主页各自跳转', () => {
-    expect(聊天页).toContain('<JieSuanCeng')
+  it('应用根挂载结算层，去复盘带档案 ID，查看战绩与回主页各自跳转', () => {
+    expect(根组件).toContain('<JieSuanCeng')
+    expect(聊天页).not.toContain('<JieSuanCeng')
     expect(聊天页).not.toContain('youXiShiJianZhanKai')
-    expect(聊天页).toContain('fuPan=1&dangAnId=')
-    expect(聊天页).toContain("router.push('/guo-wang-zhan-ji')")
-    expect(聊天页).toContain("router.push('/')")
+    expect(根组件).toContain('fuPan=1&dangAnId=')
+    expect(根组件).toContain("router.push('/guo-wang-zhan-ji')")
+    expect(根组件).toContain("router.push('/')")
   })
 
-  it('刷新后重建也会弹结算，但同一会话只播一次动画', () => {
-    expect(聊天页).toContain('结算已展开:')
-    expect(聊天页).toContain('sessionStorage')
+  it('刷新后重建也会弹结算，但同一次结局只播一次动画', () => {
+    const 仓库源码 = 读源('stores/聊天.ts')
+    expect(仓库源码).toContain('结算已展开')
+    expect(仓库源码).toContain('结算已确认')
+    expect(仓库源码).toContain('sessionStorage')
   })
 })
 

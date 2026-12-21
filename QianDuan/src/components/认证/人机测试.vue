@@ -393,9 +393,9 @@ defineExpose({ biaoShiYanZhengShiBai })
   color: var(--wenben-ciuse);
   cursor: pointer;
   transition:
-    color 0.2s var(--quxian-biao-zhun),
-    background-color 0.2s var(--quxian-biao-zhun),
-    border-color 0.2s var(--quxian-biao-zhun);
+    color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .renji-guanbi::before {
@@ -451,7 +451,7 @@ defineExpose({ biaoShiYanZhengShiBai })
   border-radius: var(--yuanjiao-xiao);
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 0.2s var(--quxian-biao-zhun);
+  transition: border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .renji-tuxiang-qu:hover,
@@ -467,7 +467,7 @@ defineExpose({ biaoShiYanZhengShiBai })
   height: auto;
   user-select: none;
   -webkit-user-drag: none;
-  transition: opacity 0.2s var(--quxian-biao-zhun);
+  transition: opacity var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .renji-tuxiang-jiazai .renji-tuxiang {
@@ -547,11 +547,11 @@ defineExpose({ biaoShiYanZhengShiBai })
   letter-spacing: 0.06em;
   cursor: pointer;
   transition:
-    filter 0.2s var(--quxian-biao-zhun),
-    transform 0.2s var(--quxian-biao-zhun),
-    background-color 0.2s var(--quxian-biao-zhun),
-    border-color 0.2s var(--quxian-biao-zhun),
-    color 0.2s var(--quxian-biao-zhun);
+    filter var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    transform var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
+    color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .renji-geng-huan {

@@ -1,5 +1,5 @@
 <template>
-  <div class="qipao-she-zhi-ye">
+  <div ref="页根" class="qipao-she-zhi-ye">
     <h2 class="qipao-ye-biao-ti">{{ QiPaoWenAn.biaoTi }}</h2>
     <RequestError
       v-if="sheZhi.caoZuoCuoWu"
@@ -20,9 +20,8 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { 标记页面就绪 } from '@/router/页面就绪'
+import { onMounted, ref } from 'vue'
+import { use页面就绪 } from '@/composables/use页面就绪'
 import QiPaoXuanZeQi from '@/components/气泡主题选择器.vue'
 import WaiGuanTianChongXuanZe from '@/components/外观填充选择器.vue'
 import LiaoTianYuLan from '@/components/聊天/聊天预览.vue'
@@ -34,13 +33,14 @@ import { huoQuFanYi } from '@/config/翻译表'
 const sheZhi = 使用用户设置仓库()
 const tianChongWen = huoQuFanYi('sheZhi', 'caiJianYuLanTianChongZu')
 
-const luYou = useRoute()
+const 页根 = ref<HTMLElement | null>(null)
+const { 首屏就绪 } = use页面就绪(() => 页根.value)
 
 onMounted(async () => {
   try {
     await sheZhi.jiaZai()
   } finally {
-    标记页面就绪(luYou.path)
+    await 首屏就绪()
   }
 })
 </script>

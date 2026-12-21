@@ -1,17 +1,19 @@
+import { 补两位 } from '../utils/时间格式'
+
 function duQuZhengShu(ming: string, moRen: number, zuiXiao: number, zuiDa: number): number {
   const yuan = parseInt(process.env[ming] || '', 10)
   if (!Number.isFinite(yuan)) return moRen
   return Math.max(zuiXiao, Math.min(zuiDa, yuan))
 }
 
-export const ShiJianChangJingPeiZhi = {
+const ShiJianChangJingPeiZhi = {
   qiYong: (process.env['SHI_JIAN_CHANG_JING_QI_YONG'] || 'true').trim().toLowerCase() !== 'false',
   huanCunMiao: duQuZhengShu('SHI_JIAN_CHANG_JING_HUAN_CUN_MIAO', 60, 0, 3600),
 } as const
 
 export type ShiJianDuan = 'shenYe' | 'lingChen' | 'qingChen' | 'shangWu' | 'zhengWu' | 'wuHou' | 'bangWan' | 'yeWan'
 
-export interface ShiJianChangJing {
+interface ShiJianChangJing {
   duan: ShiJianDuan
   xiaoShi: number
   changJingWenBen: string
@@ -64,18 +66,10 @@ export function huoQuShiJianChangJingWenBen(riQi: Date = new Date()): string {
   return wenBen
 }
 
-export function qingChuShiJianChangJingHuanCun(): void {
-  huanCun = null
-}
-
-function buQiLiangWei(zhi: number): string {
-  return String(zhi).padStart(2, '0')
-}
-
 export function huoQuDangQianRiQiShiKeWenBen(riQi: Date = new Date()): string {
   const yue = riQi.getMonth() + 1
   const ri = riQi.getDate()
-  const shi = buQiLiangWei(riQi.getHours())
-  const fen = buQiLiangWei(riQi.getMinutes())
+  const shi = 补两位(riQi.getHours())
+  const fen = 补两位(riQi.getMinutes())
   return `当前时间是 ${yue} 月 ${ri} 日 ${shi}:${fen}`
 }

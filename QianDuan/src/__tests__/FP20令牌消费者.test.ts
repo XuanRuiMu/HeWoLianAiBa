@@ -57,11 +57,6 @@ const 零消费计算 = [...定义集].filter((名) => !引用集.has(名)).sort
 const 幻影计算 = [...引用集].filter((名) => !全库定义集.has(名)).sort()
 
 const 零消费白名单: { 令牌: string; 理由: string }[] = [
-  {
-    令牌: '--quxian-ruan',
-    理由:
-      '共用 :root「尺度令牌与缓动曲线深浅两档恒等」基准族，量纲与主题档无关；零 var( 消费但由 FP-12 成对审计的共用块专属令牌与尺度真源取值钉住，非主题色对',
-  },
   // FP-H 删通话链后登记的 4 枚疑死令牌（--ceng-tonghua/--chuangkou-yinying/--quxiao-anniu-beijing/
   // --quxiao-anniu-wenben）已由 FP-G 经主代理裁决删除定义并同步 FP14出生日期选择器.test.ts 层级序，销账。
 ]
@@ -146,6 +141,11 @@ const 幻影登记: { 令牌: string; 理由: string }[] = [
    {
     令牌: '--wai-guan-meng-ceng',
     理由: '账号与安全.vue 外观上传遮罩层按用户自定义透明度 style 运行时注入，CSS 只消费',
+  },
+  {
+    令牌: '--jiesuan-mo-jing',
+    理由:
+      '结算层.vue 按实测视口把墨径像素以 style 运行时注入，CSS 侧只有 var(--jiesuan-mo-jing, 140vmax) 一个消费口；登记定义会与这条兜底同值，反而让兜底变死代码',
   },
  {
     令牌: '--x',

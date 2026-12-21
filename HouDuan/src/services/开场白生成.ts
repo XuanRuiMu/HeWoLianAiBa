@@ -26,7 +26,7 @@ export interface KaiChangBaiShengChengCanShu {
   biao_qian: string[]
 }
 
-export interface KaiChangBaiShengChengJieGuo {
+interface KaiChangBaiShengChengJieGuo {
   zhu_dong_dang_wei: string
   zhu_dong_kai_kou_gai_lv: number
   xiao_xi_lie_biao: string[]
@@ -38,10 +38,6 @@ export function sheZhiKaiChangBaiMock(
   mock: ((canShu: KaiChangBaiShengChengCanShu) => KaiChangBaiShengChengJieGuo) | null,
 ): void {
   kaiChangBaiMock = mock
-}
-
-export function huoQuKaiChangBaiMock(): ((canShu: KaiChangBaiShengChengCanShu) => KaiChangBaiShengChengJieGuo) | null {
-  return kaiChangBaiMock
 }
 
 function gouJianKaiChangBaiTiShi(canShu: KaiChangBaiShengChengCanShu): string {

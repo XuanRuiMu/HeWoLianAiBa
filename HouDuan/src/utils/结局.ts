@@ -16,7 +16,7 @@ const 性别变体文案表: Readonly<Record<string, string>> = 全部分类.xin
 
 const 中性文案表: Readonly<Record<string, string>> = 全部分类.jieJu
 
-export function 渲染性别变体文案(分类: 文本类目, 键: string, 性别: 角色性别): string {
+function 渲染性别变体文案(分类: 文本类目, 键: string, 性别: 角色性别): string {
   return 性别变体文案表[`${分类}.${键}.${性别}`] ?? 全部分类[分类][键] ?? ''
 }
 
@@ -28,7 +28,7 @@ type 翻译缺项 = Exclude<YouXiJieGuoLeiXing, keyof typeof fanYi.jieJu>
 
 type 翻译多项 = Exclude<keyof typeof fanYi.jieJu, YouXiJieGuoLeiXing>
 
-export const 结局翻译键一致: [翻译缺项, 翻译多项] extends [never, never] ? true : never = true
+const _结局翻译键一致: [翻译缺项, 翻译多项] extends [never, never] ? true : never = true
 
 const 枚举集合: ReadonlySet<string> = new Set<string>(结局枚举列表)
 
@@ -86,7 +86,6 @@ export function 渲染结局文案(解析结果: 结局解析结果, 性别: 角
   return 渲染性别变体文案('jieJu', 解析结果, 性别)
 }
 
-
 const 通关池表: Readonly<Record<string, readonly string[]>> = 池类目表.jieGuoTongGuanChi
 
 const 失败池表: Readonly<Record<string, readonly string[]>> = 池类目表.jieGuoShiBaiChi
@@ -101,14 +100,10 @@ type 池多项 = Exclude<
   YouXiJieGuoLeiXing
 >
 
-export const 结局池键一致: [池缺项, 池多项] extends [never, never] ? true : never = true
+const _结局池键一致: [池缺项, 池多项] extends [never, never] ? true : never = true
 
-export const 通关结局枚举列表: readonly YouXiJieGuoLeiXing[] = Object.keys(
+const 通关结局枚举列表: readonly YouXiJieGuoLeiXing[] = Object.keys(
   通关池表,
-) as YouXiJieGuoLeiXing[]
-
-export const 失败结局枚举列表: readonly YouXiJieGuoLeiXing[] = Object.keys(
-  失败池表,
 ) as YouXiJieGuoLeiXing[]
 
 const 通关键集合: ReadonlySet<string> = new Set<string>(通关结局枚举列表)
@@ -117,7 +112,7 @@ export function 是否通关结局(解析结果: 结局解析结果): boolean {
   return 解析结果 !== 'jinxing_zhong' && 通关键集合.has(解析结果)
 }
 
-export function 渲染结局池文案(句子: string, 性别: 角色性别): string {
+function 渲染结局池文案(句子: string, 性别: 角色性别): string {
   const 代词 = 渲染性别变体文案('daiCi', 'ta', 性别)
   return 句子.replace(/\{TA\}/g, 代词)
 }
@@ -128,7 +123,7 @@ export function 渲染被删原因(原因: string, 性别: 角色性别): string
   return 模板 ? 渲染结局池文案(模板, 性别) : ''
 }
 
-export function 结局趣味文案池(解析结果: 结局解析结果, 性别: 角色性别): readonly string[] {
+function 结局趣味文案池(解析结果: 结局解析结果, 性别: 角色性别): readonly string[] {
   const 池 = 是否通关结局(解析结果) ? 通关池表[解析结果] : 失败池表[解析结果]
   if (!池) return []
   return 池.map((句子) => 渲染结局池文案(句子, 性别))

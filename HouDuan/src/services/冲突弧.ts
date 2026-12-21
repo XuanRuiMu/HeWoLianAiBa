@@ -4,7 +4,7 @@ import type { ChongTuZhuangTaiMing } from '../types'
 
 const RiZhiLeiXing = '冲突弧'
 
-export const ChongTuZhuangTaiLieBiao = ['wu', 'lengZhan', 'huiBi', 'yiDuBuHui'] as const
+const ChongTuZhuangTaiLieBiao = ['wu', 'lengZhan', 'huiBi', 'yiDuBuHui'] as const
 
 export const ChongTuZhuangTaiZhongWen: Record<ChongTuZhuangTaiMing, string> = {
   wu: '无冲突',
@@ -34,12 +34,8 @@ export const ChongTuWanFaPeiZhi = {
   xiuFuPanDuanLianXuShiBaiYuZhi: 3,
 } as const
 
-export function shiHeFaChongTuZhuangTai(zhi: unknown): zhi is ChongTuZhuangTaiMing {
+function shiHeFaChongTuZhuangTai(zhi: unknown): zhi is ChongTuZhuangTaiMing {
   return typeof zhi === 'string' && (ChongTuZhuangTaiLieBiao as readonly string[]).includes(zhi)
-}
-
-export function shiFouZaiChongTuHu(zhuangTai: ChongTuZhuangTaiMing): boolean {
-  return zhuangTai !== 'wu'
 }
 
 export function shengJiXiaYiDangMing(dangQian: ChongTuZhuangTaiMing): ChongTuZhuangTaiMing | null {
@@ -51,13 +47,13 @@ export function shiFouYunXuZhuanYi(dangQian: ChongTuZhuangTaiMing, muBiao: Chong
   return ShengJiXiaYiDang[dangQian] === muBiao
 }
 
-export interface ChongTuXinXi {
+interface ChongTuXinXi {
   zhuangTai: ChongTuZhuangTaiMing
   shiYou: string
   shengJiJiShu: number
 }
 
-export interface ChongTuShengJiJieGuo {
+interface ChongTuShengJiJieGuo {
   chengGong: boolean
   shengJi: boolean
   zhuangTai: ChongTuZhuangTaiMing | null

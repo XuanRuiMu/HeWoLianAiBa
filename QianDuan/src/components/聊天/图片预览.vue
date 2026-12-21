@@ -190,7 +190,7 @@ watch(
 
 .yulan-guodu-enter-active,
 .yulan-guodu-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dongxiao-biaozhun) ease;
 }
 
 .yulan-guodu-enter-from,

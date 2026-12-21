@@ -143,7 +143,7 @@ function quXiaoBeiZhu(): void {
   border-radius: var(--yuanjiao-zhong);
   background: var(--hao-you-tiao-mian);
   border: 1px solid var(--hao-you-tiao-bian);
-  transition: background 0.2s var(--quxian-biao-zhun), border-color 0.2s var(--quxian-biao-zhun);
+  transition: background var(--dongxiao-biaozhun) var(--quxian-biao-zhun), border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .hao-you-tiao:hover {
@@ -177,7 +177,7 @@ function quXiaoBeiZhu(): void {
   text-align: left;
   color: var(--hao-you-tiao-wen-ben);
   cursor: pointer;
-  transition: background 0.2s var(--quxian-biao-zhun);
+  transition: background var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .hao-you-zhu-anniu:hover {
@@ -340,7 +340,7 @@ function quXiaoBeiZhu(): void {
   color: var(--hao-you-tiao-ci-wen-ben);
   font-size: 13px;
   cursor: pointer;
-  transition: border-color 0.2s var(--quxian-biao-zhun), color 0.2s var(--quxian-biao-zhun);
+  transition: border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
 .cao-zuo-anniu:hover {

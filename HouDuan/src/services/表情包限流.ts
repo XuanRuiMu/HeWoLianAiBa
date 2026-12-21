@@ -190,7 +190,7 @@ export function 清空进程内记录(用户ID?: string, 角色ID?: string): voi
   已载入状态.delete(jian)
 }
 
-export interface BiaoQingAiYongQuanZhongXiang {
+interface BiaoQingAiYongQuanZhongXiang {
   quanZhong: number
   shangCiShiKe: number
   lianXu: number
@@ -226,7 +226,7 @@ function 取整权重(zhi: number): number {
   )
 }
 
-export function 读取度状态(用户ID: string, 角色ID: string, xianZai: number = Date.now()): BiaoQingDuZhuangTai {
+function 读取度状态(用户ID: string, 角色ID: string, xianZai: number = Date.now()): BiaoQingDuZhuangTai {
   const 存 = 进程内度.get(转状态键(用户ID, 角色ID))
   if (!存) return { lengChangZhi: 0, gengXinShiKe: xianZai }
   return { lengChangZhi: 存.lengChangZhi, gengXinShiKe: 存.gengXinShiKe }
@@ -333,7 +333,7 @@ async function 保存权重行(
   }
 }
 
-export async function 载入表情状态(用户ID: string, 角色ID: string): Promise<void> {
+async function 载入表情状态(用户ID: string, 角色ID: string): Promise<void> {
   const jian = 转状态键(用户ID, 角色ID)
   if (已载入状态.has(jian)) return
   已载入状态.add(jian)

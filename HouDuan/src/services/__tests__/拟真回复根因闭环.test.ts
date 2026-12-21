@@ -7,10 +7,10 @@ vi.mock('../Writer', () => ({ shengChengWriterHuiFu: vi.fn() }))
 
 function 造输入(liShi: string[] = [], xiaoXi = '哈哈'): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: {
-      id: 'j-1',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       ming_zi: '罗一帆',
       wei_xin_ming: '南风',
       xing_bie: 'nan',

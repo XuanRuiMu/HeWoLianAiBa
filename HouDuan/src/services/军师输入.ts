@@ -5,7 +5,7 @@ import { 含提示词注入特征 } from './通用知识检索'
 import type { DuiHuaLiShiXiang } from '../types'
 import type { 消息信息 } from './消息'
 
-export type 原始军师消息 = (DuiHuaLiShiXiang | 消息信息) & {
+type 原始军师消息 = (DuiHuaLiShiXiang | 消息信息) & {
   shi_jian_chuo?: number | null
   lei_xing?: string
   meiTiLeiBie?: string | null
@@ -13,7 +13,7 @@ export type 原始军师消息 = (DuiHuaLiShiXiang | 消息信息) & {
   neiRongYuanWen?: string | null
 }
 
-export interface 军师证据段 {
+interface 军师证据段 {
   段ID: string
   原始消息ID: string
   说话者: '用户' | '对方'
@@ -129,15 +129,4 @@ export function 整理军师输入(消息列表: 原始军师消息[]): 军师�
 
 export function 渲染军师证据文本(输入: 军师输入): string {
   return 输入.证据段.map((段) => `${段.段ID} [${段.说话者}] ${段.文本}`).join('\n')
-}
-
-export function 军师输入转历史(输入: 军师输入): DuiHuaLiShiXiang[] {
-  return 输入.证据段.map((段) => ({
-    id: 段.原始消息ID || undefined,
-    fa_song_zhe_lei_xing: 段.说话者 === '对方' ? 'jiaose' : 'yonghu',
-    fa_song_zhe_ming: 段.说话者,
-    nei_rong: 段.文本,
-    shi_jian: '',
-    yi_che_hui: false,
-  }))
 }

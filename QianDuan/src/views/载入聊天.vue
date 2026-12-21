@@ -21,6 +21,7 @@ import { fanYi, huoQuFanYi } from '@/config/翻译表'
 import { 使用聊天仓库 } from '@/stores/聊天'
 import { 预加载聊天页 } from '@/composables/use聊天预加载'
 import { 使用进入聊天加载 } from '@/composables/use进入聊天加载'
+import { use页面就绪 } from '@/composables/use页面就绪'
 
 const route = useRoute()
 const router = useRouter()
@@ -58,5 +59,10 @@ function fanHui() {
   void router.replace({ name: 'guoWangZhanJi' })
 }
 
-onMounted(开始)
+const { 首屏就绪 } = use页面就绪()
+
+onMounted(() => {
+  void 首屏就绪()
+  开始()
+})
 </script>

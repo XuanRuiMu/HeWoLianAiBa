@@ -57,6 +57,28 @@ describe('复盘完成判据', () => {
     })).toBe(false)
   })
 
+  it('只有部分段带段评的抽样式复盘不算完成', () => {
+    expect(是否复盘已完成({
+      fu_pan_nei_rong: '总结',
+      fu_pan_zhuang_tai: 'yi_wan_cheng',
+      fu_pan_duan: [
+        duan[0],
+        { ...duan[0], xu_hao: 2, pi_zhu: undefined },
+        { ...duan[0], xu_hao: 3, pi_zhu: undefined },
+      ],
+      fu_pan_ju_pi_zhu: [{ xiao_xi_id: 'm-1', ping_lun: '句评' }],
+    })).toBe(false)
+  })
+
+  it('句评条目有空文案同样不算完成', () => {
+    expect(是否复盘已完成({
+      fu_pan_nei_rong: '总结',
+      fu_pan_zhuang_tai: 'yi_wan_cheng',
+      fu_pan_duan: duan,
+      fu_pan_ju_pi_zhu: [{ xiao_xi_id: 'm-1', ping_lun: '  ' }],
+    })).toBe(false)
+  })
+
   it('生成中与空正文都不算完成', () => {
     expect(是否复盘已完成({
       fu_pan_nei_rong: '总结',

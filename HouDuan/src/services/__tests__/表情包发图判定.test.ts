@@ -26,7 +26,7 @@ function 历史(id: string): DuiHuaLiShiXiang[] {
 }
 
 function 输入(id = 'm-1'): AIYinQingShuRu {
-  return { dui_hua_li_shi: 历史(id), jiao_se_id: 'j-1', yong_hu_id: 'u-1' } as unknown as AIYinQingShuRu
+  return { dui_hua_li_shi: 历史(id), jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', yong_hu_id: '11111111-1111-4111-8111-111111111111' } as unknown as AIYinQingShuRu
 }
 
 function 策(意图: string | null): DirectorCeLue {

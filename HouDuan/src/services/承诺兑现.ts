@@ -69,7 +69,7 @@ export function 构建承诺注入(weiDuiXian: string[]): string {
 
 const 现实活动词 = /(看电影|看风景|吃麦当劳|去吃饭|一起吃饭|一起看|一起玩|去旅游|去旅行|去海边|去爬山|去公园|来找你|去找你|来我这里|过来找我|见面|见一面|见个面|碰个面|约饭|约个饭|约你|出去玩|一起出去|一起出门|一起逛|去你那|陪你去看|陪你看|陪你去|带你去看|带你去吃|带你去玩|一起去看|一起去吃|一起去玩)/
 
-export function 含现实见面倾向(danJu: string): boolean {
+function 含现实见面倾向(danJu: string): boolean {
   return 现实活动词.test(danJu)
 }
 
@@ -130,14 +130,4 @@ export async function 获取到期未兑现承诺(用户ID: string, jiaoSeId: st
   } catch {
     return []
   }
-}
-
-export function 构建到期提醒注入(daoQi: string[]): string {
-  if (daoQi.length === 0) return ''
-  const hang = daoQi.slice(0, 2).map((x) => `· ${x}`)
-  return [
-    '【你之前答应过、但拖了很久还没做的事】',
-    ...hang,
-    '这些已经拖了一段时间。可以在合适的时候主动提一句上次说的那事自己一直记着，或解释近况；不许当没发生过。',
-  ].join('\n')
 }

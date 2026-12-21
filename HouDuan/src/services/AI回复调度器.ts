@@ -1,4 +1,4 @@
-﻿import { anPaiGuanHuai } from './主动关怀调度器'
+import { anPaiGuanHuai } from './主动关怀调度器'
 import type { Server } from 'socket.io'
 import { yunXingAIYinQing } from './AI引擎'
 
@@ -55,6 +55,7 @@ import { jiaoSeShiFouBeiDuoShe } from './夺舍'
 import { XiaoXiPeiZhi } from '../config/消息配置'
 import { debug日志, jiLuSocketShiJian, jiLuXiaoXiCaoZuo } from '../utils/debug日志'
 import { 管理监控房间名 } from '../socket/管理通道'
+import { 发出角色事件即发 } from '../socket/事件出口'
 import { gouJianJiaoSeShangXiaWen, type 参数上下文 } from '../config/AI参数策略'
 import { huoQuFanYi } from '../config/translations'
 import { shengChengXiTongTiShiId } from '../utils/消息身份'
@@ -66,6 +67,7 @@ import type {
   DuiHuaLiShiXiang,
   HaoGanDuPingPanJieGuo,
   DirectorCeLue,
+  YouXiJieShuJieGuo,
 } from '../types'
 import type { 消息信息 } from './消息'
 import { 尝试合成语音 } from './TTS服务'
@@ -87,7 +89,7 @@ import * as 沉默判定模块 from './沉默判定'
 import { 用户形态转内部 } from '../utils/性别'
 import type { 性别内部形态 } from '../utils/性别'
 
-export interface AIHuiFuXiaoXiShiJian {
+interface AIHuiFuXiaoXiShiJian {
   角色ID: string
   消息列表: 消息信息[]
   轮次?: number
@@ -105,6 +107,41 @@ interface 回合接管结果 {
 }
 
 const DengDaiBiaoBaiGuoQiShiJian = 30 * 60 * 1000
+const 结局判定超时毫秒 = 30 * 1000
+const 好感度后台链等待毫秒 = 2 * 1000
+
+type 判定闸结论 = '放行' | '结局' | '作废'
+
+interface 结局判定闸 {
+  状态: '待定' | 判定闸结论
+  处理ID: number
+  promise: Promise<判定闸结论>
+  决议: (结果: 判定闸结论) => void
+}
+
+function 决议判定闸(闸: 结局判定闸 | null, 结果: 判定闸结论): void {
+  if (!闸 || 闸.状态 !== '待定') return
+  闸.状态 = 结果
+  闸.决议(结果)
+}
+
+function 带超时<T>(任务: Promise<T>, 超时毫秒: number): Promise<T> {
+  return new Promise<T>((jieJue, juJue) => {
+    const 计时器 = setTimeout(() => {
+      juJue(new Error('结局判定超时'))
+    }, 超时毫秒)
+    任务.then(
+      (结果) => {
+        clearTimeout(计时器)
+        jieJue(结果)
+      },
+      (cuoWu) => {
+        clearTimeout(计时器)
+        juJue(cuoWu)
+      },
+    )
+  })
+}
 
 
 
@@ -176,6 +213,8 @@ export class AI回复调度器 {
   private 当前角色?: AIJiaoSeXinXi = undefined
   private xu_hao = 0
   private 当前检测ID = 0
+  private 判定闸: 结局判定闸 | null = null
+  private 结局已定本回合 = false
   private 当前驱动消息ID: string | null = null
   private 自上一条角色消息以来的用户消息计数 = 0
   private 连发剩余条数 = 0
@@ -197,6 +236,9 @@ export class AI回复调度器 {
   private 修复判定调用时刻: number[] = []
   private 修复判定连续失败 = 0
   private 修复判定频控跳过 = false
+  private 好感度后台链: Promise<void> = Promise.resolve()
+  private 好感度评判落地链: Promise<void> = Promise.resolve()
+  private 好感度结算链: Promise<void> = Promise.resolve()
 
   private static readonly 去重登记上限 = 12
   private static readonly 去重窗口毫秒 = 15 * 60 * 1000
@@ -205,12 +247,13 @@ export class AI回复调度器 {
     private readonly 用户ID: string,
     private readonly IE类型: 'I' | 'E',
     private readonly io: Server,
-    对外角色ID?: string,
+    对外角色ID?: string | null,
   ) {
-    this.对外角色ID = typeof 对外角色ID === 'string' && 对外角色ID.length > 0 ? 对外角色ID : 角色ID
+    const 编号 = typeof 对外角色ID === 'string' ? 对外角色ID.trim() : ''
+    this.对外角色ID = 编号 === '' ? null : 编号
   }
 
-  private 对外角色ID: string
+  private 对外角色ID: string | null
 
   处理用户消息(驱动消息ID?: string | null): Promise<void> {
     void redis.del(shengChengDanFaZhaMenJian(this.用户ID, this.角色ID)).catch(() => null)
@@ -339,7 +382,7 @@ export class AI回复调度器 {
     await this.标记本轮消息已读(驱动消息ID)
     if (!this.已读不回提示中) {
       this.已读不回提示中 = true
-      this.io.to(this.用户ID).emit('已读不回', { jiao_se_id: this.对外角色ID, yuan_yin: 'chongTuYiDuBuHui' })
+      this.推送已读不回()
     }
     jiLuSocketShiJian('角色回复', this.用户ID, { jiao_se_id: this.角色ID, xiao_xi_shu: 0, lei_xing: 'yi_du_bu_hui' })
     debug日志.info('AI调度器', '冲突弧已读不回：跳过生成，仅标记已读', {
@@ -461,6 +504,8 @@ export class AI回复调度器 {
       this.取消控制器.abort()
       this.取消控制器 = null
     }
+    决议判定闸(this.判定闸, '作废')
+    this.判定闸 = null
     this.处理中 = false
     this.发布AI状态('kong_xian')
   }
@@ -511,15 +556,20 @@ export class AI回复调度器 {
   }
 
   private 推送角色回复(消息列表: 消息信息[], 轮次?: LunCiShangXiaWen | null): void {
-    const 对外消息 = 转对外消息列表(消息列表, this.角色ID, this.对外角色ID)
-    const 事件: AIHuiFuXiaoXiShiJian = {
-      角色ID: this.对外角色ID,
-      消息列表: 对外消息,
-      轮次: 轮次?.处理ID,
-      驱动消息ID: 轮次?.驱动消息ID ?? null,
-    }
-    this.io.to(this.用户ID).emit('角色回复', 事件)
-    if (对外消息.length > 0) this.本回合已交付 = true
+    if (消息列表.length > 0) this.本回合已交付 = true
+    发出角色事件即发({
+      io: this.io,
+      房间: this.用户ID,
+      事件名: '角色回复',
+      角色ID: this.角色ID,
+      已知公开编号: this.对外角色ID,
+      构造载荷: (gongKaiBianHao) => ({
+        角色ID: gongKaiBianHao,
+        消息列表: 转对外消息列表(消息列表, this.角色ID, gongKaiBianHao),
+        轮次: 轮次?.处理ID,
+        驱动消息ID: 轮次?.驱动消息ID ?? null,
+      } satisfies AIHuiFuXiaoXiShiJian),
+    })
   }
 
   private 已送达过(内容: string): boolean {
@@ -550,11 +600,18 @@ export class AI回复调度器 {
   private 发布AI状态(zhuang_tai: 'kong_xian' | 'zheng_zai_shu_ru'): void {
     this.当前AI状态 = zhuang_tai
     this.xu_hao += 1
-    this.io.to(this.用户ID).emit('AI状态', {
-      jiao_se_id: this.对外角色ID,
-      zhuang_tai,
-      xu_hao: this.xu_hao,
-      shi_jian: Date.now(),
+    发出角色事件即发({
+      io: this.io,
+      房间: this.用户ID,
+      事件名: 'AI状态',
+      角色ID: this.角色ID,
+      已知公开编号: this.对外角色ID,
+      构造载荷: (gongKaiBianHao) => ({
+        jiao_se_id: gongKaiBianHao,
+        zhuang_tai,
+        xu_hao: this.xu_hao,
+        shi_jian: Date.now(),
+      }),
     })
   }
 
@@ -567,19 +624,77 @@ export class AI回复调度器 {
     return 信号.aborted || 处理ID !== this.当前处理ID
   }
 
+  private 创建判定闸(): 结局判定闸 {
+    决议判定闸(this.判定闸, '作废')
+    let 决议: (结果: 判定闸结论) => void = () => undefined
+    const promise = new Promise<判定闸结论>((jieJue) => {
+      决议 = (结果) => jieJue(结果)
+    })
+    const 闸: 结局判定闸 = { 状态: '待定', 处理ID: 0, promise, 决议 }
+    this.判定闸 = 闸
+    return 闸
+  }
+
+  private async 取最新好感总分(回退值: number): Promise<number> {
+    try {
+      await 带超时(this.好感度评判落地链, 好感度后台链等待毫秒)
+    } catch (cuoWu) {
+      debug日志.warn('AI调度器', '好感度后台链未在时限内落完，判定按当前已落库分数继续', {
+        xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, cuo_wu: String(cuoWu).slice(0, 200) },
+      })
+    }
+    try {
+      const 最新 = await huoQuWanZhengHaoGanDu(this.用户ID, this.角色ID)
+      return typeof 最新?.zong_fen === 'number' ? 最新.zong_fen : 回退值
+    } catch (cuoWu) {
+      debug日志.warn('AI调度器', '最新好感总分读取失败，判定沿用本轮开头读到的分值', {
+        xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, cuo_wu: String(cuoWu).slice(0, 200) },
+      })
+      return 回退值
+    }
+  }
+
+  private async 等待判定闸(信号: AbortSignal, 处理ID: number): Promise<判定闸结论> {
+    const 闸 = this.判定闸
+    if (this.本回合已作废(信号, 处理ID)) return '作废'
+    if (!闸 || 闸.处理ID !== 处理ID) return '放行'
+    if (闸.状态 === '待定') await 闸.promise
+    if (闸.状态 === '作废') return '作废'
+    if (this.本回合已作废(信号, 处理ID)) return '作废'
+    return 闸.状态 === '结局' ? '结局' : '放行'
+  }
+
+  private 推送已读不回(): void {
+    发出角色事件即发({
+      io: this.io,
+      房间: this.用户ID,
+      事件名: '已读不回',
+      角色ID: this.角色ID,
+      已知公开编号: this.对外角色ID,
+      构造载荷: (gongKaiBianHao) => ({ jiao_se_id: gongKaiBianHao, yuan_yin: 'chongTuYiDuBuHui' }),
+    })
+  }
+
   private 发送系统错误提示(cuoWuXinXi: string): void {
-    this.io.to(this.用户ID).emit('角色回复', {
-      角色ID: this.对外角色ID,
-      消息列表: [{
-        id: shengChengXiTongTiShiId(),
-        hui_hua_id: this.对外角色ID,
-        fa_song_zhe_id: 'system',
-        fa_song_zhe_lei_xing: 'xitong',
-        nei_rong: cuoWuXinXi,
-        lei_xing: 'xitong_ti_shi',
-        shi_jian_chuo: Date.now(),
-        yi_du: false,
-      }],
+    发出角色事件即发({
+      io: this.io,
+      房间: this.用户ID,
+      事件名: '角色回复',
+      角色ID: this.角色ID,
+      已知公开编号: this.对外角色ID,
+      构造载荷: (gongKaiBianHao) => ({
+        角色ID: gongKaiBianHao,
+        消息列表: [{
+          id: shengChengXiTongTiShiId(),
+          hui_hua_id: gongKaiBianHao,
+          fa_song_zhe_id: 'system',
+          fa_song_zhe_lei_xing: 'xitong',
+          nei_rong: cuoWuXinXi,
+          lei_xing: 'xitong_ti_shi',
+          shi_jian_chuo: Date.now(),
+          yi_du: false,
+        }],
+      }),
     })
     jiLuSocketShiJian('角色回复', this.用户ID, { jiao_se_id: this.角色ID, xiao_xi_shu: 1, lei_xing: 'xitong_ti_shi' })
   }
@@ -602,6 +717,8 @@ export class AI回复调度器 {
       }
     }
 
+    let 已启动回复 = false
+    let 本轮判定闸: 结局判定闸 | null = null
     try {
       const [角色, 好感度, 历史消息] = await Promise.all([
         huoQuAIJiaoSeXinXi(this.角色ID),
@@ -621,22 +738,56 @@ export class AI回复调度器 {
         .filter((xiaoXiId): xiaoXiId is string => typeof xiaoXiId === 'string' && xiaoXiId.trim() !== '')
 
       const 等待表白回复 = await this.异步确认等待表白状态()
-      const jieShuJieGuo = await jianCeYongHuXiaoXiBingChuLi(
-        this.用户ID,
-        this.角色ID,
-        最新用户消息,
-        好感度?.zong_fen || 0,
-        等待表白回复,
-        角色,
-        历史消息,
-        tuPianShouQuan,
-        触发消息ID列表,
-      )
-      if (jianCeID !== this.当前检测ID) return
+      const 判定闸 = this.创建判定闸()
+      本轮判定闸 = 判定闸
+
+      已启动回复 = true
+      void this.触发AI处理(驱动消息ID)
+      判定闸.处理ID = this.当前处理ID
+
+      const 判定用好感度 = await this.取最新好感总分(好感度?.zong_fen || 0)
+      if (jianCeID !== this.当前检测ID) {
+        决议判定闸(判定闸, '作废')
+        return
+      }
+
+      let jieShuJieGuo: YouXiJieShuJieGuo | null = null
+      try {
+        jieShuJieGuo = await 带超时(
+          jianCeYongHuXiaoXiBingChuLi(
+            this.用户ID,
+            this.角色ID,
+            最新用户消息,
+            判定用好感度,
+            等待表白回复,
+            角色,
+            历史消息,
+            tuPianShouQuan,
+            触发消息ID列表,
+          ),
+          结局判定超时毫秒,
+        )
+      } catch (cuoWu) {
+        debug日志.error('AI调度器', '结局判定超时或异常，按无结局放行本轮回复', {
+          xiang_qing: {
+            yong_hu_id: this.用户ID,
+            jiao_se_id: this.角色ID,
+            lun_ci: this.当前处理ID,
+            cuo_wu: String(cuoWu).slice(0, 200),
+          },
+        })
+        决议判定闸(判定闸, '放行')
+        return
+      }
+
+      if (jianCeID !== this.当前检测ID) {
+        决议判定闸(判定闸, '作废')
+        return
+      }
 
       if (jieShuJieGuo) {
         this.清除等待表白回复状态()
-        if (jieShuJieGuo.ke_ji_xu_liao_tian) void this.触发AI处理(驱动消息ID)
+        决议判定闸(判定闸, jieShuJieGuo.ke_ji_xu_liao_tian ? '放行' : '结局')
         return
       }
 
@@ -644,11 +795,14 @@ export class AI回复调度器 {
         this.清除等待表白回复状态()
       }
 
-      void this.触发AI处理(驱动消息ID)
+      决议判定闸(判定闸, '放行')
     } catch (cuoWu) {
       debug日志.error('AI调度器', '用户消息检测失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
-      this.发送系统错误提示(huoQuFanYi('AI', 'aiDiaoYongShiBai'))
-      void this.触发AI处理(驱动消息ID)
+      决议判定闸(本轮判定闸, '放行')
+      if (!已启动回复) {
+        this.发送系统错误提示(huoQuFanYi('AI', 'aiDiaoYongShiBai'))
+        void this.触发AI处理(驱动消息ID)
+      }
     }
   }
 
@@ -751,6 +905,7 @@ private 当地现在小时(): number {
     this.清理过期表情包账(处理ID)
     this.处理中 = true
     this.本回合已交付 = false
+    this.结局已定本回合 = false
     this.取消控制器 = new AbortController()
     const 信号 = this.取消控制器.signal
 
@@ -769,7 +924,7 @@ private 当地现在小时(): number {
       await this.标记本轮消息已读(轮次.驱动消息ID)
       if (!this.已读不回提示中) {
         this.已读不回提示中 = true
-        this.io.to(this.用户ID).emit('已读不回', { jiao_se_id: this.对外角色ID, yuan_yin: 'chongTuYiDuBuHui' })
+        this.推送已读不回()
       }
       jiLuSocketShiJian('角色回复', this.用户ID, { jiao_se_id: this.角色ID, xiao_xi_shu: 0, lei_xing: 'yi_du_bu_hui' })
       debug日志.info('AI调度器', '冲突弧已读不回：运行前闸拦下，本轮不生成回复', {
@@ -802,6 +957,17 @@ private 当地现在小时(): number {
         return
       }
       const ai结果 = await this.运行AI(信号, 轮次)
+      const 判定结论 = await this.等待判定闸(信号, 处理ID)
+      if (判定结论 === '作废') return
+      if (判定结论 === '结局') {
+        this.结局已定本回合 = true
+        debug日志.info('AI调度器', '结局已成立，丢弃本轮暂存回复', {
+          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID },
+        })
+        if (处理ID === this.当前处理ID) this.发布AI状态('kong_xian')
+        return
+      }
+      if (信号.aborted || 处理ID !== this.当前处理ID) return
       await this.同步当前心情(ai结果.ce_lue, 处理ID, 信号)
       await this.同步冲突弧(ai结果.ce_lue, 处理ID, 信号)
       if (ai结果.cuo_wu_ma === 'XIAN_LIU_429' || ai结果.cuo_wu_ma === 'YU_E_BU_ZU_402') {
@@ -856,7 +1022,9 @@ private 当地现在小时(): number {
       try {
         const { changShiZhuDongShengTu } = await import('./主动多模态')
         const 首条文本 = ai结果.xiao_xi_lie_biao[0] || ''
-        await changShiZhuDongShengTu({ 用户ID: this.用户ID, jiaoSeId: this.角色ID, huiFuWenBen: 首条文本 })
+        void changShiZhuDongShengTu({ 用户ID: this.用户ID, jiaoSeId: this.角色ID, huiFuWenBen: 首条文本 }).catch((主动错误) => {
+          debug日志.warn('AI调度器', '主动多模态偶发失败，本轮跳过', { xiang_qing: { cuo_wu: String(主动错误) } })
+        })
       } catch (主动错误) {
         debug日志.warn('AI调度器', '主动多模态偶发失败，本轮跳过', { xiang_qing: { cuo_wu: String(主动错误) } })
       }
@@ -870,6 +1038,7 @@ private 当地现在小时(): number {
       if (处理ID === this.当前处理ID) {
         this.处理中 = false
         this.取消控制器 = null
+        this.判定闸 = null
         this.触发记忆压缩()
         await this.收尾本回合()
       }
@@ -877,6 +1046,10 @@ private 当地现在小时(): number {
   }
 
   private async 收尾本回合(): Promise<void> {
+    if (this.结局已定本回合) {
+      this.结局已定本回合 = false
+      return
+    }
     const 接管序号 = this.接管序号
     if (this.本回合已交付) {
       const 未答首条ID = await this.读取未答段首条ID()
@@ -950,6 +1123,111 @@ private 当地现在小时(): number {
           cuo_wu: String(cuoWu).slice(0, 200),
         },
       })
+    }
+  }
+
+  private 排入后台好感度结算(
+    最新消息文本: string,
+    yiFaSongLieBiao: string[],
+    处理ID: number,
+    信号: AbortSignal,
+  ): void {
+    const 可评判 = Boolean(最新消息文本) && yiFaSongLieBiao.length > 0 && !信号.aborted && 处理ID === this.当前处理ID
+    let 评判落地: () => void = () => undefined
+    const 本轮评判完成 = new Promise<void>((jieJue) => {
+      评判落地 = jieJue
+    })
+    const 评判 = this.好感度后台链.then(() =>
+      this.后台评判与关系阶段(最新消息文本, yiFaSongLieBiao, 处理ID, 信号, 可评判),
+    )
+    this.好感度后台链 = 评判
+      .then(() => undefined)
+      .catch((cuoWu) => {
+        debug日志.error('AI调度器', '后台好感度评判失败', {
+          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID, cuo_wu: String(cuoWu).slice(0, 200) },
+        })
+      })
+      .finally(评判落地)
+    this.好感度评判落地链 = this.好感度评判落地链.then(() => 本轮评判完成)
+    const 本轮结算 = 评判
+      .catch(() => null)
+      .then((好感度变化) => this.后台结算检查(好感度变化 ? 好感度变化.行为 : undefined))
+    this.好感度结算链 = this.好感度结算链.then(() => 本轮结算).catch((cuoWu) => {
+      debug日志.error('AI调度器', '后台好感度结算失败', {
+        xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID, cuo_wu: String(cuoWu).slice(0, 200) },
+      })
+    })
+  }
+
+  private async 后台评判与关系阶段(
+    最新消息文本: string,
+    yiFaSongLieBiao: string[],
+    处理ID: number,
+    信号: AbortSignal,
+    可评判: boolean,
+  ): Promise<HaoGanDuPingPanJieGuo | null> {
+    let 好感度变化: HaoGanDuPingPanJieGuo | null = null
+    if (可评判) {
+      try {
+        好感度变化 = await this.更新好感度(最新消息文本, yiFaSongLieBiao)
+      } catch (cuoWu) {
+        debug日志.error('AI调度器', '后台更新好感度失败', {
+          xiang_qing: { yong_hu_id: this.用户ID, jiao_se_id: this.角色ID, lun_ci: 处理ID, cuo_wu: String(cuoWu).slice(0, 200) },
+        })
+      }
+      void import('./承诺兑现').then((m) => (m as unknown as Record<string, (a: string, b: string, c: string) => Promise<void>>)['提取承诺'](this.用户ID, this.角色ID, yiFaSongLieBiao.join(' '))).catch(() => undefined)
+      if (好感度变化) {
+        if (处理ID === this.当前处理ID && !信号.aborted) {
+          this.io.to(管理监控房间名(this.用户ID)).emit('管理员_好感度变化', {
+            变化: {
+              信任: 好感度变化.xin_ren_du_bian_hua,
+              亲密: 好感度变化.qin_mi_du_bian_hua,
+              趣味: 好感度变化.qu_wei_du_bian_hua,
+              关怀: 好感度变化.guan_huai_du_bian_hua,
+            },
+            时间: Date.now(),
+            轮次: 处理ID,
+          })
+          if (好感度变化.li_you) {
+            this.io.to(管理监控房间名(this.用户ID)).emit('管理员_隐藏信息', {
+              类型: '好感度评判理由',
+              内容: 好感度变化.li_you,
+              时间: Date.now(),
+              轮次: 处理ID,
+            })
+          }
+        }
+      }
+      const { huoQuJieDuanXinXi } = await import('./好感度')
+      const hd = await huoQuWanZhengHaoGanDu(this.用户ID, this.角色ID)
+      const xinJieDuan = huoQuJieDuanXinXi(hd ? hd.zong_fen : 0)
+      const yueQian = this.上次关系阶段序号 >= 0 && xinJieDuan.xiaXian > this.上次关系阶段序号
+      this.上次关系阶段序号 = xinJieDuan.xiaXian
+      void 尝试头像演化({
+        用户ID: this.用户ID,
+        jiaoSeId: this.角色ID,
+        laiYuan: '回复完成类',
+        guanXiYueQian: yueQian,
+      }).catch(() => undefined)
+    }
+    return 好感度变化
+  }
+
+  private async 后台结算检查(行为提示: string | undefined): Promise<void> {
+    const shenJingBingJieShu = await 结算暂存神经病(
+      this.用户ID,
+      this.角色ID,
+      行为提示,
+      this.当前角色,
+    )
+    if (shenJingBingJieShu) {
+      this.清除等待表白回复状态()
+      return
+    }
+    const jieShuJieGuo = await chuLiAIHuiFuHouJieShuJianCha(this.用户ID, this.角色ID)
+    if (jieShuJieGuo) {
+      this.清除等待表白回复状态()
+      return
     }
   }
 
@@ -1102,7 +1380,7 @@ private 当地现在小时(): number {
     if (!ceShiTiaoGuo && 角色) {
       try {
         const { zhunBeiRiCheng } = await import('./Prompt构建器')
-        await zhunBeiRiCheng(
+        void zhunBeiRiCheng(
           this.角色ID,
           {
             ming_zi: 角色.ming_zi,
@@ -1113,7 +1391,9 @@ private 当地现在小时(): number {
             cheng_shi: String((角色.shi_jie_xin_xi?.cheng_shi as string) || ''),
           },
           this.用户时区 || 'Asia/Shanghai',
-        )
+        ).catch((e) => {
+          debug日志.warn('AI调度器', '日程预热失败，不影响本轮回复', { xiang_qing: { cuo_wu: String(e) } })
+        })
       } catch (e) {
         debug日志.warn('AI调度器', '日程准备失败，不影响本轮回复', { xiang_qing: { cuo_wu: String(e) } })
       }
@@ -1545,59 +1825,7 @@ private 当地现在小时(): number {
       jiLuSocketShiJian('角色回复', this.用户ID, { jiao_se_id: this.角色ID, xiao_xi_shu: 0, lei_xing: 'chen_mo' })
     }
     if (最新消息文本 && benLunYiFaChuNeiRong) {
-      let 好感度变化: HaoGanDuPingPanJieGuo | null = null
-      if (yiFaSongLieBiao.length > 0) {
-        好感度变化 = await this.更新好感度(最新消息文本, yiFaSongLieBiao)
-      void import('./承诺兑现').then((m) => (m as unknown as Record<string, (a: string, b: string, c: string) => Promise<void>>)['提取承诺'](this.用户ID, this.角色ID, yiFaSongLieBiao.join(' '))).catch(() => undefined)
-        if (好感度变化) {
-          this.io.to(管理监控房间名(this.用户ID)).emit('管理员_好感度变化', {
-            变化: {
-              信任: 好感度变化.xin_ren_du_bian_hua,
-              亲密: 好感度变化.qin_mi_du_bian_hua,
-              趣味: 好感度变化.qu_wei_du_bian_hua,
-              关怀: 好感度变化.guan_huai_du_bian_hua,
-            },
-            时间: Date.now(),
-            轮次: 处理ID,
-          })
-          if (好感度变化.li_you) {
-            this.io.to(管理监控房间名(this.用户ID)).emit('管理员_隐藏信息', {
-              类型: '好感度评判理由',
-              内容: 好感度变化.li_you,
-              时间: Date.now(),
-              轮次: 处理ID,
-            })
-          }
-        }
-      }
-        const { huoQuJieDuanXinXi } = await import('./好感度')
-        const hd = await huoQuWanZhengHaoGanDu(this.用户ID, this.角色ID)
-        const xinJieDuan = huoQuJieDuanXinXi(hd ? hd.zong_fen : 0)
-        const yueQian = this.上次关系阶段序号 >= 0 && xinJieDuan.xiaXian > this.上次关系阶段序号
-        this.上次关系阶段序号 = xinJieDuan.xiaXian
-      void 尝试头像演化({
-        用户ID: this.用户ID,
-        jiaoSeId: this.角色ID,
-        laiYuan: '回复完成类',
-        guanXiYueQian: yueQian,
-      }).catch(() => undefined)
-      const shenJingBingJieShu = await 结算暂存神经病(
-        this.用户ID,
-        this.角色ID,
-        好感度变化 ? 好感度变化.行为 : undefined,
-        this.当前角色,
-      )
-      if (shenJingBingJieShu) {
-        this.清除等待表白回复状态()
-        if (处理ID === this.当前处理ID) this.发布AI状态('kong_xian')
-        return
-      }
-      const jieShuJieGuo = await chuLiAIHuiFuHouJieShuJianCha(this.用户ID, this.角色ID)
-      if (jieShuJieGuo) {
-        this.清除等待表白回复状态()
-        if (处理ID === this.当前处理ID) this.发布AI状态('kong_xian')
-        return
-      }
+      this.排入后台好感度结算(最新消息文本, yiFaSongLieBiao, 处理ID, 信号)
     }
 
     if (处理ID === this.当前处理ID) this.发布AI状态('kong_xian')
@@ -1868,9 +2096,16 @@ private 算沉默等级(历史: DuiHuaLiShiXiang[], 最新消息: string, 连发
       try {
         const gengXinJieGuo = await gengXinHaoGanDu(this.用户ID, this.角色ID, jieGuo, 评判结果.xiShu, 评判结果.muBiaoQuXian, 评判结果.lianXuWeiDaBiao)
         if (gengXinJieGuo.cheng_gong && gengXinJieGuo.zeng_liang_shi_jian) {
-          this.io.to(this.用户ID).emit('好感度增量', {
-            ...gengXinJieGuo.zeng_liang_shi_jian,
-            jiao_se_id: this.对外角色ID,
+          发出角色事件即发({
+            io: this.io,
+            房间: this.用户ID,
+            事件名: '好感度增量',
+            角色ID: this.角色ID,
+            已知公开编号: this.对外角色ID,
+            构造载荷: (gongKaiBianHao) => ({
+              ...gengXinJieGuo.zeng_liang_shi_jian,
+              jiao_se_id: gongKaiBianHao,
+            }),
           })
         }
       } catch (缓存错误) {

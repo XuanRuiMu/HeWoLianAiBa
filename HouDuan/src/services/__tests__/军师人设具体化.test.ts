@@ -16,14 +16,14 @@ const 好感度 = {
 }
 
 const 历史: DuiHuaLiShiXiang[] = [
-  { id: 'u-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '在干嘛', shi_jian: '12:00' },
-  { id: 'j-1', fa_song_zhe_lei_xing: 'jiaose', fa_song_zhe_ming: '对方', nei_rong: '刚忙完，你呢', shi_jian: '12:01' },
+  { id: '11111111-1111-4111-8111-111111111111', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '在干嘛', shi_jian: '12:00' },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', fa_song_zhe_lei_xing: 'jiaose', fa_song_zhe_ming: '对方', nei_rong: '刚忙完，你呢', shi_jian: '12:01' },
 ]
 
 function 造参数(keJianXing: 分析可见性): JunShiQiuZhuCanShu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se_ming: '',
     dui_hua_li_shi: 历史,
     hao_gan_du: 好感度,

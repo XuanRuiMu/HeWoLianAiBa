@@ -3,9 +3,9 @@ import { GuiFanGuanXiJieDuanMing } from '../config/好感度配置'
 import { tiQuBiaoQingBaoDuanMing } from './表情包标记'
 import type { DuiHuaLiShiXiang } from '../types'
 
-export type BiaoQingQuXiang = '偏少' | '正常' | '偏多'
+type BiaoQingQuXiang = '偏少' | '正常' | '偏多'
 
-export interface BiaoQingShouGanJieGuo {
+interface BiaoQingShouGanJieGuo {
   shangCiFaTuLunShu: number | null
   duiFangJinQiTuShu: number
   ziJiJinQiTuShu: number
@@ -141,7 +141,7 @@ export function jiSuanBiaoQingShouGan(
   }
 }
 
-export interface BiaoQingJinQiXingWeiXinHao {
+interface BiaoQingJinQiXingWeiXinHao {
   zuiJinPingJunChangDu: number
   qianQiPingJunChangDu: number
   changDuQuShi: number
@@ -152,7 +152,7 @@ export interface BiaoQingJinQiXingWeiXinHao {
   shangYiLunLengChang: boolean
 }
 
-export interface BiaoQingDuShuJu {
+interface BiaoQingDuShuJu {
   jieDuanXuHao: number
   xinRenDu?: number | null
   qinMiDu?: number | null
@@ -162,7 +162,7 @@ export interface BiaoQingDuShuJu {
   lengChangZhi?: number
 }
 
-export interface BiaoQingDuJieGuo {
+interface BiaoQingDuJieGuo {
   du: number
   jieDuanFen: number
   siWeiFen: number

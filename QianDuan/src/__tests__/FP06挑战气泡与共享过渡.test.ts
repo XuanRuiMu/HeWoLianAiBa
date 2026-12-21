@@ -141,7 +141,7 @@ describe('FP-06 挑战气泡与共享步骤过渡', () => {
     expect(向导源).not.toContain('.buZhou-qianJin-enter-active,')
     expect(过渡源).toContain('.buZhou-qianJin-enter-active,')
     expect(过渡源).toContain('.buZhou-houTui-enter-active,')
-    expect(过渡源).toContain('transform 0.35s var(--quxian-biao-zhun)')
+    expect(过渡源).toContain('transform var(--dongxiao-man) var(--quxian-biao-zhun)')
     expect(过渡源).not.toContain('translateX(28px)')
     expect(入口源).toContain("import './styles/步骤过渡.css'")
   })

@@ -1,4 +1,3 @@
-import type { MBTI类型 } from './角色配置'
 import { haoGanDuJiChuFanWei } from './角色配置'
 
 function huoQuMiJiKouLing(): string {
@@ -90,7 +89,7 @@ export const HaoGanDuPeiZhi = {
   },
 } as const
 
-export type HaoGanDuJieDuanJian = keyof typeof HaoGanDuPeiZhi.jieDuan
+type HaoGanDuJieDuanJian = keyof typeof HaoGanDuPeiZhi.jieDuan
 
 export const GuanXiJieDuanMingYingSh: Record<string, string> = Object.fromEntries(
   Object.entries(HaoGanDuPeiZhi.jieDuan).map(([jian, xiang]) => [jian, xiang.jieDuanMing]),
@@ -110,8 +109,4 @@ export function GuiFanGuanXiJieDuanMing(zhi: unknown): string {
   if (Object.values(HaoGanDuPeiZhi.jieDuan).some((xiang) => xiang.jieDuanMing === wen)) return wen
   const jian = wen as HaoGanDuJieDuanJian
   return HaoGanDuPeiZhi.jieDuan[jian]?.jieDuanMing ?? '冷淡'
-}
-
-export function huoQuJiChuHaoGanDuFanWei(mbti: MBTI类型): [number, number] {
-  return HaoGanDuPeiZhi.jiChuFanWei[mbti]
 }

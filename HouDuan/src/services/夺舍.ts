@@ -4,7 +4,6 @@ import { debug日志 } from '../utils/debug日志'
 
 const DuoSheQianZhui = '夺舍:'
 const DuoSheZuYueMiao = 300
-const DuoSheXinTiaoJianGeMiao = 60
 
 function shengChengDuoSheJian(jiao_se_id: string): string {
   return `${DuoSheQianZhui}${jiao_se_id}`
@@ -42,14 +41,6 @@ export async function duoSheXinTiao(jiao_se_id: string, guan_li_yuan_id: string)
   await redis.expire(shengChengDuoSheJian(jiao_se_id), DuoSheZuYueMiao)
   await redis.set(huoQuXinTiaoJian(jiao_se_id), String(Date.now()), 'EX', DuoSheZuYueMiao)
   return true
-}
-
-export async function huoQuDuoSheZuYueMiao(): Promise<number> {
-  return DuoSheZuYueMiao
-}
-
-export async function huoQuDuoSheXinTiaoGeMiao(): Promise<number> {
-  return DuoSheXinTiaoJianGeMiao
 }
 
 async function jiLuDuoSheQiangZhan(guan_li_yuan_id: string, jiao_se_id: string, yuanChiYou: string): Promise<void> {
@@ -112,7 +103,7 @@ export async function huoQuJiaoSeYongHuId(jiao_se_id: string): Promise<string | 
   return 用户ID ? String(用户ID) : null
 }
 
-export async function jiLuDuoShe(
+async function jiLuDuoShe(
   guan_li_yuan_id: string,
   jiao_se_id: string,
 ): Promise<void> {

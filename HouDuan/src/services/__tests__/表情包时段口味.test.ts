@@ -53,8 +53,8 @@ function 候选(zhi: Partial<XiTongBiaoQingXiang> = {}): XiTongBiaoQingXiang {
 
 function 输入(jiaoSe: Record<string, unknown>): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: jiaoSe,
     hao_gan_du: { guan_xi_jie_duan: '好友', zong_fen: 550 },
     dui_hua_li_shi: [],

@@ -1,9 +1,9 @@
 import { huoQuFanYi } from '@/config/翻译表'
 
-export const YaSuoChangBianShangXian = 1280
-export const YaSuoZhiLiang = 0.8
+const YaSuoChangBianShangXian = 1280
+const YaSuoZhiLiang = 0.8
 
-export interface WeiTuYuan {
+interface WeiTuYuan {
   width: number
   height: number
   huiZhi: (huaBuShangXiaWen: CanvasRenderingContext2D, kuan: number, gao: number) => void
@@ -61,7 +61,7 @@ export class TuPianChiCunCuoWu extends Error {
   }
 }
 
-export const 头像字节预算 = 2 * 1024 * 1024 - 64 * 1024
+const 头像字节预算 = 2 * 1024 * 1024 - 64 * 1024
 
 export async function yaSuoTouXiangZhiYuSuan(
   file: File | Blob,

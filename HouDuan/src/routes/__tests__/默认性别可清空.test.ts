@@ -63,7 +63,7 @@ function 建应用() {
     xiaYiBu()
   })
   应用.use((qingQiu, _xiangYing, xiaYiBu) => {
-    ;(qingQiu as unknown as { yong_hu: unknown }).yong_hu = { 用户ID: 'u-1' }
+    ;(qingQiu as unknown as { yong_hu: unknown }).yong_hu = { 用户ID: '11111111-1111-4111-8111-111111111111' }
     xiaYiBu()
   })
   应用.use('/api/认证', luYou as unknown as express.RequestHandler)
@@ -72,7 +72,7 @@ function 建应用() {
 
 function 用户行(性别值: string | null) {
   return {
-    ID: 'u-1',
+    ID: '11111111-1111-4111-8111-111111111111',
     手机号: '13800000000',
     用户名: 'ceshi',
     昵称: '测试用户',

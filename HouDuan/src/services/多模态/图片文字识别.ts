@@ -12,7 +12,7 @@ const CiXuanMoXing = 'qwen-vl-ocr'
 const CiXuanJiChuMoRen = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
 const OCRTiShi = '请逐字识别图片中的全部文字，按原始行顺序输出。不要翻译、不要解释、不要补充，只输出识别到的文字。'
 
-export interface OCRZhiJieJieGuo extends OCRJieGuo {
+interface OCRZhiJieJieGuo extends OCRJieGuo {
   juJue?: boolean
 }
 

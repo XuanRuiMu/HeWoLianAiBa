@@ -1,7 +1,7 @@
 import type { Server } from 'socket.io'
 import { chuShiHuaRiZhiTuiSongSocket } from './日志推送'
 
-export type ChuanBoIo = Server & {
+type ChuanBoIo = Server & {
   chuangJianJiaoSeTiaoDuQiSuo?: (用户ID: string, jiaoSeId: string) => Promise<unknown>
 }
 

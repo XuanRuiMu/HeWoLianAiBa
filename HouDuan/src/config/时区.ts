@@ -25,7 +25,7 @@ export function duShiChaXiaShi(chengShi: string): number {
   return 0
 }
 
-export function duPeiZhiShiCha(): number {
+function duPeiZhiShiCha(): number {
   const yuan = Number((process.env.XING_SHI_CHA || '').trim())
   if (Number.isFinite(yuan) && yuan >= -12 && yuan <= 14) return yuan
   return 0

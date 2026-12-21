@@ -14,6 +14,11 @@
       </div>
 
       <div ref="junShiNeiRongRef" class="junshi-neirong">
+        <component
+          :is="横滑切换过渡"
+          :键="xuanZhongJiLu ? 'xiang-qing' : 'lie-biao'"
+          :方向="zhiDaoYeFangXiang"
+        >
         <div v-if="xuanZhongJiLu" class="zhidao-jilu-xiangqing">
           <button
             class="jilu-fanhui-anniu"
@@ -24,7 +29,7 @@
           </button>
           <component :is="军师记录详情卡片" :ji-lu="xuanZhongJiLu" />
         </div>
-        <template v-else>
+        <div v-else class="junshi-liebiao-qu">
           <RequestError
             v-if="军师仓库.zhuangTaiCuoWu"
             :cuo-wu="军师仓库.zhuangTaiCuoWu"
@@ -113,13 +118,15 @@
                   @chong-shi="chongShiQingQiu(junShi)"
                 />
 
+                <Transition name="junshi-jie-guo">
                 <div
                   v-if="
                     zhanKaiJunShiId === junShi.id &&
                     (huoQuZhiDaoJieGuo(junShi.id) || huoQuZhiDaoFenDuan(junShi.id))
                   "
-                  class="zhidao-jieguo"
+                  class="zhidao-jieguo-wei"
                 >
+                  <div class="zhidao-jieguo">
                   <h3 class="jieguo-biaoti">{{ huoQuFanYi('junShi', 'zhiDaoJianYi') }}</h3>
                   <component
                     :is="军师指导分段"
@@ -127,13 +134,17 @@
                     :zheng-duan="huoQuZhiDaoJieGuo(junShi.id) || ''"
                   />
                   <component :is="提示带" />
+                  </div>
                 </div>
+                </Transition>
               </div>
             </div>
           </template>
-        </template>
+        </div>
+        </component>
       </div>
 
+      <Transition name="junshi-ji-lu">
       <div v-if="xianShiZhiDaoJiLu" class="zhidao-jilu-zhezhao" @click.self="guanBiZhiDaoJiLu">
         <div class="zhidao-jilu-mianban">
           <div class="zhidao-jilu-dingbu">
@@ -167,11 +178,13 @@
           </div>
         </div>
       </div>
+      </Transition>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { 前端日志 } from '@/utils/前端日志'
 import { ref, computed, watch, onMounted, onUnmounted, nextTick, type Ref } from 'vue'
 import {
   qingQiuJunShiZhiDao,
@@ -181,6 +194,7 @@ import {
 } from '@/api/聊天'
 import { fanYi, huoQuFanYi } from '@/config/翻译表'
 import RequestError from '@/components/请求错误.vue'
+import 横滑切换过渡 from '@/components/横滑切换过渡.vue'
 import { chuangJianQianTaiCuoWu, 归一前台错误, type QianTaiCuoWu } from '@/utils/前台错误'
 import { QianTaiDaiMa } from '@/config/前台错误码'
 import { shengChengTouXiangURL, junShiMoRenTouXiang } from '@/utils/头像'
@@ -304,7 +318,7 @@ async function chaXunBingGengXinZhuangTai(): Promise<void> {
     }
   } catch (e) {
      
-    console.warn('查询军师指导状态失败', e)
+    前端日志.warn('军师指导', '查询指导状态失败', e)
   }
 }
 
@@ -421,13 +435,17 @@ function huoQuJianYiYuLan(jiLu: JunShiJiLu): string {
     : jianYi
 }
 
+const zhiDaoYeFangXiang = ref<'前进' | '后退'>('前进')
+
 function daKaiZhiDaoJiLuXiangQing(jiLu: JunShiJiLu) {
+  zhiDaoYeFangXiang.value = '前进'
   xianShiZhiDaoJiLu.value = false
   xuanZhongJiLu.value = jiLu
   void guiLingGunDong(junShiNeiRongRef)
 }
 
 function fanHuiZhiDaoLieBiao() {
+  zhiDaoYeFangXiang.value = '后退'
   xuanZhongJiLu.value = null
   xianShiZhiDaoJiLu.value = true
   void guiLingGunDong(zhiDaoJiLuNeiRongRef, junShiNeiRongRef)
@@ -467,7 +485,7 @@ async function chuShiHua(): Promise<void> {
       junShiLieBiaoXuanXiang.value = lieBiaoJieGuo.value
     } else {
       junShiLieBiaoXuanXiang.value = []
-      console.warn(huoQuFanYi('junShi', 'junShiLieBiaoJiaZaiShiBai'), lieBiaoJieGuo.reason)
+      前端日志.warn('军师指导', huoQuFanYi('junShi', 'junShiLieBiaoJiaZaiShiBai'), lieBiaoJieGuo.reason)
       const zhengChangHua = 归一前台错误(lieBiaoJieGuo.reason)
       if (zhengChangHua.xianShi) {
         junShiLieBiaoCuoWu.value = {
@@ -480,7 +498,7 @@ async function chuShiHua(): Promise<void> {
       jiLuLieBiao.value = jiLuJieGuo.value
     } else {
       jiLuLieBiao.value = []
-      console.warn('军师记录加载失败', jiLuJieGuo.reason)
+      前端日志.warn('军师指导', '记录加载失败', jiLuJieGuo.reason)
     }
     if (zhuangTaiJieGuo.status === 'fulfilled') {
       const jieGuo = zhuangTaiJieGuo.value
@@ -493,7 +511,7 @@ async function chuShiHua(): Promise<void> {
         qiDongLunXun()
       }
     } else {
-      console.warn('军师指导状态加载失败', zhuangTaiJieGuo.reason)
+      前端日志.warn('军师指导', '指导状态加载失败', zhuangTaiJieGuo.reason)
     }
   } finally {
     jiaZaiZhong.value = false
@@ -506,6 +524,31 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+
+.junshi-ji-lu-enter-active,
+.junshi-ji-lu-leave-active {
+  transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.junshi-ji-lu-enter-from,
+.junshi-ji-lu-leave-to {
+  opacity: 0;
+}
+
+.junshi-ji-lu-enter-active .zhidao-jilu-mianban {
+  transition: transform var(--dongxiao-man) var(--quxian-tan-chu);
+}
+
+.junshi-ji-lu-enter-from .zhidao-jilu-mianban {
+  transform: translateY(16px);
+}
+
+.junshi-liebiao-qu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-zhong);
+  min-width: 0;
+}
 .junshi-zhezhao {
   position: fixed;
   top: 0;
@@ -554,7 +597,7 @@ onUnmounted(() => {
   color: var(--wenben-ciuse);
   padding: var(--jiange-4) var(--jiange-xiao);
   border-radius: 8px;
-  transition: background 0.2s ease;
+  transition: background var(--dongxiao-biaozhun) ease;
 }
 
 .guanbi-anniu:hover {
@@ -569,7 +612,7 @@ onUnmounted(() => {
   border-radius: 8px;
   font-size: var(--ziti-xiao);
   font-weight: 600;
-  transition: all 0.2s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
   white-space: nowrap;
 }
 
@@ -621,7 +664,7 @@ onUnmounted(() => {
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background var(--dongxiao-biaozhun) ease;
 }
 
 .jilu-fanhui-anniu:hover {
@@ -651,7 +694,7 @@ onUnmounted(() => {
   background: var(--junshi-zhuse-touming);
   border: 1px solid var(--junshi-biankuang);
   border-radius: 16px;
-  transition: all 0.2s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .junshi-kapian.zhi-dao-zhong {
@@ -709,7 +752,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
   white-space: normal;
   word-break: break-word;
 }
@@ -775,6 +818,37 @@ onUnmounted(() => {
   font-size: 13px;
   color: #1976d2;
   text-align: center;
+}
+
+.zhidao-jieguo-wei {
+  display: grid;
+  grid-template-rows: 1fr;
+  width: 100%;
+  transition:
+    grid-template-rows var(--dongxiao-man) var(--quxian-biao-zhun),
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.zhidao-jieguo-wei > .zhidao-jieguo {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.junshi-jie-guo-enter-from,
+.junshi-jie-guo-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zhidao-jieguo-wei {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  .junshi-jie-guo-enter-from,
+  .junshi-jie-guo-leave-to {
+    grid-template-rows: 1fr;
+  }
 }
 
 .zhidao-jieguo {
@@ -856,7 +930,7 @@ onUnmounted(() => {
   border: 1px solid var(--junshi-biankuang);
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dongxiao-biaozhun) ease;
 }
 
 .zhidao-jilu-xiangmu:hover {

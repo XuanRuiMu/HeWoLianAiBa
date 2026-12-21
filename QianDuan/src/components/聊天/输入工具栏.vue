@@ -346,8 +346,8 @@ function chuLiQuXiao(): void {
   flex-shrink: 0;
   padding: 0;
   transition:
-    background-color 140ms ease,
-    color 140ms ease;
+    background-color var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease;
 }
 
 .zhan-kai-anniu::before {
@@ -479,7 +479,7 @@ function chuLiQuXiao(): void {
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: filter 0.15s ease;
+  transition: filter var(--dongxiao-biaozhun) ease;
 }
 
 .fasong-anniu::before {

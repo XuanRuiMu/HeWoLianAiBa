@@ -4,7 +4,7 @@ import { huoQuFanYi } from '../config/translations'
 import { shiBaiXiangYing } from '../utils/xiangying'
 import { 获取IP, 记录违规 } from '../services/IP封禁'
 
-export const gaoWeiSQLZhuRuMoShi = [
+const gaoWeiSQLZhuRuMoShi = [
   /UNION\s+SELECT/i,
   /DROP\s+TABLE/i,
   /INSERT\s+INTO/i,
@@ -24,7 +24,7 @@ export const gaoWeiSQLZhuRuMoShi = [
 
 const RongYiWuShangWeiJinCiLieBiao = gaoWeiSQLZhuRuMoShi.slice(6)
 
-export const puTongSQLZhuRuMoShi = [
+const puTongSQLZhuRuMoShi = [
   /SELECT\s+.*\s+FROM/i,
   /SELECT\s+COUNT/i,
   /SELECT\s+DISTINCT/i,

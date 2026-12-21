@@ -8,6 +8,7 @@ const 读 = (xiangDui: string): string => readFileSync(resolve(根, xiangDui), '
 const 输入区源 = 读('components/聊天/图文输入区.vue')
 const 输入栏源 = 读('components/聊天/输入工具栏.vue')
 const 引用条源 = 读('components/聊天/引用条.vue')
+const 令牌源 = 读('styles/设计令牌.css')
 
 const 浅色 = 按档解析全部('light', 声明块清单())
 
@@ -122,7 +123,7 @@ describe('输入框宽度预算与槽位常量', () => {
       expect(页源).toContain('const zhanKaiKeJian = computed(() => shuRuQuDuoHang.value)')
       expect(页源, '不得再按是否含换行判断可展开').not.toContain('!danHangDang()')
     }
-    expect(输入区源).toContain("emit('nei-rong-bian-hua', shiFouDuoHang())")
+    expect(输入区源).toContain("emit('nei-rong-bian-hua', yiChu)")
   })
 
   it('语音待机时展开槽让出宽度，交给待机按钮', () => {
@@ -156,9 +157,9 @@ describe('输入框宽度预算与槽位常量', () => {
     expect(压缩块).toContain('gap: var(--jiange-4)')
   })
 
-  it('未展开高度是整两行，判定阈值与令牌同源', () => {
+  it('未展开高度是整一行，判定阈值与令牌同源', () => {
     const 判定源 = /const 收起可见行数 = (\d+)/.exec(输入区源)?.[1]
-    expect(判定源).toBe('2')
+    expect(判定源).toBe('1')
     expect(令牌('--shuru-changtai-gao-du')).toBeCloseTo(
       令牌('--shuru-kuang-zihao') * 令牌('--shuru-kuang-hangao') * Number(判定源) +
         令牌('--shuru-kuang-shang-xia-neidian') * 2,
@@ -166,11 +167,11 @@ describe('输入框宽度预算与槽位常量', () => {
     )
   })
 
-  it('未展开高度是整两行，滚动条槽常驻不参与宽度抖动', () => {
+  it('未展开高度是整一行，滚动条槽常驻不参与宽度抖动', () => {
     const 字高 = 令牌('--shuru-kuang-zihao')
     const 行高 = 令牌('--shuru-kuang-hangao')
     const 内缩 = 令牌('--shuru-kuang-shang-xia-neidian')
-    expect(令牌('--shuru-changtai-gao-du')).toBeCloseTo(字高 * 行高 * 2 + 内缩 * 2, 6)
+    expect(令牌('--shuru-changtai-gao-du')).toBeCloseTo(字高 * 行高 + 内缩 * 2, 6)
     expect(令牌('--shuru-tiao-zong-gao')).toBeCloseTo(
       令牌('--shuru-changtai-gao-du') + 令牌('--shuru-kuang-biankuang') * 2,
       6,
@@ -180,6 +181,77 @@ describe('输入框宽度预算与槽位常量', () => {
     expect(规则).toContain('min-height: var(--shuru-changtai-gao-du)')
     expect(规则).toContain('max-height: var(--shuru-changtai-gao-du)')
     expect(规则).toContain('scrollbar-gutter: stable')
+    expect(规则, '不得用 overflow: hidden 丢掉滚动条槽').not.toContain('overflow: hidden')
     expect(规则).not.toContain('padding-right')
+  })
+
+  it('高度过渡两端都是像素：过渡期由脚本钉住起止高，落位后才交回 auto', () => {
+    const 展开规则 = 取规则(输入区源, '.shuru-kuang.zhan-kai')
+    expect(展开规则).toContain('height: auto')
+    expect(展开规则).toContain(
+      'max-height: var(--shuru-zhan-kai-dangqian, var(--shuru-zhan-kai-gao-du))',
+    )
+    const 播放起 = 输入区源.indexOf('function 播放高度过渡')
+    const 播放 = 输入区源.slice(播放起, 输入区源.indexOf('function 高度过渡进行中'))
+    expect(播放, '起始高由切档前的实测值钉住，auto 不参与过渡').toContain('起始高 > 0 ? 起始高')
+    expect(播放).toContain('void cao.offsetHeight')
+    expect(播放).toContain('`${终高}px`')
+    expect(展开规则).not.toContain('overflow: hidden')
+    expect(取规则(输入区源, '.shuru-kuang')).toContain(
+      'transition: height var(--shuru-gao-du-guodu) var(--quxian-tan-chu)',
+    )
+    expect(令牌源, '过渡时长进令牌段，组件内不再写裸毫秒').toContain(
+      '--shuru-gao-du-guodu: var(--dongxiao-biaozhun);',
+    )
+    expect(输入区源).not.toMatch(/--shuru-gao-du-guodu:\s*\d/)
+  })
+
+  it('展开上限只由实测物理余量决定，兜底令牌不得出现人为倍数', () => {
+    expect(输入区源).toContain('function 应用展开上限')
+    expect(输入区源).toContain('function 测量可用高')
+    expect(输入区源).toContain('function 量内容高')
+    const 测量 = /function 测量可用高[\s\S]*?\n}/.exec(输入区源)?.[0] ?? ''
+    expect(测量, '可用高度必须以可视视口底为硬边界').toContain('可视底()')
+    expect(测量, '量取前先压回一行，越界现场才能量准').toContain('折叠高(cao)')
+    expect(测量, '量取期间不得触发过渡').toContain("transitionProperty = 'none'")
+    expect(输入区源).toContain("setProperty('--shuru-zhan-kai-dangqian'")
+    const 上限原值 = 浅色.get('--shuru-zhan-kai-gao-du') ?? ''
+    expect(上限原值, '兜底必须是视口高').toContain('var(--shi-jiao-kou-gao-du)')
+    expect(上限原值, '兜底只减一行输入条').toContain('- var(--shuru-tiao-zong-gao) -')
+    expect(上限原值, '上限不得出现人为倍数').not.toMatch(/\*\s*(?:2|3|0?\.\d+)/)
+  })
+
+  it('物理边界取可视视口，键盘弹起时跟随 visualViewport 收缩', () => {
+    expect(输入区源).toContain('function 可视底')
+    const 可视 = 输入区源.slice(输入区源.indexOf('function 可视底'), 输入区源.indexOf('function 测量可用高'))
+    expect(可视, '可视底必须优先用 visualViewport，键盘弹起才收得住').toContain('window.visualViewport')
+    expect(可视).toContain('视口.offsetTop + 视口.height')
+    expect(可视, '没有 visualViewport 的环境退回布局视口').toContain('window.innerHeight')
+    const 测量 = 输入区源.slice(输入区源.indexOf('function 测量可用高'), 输入区源.indexOf('function 布局未变'))
+    expect(测量).toContain('可视底()')
+    expect(测量, '不得再用布局视口当物理边界').not.toContain('window.innerHeight')
+    const 指纹 = 输入区源.slice(输入区源.indexOf('function 布局未变'), 输入区源.indexOf('function 应用展开上限'))
+    expect(指纹, '布局指纹要含可视底，键盘弹起才会触发重算').toContain('可视底()')
+    expect(输入区源).toContain("window.visualViewport?.addEventListener('resize', 处理视口变化)")
+    expect(输入区源).toContain("window.addEventListener('resize', 处理视口变化)")
+  })
+
+  it('目标高度按内容量取后再钳到一行与可用高度之间', () => {
+    const 目标 = /function 目标高[\s\S]*?\n}/.exec(输入区源)?.[0] ?? ''
+    expect(目标, '内容高必须走量内容高，不能读被撑开的 scrollHeight').toContain('量内容高(cao)')
+    expect(目标).toContain('折叠高(cao)')
+    expect(目标).toContain('可用高')
+    expect(输入区源, '视口变化必须重算并重排').toContain('应用展开上限(true)')
+    expect(输入区源).toContain('new ResizeObserver')
+  })
+
+  it('收起态溢出时跟随光标，展开态删到不超一行自动收回', () => {
+    expect(输入区源).toContain('function 光标矩形')
+    expect(输入区源).toContain('function 跟随光标')
+    expect(输入区源).toContain('cao.scrollTop += ju.bottom - 可见下')
+    expect(输入区源).toContain('else if (yiChu) 跟随光标()')
+    const 展开档源 = readFileSync(resolve(根, 'composables/use输入区展开档.ts'), 'utf8')
+    expect(展开档源).toContain('if (shuRuKuangZhanKai.value && danHangDang())')
+    expect(展开档源).toContain('!yiLai.duoHang?.value')
   })
 })

@@ -1,8 +1,8 @@
 import { onBeforeUnmount } from 'vue'
 
-export type 兜底原因 = '提交' | '回滚'
+type 兜底原因 = '提交' | '回滚'
 
-export interface 拖拽兜底选项 {
+interface 拖拽兜底选项 {
   容器选择器: string
   拖拽类名: string
   幽灵类名?: string

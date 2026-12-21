@@ -78,7 +78,7 @@ describe('好感度乐观锁防并发丢失', () => {
   })
 
   it('UPDATE 带旧分条件，分数被并发改动时重试而不是覆盖丢失', async () => {
-    const 结果 = await gengXinHaoGanDu('u-1', 'j-1', {
+    const 结果 = await gengXinHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
       xin_ren_du_bian_hua: 10,
       qin_mi_du_bian_hua: 0,
       qu_wei_du_bian_hua: 0,
@@ -91,7 +91,7 @@ describe('好感度乐观锁防并发丢失', () => {
 
   it('乐观锁条件使用读取时的总分', async () => {
     const { 数据库 } = await import('../../数据库')
-    await gengXinHaoGanDu('u-1', 'j-1', {
+    await gengXinHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
       xin_ren_du_bian_hua: 10,
       qin_mi_du_bian_hua: 0,
       qu_wei_du_bian_hua: 0,

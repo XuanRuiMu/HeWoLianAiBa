@@ -72,12 +72,6 @@ export default [
     },
   },
   {
-    files: ['src/config/**', 'src/server.ts', 'src/redis.ts'],
-    rules: {
-      'no-console': 'off',
-    },
-  },
-  {
     files: ['src/**/__tests__/**/*.ts', '**/*.test.ts'],
     rules: {
       'no-console': 'off',

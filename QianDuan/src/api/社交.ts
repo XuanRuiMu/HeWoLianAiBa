@@ -57,7 +57,7 @@ export interface HaoYouXiaoXi {
   bei_yong_xiao_xi_id?: string | null
 }
 
-export interface YongHuSheZhi {
+interface YongHuSheZhi {
   uid: string
   shou_ji_hao: string
   tou_xiang: string | null
@@ -116,7 +116,7 @@ export async function shanChuHaoYou(haoYouId: string): Promise<void> {
   await http.delete(`/好友/${haoYouId}`)
 }
 
-export interface HaoYouXiaoXiYe {
+interface HaoYouXiaoXiYe {
   lieBiao: HaoYouXiaoXi[]
   haiYouGengDuo: boolean
 }
@@ -223,20 +223,6 @@ export async function huoQuYongHuSheZhi(): Promise<YongHuSheZhi> {
 
 export async function baoCunLiaoTianBeiJing(beiJing: string, moShi?: 'qian' | 'shen'): Promise<void> {
   await http.put('/用户设置/聊天背景', { beiJing, moShi })
-}
-
-export async function shangChuanLiaoTianBeiJing(wenJian: Blob): Promise<string> {
-  const biaoDan = new FormData()
-  biaoDan.append('file', wenJian, wenJian instanceof File && wenJian.name ? wenJian.name : 'liaotian-beijing')
-  const xiangYing = await http.post<{ cheng_gong: boolean; shu_ju: { bei_jing: string } }>(
-    '/用户设置/聊天背景/上传',
-    biaoDan,
-    {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 60000,
-    },
-  )
-  return xiangYing.data.shu_ju.bei_jing
 }
 
 export async function baoCunQiPao(canShu: { ziJi?: string; ai?: string }): Promise<void> {

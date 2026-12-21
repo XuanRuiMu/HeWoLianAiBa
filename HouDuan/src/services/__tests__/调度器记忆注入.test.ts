@@ -6,7 +6,7 @@ vi.mock('../AI引擎', () => ({ yunXingAIYinQing: vi.fn() }))
 vi.mock('../AI输入准备', () => ({
   保存角色XiaoXi: vi.fn(),
   huoQuAIJiaoSeXinXi: vi.fn(async () => ({
-    jiao_se_id: 'j-1',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     wei_xin_ming: '糖糖',
     ming_zi: '糖糖',
   })),
@@ -91,7 +91,7 @@ import type { LunCiShangXiaWen } from '../AI回复调度器'
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
+  const 调度器 = new AI回复调度器('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'E', io, 'JS3240C0103E80AE41')
   const 内部 = 调度器 as unknown as Record<string, unknown>
   内部.沉默计时器 = null
   return { 调度器, 内部 }
@@ -140,8 +140,8 @@ describe('运行AI注入长期记忆摘要', () => {
       sheZhiCeShiTiaoGuo(true)
     }
 
-    expect(duQuTongBuZhaiYao).toHaveBeenCalledWith('u-1', 'j-1')
-    expect(duQuDuiHuaZhaiYao).toHaveBeenCalledWith('u-1', 'j-1')
+    expect(duQuTongBuZhaiYao).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+    expect(duQuDuiHuaZhaiYao).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(gouJianZhaiYaoZhuRuWenBen).toHaveBeenCalled()
     const shuRu = vi.mocked(yunXingAIYinQing).mock.calls[0][0]
     expect(shuRu.ji_yi_zhai_yao).toBe('【此前记住的】\n他下周三出差')
@@ -157,7 +157,7 @@ describe('运行AI注入长期记忆摘要', () => {
     try {
       chuFaJiYiYaSuo()
       await new Promise((jieShu) => setImmediate(jieShu))
-      expect(shengChengBingLuoKuZhaiYao).toHaveBeenCalledWith('u-1', 'j-1', '糖糖')
+      expect(shengChengBingLuoKuZhaiYao).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '糖糖')
     } finally {
       sheZhiCeShiTiaoGuo(true)
     }

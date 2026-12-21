@@ -16,14 +16,14 @@ export function 按权重分配整数(目标: number, 权重: readonly number[])
   return 结果
 }
 
-export interface 四维分数 {
+interface 四维分数 {
   xin_ren_du: number
   qin_mi_du: number
   qu_wei_du: number
   guan_huai_du: number
 }
 
-export interface 四维与总分 extends 四维分数 {
+interface 四维与总分 extends 四维分数 {
   zong_fen: number
 }
 

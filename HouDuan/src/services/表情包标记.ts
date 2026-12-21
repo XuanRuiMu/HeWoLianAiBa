@@ -1,9 +1,9 @@
 ﻿import { 表情包标记 } from '../config/表情包配置'
 import { debug日志 } from '../utils/debug日志'
 
-export type 消息段类型 = 'wenzi' | 'biaoqingbao'
+type 消息段类型 = 'wenzi' | 'biaoqingbao'
 
-export interface 消息段 {
+interface 消息段 {
   leiXing: 消息段类型
   neiRong: string
 }

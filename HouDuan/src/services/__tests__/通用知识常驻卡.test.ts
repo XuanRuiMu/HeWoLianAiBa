@@ -20,8 +20,8 @@ import type { AIYinQingShuRu, DuiHuaLiShiXiang, JunShiQiuZhuCanShu } from '../..
 
 function 造输入(用户消息: string): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: {
       wei_xin_ming: '林知夏', ming_zi: '林知夏', mbti_lei_xing: 'INTP', shen_fen: '大学生', shi_fou_zha_xing: false,
       xing_bie: 'nv', nian_ling: 22, cheng_shi: '杭州', zhi_ye: '学生', xing_ge_biao_qian: [],
@@ -109,8 +109,8 @@ describe('通用知识常驻卡', () => {
       { fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '今天吃了碗冒菜', shi_jian: '12:00' },
     ]
     const 参数: JunShiQiuZhuCanShu = {
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       jiao_se_ming: '林知夏',
       dui_hua_li_shi: 历史,
       hao_gan_du: { xin_ren_du: 150, qin_mi_du: 110, qu_wei_du: 90, guan_huai_du: 80, zong_fen: 430, guan_xi_jie_duan: 'shuXi' },

@@ -552,7 +552,7 @@ describe('FP-02a 删除"裁剪结果：实时"与确认页顶部起点', () => {
     expect(裁剪源码).toMatch(/function qiangZhiShuaXinYuLan\(\): void \{\n {2}if \([^\n]*tuPianJiaZaiShiBai\.value\) return/)
     expect(裁剪源码).toMatch(/async function shuaXinYuLan\(\): Promise<void> \{\n {2}if \([^\n]*tuPianJiaZaiShiBai\.value\) return/)
     expect(裁剪源码).toContain('!tuPianJiaZaiShiBai.value && !yuLanCuoWuYiJi')
-    expect(裁剪源码.match(/console\.error\('裁剪预览导出失败'/g)).toHaveLength(1)
+    expect(裁剪源码.match(/前端日志\.error\('图片裁剪', '预览导出失败'/g)).toHaveLength(1)
     expect(裁剪源码).toMatch(/function tuPianNeiBuJiaZai\(\): void \{\n {2}tuPianJiaZaiShiBai\.value = false\n {2}yuLanCuoWuYiJi = false/)
   })
 })

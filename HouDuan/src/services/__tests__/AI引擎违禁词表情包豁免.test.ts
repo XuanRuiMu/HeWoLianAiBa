@@ -53,9 +53,9 @@ const MinGanCi = peiZhi.shuChuWeiJinCiLieBiao[0] || '自杀教程'
 
 function 造输入(): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
-    jiao_se: { jiao_se_id: 'j-1', wei_xin_ming: '糖糖', bei_jing_gu_shi: '', xing_wei_te_dian: '' },
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    jiao_se: { jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', wei_xin_ming: '糖糖', bei_jing_gu_shi: '', xing_wei_te_dian: '' },
     hao_gan_du: {
       xin_ren_du: 40,
       qin_mi_du: 40,

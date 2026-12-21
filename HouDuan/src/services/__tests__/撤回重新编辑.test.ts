@@ -29,8 +29,8 @@ import { huoQuCheHuiYuanWen, 撤回用户消息 } from '../消息'
 function 用例行(buFen: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     ID: 'm-1',
-    用户ID: 'u-1',
-    角色ID: 'j-1',
+    用户ID: '11111111-1111-4111-8111-111111111111',
+    角色ID: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     发送者: 'yonghu',
     类型: 'wenben',
     内容: '撤回前的话',
@@ -62,8 +62,8 @@ describe('huoQuCheHuiYuanWen', () => {
   it('本人已撤回消息在时限内返回原文', async () => {
     数据库桩.query.mockResolvedValue({ rows: [用例行()] })
     const jieGuo = await huoQuCheHuiYuanWen({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xiao_xi_id: 'm-1',
     })
     expect(jieGuo.cheng_gong).toBe(true)
@@ -76,8 +76,8 @@ describe('huoQuCheHuiYuanWen', () => {
       rows: [用例行({ 原始内容: null, 内容: '只看内容列' })],
     })
     const jieGuo = await huoQuCheHuiYuanWen({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xiao_xi_id: 'm-1',
     })
     expect(jieGuo.cheng_gong).toBe(true)
@@ -89,8 +89,8 @@ describe('huoQuCheHuiYuanWen', () => {
       rows: [用例行({ 类型: 'wenJian', 创建时间: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() })],
     })
     const jieGuo = await huoQuCheHuiYuanWen({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xiao_xi_id: 'm-1',
     })
     expect(jieGuo.cheng_gong).toBe(false)
@@ -103,8 +103,8 @@ describe('huoQuCheHuiYuanWen', () => {
       rows: [用例行({ 创建时间: new Date(Date.now() - 10 * 60 * 1000).toISOString() })],
     })
     const jieGuo = await huoQuCheHuiYuanWen({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xiao_xi_id: 'm-1',
     })
     expect(jieGuo.cheng_gong).toBe(false)
@@ -115,8 +115,8 @@ describe('huoQuCheHuiYuanWen', () => {
   it('未撤回或他人消息按 404 处理', async () => {
     数据库桩.query.mockResolvedValue({ rows: [] })
     const jieGuo = await huoQuCheHuiYuanWen({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xiao_xi_id: 'm-2',
     })
     expect(jieGuo.cheng_gong).toBe(false)
@@ -128,8 +128,8 @@ describe('huoQuCheHuiYuanWen', () => {
     for (const leiXing of ['yuYin', 'biaoQingBao', 'wenJian']) {
       数据库桩.query.mockResolvedValue({ rows: [用例行({ 类型: leiXing })] })
       const jieGuo = await huoQuCheHuiYuanWen({
-        yong_hu_id: 'u-1',
-        jiao_se_id: 'j-1',
+        yong_hu_id: '11111111-1111-4111-8111-111111111111',
+        jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         xiao_xi_id: 'm-1',
       })
       expect(jieGuo.cheng_gong).toBe(false)
@@ -154,8 +154,8 @@ describe('huoQuCheHuiYuanWen', () => {
       ],
     })
     const jieGuo = await huoQuCheHuiYuanWen({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xiao_xi_id: 'm-1',
     })
     expect(jieGuo.cheng_gong).toBe(true)
@@ -172,8 +172,8 @@ describe('huoQuCheHuiYuanWen', () => {
       ],
     })
     const jieGuo = await huoQuCheHuiYuanWen({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xiao_xi_id: 'm-1',
     })
     expect(jieGuo.cheng_gong).toBe(true)
@@ -192,8 +192,8 @@ describe('huoQuCheHuiYuanWen', () => {
       ],
     })
     const jieGuo = await huoQuCheHuiYuanWen({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xiao_xi_id: 'm-1',
     })
     expect(jieGuo.cheng_gong).toBe(true)
@@ -209,7 +209,7 @@ describe('撤回用户消息按消息类型判定时限', () => {
     数据库桩.query.mockReset()
     数据库桩.query.mockImplementation(async (wenBen: string) => {
       if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
-        return { rows: [{ 用户ID: 'u-1' }] }
+        return { rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111' }] }
       }
       if (wenBen.includes('FROM "消息" WHERE "ID" = $1')) {
         return { rows }
@@ -235,7 +235,7 @@ describe('撤回用户消息按消息类型判定时限', () => {
       }),
     ])
     const jieGuo = await 撤回用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: jiaoSeId,
       xiao_xi_id: xiaoXiId,
     })
@@ -253,7 +253,7 @@ describe('撤回用户消息按消息类型判定时限', () => {
       }),
     ])
     const jieGuo = await 撤回用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: jiaoSeId,
       xiao_xi_id: xiaoXiId,
     })

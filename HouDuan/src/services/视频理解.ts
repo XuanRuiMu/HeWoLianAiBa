@@ -12,13 +12,13 @@ import { huoQuFFmpegLuJing, tiQuYinPinWeiWav } from '../utils/音频转码'
 
 const execFileAsync = promisify(execFile)
 
-export interface ShiPinJieXiJieGuo {
+interface ShiPinJieXiJieGuo {
   huaMianMiaoShu: string | null
   zhuanXieWenBen: string | null
   jiangJiZhaiYao?: string | null
 }
 
-export interface ShiPinJieXiYiLai {
+interface ShiPinJieXiYiLai {
   zhiXingMingLing?: (luJing: string, canShu: string[]) => Promise<{ bianMa: number }>
   miaoShuTuPian?: (tuPianZiJie: Buffer) => Promise<string | null>
   zhuanXieYinPin?: (yinPinZiJie: Buffer, mime: string) => Promise<string | null>
@@ -28,17 +28,13 @@ const HuanCunQianZhui = 'shipin_jiexi:'
 const HuanCunYouXiaoMiao = 7 * 24 * 60 * 60
 const neiCunHuanCun = new Map<string, ShiPinJieXiJieGuo>()
 
-export function sheZhiShiPinJieXiHuanCun(sha256: string, jieGuo: ShiPinJieXiJieGuo): void {
-  neiCunHuanCun.set(sha256, jieGuo)
-}
-
 function qingXi(wenBen: string | null | undefined, shangXian: number): string | null {
   if (typeof wenBen !== 'string') return null
   const jieGuo = wenBen.trim().slice(0, shangXian)
   return jieGuo || null
 }
 
-export async function duQuJieXiHuanCun(sha256: string): Promise<ShiPinJieXiJieGuo | null> {
+async function duQuJieXiHuanCun(sha256: string): Promise<ShiPinJieXiJieGuo | null> {
   const benDi = neiCunHuanCun.get(sha256)
   if (benDi) return benDi
   try {
@@ -52,12 +48,11 @@ export async function duQuJieXiHuanCun(sha256: string): Promise<ShiPinJieXiJieGu
   }
 }
 
-export async function xieRuJieXiHuanCun(sha256: string, jieGuo: ShiPinJieXiJieGuo): Promise<void> {
+async function xieRuJieXiHuanCun(sha256: string, jieGuo: ShiPinJieXiJieGuo): Promise<void> {
   neiCunHuanCun.set(sha256, jieGuo)
   try {
     await redis.setex(HuanCunQianZhui + sha256, HuanCunYouXiaoMiao, JSON.stringify(jieGuo))
   } catch {
-    /* 缓存失败不阻断主流程 */
   }
 }
 
@@ -105,7 +100,7 @@ async function moRenZhuanXieYinPin(yinPinZiJie: Buffer, _mime: string): Promise<
   return qingXi(jieGuo.wenBen, 500)
 }
 
-export async function jieXiShiPin(sha256: string, yiLai: ShiPinJieXiYiLai = {}): Promise<ShiPinJieXiJieGuo> {
+async function jieXiShiPin(sha256: string, yiLai: ShiPinJieXiYiLai = {}): Promise<ShiPinJieXiJieGuo> {
   const huanCun = await duQuJieXiHuanCun(sha256)
   if (huanCun) return huanCun
   const kong: ShiPinJieXiJieGuo = { huaMianMiaoShu: null, zhuanXieWenBen: null, jiangJiZhaiYao: '视频理解：暂不支持视频识别' }

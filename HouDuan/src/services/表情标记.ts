@@ -23,7 +23,7 @@ const 英数字尾巴 = /[A-Za-z0-9]$/
 
 const 英数字开头 = /^[A-Za-z0-9]/
 
-export interface 表情解析结果 {
+interface 表情解析结果 {
   laiYuan: '微信' | 'emoji' | null
   mingCheng: string
   tiHuan: string

@@ -2,7 +2,7 @@ import { XiaoXiPeiZhi } from '@/config/消息配置'
 import { huoQuFanYi } from '@/config/翻译表'
 import type { 消息 } from '@/types/类型定义'
 
-export interface ShiJianZaiTi {
+interface ShiJianZaiTi {
   shi_jian_chuo: number
 }
 

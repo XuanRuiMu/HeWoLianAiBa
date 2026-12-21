@@ -3,8 +3,8 @@
 .buZhou-houTui-enter-active,
 .buZhou-houTui-leave-active {
   transition:
-    transform 0.35s var(--quxian-biao-zhun),
-    opacity 0.35s var(--quxian-biao-zhun);
+    transform var(--dongxiao-man) var(--quxian-biao-zhun),
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun);
 }
 
 .buZhou-qianJin-enter-from {
@@ -57,7 +57,7 @@
 }
 
 .fanYe-cao {
-  --fan-ye-dong: 300ms;
+  --fan-ye-dong: var(--dongxiao-man);
   position: relative;
   overflow: hidden;
 }

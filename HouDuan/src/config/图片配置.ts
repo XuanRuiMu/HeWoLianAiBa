@@ -18,10 +18,6 @@ function zuXianMuLuLieBiao(): string[] {
   return jieGuo
 }
 
-export function 图片目录候选列表(): string[] {
-  return zuXianMuLuLieBiao().map((gen) => path.join(gen, 图片目录名))
-}
-
 export function 表情包目录候选列表(): string[] {
   const zuXian = zuXianMuLuLieBiao()
   return [

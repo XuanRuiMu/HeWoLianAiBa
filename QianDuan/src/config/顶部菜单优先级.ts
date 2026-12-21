@@ -1,8 +1,8 @@
 import { DaoHangPeiZhi } from '@/config/站点配置'
 
-export const 常驻编号上限 = 2
+const 常驻编号上限 = 2
 
-export type 顶栏所属 = '左' | '中' | '右'
+type 顶栏所属 = '左' | '中' | '右'
 
 export type 顶栏显示条件 =
   | 'wuTiaoJian'
@@ -165,10 +165,6 @@ export function 取顶栏元素(标识: string): 顶栏元素项 | undefined {
   return 顶部菜单优先级表.find((项) => 项.标识 === 标识)
 }
 
-export function 取顶栏编号(标识: string): number | undefined {
-  return 取顶栏元素(标识)?.编号
-}
-
 export interface 顶栏布局候选 {
   readonly 标识: string
   readonly 所属: 顶栏所属
@@ -177,7 +173,7 @@ export interface 顶栏布局候选 {
   readonly 宽: number
 }
 
-export interface 顶栏布局请求 {
+interface 顶栏布局请求 {
   readonly 可用宽: number
   readonly 列间距: number
   readonly 组间距: number
@@ -186,7 +182,7 @@ export interface 顶栏布局请求 {
   readonly 标题最小宽: number
 }
 
-export interface 顶栏布局结果 {
+interface 顶栏布局结果 {
   readonly 可见: ReadonlySet<string>
   readonly 左宽: number
   readonly 右宽: number

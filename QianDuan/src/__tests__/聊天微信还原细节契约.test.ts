@@ -201,7 +201,7 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     expect(输入栏源).not.toContain('scaleY(-1)')
   })
 
-  it('未展开高度固定整两行，右端滚动条常态上色，展开由按钮手动控制', () => {
+  it('未展开高度固定整一行，右端滚动条常态上色，展开由按钮手动控制', () => {
     expect(取规则(输入区源, '.shuru-kuang')).toContain('height: var(--shuru-changtai-gao-du)')
     expect(取规则(输入区源, '.shuru-kuang')).toContain('min-height: var(--shuru-changtai-gao-du)')
     expect(取规则(输入区源, '.shuru-kuang')).toContain('max-height: var(--shuru-changtai-gao-du)')
@@ -225,16 +225,20 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
     )
     const 展开规则 = 取规则(输入区源, '.shuru-kuang.zhan-kai')
     expect(展开规则).toContain('height: auto')
-    expect(展开规则).toContain('max-height: var(--shuru-zhan-kai-gao-du)')
+    expect(展开规则).toContain(
+      'max-height: var(--shuru-zhan-kai-dangqian, var(--shuru-zhan-kai-gao-du))',
+    )
+    expect(输入区源).toContain('function 应用展开上限')
+    expect(输入区源).toContain('function 测量可用高')
     expect(展开规则, '展开只切高度，不得改宽度或字号').not.toMatch(/(?:^|[{;\s])(?:width|min-width|max-width|font-size|padding)\s*:/)
     const 浅色 = 按档解析全部('light', 声明块清单())
     const 基础原值 = 浅色.get('--shuru-changtai-gao-du') ?? ''
     const 展开原值 = 浅色.get('--shuru-zhan-kai-gao-du') ?? ''
     expect(基础原值).toContain('var(--shuru-kuang-hangao)')
-    expect(基础原值, '未展开高度必须整两行').toContain('* 2')
+    expect(基础原值, '未展开高度必须整一行').not.toContain('var(--shuru-kuang-hangao) * 2')
     expect(基础原值).not.toBe(展开原值)
     expect(求几何算式(基础原值)).toBeGreaterThan(0)
-    expect(展开原值).toContain('0.5')
+    expect(展开原值).toContain('var(--shi-jiao-kou-gao-du)')
     expect(求几何算式(浅色.get('--shuru-tubiao-chicun') ?? '')).toBeGreaterThan(0)
     expect(浅色.has('--shuru-zhan-kai-anniu-you-jian-ju')).toBe(false)
     expect(浅色.has('--shuru-zhan-kai-anniu-zhan-wei-kuan')).toBe(false)
@@ -250,12 +254,20 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
 
   it('展开收起走高度过渡，内联高度四处清理且高度变化接回钉底', () => {
     expect(取规则(输入区源, '.shuru-kuang')).toContain(
-      'transition: height var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu)',
+      'transition: height var(--shuru-gao-du-guodu) var(--quxian-tan-chu)',
     )
+    expect(读('styles/设计令牌.css'), '过渡时长进输入区令牌段，组件内不再写裸毫秒').toContain(
+      '--shuru-gao-du-guodu: var(--dongxiao-biaozhun);',
+    )
+    expect(输入区源).not.toMatch(/--shuru-gao-du-guodu:\s*\d/)
     const 目标 = 取函数(输入区源, 'function 目标高')
-    expect(目标).toContain('cao.scrollHeight')
-    expect(目标).toContain('parseFloat(fengGe.minHeight)')
-    expect(目标).toContain('Math.min(内容高, 上限)')
+    expect(目标, '内容高走量内容高，读的是真实内容而不是被撑开的高度').toContain('量内容高(cao)')
+    expect(目标).toContain('折叠高(cao)')
+    expect(目标).toContain('Math.min(...上限)')
+    expect(目标).toContain('可用高')
+    expect(取函数(输入区源, 'function 播放高度过渡'), '过渡两端都用像素，auto 只做落位态').toContain(
+      '起始高 > 0 ? 起始高',
+    )
     const 播放 = 取函数(输入区源, 'function 播放高度过渡')
     expect(播放).toContain("cao.style.maxHeight = 'none'")
     expect(播放).toContain('void cao.offsetHeight')
@@ -277,12 +289,12 @@ describe('输入栏还原微信顺序并收成唯一真源', () => {
   it('软折行溢出判据留在输入区，经事件上抛，内部不再持有展开状态', () => {
     expect(输入区源).not.toContain('const duoHang = ref(false)')
     expect(输入区源).toContain("(e: 'nei-rong-bian-hua', duoHang: boolean): void")
-    expect(输入区源).toContain("emit('nei-rong-bian-hua', shiFouDuoHang())")
+    expect(输入区源).toContain("emit('nei-rong-bian-hua', yiChu)")
     const 判定 = 取函数(输入区源, 'function shiFouDuoHang')
     expect(判定).toContain('cao.scrollHeight')
     expect(判定).toContain('parseFloat(fengGe.lineHeight)')
     expect(判定).toContain('danHangGao * 收起可见行数 + 1')
-    expect(输入区源).toContain('const 收起可见行数 = 2')
+    expect(输入区源).toContain('const 收起可见行数 = 1')
     expect(读('composables/use输入区展开档.ts')).toContain('!yiLai.duoHang?.value')
   })
 

@@ -94,7 +94,9 @@
               <p class="xinmuzhong-ta-tishi">
                 {{ huoQuFanYi('ziLiaoSheZhi', 'xinMuZhongDeTaTiShi') }}
               </p>
+              <Transition name="xiangmu-biao-dan">
               <div v-show="xinMuZhongDeTaZhanKai" class="xinmuzhong-ta-biaodan">
+                <div class="xinmuzhong-ta-biaodan-nei">
                 <div class="xinmuzhong-xiangmu">
                   <span class="xinmuzhong-biaoqian">{{
                     huoQuFanYi('ziLiaoSheZhi', 'xinMuZhongWeiXinMing')
@@ -151,6 +153,8 @@
                 </div>
               </div>
             </div>
+              </Transition>
+          </div>
           </div>
         </Transition>
       </div>
@@ -522,7 +526,7 @@ async function kaiShiLiaoTian() {
   border: none;
   cursor: pointer;
   transition-property: transform, box-shadow;
-  transition-duration: 0.35s;
+  transition-duration: var(--dongxiao-te-man);
   transition-timing-function: var(--quxian-biao-zhun);
   padding: 0;
 }
@@ -610,7 +614,7 @@ async function kaiShiLiaoTian() {
   color: var(--kapian-shuoming-wenben);
   cursor: pointer;
   transition-property: border-color, box-shadow, transform, color;
-  transition-duration: 0.25s;
+  transition-duration: var(--dongxiao-man);
   transition-timing-function: ease;
   text-align: center;
   min-height: 80px;
@@ -626,7 +630,7 @@ async function kaiShiLiaoTian() {
   border-radius: inherit;
   box-shadow: var(--xingge-wai-guang);
   opacity: 0;
-  transition: opacity 0.4s ease;
+  transition: opacity var(--dongxiao-te-man) ease;
   pointer-events: none;
 }
 
@@ -638,8 +642,8 @@ async function kaiShiLiaoTian() {
   border-radius: calc(var(--xingge-nei-yuan-jiao) + var(--xingge-bian-kuang-kuan));
   opacity: 0;
   transition:
-    opacity 0.4s ease,
-    border-color 0.4s ease;
+    opacity var(--dongxiao-te-man) ease,
+    border-color var(--dongxiao-te-man) ease;
   pointer-events: none;
 }
 
@@ -771,8 +775,8 @@ async function kaiShiLiaoTian() {
   margin-top: calc(var(--jiange-xiao) * -1);
   margin-bottom: var(--jiange-4);
   transition:
-    color 0.3s ease,
-    text-shadow 0.3s ease;
+    color var(--dongxiao-man) ease,
+    text-shadow var(--dongxiao-man) ease;
 }
 
 .zhaNv-tishi-huaxian {
@@ -821,7 +825,7 @@ async function kaiShiLiaoTian() {
   font-size: 11px;
   font-weight: 600;
   color: var(--xinmuzhong-duibi-se);
-  transition: transform 0.25s ease;
+  transition: transform var(--dongxiao-man) ease;
 }
 
 @media (hover: hover) {
@@ -839,10 +843,39 @@ async function kaiShiLiaoTian() {
 }
 
 .xinmuzhong-ta-biaodan {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: var(--jiange-12);
+  transition:
+    grid-template-rows var(--dongxiao-man) var(--quxian-biao-zhun),
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    margin-top var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.xinmuzhong-ta-biaodan-nei {
   display: flex;
   flex-direction: column;
   gap: var(--jiange-10);
-  margin-top: var(--jiange-12);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.xiangmu-biao-dan-enter-from,
+.xiangmu-biao-dan-leave-to {
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xinmuzhong-ta-biaodan {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  .xiangmu-biao-dan-enter-from,
+  .xiangmu-biao-dan-leave-to {
+    grid-template-rows: 1fr;
+  }
 }
 
 .xinmuzhong-xiangmu {
@@ -876,7 +909,7 @@ async function kaiShiLiaoTian() {
   font-weight: 600;
   cursor: pointer;
   transition-property: color, border-color, transform;
-  transition-duration: 0.3s;
+  transition-duration: var(--dongxiao-man);
   transition-timing-function: ease;
 }
 
@@ -902,7 +935,7 @@ async function kaiShiLiaoTian() {
   font-weight: 700;
   cursor: pointer;
   transition-property: transform, box-shadow, opacity;
-  transition-duration: 0.35s;
+  transition-duration: var(--dongxiao-te-man);
   transition-timing-function: var(--quxian-biao-zhun);
   letter-spacing: 0.5px;
   position: relative;
@@ -920,7 +953,7 @@ async function kaiShiLiaoTian() {
   width: 100%;
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
-  transition: left 0.5s ease;
+  transition: left var(--dongxiao-te-man) ease;
 }
 
 @media (hover: hover) {

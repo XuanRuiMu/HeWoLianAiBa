@@ -1,8 +1,6 @@
-import { duJieBaoKaiGuan } from './开场采样配置'
+type ZuoXiLeiXing = 'zaoShui' | 'wanShui' | 'buZeGui'
 
-export type ZuoXiLeiXing = 'zaoShui' | 'wanShui' | 'buZeGui'
-
-export const XingQingShiJianLeiXing: Record<ZuoXiLeiXing, { qi: number; zhong: number }> = {
+const XingQingShiJianLeiXing: Record<ZuoXiLeiXing, { qi: number; zhong: number }> = {
   zaoShui: { qi: 7.5, zhong: 23.5 },
   wanShui: { qi: 11, zhong: 26 },// 26 > 24 ⇒ 跨午夜
   buZeGui: { qi: 9, zhong: 24 },
@@ -14,7 +12,7 @@ export function tuiDuanZuoXi(wenBen: string): ZuoXiLeiXing {
   return 'zaoShui'
 }
 
-export interface ZuoXiPanDuan {
+interface ZuoXiPanDuan {
   xiaoShi: number
   shiFuZhe: boolean
   dengDaiMiaoShu: number
@@ -48,12 +46,12 @@ export function panDuanZuoXi(xiaoShi: number, leiXing: ZuoXiLeiXing = 'zaoShui')
   }
 }
 
-export const ZuoXiKaiGuanMing = 'XING_ZUO_QI_YONG'
+const ZuoXiKaiGuanMing = 'XING_ZUO_QI_YONG'
 export function zuoXiKaiQi(): boolean {
-  return duJieBaoKaiGuan(ZuoXiKaiGuanMing)
+  return (process.env[ZuoXiKaiGuanMing] || '').trim().toLowerCase() === 'true'
 }
 
-export function duZheFuZuoXi(): { qi: number; zhong: number } | null {
+function duZheFuZuoXi(): { qi: number; zhong: number } | null {
   const wen = (process.env.XING_QUO_FEN_ZHENG || '').trim()
   const miao = wen.match(/^(\d{1,2})(?:\.(\d))?\s*[-~到]\s*(\d{1,2})(?:\.(\d))?$/)
   if (!miao) return null

@@ -52,8 +52,13 @@ import { 数据库 } from './数据库'
 import { redis } from './redis'
 import { 启动前强校验 } from './启动校验'
 import { guanBiRiZhiYinQing, 日志引擎 } from './utils/日志引擎'
+import { 取出启动诊断 } from './utils/启动诊断'
 
 chuShiHuaOTel()
+
+for (const zhenDuan of 取出启动诊断()) {
+  debug日志[zhenDuan.ji_bie]('启动诊断', zhenDuan.xiao_xi)
+}
 
 const yingYong = express()
 
@@ -104,7 +109,6 @@ yingYong.use(cors({
         return
       }
     } catch {
-      // 解析失败则按不允许处理
     }
     huiDiao(new YingYongCuoWu(CuoWuDaiMa.ORIGIN_DENIED))
   },
@@ -121,7 +125,6 @@ yingYong.use((qingQiu, xiangYing, xiaYiBu) => {
         void import('./services/IP封禁').then(({ 记录违规 }) => 记录违规(`ji_xing_bian_ma:${ip}`, '畸形编码', '轻微').catch(() => undefined))
       }
     } catch {
-      // 计数失败不阻断400响应
     }
     shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'), CuoWuDaiMa.REQUEST_PARAMETER_INVALID)
     return
@@ -178,13 +181,23 @@ yingYong.use('/api/挑战/配置', (async (_qingQiu, xiangYing) => {
 }) as import('express').RequestHandler)
 yingYong.use('/nei-bu/duan-xin', neiBuDuanXinXianLiu, neiBuDuanXinLuYou)
 yingYong.use('/nei-bu/zhang-hao', zhangHaoShiJianLuYou)
+function 致命启动失败(说明: string[]): never {
+  for (const 一条 of 说明) {
+    debug日志.error('启动失败', 一条)
+    process.stderr.write(`[启动失败] ${一条}
+`)
+  }
+  process.exit(1)
+}
+
 let 账号服务地址: string
 try {
   账号服务地址 = 读取账号服务地址()
 } catch (错误) {
-  console.error('[启动失败] ' + (错误 instanceof Error ? 错误.message : String(错误)))
-  console.error('[启动失败] 本机启动账号服务：powershell -ExecutionPolicy Bypass -File "燃烧之陨公共文件/账号/服务/启动本地.ps1"（监听 3200）')
-  process.exit(1)
+  致命启动失败([
+    错误 instanceof Error ? 错误.message : String(错误),
+    '本机启动账号服务：powershell -ExecutionPolicy Bypass -File "燃烧之陨公共文件/账号/服务/启动本地.ps1"（监听 3200）',
+  ])
 }
 yingYong.use('/api/认证', 创建账号服务反代(账号服务地址))
 yingYong.use(renZhengZhongJianJian)
@@ -218,7 +231,6 @@ yingYong.use((_qingQiu, xiangYing) => {
       void import('./services/IP封禁').then(({ 记录违规 }) => 记录违规(`si_ling_ling_si:${ip}`, '404探测', '轻微').catch(() => undefined))
     }
   } catch {
-    // 计数失败不阻断404响应
   }
   shiBaiXiangYing(xiangYing, 404, huoQuFanYi('tongYong', 'ziYuanBuCunZai'), CuoWuDaiMa.RESOURCE_NOT_FOUND)
 })
@@ -241,7 +253,7 @@ chuShiHuaTongZhiSocket(io)
 chuShiHuaDuoSheSocket(io)
 startRetryConsumer()
 
-export interface 停机资源 {
+interface 停机资源 {
   SocketIO: { disconnectSockets: (yuanYin?: boolean) => void }
   HTTP服务器: {
     close: (huiDiao?: (cuoWu?: Error | null) => void) => void
@@ -255,7 +267,7 @@ export interface 停机资源 {
 const 停机宽限期毫秒 = 5000
 const yiZhiXingTingJiZiYuan = new WeakSet<object>()
 
-export async function 优雅停机(ziYuan: 停机资源): Promise<void> {
+async function 优雅停机(ziYuan: 停机资源): Promise<void> {
   if (yiZhiXingTingJiZiYuan.has(ziYuan)) return
   yiZhiXingTingJiZiYuan.add(ziYuan)
 
@@ -263,7 +275,7 @@ export async function 优雅停机(ziYuan: 停机资源): Promise<void> {
 
   const buLuoQiangTui = (buZhou: string, dongZuo: () => Promise<unknown>) =>
     dongZuo().catch((cuoWu) => {
-      console.error(`停机步骤失败:${buZhou}`, cuoWu)
+      debug日志.error('停机', `停机步骤失败：${buZhou}`, { xiang_qing: { cuo_wu: String(cuoWu) } })
     })
 
   ziYuan.SocketIO.disconnectSockets(true)
@@ -289,7 +301,7 @@ export async function 优雅停机(ziYuan: 停机资源): Promise<void> {
   ziYuan.退出进程(0)
 }
 
-export function 注册停机处理器(tingJi: () => Promise<void>): void {
+function 注册停机处理器(tingJi: () => Promise<void>): void {
   process.on('SIGTERM', () => {
     void tingJi()
   })

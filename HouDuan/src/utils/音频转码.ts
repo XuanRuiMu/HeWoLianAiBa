@@ -13,7 +13,7 @@ const YinPinZhuanMaShengDaoShu = 1
 const YinPinZhuanMaZuiChangMiao = 60
 const FfmpegTanCeChaoShiHaoMiao = 10000
 
-export interface YinPinZhuanMaYiLai {
+interface YinPinZhuanMaYiLai {
   zhiXingMingLing?: (luJing: string, canShu: string[]) => Promise<{ bianMa: number }>
   zuiChangMiao?: number
 }

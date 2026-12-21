@@ -18,8 +18,8 @@ function xiaoXi(fuGai: Partial<消息信息> = {}): 消息信息 {
   xuHao += 1
   return {
     id: `m-${xuHao}`,
-    hui_hua_id: 'j-1',
-    fa_song_zhe_id: 'u-1',
+    hui_hua_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    fa_song_zhe_id: '11111111-1111-4111-8111-111111111111',
     fa_song_zhe_lei_xing: 'yonghu',
     ai_biao_shi: false,
     nei_rong: `消息${xuHao}`,

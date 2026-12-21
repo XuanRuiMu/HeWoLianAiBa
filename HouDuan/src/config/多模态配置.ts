@@ -9,7 +9,6 @@ function duQu(ming: string, moRen: string = ''): string {
     try {
       return fs.readFileSync(wenJianLuJing, 'utf8').trim() || moRen
     } catch {
-      // fall through to env
     }
   }
   const zhi = process.env[ming]
@@ -28,7 +27,7 @@ function duQuZhengShu(ming: string, moRen: number, zuiXiao: number, zuiDa: numbe
   return Math.max(zuiXiao, Math.min(zuiDa, yuan))
 }
 
-export interface DuoMoTaiPeiZhi {
+interface DuoMoTaiPeiZhi {
   yuYinLiJieQiYong: boolean
   guiJiLiuDongJiChuUrl: string
   guiJiLiuDongYuYinMoXing: string
@@ -99,7 +98,7 @@ export function huoQuShiPinShengChengMiYao(): string {
   return duQu('SHI_PIN_SHENG_CHENG_API_MI_YAO', '')
 }
 
-export interface DuoMoTaiQianDuanShiTu {
+interface DuoMoTaiQianDuanShiTu {
   yuYinLiJieQiYong: boolean
   shiPinLiJieQiYong: boolean
   tuXiangShengChengQiYong: boolean

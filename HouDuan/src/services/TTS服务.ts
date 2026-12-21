@@ -2,14 +2,14 @@ import { debug日志 } from '../utils/debug日志'
 import { Readable } from 'stream'
 import { heChengYuYin } from './多模态工具'
 
-export interface TTS合成请求 {
+interface TTS合成请求 {
   text: string
   yinSeId: string
   roleId?: string
   用户ID?: string
 }
 
-export interface TTS合成响应 {
+interface TTS合成响应 {
   mediaId: string
   durationMs: number
 }
@@ -19,7 +19,7 @@ function guJiShiChangHaoMiao(wenBen: string): number {
   return Math.max(500, Math.round((ziFuShu / 4) * 1000))
 }
 
-export async function 合成语音(请求: TTS合成请求): Promise<TTS合成响应> {
+async function 合成语音(请求: TTS合成请求): Promise<TTS合成响应> {
   const 开始时间 = Date.now()
 
   try {

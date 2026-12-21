@@ -9,7 +9,7 @@ export interface LiaoTianZhengJuXiaoXi extends DuiHuaLiShiXiang {
   neiRongKuai?: readonly unknown[] | null
 }
 
-export interface LiaoTianZhengJuDuan {
+interface LiaoTianZhengJuDuan {
   xuHao: number
   neiRong: string
   faSongZheMing: string
@@ -22,7 +22,7 @@ export interface LiaoTianZhengJuDuan {
   yiCheHui?: boolean
 }
 
-export interface LiaoTianZhengJuJieGuo {
+interface LiaoTianZhengJuJieGuo {
   yuJuLieBiao: LiaoTianZhengJuDuan[]
   beiHuLueXuHao: number[]
   cheHuiXiaoXiLieBiao: LiaoTianZhengJuXiaoXi[]

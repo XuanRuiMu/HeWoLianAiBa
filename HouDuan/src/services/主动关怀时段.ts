@@ -3,8 +3,6 @@ import { debug日志 } from '../utils/debug日志'
 import { huoQuShiQu, shiQuXianZaiShiJian } from '../config/语言与时区'
 import { zhengZeRiQi } from './角色日程'
 
-// 不打扰的底线按用户当地小时算：7 点前、23 点后不主动。海外用户此前被服务器的 8–23 点判定，
-// 全部错位；0–7 点活跃的人还会被兜底随手排到凌晨 3 点。
 const ZuiZaoXiaoShi = 7
 const MoRenQiShiFen = 8 * 60
 const MoRenJieShuFen = 23 * 60 + 59
@@ -15,12 +13,12 @@ const MoRenHuoDongFenBu: HuoDongShiDuan[] = [
   { xiaoShi: 21, quanZhong: 2 },
 ]
 
-export interface HuoDongShiDuan {
+interface HuoDongShiDuan {
   xiaoShi: number
   quanZhong: number
 }
 
-export interface GuanHuaiXingZaiShiJian {
+interface GuanHuaiXingZaiShiJian {
   qiShiFen: number
   jieShuFen: number
 }
@@ -34,7 +32,6 @@ function shiJianDaoFen(shiJian: string): number | null {
   return shi * 60 + fen
 }
 
-// 角色作息：日程表第一段是睁眼，最后一段是当天最后一件固定事，收尾后再留 1 小时余量。
 export function congRiChengSuanXingZaiShiJian(
   duanLu: Array<{ shiJian?: string }>,
 ): GuanHuaiXingZaiShiJian | null {
@@ -116,8 +113,6 @@ export function caiYangHuoDongShiKe(
   const jieShu = jieShuFen > qiShiFen ? jieShuFen : MoRenJieShuFen
 
   const heFa = fenBu.filter((duan) => duan.xiaoShi * 60 >= kaiShi && duan.xiaoShi * 60 <= jieShu)
-  // 活跃时段全落在不打扰区间时，不再退回去「按全部历史随便挑」（那正是凌晨 3 点的来源），
-  // 改用白天默认时段。
   const beiXuan = heFa.length > 0
     ? heFa
     : MoRenHuoDongFenBu.filter((duan) => duan.xiaoShi * 60 >= kaiShi && duan.xiaoShi * 60 <= jieShu)

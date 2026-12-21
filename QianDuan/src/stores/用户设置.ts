@@ -58,29 +58,25 @@ import {
   type WaiGuanShuJu,
 } from '@/config/外观自定义'
 
-export const LiaoTianBeiJingXuanXiang = ['moRen', 'miWuSenLin', 'haiYangZhiLan', 'fenSeMengJing', 'yeKongXingHe', 'miSeTianYuan', 'chenWuQing', 'muZiXingYe'] as const
+const LiaoTianBeiJingXuanXiang = ['moRen', 'miWuSenLin', 'haiYangZhiLan', 'fenSeMengJing', 'yeKongXingHe', 'miSeTianYuan', 'chenWuQing', 'muZiXingYe'] as const
 
-export type LiaoTianBeiJing = string
+const BeiJingUrlZuiDaChangDu = 2000
 
-export const BeiJingUrlZuiDaChangDu = 2000
+const BeiJingLaShenMoShiJian = 'beiJingLaShenMoShi'
 
+const QiPaoLaShenMoShiJian = 'qiPaoLaShenMoShi'
 
+const QiPaoWeiBaMoShiJian = 'qiPaoWeiBaMoShi'
 
-export const BeiJingLaShenMoShiJian = 'beiJingLaShenMoShi'
+const QiPaoWeiBaWeiZhiJian = 'qiPaoWeiBaWeiZhi'
 
-export const QiPaoLaShenMoShiJian = 'qiPaoLaShenMoShi'
+const QiPaoYuanJiaoDangWeiJian = 'qiPaoYuanJiaoDangWei'
 
-export const QiPaoWeiBaMoShiJian = 'qiPaoWeiBaMoShi'
+const QiPaoMiaoBianKaiQiJian = 'qiPaoMiaoBianKaiQi'
 
-export const QiPaoWeiBaWeiZhiJian = 'qiPaoWeiBaWeiZhi'
+const QiPaoMiaoBianYanSeJian = 'qiPaoMiaoBianYanSe'
 
-export const QiPaoYuanJiaoDangWeiJian = 'qiPaoYuanJiaoDangWei'
-
-export const QiPaoMiaoBianKaiQiJian = 'qiPaoMiaoBianKaiQi'
-
-export const QiPaoMiaoBianYanSeJian = 'qiPaoMiaoBianYanSe'
-
-export const LaShenMoShiMoRen: WaiGuanLaShenMoShi = 'dengBi'
+const LaShenMoShiMoRen: WaiGuanLaShenMoShi = 'dengBi'
 
 function duQuLaShenMoShi(jian: string): WaiGuanLaShenMoShi {
   const zhi = duQuShuJu<unknown>(jian, LaShenMoShiMoRen)
@@ -105,11 +101,11 @@ const MeiTiQianMingLuJing = /^\/api\/媒体\/[0-9a-f]{64}(\?e=\d{1,12}&s=[0-9a-f
 const MeiTiXinQianMingLuJing =
   /^\/api\/媒体\/[0-9a-f]{64}\?e=\d{1,12}&u=[0-9a-f-]{36}&t=\d{1,15}&s=[0-9a-f]+$/i
 
-export function shiYuSheBeiJing(zhi: unknown): boolean {
+function shiYuSheBeiJing(zhi: unknown): boolean {
   return typeof zhi === 'string' && (LiaoTianBeiJingXuanXiang as readonly string[]).includes(zhi)
 }
 
-export function shiZiDingYiBeiJingURL(zhi: unknown): boolean {
+function shiZiDingYiBeiJingURL(zhi: unknown): boolean {
   if (typeof zhi !== 'string') return false
   const qingLi = zhi.trim()
   if (!qingLi || qingLi.length > BeiJingUrlZuiDaChangDu) return false
@@ -131,17 +127,6 @@ export function huoQuBeiJingNeiLianYangShi(beiJing: string, laShenMoShi: WaiGuan
   return {
     backgroundImage: `url("${anQuanURL}")`,
     backgroundSize: huoQuLaShenChiCunZhi(laShenMoShi),
-    backgroundPosition: 'center',
-    backgroundRepeat: 'no-repeat',
-  }
-}
-
-export function huoQuYuanSuNeiLianYangShi(tuDiZhi: string): Record<string, string> {
-  if (!shiZiDingYiBeiJingURL(tuDiZhi)) return {}
-  const anQuanURL = tuDiZhi.trim().replace(/["\\\n\r]/g, '')
-  return {
-    backgroundImage: `url("${anQuanURL}")`,
-    backgroundSize: '100% 100%',
     backgroundPosition: 'center',
     backgroundRepeat: 'no-repeat',
   }

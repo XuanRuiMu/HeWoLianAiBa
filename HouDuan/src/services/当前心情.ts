@@ -20,7 +20,7 @@ export const XinQingLieBiao = [
   '焦虑',
 ] as const
 
-export type XinQingMing = (typeof XinQingLieBiao)[number]
+type XinQingMing = (typeof XinQingLieBiao)[number]
 
 export function shiFouHeFaXinQing(zhi: unknown): zhi is XinQingMing {
   return typeof zhi === 'string' && (XinQingLieBiao as readonly string[]).includes(zhi)
@@ -58,7 +58,7 @@ export function suanBanZhiHaoMiao(qiangDu: number, fuMian: boolean): number {
   return Math.max(XinQingPeiZhi.zuiDiBanZhi, Math.min(XinQingPeiZhi.zuiGaoBanZhi, banZhi))
 }
 
-export interface XinQingZhuangTai {
+interface XinQingZhuangTai {
   ming: XinQingMing | null
   qiangDu: number
   gengXinShiJian: number
@@ -87,7 +87,7 @@ export function jieGuoXinQing(
   return { ming: dangQian.ming, qiangDu: shengXia }
 }
 
-export function jiLuXinQingBianHua(
+function jiLuXinQingBianHua(
   jiaoSeId: string,
   ming: XinQingMing,
   qiangDu: number,
@@ -140,19 +140,4 @@ export async function xieRuDangQianXinQing(
     [jiaoSeId, ming, qiang, (laiYuan || '').slice(0, 200), shiJian],
   )
   jiLuXinQingBianHua(jiaoSeId, ming, qiang, laiYuan, shiJian)
-}
-
-export async function gengXinXinQingRuHeShiHou(
-  jiaoSeId: string,
-  ming: XinQingMing | null,
-  qiangDu: number,
-  laiYuan: string,
-  shiJian: number,
-): Promise<void> {
-  if (!ming) return
-  const qiang = quXianZhi(qiangDu)
-  await 数据库.query(
-    `UPDATE "角色" SET "当前心情" = $2, "心情强度" = $3, "心情来源" = $4, "心情更新时刻" = $5 WHERE "ID" = $1`,
-    [jiaoSeId, ming, qiang, (laiYuan || '').slice(0, 200), shiJian],
-  )
 }

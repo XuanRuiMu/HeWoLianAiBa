@@ -23,7 +23,7 @@ import type { AIJiaoSeXinXi, AIYinQingShuRu, DuiHuaLiShiXiang } from '../../type
 
 function 造角色(): AIJiaoSeXinXi {
   return {
-    jiao_se_id: 'j-1',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     wei_xin_ming: '糖糖',
     ming_zi: '糖糖',
     xing_bie: 'nv',
@@ -81,8 +81,8 @@ const 历史: DuiHuaLiShiXiang[] = [
 
 function 造输入(): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: 造角色(),
     hao_gan_du: {
       xin_ren_du: 50,

@@ -2,7 +2,7 @@ import axios from 'axios'
 import { huoQuFanYi } from '@/config/翻译表'
 import {QianTaiDaiMa, daiMaHuoQuTongYongDaiMa, guiYiQianTaiDaiMa, huoQuLianAiMa, huoQuWenBenLeiXing, moRenKeChongShi, xianShiLianAiMa, type LianAiMa, type QianTaiWenBenLeiXing} from '@/config/前台错误码'
 
-export interface HouTaiCuoWuBaoFeng {
+interface HouTaiCuoWuBaoFeng {
   code?: string
   message?: string
   traceId?: string
@@ -10,7 +10,7 @@ export interface HouTaiCuoWuBaoFeng {
   retryAfterMs?: number
 }
 
-export type QianTaiCuoWuYuanLeiXing = 'houTai' | 'wangLuo' | 'chaoShi' | 'xieYi' | 'quXiao' | 'weiZhi'
+type QianTaiCuoWuYuanLeiXing = 'houTai' | 'wangLuo' | 'chaoShi' | 'xieYi' | 'quXiao' | 'weiZhi'
 
 export interface QianTaiCuoWuXinXi {
   code: QianTaiDaiMa
@@ -220,7 +220,7 @@ function duQuShuJu(zhi: unknown): unknown {
   return (zhi as { response?: { data?: unknown } }).response?.data
 }
 
-export interface ChuangJianQianTaiCuoWuCanShu {
+interface ChuangJianQianTaiCuoWuCanShu {
   leiXing?: QianTaiWenBenLeiXing
   yuanLeiXing?: QianTaiCuoWuYuanLeiXing
   code?: QianTaiDaiMa

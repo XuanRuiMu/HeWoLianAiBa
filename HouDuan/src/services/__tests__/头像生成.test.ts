@@ -141,8 +141,8 @@ describe('头像生成主流程', () => {
     shengTuJieKouMock.mockResolvedValue({ cheng_gong: true, tuPianZiJie: Buffer.from('png-data'), mime: 'image/png' })
     liuShiBaoCunMock.mockResolvedValue({ mediaId: 'm-1', sha256: 'A'.repeat(64) })
     const jieGuo = await 生成角色头像({
-      用户ID: 'u-1',
-      jiaoSeId: 'j-1',
+      用户ID: '11111111-1111-4111-8111-111111111111',
+      jiaoSeId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       jiaoSe: {
         nian_ling: 20,
         xing_bie: 'nv',
@@ -165,8 +165,8 @@ describe('头像生成主流程', () => {
   it('生成失败时入重试队列且不更新角色', async () => {
     shengTuJieKouMock.mockResolvedValue({ cheng_gong: false, ti_shi: 'x' })
     const jieGuo = await 生成角色头像({
-      用户ID: 'u-1',
-      jiaoSeId: 'j-2',
+      用户ID: '11111111-1111-4111-8111-111111111111',
+      jiaoSeId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
       jiaoSe: {
         nian_ling: 22,
         xing_bie: 'nan',
@@ -194,14 +194,14 @@ describe('头像演化门控', () => {
     const { 数据库 } = await import('../../数据库')
     const queryMock = 数据库.query as ReturnType<typeof vi.fn>
     queryMock.mockResolvedValueOnce({ rows: [{ v: 2 }], rowCount: 1 })
-    const jieGuo = await 尝试头像演化({ 用户ID: 'u-1', jiaoSeId: 'j-e-1', laiYuan: '回复完成类' })
+    const jieGuo = await 尝试头像演化({ 用户ID: '11111111-1111-4111-8111-111111111111', jiaoSeId: 'j-e-1', laiYuan: '回复完成类' })
     expect(jieGuo).toBe(false)
   })
 
   it('无心情或强度不足不触发演化', async () => {
     const { 数据库 } = await import('../../数据库')
-    ;(数据库.query as ReturnType<typeof vi.fn>).mockResolvedValue({ rows: [{ v: 0 }, { 用户ID: 'u-1', 当前心情: '', 心情强度: 0, 头像版本: 0 }], rowCount: 2 })
-    const jieGuo = await 尝试头像演化({ 用户ID: 'u-1', jiaoSeId: 'j-e-1', laiYuan: '回复完成类' })
+    ;(数据库.query as ReturnType<typeof vi.fn>).mockResolvedValue({ rows: [{ v: 0 }, { 用户ID: '11111111-1111-4111-8111-111111111111', 当前心情: '', 心情强度: 0, 头像版本: 0 }], rowCount: 2 })
+    const jieGuo = await 尝试头像演化({ 用户ID: '11111111-1111-4111-8111-111111111111', jiaoSeId: 'j-e-1', laiYuan: '回复完成类' })
     expect(jieGuo).toBe(false)
   })
 
@@ -212,9 +212,9 @@ describe('头像演化门控', () => {
     const queryMock = 数据库.query as ReturnType<typeof vi.fn>
     queryMock.mockReset()
     queryMock.mockResolvedValueOnce({ rows: [{ v: 1 }], rowCount: 1 })
-    queryMock.mockResolvedValueOnce({ rows: [{ 用户ID: 'u-1', 当前心情: '开心', 心情强度: 90, 情绪基调: '阴郁', 头像版本: 1 }], rowCount: 1 })
+    queryMock.mockResolvedValueOnce({ rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111', 当前心情: '开心', 心情强度: 90, 情绪基调: '阴郁', 头像版本: 1 }], rowCount: 1 })
     queryMock.mockResolvedValue({ rows: [], rowCount: 0 })
-    const jieGuo = await 尝试头像演化({ 用户ID: 'u-1', jiaoSeId: 'j-e-1', laiYuan: '回复完成类' })
+    const jieGuo = await 尝试头像演化({ 用户ID: '11111111-1111-4111-8111-111111111111', jiaoSeId: 'j-e-1', laiYuan: '回复完成类' })
     expect(jieGuo).toBe(true)
     const updateCall = queryMock.mock.calls.find((c: unknown[]) => String(c[0]).includes('UPDATE'))
     expect(String(updateCall?.[0])).toContain('头像版本')
@@ -222,8 +222,8 @@ describe('头像演化门控', () => {
 
   it('心情与基调一致时不重复演化', async () => {
     const { 数据库 } = await import('../../数据库')
-    ;(数据库.query as ReturnType<typeof vi.fn>).mockResolvedValue({ rows: [{ v: 0 }, { 用户ID: 'u-1', 当前心情: '开心', 心情强度: 90, 情绪基调: '明朗', 头像版本: 0 }], rowCount: 2 })
-    const jieGuo = await 尝试头像演化({ 用户ID: 'u-1', jiaoSeId: 'j-e-1', laiYuan: '回复完成类' })
+    ;(数据库.query as ReturnType<typeof vi.fn>).mockResolvedValue({ rows: [{ v: 0 }, { 用户ID: '11111111-1111-4111-8111-111111111111', 当前心情: '开心', 心情强度: 90, 情绪基调: '明朗', 头像版本: 0 }], rowCount: 2 })
+    const jieGuo = await 尝试头像演化({ 用户ID: '11111111-1111-4111-8111-111111111111', jiaoSeId: 'j-e-1', laiYuan: '回复完成类' })
     expect(jieGuo).toBe(false)
   })
 })

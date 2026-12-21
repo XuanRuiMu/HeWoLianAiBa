@@ -10,7 +10,6 @@ export {
   xieRuCheXiaoShiJianCuo,
   lingPaiShiFouYiCheXiao,
   huoQuCheXiaoJian,
-  huoQuLingPaiZuiDaYouXiaoQiMiao,
   shengChengLingPai,
   yanZhengLingPai,
 } from '@ranshaozhiyun/zhanghao'

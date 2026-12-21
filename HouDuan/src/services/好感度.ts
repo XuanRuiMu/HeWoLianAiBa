@@ -11,7 +11,7 @@ import { jiLuZengLiang } from './好感度缓存'
 import { 按权重分配整数, 归一四维 } from '../utils/整数分配'
 import { 生成人设初始分 } from './初始好感度'
 
-export interface HaoGanDuSiWeiBianHua {
+interface HaoGanDuSiWeiBianHua {
   xin_ren_du_bian_hua: number
   qin_mi_du_bian_hua: number
   qu_wei_du_bian_hua: number
@@ -28,7 +28,7 @@ export interface HaoGanDuZengLiangShiJian {
   zong_fen_bian_hua: number
 }
 
-export interface HaoGanDuGengXinJieGuo {
+interface HaoGanDuGengXinJieGuo {
   cheng_gong: boolean
   hao_gan_du?: HaoGanDuXinXi
   ti_shi?: string
@@ -74,7 +74,7 @@ export function quMoShiBeiLv(moShi: 对局模式 | string | null | undefined): n
   return HaoGanDuPeiZhi.moShiBeiLv[guiFan]
 }
 
-export async function huoQuDuiJuMoShi(jiao_se_id: string): Promise<对局模式> {
+async function huoQuDuiJuMoShi(jiao_se_id: string): Promise<对局模式> {
   try {
     const jieGuo = await 数据库.query(`SELECT "对局模式" FROM "角色" WHERE "ID" = $1 LIMIT 1`, [jiao_se_id])
     return String(jieGuo.rows[0]?.对局模式 ?? '') === 'tiaozhan' ? 'tiaozhan' : 'putong'
@@ -129,10 +129,6 @@ export function huoQuJieDuanXinXi(zongFen: number): HaoGanDuJieDuanYingShe {
 
 export function huoQuJieDuanMing(zongFen: number): string {
   return huoQuJieDuanXinXi(zongFen).jieDuanMing
-}
-
-export function huoQuXinQing(zongFen: number): string {
-  return huoQuJieDuanXinXi(zongFen).xinQing
 }
 
 function 取阶段下界(zongFen: number): number {
@@ -237,7 +233,7 @@ export async function huoQuWanZhengHaoGanDu(
   }
 }
 
-export async function huoQuXianShiJieDuan(
+async function huoQuXianShiJieDuan(
   yong_hu_id: string,
   jiao_se_id: string,
   总分: number,

@@ -280,6 +280,17 @@ async function jiaZaiGengZao(): Promise<void> {
   cursor: pointer;
 }
 
+.xuanze-fanhui,
+.guolv-an,
+.xuanze-hang,
+.xuanze-gengzao {
+  transition:
+    background-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    color var(--dongxiao-kuai) var(--quxian-biao-zhun),
+    opacity var(--dongxiao-kuai) var(--quxian-biao-zhun);
+}
+
 .xuanze-hang:hover {
   background: var(--tanchuang-fanhui-beijing);
 }
@@ -381,5 +392,13 @@ async function jiaZaiGengZao(): Promise<void> {
 .xuanze-gengzao:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .xuanze-fanhui,
+  .guolv-an,
+  .xuanze-hang,
+  .xuanze-gengzao {
+    transition: none;
+  }
 }
 </style>

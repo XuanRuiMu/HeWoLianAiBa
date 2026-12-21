@@ -1,13 +1,13 @@
 import { baoCunShuJu, duQuShuJu } from '@/utils/本地存储'
 
-export interface 墨迹边界 {
+interface 墨迹边界 {
   上: number
   下: number
   左: number
   右: number
 }
 
-export interface 墨迹裁边度量 {
+interface 墨迹裁边度量 {
   原图宽: number
   原图高: number
   边界: 墨迹边界
@@ -16,7 +16,7 @@ export interface 墨迹裁边度量 {
   最大留白比: number
 }
 
-export interface 墨迹裁边结果 {
+interface 墨迹裁边结果 {
   显示宽: number
   显示高: number
   裁左: number
@@ -25,7 +25,7 @@ export interface 墨迹裁边结果 {
   块高: number
 }
 
-export interface 媒体比例 {
+interface 媒体比例 {
   宽: number
   高: number
   墨迹宽比: number

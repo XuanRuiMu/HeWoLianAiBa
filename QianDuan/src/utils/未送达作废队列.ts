@@ -1,4 +1,5 @@
 import { baoCunShuJu, duQuShuJu } from './本地存储'
+import { 前端日志 } from '@/utils/前端日志'
 import { XiaoXiPeiZhi } from '@/config/消息配置'
 
 export interface 待补打作废 {
@@ -81,12 +82,12 @@ export async function chongDaWeiSongDaZuoFei(
         continue
       }
       jieGuo.weiMingZhong += 1
-      console.warn('未送达作废补打未命中消息，保留在队列里等下次重试', {
+      前端日志.warn('未送达作废', '补打未命中消息，保留在队列里等下次重试', {
         huiHuaId: xiang.hui_hua_id,
       })
     } catch (cuoWu) {
       jieGuo.shiBai += 1
-      console.warn('未送达作废补打失败，保留在队列里等下次重试', {
+      前端日志.warn('未送达作废', '补打失败，保留在队列里等下次重试', {
         huiHuaId: xiang.hui_hua_id,
         cuoWu: cuoWu instanceof Error ? cuoWu.message : String(cuoWu),
       })

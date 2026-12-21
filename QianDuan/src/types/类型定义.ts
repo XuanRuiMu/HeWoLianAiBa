@@ -15,7 +15,7 @@ export interface ApiXiangYing<T> {
 
 export type XingBie = 性别用户形态
 
-export type MBTILeiXing =
+type MBTILeiXing =
   | 'ISTJ'
   | 'ISFJ'
   | 'INFJ'
@@ -130,7 +130,7 @@ export interface Xiaoxi {
 
 export type DuoMeiTiLeiXing = 'tuPian' | 'biaoQingBao' | 'yuYin' | 'wenJian'
 
-export interface TongGuanXinXi {
+interface TongGuanXinXi {
   lei_xing: string
   xiao_xi: string
   ke_ji_xu_liao_tian?: boolean
@@ -201,35 +201,6 @@ export interface ShengChengJiaoSeJieGuo {
   yao_kai_kou?: boolean
 }
 
-export interface HaoGanDu {
-  id: string
-  yong_hu_id: string
-  jiao_se_id: string
-  xin_ren_du: number
-  qin_mi_du: number
-  qu_wei_du: number
-  guan_huai_du: number
-  zong_fen: number
-  guan_xi_jie_duan: string
-  hu_dong_ci_shu: number
-  zui_hou_hu_dong_shi_jian: string
-  chuang_jian_shi_jian: string
-  zui_hou_ai_xiao_xi_shi_jian: string | null
-  zui_hou_yong_hu_hui_fu_shi_jian: string | null
-  chao_shi_ci_shu: number
-}
-
-export interface QingganZhuangtai {
-  jiao_se_id: string
-  yong_hu_id: string
-  qin_mi_du: number
-  guan_xi_jie_duan: string
-  xin_ren_du: number
-  hao_gan_du: number
-  jie_suo_dui_hua: string[]
-  zui_hou_hu_dong_shi_jian: number
-}
-
 export interface HuiHua {
   id: string
   jiao_se_id: string
@@ -239,7 +210,7 @@ export interface HuiHua {
   wei_du_xiao_xi_shu: number
 }
 
-export interface Dengluzhuangtai {
+interface Dengluzhuangtai {
   deng_lu_zhong: boolean
   cuo_wu_xin_xi: string | null
 }
@@ -268,7 +239,7 @@ export interface JunShiZhiDaoJieGuo {
   shiJian: string
 }
 
-export type JunShiZhiDaoZhuangTai = 'zhi_dao_zhong' | 'yi_wan_cheng'
+type JunShiZhiDaoZhuangTai = 'zhi_dao_zhong' | 'yi_wan_cheng'
 
 export interface JunShiZhiDaoZhuangTaiXinXi {
   zhuang_tai: JunShiZhiDaoZhuangTai
@@ -277,11 +248,6 @@ export interface JunShiZhiDaoZhuangTaiXinXi {
   jie_guo?: JunShiZhiDaoJieGuo
   cuo_wu_ma?: string
   youLiaoTianJiLu: boolean
-}
-
-export interface JunShiJiLuXiaoXi {
-  jiao_se: string
-  nei_rong: string
 }
 
 export interface JunShiJiLuLiaoTianXiaoXi {
@@ -340,7 +306,7 @@ export interface ZhanJiFenLeiPaiXuJieGuo {
   version: number
 }
 
-export interface ZhanJiZuiHouXiaoXi {
+interface ZhanJiZuiHouXiaoXi {
   shi_jian: string
   fa_song_zhe: 'yonghu' | 'jiaose'
   zhai_yao: string
@@ -370,20 +336,7 @@ export interface DangAnXiangQing {
   zui_hou_liang_tiao?: ZhanJiZuiHouXiaoXi[] | null
 }
 
-export interface RenShe {
-  id: string
-  yong_hu_id: string
-  ming_cheng: string
-  miao_shu: string
-  te_zhi: string[]
-  shuo_hua_feng_ge: string
-  bei_jing_gu_shi: string
-  shi_fou_yu_she: boolean
-  shi_fou_huo_yue: boolean
-  chuang_jian_shi_jian: string
-}
-
-export const XingGeXuanZeMap: Record<XingGeXuanZe, string> = {
+const XingGeXuanZeMap: Record<XingGeXuanZe, string> = {
   ISTJ: '物流师',
   ISFJ: '守护者',
   INFJ: '提倡者',
@@ -400,15 +353,6 @@ export const XingGeXuanZeMap: Record<XingGeXuanZe, string> = {
   ESTJ: '总经理',
   ESFJ: '执政官',
   ENTP: '辩论家',
-}
-
-export const RenSheBiaoQianMap: Record<RenSheBiaoQian, string> = {
-  neiLianXueBa: '内敛学霸',
-  huoPoSheJiaoDaRen: '活泼社交达人',
-  wenYiQingNian: '文艺青年',
-  liGongZhiNan: '理工直男/女',
-  wenRouQingTingZhe: '温柔倾听者',
-  youMoHuaLao: '幽默话痨',
 }
 
 export type FanKuiLeiBie =
@@ -435,21 +379,6 @@ export interface TongZhi {
   yi_du: boolean
   chuang_jian_shi_jian: string
   yi_du_shi_jian: string | null
-}
-
-export const FanKuiLeiBieMap: Partial<Record<FanKuiLeiBie, string>> = {
-  jiaoSeBuHeShi: '角色不合适',
-  huiFuBuHeShi: '回复不合适',
-  neiRongBuDang: '内容不当',
-  xiTongGuZhang: '系统故障',
-  qiTaJianYi: '其他建议',
-  yuYin: '语音',
-  aiLiaoTian: 'AI聊天',
-  biaoQingBao: '表情包',
-  gongNengYiChang: '功能异常',
-  jieMianXianShi: '界面显示',
-  qiTa: '其他',
-  tiYanJianYi: '体验建议',
 }
 
 export type 用户 = Yonghu
@@ -549,11 +478,3 @@ export interface FanKuiTiJiao {
 }
 
 export type FanKuiZhuangTai = 'xinJian' | 'chuLiZhong' | 'yiJieJue' | 'yiJuJue' | string
-
-export const FanKuiZhuangTaiMap: Record<FanKuiZhuangTai, string> = {
-  xinJian: '新建',
-  chuLiZhong: '处理中',
-  yiJieJue: '已解决',
-  yiJuJue: '已拒绝',
-  yiCheHui: '已撤回',
-}

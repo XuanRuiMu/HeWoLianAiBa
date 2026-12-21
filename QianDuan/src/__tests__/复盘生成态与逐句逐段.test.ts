@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { 复盘状态 } from '@/api/聊天'
 import { use复盘 } from '@/composables/use复盘'
 import { 使用用户设置仓库 } from '@/stores/用户设置'
+import { 标记页面就绪 } from '@/router/页面就绪'
 import 聊天页面 from '@/views/聊天页面.vue'
 
 const { 拉取复盘, 拉取消息, 拉取角色详情, 标记已读 } = vi.hoisted(() => ({
@@ -23,6 +24,14 @@ vi.mock('@/router/预取', async () => {
     guoDuZhuangTai: { value: { jieDuan: 'guanBi' } },
   }
 })
+
+vi.mock('@/router/页面就绪', () => ({
+  声明页面就绪: vi.fn(),
+  标记页面就绪: vi.fn(),
+  撤销页面就绪: vi.fn(),
+  开始等待页面就绪: vi.fn(() => Promise.resolve()),
+  是否声明就绪: vi.fn(() => true),
+}))
 
 vi.mock('@/api/聊天', async () => {
   const yuan = await vi.importActual<typeof import('@/api/聊天')>('@/api/聊天')
@@ -171,14 +180,75 @@ describe('逐句与逐段点评同时渲染', () => {
     })
     for (let ci = 0; ci < 16; ci++) await flushPromises()
 
-    const ju = wrapper.findAll('[data-testid="fu-pan-ju-pi-zhu"]')
-    const duan = wrapper.findAll('[data-testid="fu-pan-duan-pi-zhu"]')
-    expect(ju).toHaveLength(1)
-    expect(duan).toHaveLength(1)
-    expect(ju[0].text()).toContain('开场很自然')
-    expect(duan[0].text()).toContain('这一段接得不错')
+    const dianPing = wrapper.findAll('[data-testid="fu-pan-dian-ping"]')
+    expect(dianPing).toHaveLength(2)
+    expect(dianPing[0].text()).toContain('开场很自然')
+    expect(dianPing[1].text()).toContain('这一段接得不错')
     expect(wrapper.text().indexOf('开场很自然')).toBeLessThan(wrapper.text().indexOf('这一段接得不错'))
 
+    wrapper.unmount()
+  })
+})
+
+describe('复盘页就绪上报时机', () => {
+  async function 挂载() {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    vi.spyOn(使用用户设置仓库(), 'jiaZai').mockResolvedValue(undefined)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/chat/:huiHuaId', component: { template: '<div />' } },
+        { path: '/guo-wang-zhan-ji', component: { template: '<div />' } },
+      ],
+    })
+    await router.push({ path: `/chat/${HuiHuaId}`, query: { fuPan: '1', dangAnId: DangAnId } })
+    await router.isReady()
+    return { pinia, router }
+  }
+
+  it('复盘数据与消息渲染完成后才上报就绪，且只上报一次', async () => {
+    vi.mocked(标记页面就绪).mockClear()
+    const { pinia, router } = await 挂载()
+    拉取复盘.mockResolvedValue(
+      xiangYing({
+        fu_pan_nei_rong: '对象类型：正常',
+        fu_pan_ju_pi_zhu: [{ xiao_xi_id: 'm-1', ping_lun: '开场很自然', qing_gan: '积极' }],
+        fu_pan_duan: [
+          {
+            xu_hao: 1,
+            nei_rong: '你好呀 刚忙完',
+            xiao_xi_ids: ['m-1', 'm-2'],
+            pi_zhu: { xu_hao: 1, ping_lun: '这一段接得不错', xiao_xi_ids: ['m-1', 'm-2'], qing_gan: '中性' },
+          },
+        ],
+      }),
+    )
+    const wrapper = shallowMount(聊天页面, {
+      global: { plugins: [pinia, router], renderStubDefaultSlot: true, stubs: { FuPanDianPing: false } },
+    })
+    for (let ci = 0; ci < 16; ci++) await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="fu-pan-dian-ping"]')).toHaveLength(2)
+    expect(标记页面就绪).toHaveBeenCalledTimes(1)
+    expect(标记页面就绪).toHaveBeenCalledWith(`/chat/${HuiHuaId}`)
+    wrapper.unmount()
+  })
+
+  it('复盘还在生成中时也上报就绪，让等待门露出来，不把墨层卡到兜底', async () => {
+    vi.mocked(标记页面就绪).mockClear()
+    const { pinia, router } = await 挂载()
+    拉取复盘.mockResolvedValue(xiangYing({ fu_pan_zhuang_tai: 复盘状态.生成中 }))
+    const wrapper = shallowMount(聊天页面, {
+      global: { plugins: [pinia, router], renderStubDefaultSlot: true, stubs: { FuPanDianPing: false } },
+    })
+    for (let ci = 0; ci < 10; ci++) await flushPromises()
+    await new Promise((jieJue) => setTimeout(jieJue, 900))
+    for (let ci = 0; ci < 6; ci++) await flushPromises()
+
+    expect(wrapper.find('[data-testid="fu-pan-deng-dai-men"]').exists()).toBe(true)
+    expect(标记页面就绪).toHaveBeenCalledTimes(1)
+    expect(标记页面就绪).toHaveBeenCalledWith(`/chat/${HuiHuaId}`)
     wrapper.unmount()
   })
 })
@@ -207,8 +277,83 @@ describe('复盘生成中门禁', () => {
     const men = wrapper.find('[data-testid="fu-pan-deng-dai-men"]')
     expect(men.exists()).toBe(true)
     expect(men.text()).toContain('复盘正在生成...')
-    expect(wrapper.findAll('[data-testid="fu-pan-ju-pi-zhu"]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-testid="fu-pan-dian-ping"]')).toHaveLength(0)
     expect(拉取消息).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('生成失败时失败文案与重试按钮留在屏幕上，同样不加载聊天消息', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    vi.spyOn(使用用户设置仓库(), 'jiaZai').mockResolvedValue(undefined)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/chat/:huiHuaId', component: { template: '<div />' } },
+        { path: '/guo-wang-zhan-ji', component: { template: '<div />' } },
+      ],
+    })
+    await router.push({ path: `/chat/${HuiHuaId}`, query: { fuPan: '1', dangAnId: DangAnId } })
+    await router.isReady()
+    拉取复盘.mockResolvedValue(xiangYing({ fu_pan_zhuang_tai: 复盘状态.生成失败, fu_pan_shi_bai_yuan_yin: '复盘生成失败，请重试' }))
+
+    const wrapper = shallowMount(聊天页面, {
+      global: { plugins: [pinia, router], renderStubDefaultSlot: true, stubs: { FuPanDianPing: false } },
+    })
+    for (let ci = 0; ci < 10; ci++) await flushPromises()
+
+    const men = wrapper.find('[data-testid="fu-pan-deng-dai-men"]')
+    expect(men.exists()).toBe(true)
+    expect(men.text()).toContain('复盘生成失败，请重试')
+    expect(wrapper.find('[data-testid="fu-pan-deng-dai-chong-shi"]').exists()).toBe(true)
+    expect(拉取消息).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('点重试后真的重走加载路径：拉到齐全复盘就渲染点评并收起等待门', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    vi.spyOn(使用用户设置仓库(), 'jiaZai').mockResolvedValue(undefined)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/chat/:huiHuaId', component: { template: '<div />' } },
+        { path: '/guo-wang-zhan-ji', component: { template: '<div />' } },
+      ],
+    })
+    await router.push({ path: `/chat/${HuiHuaId}`, query: { fuPan: '1', dangAnId: DangAnId } })
+    await router.isReady()
+    拉取复盘.mockResolvedValueOnce(xiangYing({ fu_pan_zhuang_tai: 复盘状态.生成失败, fu_pan_shi_bai_yuan_yin: '复盘生成失败，请重试' }))
+
+    const wrapper = shallowMount(聊天页面, {
+      global: { plugins: [pinia, router], renderStubDefaultSlot: true, stubs: { FuPanDianPing: false } },
+    })
+    for (let ci = 0; ci < 10; ci++) await flushPromises()
+    expect(wrapper.find('[data-testid="fu-pan-deng-dai-chong-shi"]').exists()).toBe(true)
+
+    拉取复盘.mockResolvedValue(
+      xiangYing({
+        fu_pan_nei_rong: '对象类型：正常',
+        fu_pan_ju_pi_zhu: [{ xiao_xi_id: 'm-1', ping_lun: '开场很自然', qing_gan: '积极' }],
+        fu_pan_duan: [
+          {
+            xu_hao: 1,
+            nei_rong: '你好呀 刚忙完',
+            xiao_xi_ids: ['m-1', 'm-2'],
+            pi_zhu: { xu_hao: 1, ping_lun: '这一段接得不错', xiao_xi_ids: ['m-1', 'm-2'], qing_gan: '中性' },
+          },
+        ],
+      }),
+    )
+    await wrapper.find('[data-testid="fu-pan-deng-dai-chong-shi"]').trigger('click')
+    for (let ci = 0; ci < 16; ci++) await flushPromises()
+
+    expect(拉取消息).toHaveBeenCalledTimes(1)
+    expect(wrapper.findAll('[data-testid="fu-pan-dian-ping"]')).toHaveLength(2)
+    expect(wrapper.find('[data-testid="fu-pan-deng-dai-men"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="fu-pan-zong-jie"]').exists()).toBe(true)
 
     wrapper.unmount()
   })

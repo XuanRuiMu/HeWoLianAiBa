@@ -41,7 +41,7 @@ function 造历史(id: string, 发送者: 'yonghu' | 'jiaose', 已撤回 = false
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
+  const 调度器 = new AI回复调度器('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'E', io, 'JS3240C0103E80AE41')
   const 内部 = 调度器 as unknown as Record<string, unknown>
   return { 调度器, 内部 }
 }

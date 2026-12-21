@@ -6,7 +6,6 @@ import {
   caiYangHuoDongShiKe,
   congRiChengSuanXingZaiShiJian,
 } from '../主动关怀时段'
-import { panDuanGuanHuaiDuanDian } from '../主动关怀生成'
 import {
   jianChaGuanHuaiHouGuo,
   JiangJiLengQueHaoMiao,
@@ -79,7 +78,7 @@ vi.mock('../夺舍', () => ({
 
 function zaoJiaoSe(): AIJiaoSeXinXi {
   return {
-    id: 'j-1',
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     ming_zi: '小暖',
     wei_xin_ming: '小暖',
     xing_bie: 'nv' as unknown as AIJiaoSeXinXi['xing_bie'],
@@ -140,8 +139,8 @@ function zaoLiShi(wanJiaWenBen = '在忙，晚点说'): DuiHuaLiShiXiang[] {
 function zaoBaoCunJieGuo(neiRong: string): Record<string, unknown> {
   return {
     id: 'x-1',
-    hui_hua_id: 'j-1',
-    fa_song_zhe_id: 'j-1',
+    hui_hua_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    fa_song_zhe_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     fa_song_zhe_lei_xing: 'jiaose',
     nei_rong: neiRong,
     lei_xing: 'wenben',
@@ -243,8 +242,8 @@ afterEach(() => {
 })
 
 describe('后果闸门', () => {
-  const 用户ID = 'u-1'
-  const 角色ID = 'j-1'
+  const 用户ID = '11111111-1111-4111-8111-111111111111'
+  const 角色ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 
   it('正常状态放行，且不是降级试探', async () => {
     const panDuan = await jianChaGuanHuaiHouGuo(用户ID, 角色ID)
@@ -293,65 +292,11 @@ describe('后果闸门', () => {
       const jieGuo: 调用结果 = { neiRong: '还在忙吧，我这边挺好，不用回', yuanShuJu: null, xinXi: { role: 'assistant', neiRong: '' } }
       return jieGuo
     })
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 30 * 24 * 3600 * 1000)
-    expect(chengGong).toBe(true)
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 30 * 24 * 3600 * 1000)
+    expect(chengGong).toBe('已发')
     const tiShi = String(jiLu[0].xiaoXi[1].neiRong)
     expect(tiShi).toContain('【这条是低强度试探】')
     expect(tiShi).toContain('不追问去处、不索取回应')
-  })
-})
-
-describe('断点三分支', () => {
-  function 最后一条(leiXing: 'yonghu' | 'jiaose', neiRong: string, qian: DuiHuaLiShiXiang[] = []): DuiHuaLiShiXiang[] {
-    return [
-      ...qian,
-      {
-        id: 'm-x',
-        fa_song_zhe_lei_xing: leiXing,
-        fa_song_zhe_ming: leiXing === 'jiaose' ? '小暖' : '对方',
-        nei_rong: neiRong,
-        shi_jian: '20:00',
-        shi_jian_chuo: Date.now() - 30 * 3600 * 1000,
-      },
-    ]
-  }
-
-  it('上一轮是角色问句没被答', () => {
-    expect(panDuanGuanHuaiDuanDian(最后一条('jiaose', '你今天吃饭了吗？'))).toBe('jiaoSeWenJuWeiDa')
-    expect(panDuanGuanHuaiDuanDian(最后一条('jiaose', '在干嘛呢'))).toBe('jiaoSeWenJuWeiDa')
-  })
-
-  it('上一轮是玩家情绪句', () => {
-    expect(panDuanGuanHuaiDuanDian(最后一条('yonghu', '今天真的好累，什么都不想干'))).toBe('wanJiaQingXuJu')
-    expect(panDuanGuanHuaiDuanDian(最后一条('yonghu', '有点难过'))).toBe('wanJiaQingXuJu')
-  })
-
-  it('上一轮是明确收尾', () => {
-    expect(panDuanGuanHuaiDuanDian(最后一条('yonghu', '我先睡了，晚安'))).toBe('mingQueShouWei')
-    expect(panDuanGuanHuaiDuanDian(最后一条('yonghu', '先这样，回头聊'))).toBe('mingQueShouWei')
-    const xianShouWei = 最后一条('yonghu', '我去上班了', [])
-    expect(panDuanGuanHuaiDuanDian(最后一条('jiaose', '好，路上小心', xianShouWei))).toBe('mingQueShouWei')
-  })
-
-  it('普通闲聊不给断点分支', () => {
-    expect(panDuanGuanHuaiDuanDian(最后一条('yonghu', '今天去图书馆待了一下午'))).toBe('wu')
-    expect(panDuanGuanHuaiDuanDian(最后一条('jiaose', '嗯嗯'))).toBe('wu')
-    expect(panDuanGuanHuaiDuanDian([])).toBe('wu')
-  })
-
-  it('已撤回的消息不参与断点判定', () => {
-    const liShi = 最后一条('yonghu', '今天去图书馆了', [
-      {
-        id: 'm-c',
-        fa_song_zhe_lei_xing: 'yonghu',
-        fa_song_zhe_ming: '对方',
-        nei_rong: '我很难过',
-        shi_jian: '19:00',
-        shi_jian_chuo: Date.now() - 40 * 3600 * 1000,
-        yi_che_hui: true,
-      },
-    ])
-    expect(panDuanGuanHuaiDuanDian(liShi)).toBe('wu')
   })
 })
 
@@ -409,11 +354,11 @@ describe('巡检读库发送', () => {
   function 到点排期(gaoXie: Record<string, unknown> = {}): Record<string, unknown> {
     return {
       ID: 'pai-9',
-      用户ID: 'u-1',
-      角色ID: 'j-1',
+      用户ID: '11111111-1111-4111-8111-111111111111',
+      角色ID: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       计划发送时间: new Date(Date.now() - 1000).toISOString(),
       状态: '待发',
-      断点类型: 'wanJiaQingXuJu',
+      断点类型: 'wu',
       静默毫秒: 30 * 3600 * 1000,
       时区: 'Asia/Shanghai',
       降级试探: false,
@@ -452,8 +397,8 @@ describe('巡检读库发送', () => {
   })
 })
 
-describe('静默时长按玩家最后一条算', () => {
-  it('角色刚说完话不算静默，静默从玩家上一条开始累加', async () => {
+describe('要不要发按玩家静默算，提示词里的沉默时长按双方最后一条算', () => {
+  it('角色一小时前刚说过话：闸门按玩家静默 30 小时放行，提示词不谎称已经一天半没说话', async () => {
     liShiMock.mockResolvedValue([
       ...zaoLiShi('在忙，晚点说'),
       {
@@ -471,9 +416,11 @@ describe('静默时长按玩家最后一条算', () => {
       const jieGuo: 调用结果 = { neiRong: '忙完了吗，今晚别又忘了吃饭', yuanShuJu: null, xinXi: { role: 'assistant', neiRong: '' } }
       return jieGuo
     })
-    const chengGong = await zhiXingGuanHuaiFaSong('u-1', 'j-1', 30 * 3600 * 1000)
-    console.log('DEBUG_JINGMO', chengGong, jiLu.length, chaXunMock.mock.calls.map(([y]: unknown[]) => String(y).slice(0, 60)))
-    expect(chengGong).toBe(true)
-    expect(String(jiLu[0].xiaoXi[1].neiRong)).toContain('已经 30 个小时没说话了')
+    const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 30 * 3600 * 1000)
+    expect(chengGong).toBe('已发')
+    const tiShi = String(jiLu[0].xiaoXi[1].neiRong)
+    expect(tiShi).toContain('已经 1 小时没有互相发过消息了')
+    expect(tiShi).not.toContain('1 天 6 小时')
+    expect(tiShi).toContain('是你说的，TA 到现在没接')
   })
 })

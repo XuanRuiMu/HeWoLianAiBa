@@ -4,7 +4,7 @@ import { 日志引擎 } from '../utils/日志引擎'
 
 const PiLiangDaXiao = 5000
 
-export async function qingLiGuoQiShenJiRiZhi(): Promise<number> {
+async function qingLiGuoQiShenJiRiZhi(): Promise<number> {
   const baoLiuTian = peiZhi.shenJiRiZhiBaoLiuTian
   let zongShanChu = 0
   for (;;) {

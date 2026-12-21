@@ -4,9 +4,9 @@ import CuoWuBianJie from '@/components/错误边界.vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 
-export type LuYouShiBaiLeiXing = 'chunk' | 'yiban'
+type LuYouShiBaiLeiXing = 'chunk' | 'yiban'
 
-export const jiaZaiShiBaiLuYouMing = 'jiaZaiShiBai'
+const jiaZaiShiBaiLuYouMing = 'jiaZaiShiBai'
 
 const fenKuaiCuoWuZhengZe =
   /loading (?:css )?chunk|chunkloaderror|failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|unable to preload css|dynamically imported/i
@@ -23,7 +23,7 @@ function cuoWuWenBen(cuoWu: unknown): string {
   return ''
 }
 
-export function fenLeiLuYouCuoWu(cuoWu: unknown): LuYouShiBaiLeiXing {
+function fenLeiLuYouCuoWu(cuoWu: unknown): LuYouShiBaiLeiXing {
   return fenKuaiCuoWuZhengZe.test(cuoWuWenBen(cuoWu)) ? 'chunk' : 'yiban'
 }
 

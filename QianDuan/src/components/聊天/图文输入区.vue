@@ -80,6 +80,11 @@ const emit = defineEmits<{
 const bianJiQiRef = ref<HTMLDivElement | null>(null)
 const zuHeiZhong = ref(false)
 let 尺寸观察: ResizeObserver | null = null
+let 布局观察: ResizeObserver | null = null
+let 重排帧: number | null = null
+let 可用高 = 0
+let 上次其它行高 = 0
+let 上次视口底 = 0
 let 上次高度 = 0
 let 上次目标高 = 0
 let yiXuanRanQianMing = ''
@@ -545,7 +550,7 @@ function jieGouXiangDeng(duan: BianJiQiDuan[]): boolean {
   return duan.every((xiang, xiaBiao) => xiang.kuaiId === props.kuaiLieBiao[xiaBiao].id)
 }
 
-const 收起可见行数 = 2
+const 收起可见行数 = 1
 
 function shiFouDuoHang(): boolean {
   const cao = bianJiQiRef.value
@@ -563,11 +568,47 @@ function shiFouDuoHang(): boolean {
 
 let duoHangZhen: number | null = null
 
+function 光标矩形(cao: HTMLElement): DOMRect | null {
+  const xuanQu = huoQuXuanQu()
+  if (!xuanQu || xuanQu.rangeCount === 0) return null
+  const yuanshi = xuanQu.getRangeAt(0)
+  if (!cao.contains(yuanshi.startContainer)) return null
+  const fanWei = yuanshi.cloneRange()
+  if (typeof fanWei.getBoundingClientRect !== 'function') return null
+  const ju = fanWei.getBoundingClientRect()
+  if (!(ju.height > 0) && !(ju.width > 0)) return null
+  return ju
+}
+
+function 跟随光标(): void {
+  const cao = bianJiQiRef.value
+  if (!cao) return
+  const ju = 光标矩形(cao)
+  if (!ju) {
+    cao.scrollTop = cao.scrollHeight
+    return
+  }
+  const fengGe = getComputedStyle(cao)
+  const kuang = cao.getBoundingClientRect()
+  const 可见上 = kuang.top + (parseFloat(fengGe.paddingTop) || 0)
+  const 可见下 = kuang.bottom - (parseFloat(fengGe.paddingBottom) || 0)
+  if (ju.bottom > 可见下) cao.scrollTop += ju.bottom - 可见下
+  else if (ju.top < 可见上) cao.scrollTop -= 可见上 - ju.top
+}
+
+function 平滑跟随内容(): void {
+  if (!props.zhanKai) return
+  播放高度过渡()
+}
+
 function shangBaoDuoHang(): void {
   if (duoHangZhen !== null) return
   duoHangZhen = requestAnimationFrame(() => {
     duoHangZhen = null
-    emit('nei-rong-bian-hua', shiFouDuoHang())
+    const yiChu = shiFouDuoHang()
+    if (props.zhanKai) 平滑跟随内容()
+    else if (yiChu) 跟随光标()
+    emit('nei-rong-bian-hua', yiChu)
   })
 }
 
@@ -590,26 +631,121 @@ function 清理内联高(): void {
   if (cao.style.maxHeight !== '') cao.style.maxHeight = ''
 }
 
-function 目标高(cao: HTMLElement): number {
-  const fengGe = getComputedStyle(cao)
-  const 上限 = parseFloat(fengGe.maxHeight)
-  const 下限 = parseFloat(fengGe.minHeight) || 0
-  const 内容高 = Math.max(cao.scrollHeight, 下限)
-  return Number.isFinite(上限) ? Math.min(内容高, 上限) : 内容高
+function 折叠高(cao: HTMLElement): number {
+  const 值 = parseFloat(getComputedStyle(cao).minHeight)
+  return Number.isFinite(值) && 值 > 0 ? 值 : 0
 }
 
-function 播放高度过渡(起始高: number): void {
+function 行高值(cao: HTMLElement): number {
+  const 式 = getComputedStyle(cao)
+  const 声明 = parseFloat(式.lineHeight)
+  if (Number.isFinite(声明) && 声明 > 0) return 声明
+  const 字号 = parseFloat(式.fontSize)
+  return Number.isFinite(字号) && 字号 > 0 ? 字号 * 1.4 : 0
+}
+
+function 量内容高(cao: HTMLElement): number {
+  const 行高 = 行高值(cao)
+  if (!(行高 > 0) || typeof document.createRange !== 'function') return cao.scrollHeight
+  const 范围 = document.createRange()
+  if (typeof 范围.getBoundingClientRect !== 'function') return cao.scrollHeight
+  范围.selectNodeContents(cao)
+  const 矩 = 范围.getBoundingClientRect()
+  if (!(矩.height > 0)) return cao.scrollHeight
+  const 式 = getComputedStyle(cao)
+  const 内边 = (parseFloat(式.paddingTop) || 0) + (parseFloat(式.paddingBottom) || 0)
+  const 行数 = Math.max(1, Math.ceil(矩.height / 行高 - 0.001))
+  return Math.ceil(行数 * 行高 + 内边)
+}
+
+function 可视底(): number {
+  const 视口 = window.visualViewport
+  if (视口 && 视口.height > 0) return 视口.offsetTop + 视口.height
+  return window.innerHeight
+}
+
+function 测量可用高(cao: HTMLElement): number {
+  const 栏 = cao.closest('footer')
+  if (!栏) return 0
+  const 滚动区 = 栏.parentElement?.querySelector('.xiaoxi-quyu')
+  const 最小 = 折叠高(cao)
+  const 原高 = cao.style.height
+  const 原上限 = cao.style.maxHeight
+  const 原过渡 = cao.style.transitionProperty
+  cao.style.transitionProperty = 'none'
+  cao.style.height = `${最小}px`
+  cao.style.maxHeight = `${最小}px`
+  const 框 = cao.getBoundingClientRect()
+  const 上界 = 滚动区 ? 滚动区.getBoundingClientRect().top : 框.top
+  const 下方 = 栏.getBoundingClientRect().bottom - 框.bottom
+  cao.style.height = 原高
+  cao.style.maxHeight = 原上限
+  cao.style.transitionProperty = 原过渡
+  const 可用 = 可视底() - 上界 - (下方 > 0 ? 下方 : 0)
+  return 可用 > 最小 + 1 ? Math.floor(可用) : 0
+}
+
+function 布局未变(cao: HTMLElement): boolean {
+  const 栏 = cao.closest('footer')
+  if (!栏 || 可用高 <= 0) return false
+  const 其它 = 栏.getBoundingClientRect().height - cao.getBoundingClientRect().height
+  return Math.abs(其它 - 上次其它行高) <= 1 && 可视底() === 上次视口底
+}
+
+function 应用展开上限(重排 = false): void {
   const cao = bianJiQiRef.value
-  if (!cao || !(起始高 > 0)) return
-  清理内联高()
+  if (!cao) return
+  if (重排 && (高度过渡进行中(cao) || 布局未变(cao))) return
+  const 栏 = cao.closest('footer')
+  const 新值 = props.zhanKai ? 测量可用高(cao) : 0
+  上次其它行高 = 栏 ? 栏.getBoundingClientRect().height - cao.getBoundingClientRect().height : 0
+  上次视口底 = 可视底()
+  const 变了 = Math.abs(新值 - 可用高) > 1
+  可用高 = 新值
+  if (可用高 > 0) cao.style.setProperty('--shuru-zhan-kai-dangqian', `${可用高}px`)
+  else cao.style.removeProperty('--shuru-zhan-kai-dangqian')
+  if (重排 && 变了 && props.zhanKai) 播放高度过渡()
+}
+
+function 样式高上限(cao: HTMLElement): number {
+  const 内联 = cao.style.maxHeight
+  if (内联 === '') return parseFloat(getComputedStyle(cao).maxHeight)
+  cao.style.maxHeight = ''
+  const 值 = parseFloat(getComputedStyle(cao).maxHeight)
+  cao.style.maxHeight = 内联
+  return 值
+}
+
+function 目标高(cao: HTMLElement): number {
+  const 最小 = 折叠高(cao)
+  const 上限 = [Math.max(量内容高(cao), 最小)]
+  if (可用高 > 0) 上限.push(可用高)
+  else {
+    const 样式值 = 样式高上限(cao)
+    if (Number.isFinite(样式值) && 样式值 > 0) 上限.push(样式值)
+  }
+  return Math.min(...上限)
+}
+
+function 播放高度过渡(起始高 = 0): void {
+  const cao = bianJiQiRef.value
+  if (!cao) return
+  const 当前 = 起始高 > 0 ? 起始高 : cao.getBoundingClientRect().height
+  if (!(当前 > 0)) return
   const 终高 = 目标高(cao)
   上次目标高 = 终高
-  if (Math.abs(终高 - 起始高) < 0.5) return
+  if (Math.abs(终高 - 当前) < 0.5) {
+    if (!props.zhanKai) 清理内联高()
+    return
+  }
+  const 时长 = parseFloat(getComputedStyle(cao).transitionDuration)
+  cao.style.transitionProperty = 'none'
   cao.style.maxHeight = 'none'
-  cao.style.height = `${起始高}px`
+  cao.style.height = `${当前}px`
   void cao.offsetHeight
+  cao.style.transitionProperty = ''
   cao.style.height = `${终高}px`
-  if (!(parseFloat(getComputedStyle(cao).transitionDuration) > 0)) 清理内联高()
+  if (!(时长 > 0)) 清理内联高()
 }
 
 function 高度过渡进行中(cao: HTMLElement): boolean {
@@ -634,7 +770,10 @@ function 处理高度过渡结束(shiJian: TransitionEvent): void {
 }
 
 function 处理视口变化(): void {
-  清理内联高()
+  应用展开上限(true)
+  const cao = bianJiQiRef.value
+  if (!cao || document.activeElement !== cao) return
+  requestAnimationFrame(跟随光标)
 }
 
 function 上报高度(): void {
@@ -854,12 +993,26 @@ watch(
     const cao = bianJiQiRef.value
     if (!cao) return
     const 起始高 = cao.getBoundingClientRect().height
+    应用展开上限()
     void nextTick(() => 播放高度过渡(起始高))
   },
 )
 
 onMounted(() => {
   xuanRan()
+  应用展开上限()
+  if (props.zhanKai) 播放高度过渡()
+  const 滚动区 = bianJiQiRef.value?.closest('footer')?.parentElement?.querySelector('.xiaoxi-quyu')
+  if (滚动区 && typeof ResizeObserver === 'function') {
+    布局观察 = new ResizeObserver(() => {
+      if (重排帧 !== null) return
+      重排帧 = requestAnimationFrame(() => {
+        重排帧 = null
+        应用展开上限(true)
+      })
+    })
+    布局观察.observe(滚动区)
+  }
   if (bianJiQiRef.value && typeof MutationObserver === 'function') {
     neiRongGuanCha = new MutationObserver(shangBaoDuoHang)
     neiRongGuanCha.observe(bianJiQiRef.value, {
@@ -875,6 +1028,7 @@ onMounted(() => {
   }
   window.visualViewport?.addEventListener('resize', 处理视口变化)
   window.visualViewport?.addEventListener('scroll', 处理视口变化)
+  window.addEventListener('resize', 处理视口变化)
   void nextTick(() => {
     if (qianMing() !== yiXuanRanQianMing) xuanRan()
     shangBaoDuoHang()
@@ -885,8 +1039,15 @@ onBeforeUnmount(() => {
   tuoZhanKuaiId = ''
   尺寸观察?.disconnect()
   尺寸观察 = null
+  布局观察?.disconnect()
+  布局观察 = null
+  if (重排帧 !== null) {
+    cancelAnimationFrame(重排帧)
+    重排帧 = null
+  }
   window.visualViewport?.removeEventListener('resize', 处理视口变化)
   window.visualViewport?.removeEventListener('scroll', 处理视口变化)
+  window.removeEventListener('resize', 处理视口变化)
   清理内联高()
   if (duoHangZhen !== null) {
     cancelAnimationFrame(duoHangZhen)
@@ -938,7 +1099,7 @@ defineExpose({
   overflow-y: auto;
   scrollbar-gutter: stable;
   resize: none;
-  transition: height var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
+  transition: height var(--shuru-gao-du-guodu) var(--quxian-tan-chu);
 }
 
 .shuru-kuang.wei-kong {
@@ -962,7 +1123,7 @@ defineExpose({
 
 .shuru-kuang.zhan-kai {
   height: auto;
-  max-height: var(--shuru-zhan-kai-gao-du);
+  max-height: var(--shuru-zhan-kai-dangqian, var(--shuru-zhan-kai-gao-du));
 }
 
 .shuru-kuang.wei-kong::before {

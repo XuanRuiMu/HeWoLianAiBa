@@ -2,9 +2,9 @@ export const 图片根目录名 = '图片'
 
 export const 军师头像真源目录 = '军师头像'
 
-export const 军师头像文件名 = '军师玄锐暮头像.png'
+const 军师头像文件名 = '军师玄锐暮头像.png'
 
-export interface 图片目录映射项 {
+interface 图片目录映射项 {
   真源目录: string
   产物目录: string
 }
@@ -33,7 +33,7 @@ export const 生成图标规格: readonly { 文件名: string; 边长: number }[
   { 文件名: 'pwa-512x512.png', 边长: 512 },
 ]
 
-export interface PWA清单图标项 {
+interface PWA清单图标项 {
   src: string
   sizes: string
   type: string

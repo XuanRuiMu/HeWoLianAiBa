@@ -82,7 +82,7 @@ const PiPeiGuiZe = jieXiJSON<TouXiangPiPeiGuiZe>(duQuJSON('头像匹配规则.js
   },
 })
 
-export interface TouXiangFengGeXuanZe {
+interface TouXiangFengGeXuanZe {
   fengGe: TouXiangFengGe
   qiZhi: TouXiangQiZhi
   nianLingDang: string
@@ -147,7 +147,7 @@ export function 选择头像风格(canShu: {
   return { fengGe: deFen[suoYin].fengGe, qiZhi, nianLingDang }
 }
 
-export interface TouXiangTiShiCiZuZhuang {
+interface TouXiangTiShiCiZuZhuang {
   prompt: string
   negativePrompt: string
   miaoShu: string
@@ -203,7 +203,7 @@ async function 等待生成队列(): Promise<void> {
   }
 }
 
-export interface JiaoSeTouXiangJieGuo {
+interface JiaoSeTouXiangJieGuo {
   chengGong: boolean
   touXiangMiaoShu?: string
   meiTiId?: string
@@ -270,30 +270,6 @@ export async function 生成角色头像(canShu: {
   })
   await paiRuZhongShiDuiLie({ leiXing: 'touXiangShengCheng', yuanYin: canShu.jiaoSeId })
   return { chengGong: false }
-}
-
-const YanHuaZhengJuQianZhui = 'tou_xiang_yan_hua_zheng_ju:'
-
-function 演化证据键(jiaoSeId: string): string {
-  return `${YanHuaZhengJuQianZhui}${jiaoSeId}`
-}
-
-export async function 记录头像演化证据(
-  jiaoSeId: string,
-  laiYuan: string,
-): Promise<boolean> {
-  try {
-    const jian = 演化证据键(jiaoSeId)
-    const yiYou = await redis.lrange(jian, 0, -1)
-    if (yiYou.includes(laiYuan)) return false
-    await redis.lpush(jian, laiYuan)
-    await redis.ltrim(jian, 0, 9)
-    await redis.expire(jian, TouXiangPeiZhi.yanHuaZhengJuTtlMiao)
-    const quChong = await redis.lrange(jian, 0, -1)
-    return quChong.length >= TouXiangPeiZhi.yanHuaZhengJuMenDian
-  } catch {
-    return false
-  }
 }
 
 export async function 尝试头像演化(canShu: {
@@ -390,14 +366,14 @@ const XinQingJiDiaoYingShe: Record<string, QingXuJiDiao> = {
   焦虑: '阴郁',
 }
 
-export function 判断演化出发(xinQing: string, qiangDu: number, 来源: string, 关系跃迁 = false): boolean {
+function 判断演化出发(xinQing: string, qiangDu: number, 来源: string, 关系跃迁 = false): boolean {
   if (关系跃迁) return true
   if (xinQing === '') return false
   if (qiangDu < 60) return false
   return true
 }
 
-export function 心情到基调(xinQing: string, dangQian: QingXuJiDiao): QingXuJiDiao {
+function 心情到基调(xinQing: string, dangQian: QingXuJiDiao): QingXuJiDiao {
   const muBiao = XinQingJiDiaoYingShe[xinQing]
   if (!muBiao) return dangQian
   return muBiao

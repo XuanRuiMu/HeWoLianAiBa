@@ -3,7 +3,7 @@ import { huoQuFanYi } from '../config/translations'
 import { huoQuDuoMoTaiPeiZhi, huoQuTuXiangShengChengMiYao } from '../config/多模态配置'
 import { redis } from '../redis'
 
-export interface ShengTuJieGuo {
+interface ShengTuJieGuo {
   cheng_gong: boolean
   tuPianZiJie?: Buffer
   mime?: string
@@ -14,11 +14,7 @@ type ShengTuMock = ((canShu: { tiShiCi: string; 用户ID: string }) => Promise<S
 
 let shengTuMock: ShengTuMock = null
 
-export function sheZhiShengTuMock(fn: ShengTuMock): void {
-  shengTuMock = fn
-}
-
-export interface ShengTuJieKouCanShu {
+interface ShengTuJieKouCanShu {
   tiShiCi: string
   fuMianTiShiCi?: string
   tuXiangChiCun?: string
@@ -116,14 +112,14 @@ function qingXiTiShiCi(tiShiCi: unknown, shangXian: number): string {
   return tiShiCi.trim().slice(0, shangXian)
 }
 
-export function yanZhengShengTuTiShiCi(tiShiCi: unknown): { heFa: boolean; qingXiHou: string; ti_shi?: string } {
+function yanZhengShengTuTiShiCi(tiShiCi: unknown): { heFa: boolean; qingXiHou: string; ti_shi?: string } {
   const peiZhi = huoQuDuoMoTaiPeiZhi()
   const qingXiHou = qingXiTiShiCi(tiShiCi, peiZhi.shengTuTiShiCiZuiDaZiFu)
   if (!qingXiHou) return { heFa: false, qingXiHou: '', ti_shi: huoQuFanYi('liaoTian', 'xiaoXiNeiRongWeiKong') }
   return { heFa: true, qingXiHou }
 }
 
-export async function jianChaShengTuPeiE(用户ID: string): Promise<{ yunXu: boolean }> {
+async function jianChaShengTuPeiE(用户ID: string): Promise<{ yunXu: boolean }> {
   const peiZhi = huoQuDuoMoTaiPeiZhi()
   const jian = `sheng_cheng_ji_fei:${用户ID}:${huoQuRiQi()}:tuxiang`
   try {
@@ -145,7 +141,7 @@ export async function jianChaShengTuPeiE(用户ID: string): Promise<{ yunXu: boo
   }
 }
 
-export async function huiTuiShengTuPeiE(用户ID: string): Promise<void> {
+async function huiTuiShengTuPeiE(用户ID: string): Promise<void> {
   const jian = `sheng_cheng_ji_fei:${用户ID}:${huoQuRiQi()}:tuxiang`
   try {
     await redis.decr(jian)

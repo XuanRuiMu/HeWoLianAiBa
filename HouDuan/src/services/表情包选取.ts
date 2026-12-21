@@ -114,9 +114,9 @@ export async function 候选包装(
   }
 }
 
-export type BiaoQingFaSongLeiXing = '图库' | '微信表情'
+type BiaoQingFaSongLeiXing = '图库' | '微信表情'
 
-export interface BiaoQingFaSongJieGuo {
+interface BiaoQingFaSongJieGuo {
   leiXing: BiaoQingFaSongLeiXing
   xiaoXi: 消息信息
   jieXi: JieXiJieGuo

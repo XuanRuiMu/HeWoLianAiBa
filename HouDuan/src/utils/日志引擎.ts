@@ -39,7 +39,7 @@ function huoQuYouXiaoRiZhiJiBie(jiBie: string | undefined): pino.LevelWithSilent
   return process.env.NODE_ENV === 'production' ? 'info' : 'debug'
 }
 
-export interface RiZhiTargetPeiZhi {
+interface RiZhiTargetPeiZhi {
   target: string
   options: Record<string, unknown>
   level: string
@@ -61,7 +61,7 @@ export function gouJianShengChanTargets(riZhiWenJian: string): RiZhiTargetPeiZhi
   ]
 }
 
-export function lunZhuanKaiFaWenJian(
+function lunZhuanKaiFaWenJian(
   wenJianLuJing: string = riZhiWenJian,
   zuiDaZiShu: number = KaiFaWenJianZuiDa,
   baoLiuFenShu: number = KaiFaLunZhuanBaoLiu,
@@ -138,7 +138,6 @@ export function chuangJianRiZhiYinQing(): pino.Logger {
         wenJianLiu?.end()
         kaiQiLiu()
       } catch {
-        /* 重建失败保持旧 riZhiQi，不抛出 */
       }
     }, 5 * 60 * 1000)
     dingShiQi.unref()
@@ -173,16 +172,12 @@ export function chuangJianRiZhiYinQing(): pino.Logger {
   return riZhiQi
 }
 
-export function sheZhiRiZhiJiBie(jiBie: string): boolean {
+function sheZhiRiZhiJiBie(jiBie: string): boolean {
   if (!(youXiaoJiBieLieBiao as string[]).includes(jiBie)) return false
   dangQianJiBie = jiBie as pino.LevelWithSilent
   yiSheZhiGuoJiBie = true
   if (riZhiQi) riZhiQi.level = dangQianJiBie
   return true
-}
-
-export function huoQuDangQianJiBie(): string {
-  return dangQianJiBie
 }
 
 async function chuLiLunZhuanWenJian(): Promise<void> {
@@ -213,7 +208,6 @@ async function chuLiLunZhuanWenJian(): Promise<void> {
       fs.unlinkSync(wanZhengLuJing)
     }
   } catch {
-    /* 冷存归档错误非关键 */
   }
 }
 
@@ -244,7 +238,6 @@ async function qingLiJiuDangAn(): Promise<void> {
       }
     }
   } catch {
-    /* 清理错误非关键 */
   }
 }
 
@@ -299,7 +292,6 @@ export async function guanBiRiZhiYinQing(): Promise<void> {
       liu.flushSync?.()
       liu.end?.()
     } catch {
-      /* 已断开的 stdout 不必再管 */
     }
   }
 

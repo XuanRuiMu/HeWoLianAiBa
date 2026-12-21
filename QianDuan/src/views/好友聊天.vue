@@ -1,5 +1,5 @@
 <template>
-  <div class="liaotian-yemian" data-chat-scope="true">
+  <div ref="页根" class="liaotian-yemian" data-chat-scope="true">
     <KongTai
       v-if="feiHaoYou"
       :biao-ti="huoQuFanYi('haoYou', 'feiHaoYou')"
@@ -33,7 +33,9 @@
       :aria-label="huoQuFanYi('liaoTian', 'xiaoXiLieBiao')"
       @scroll.passive="chuLiXiaoXiGunDong"
     >
-      <XiaoXiGuJia v-if="zaiJiaGengZao" :hang-pei-zhi="GuJiaGengZaoPeiZhi" />
+      <Transition name="liaotian-jia-zai">
+        <XiaoXiGuJia v-if="zaiJiaGengZao" :hang-pei-zhi="GuJiaGengZaoPeiZhi" />
+      </Transition>
       <template v-for="zu in xiaoXiFenZu" :key="'zu-' + zu.shiJianChuo">
       <ShiJianTiao :shi-jian="zu.shiJian" :shi-jian-chuo="zu.shiJianChuo" />
       <XiaoXiHang
@@ -146,6 +148,7 @@
       </XiaoXiHang>
       </template>
     </LiaoTianMianBan>
+    <Transition name="xin-xiao-xi-fu-biao">
     <button
       v-if="weiDuXinShu > 0"
       type="button"
@@ -155,6 +158,7 @@
     >
       {{ weiDuXinShu }}{{ huoQuFanYi('haoYou', 'weiDuTiao') }}
     </button>
+    </Transition>
     <footer class="shuru-quyu">
       <ShuRuGongJuLan
         :ke-fa-song="youKeFaSong"
@@ -292,7 +296,7 @@ import { 使用用户仓库 } from '@/stores/用户'
 import { 使用会话标题仓库 } from '@/stores/会话标题'
 import { 使用好友仓库 } from '@/stores/好友'
 import { 使用用户设置仓库 } from '@/stores/用户设置'
-import { 标记页面就绪 } from '@/router/页面就绪'
+import { use页面就绪 } from '@/composables/use页面就绪'
 import {
   huoQuHaoYouXiaoXi,
   faSongHaoYouXiaoXi,
@@ -394,9 +398,11 @@ const { huiFuCaoGao, qingChuCaoGao } = useCaoGao(CaoGaoJian.haoYouLiaoTian(haoYo
 const caoGaoYiHuiFu = ref(false)
 const faSongZhong = ref(false)
 const mianBanJiaGou = ref<{ $el?: HTMLElement } | null>(null)
+const 页根 = ref<HTMLElement | null>(null)
 const shuRuKuangRef = ref<{ juJiaoMoWei?: () => void; huoQuYuansu?: () => HTMLElement | null } | null>(null)
 const xiaoxiQuYuRef = computed(() => mianBanJiaGou.value?.$el ?? null)
 const { cuoWu: qianTaiCuoWu, zhuangTai: qianTaiZhuangTai, yunXing, chongShi } = use前台错误()
+const { 首屏就绪 } = use页面就绪(() => 页根.value)
 const feiHaoYou = ref(false)
 const faSongTiShi = ref('')
 const haoYouTouXiang = ref<string | null>(null)
@@ -1422,7 +1428,7 @@ onMounted(async () => {
     /* 对方气泡偏好不可用时回退到自身AI气泡 */
   }
   await shuaXin(true)
-  标记页面就绪(route.path)
+  await 首屏就绪()
   lunXunDingShi.value = window.setInterval(() => {
     if (document.visibilityState !== 'visible') return
     void shuaXin()
@@ -1450,10 +1456,50 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+
+.liaotian-jia-zai-leave-active {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.liaotian-jia-zai-leave-to {
+  opacity: 0;
+}
+
+.xin-xiao-xi-fu-biao-enter-active,
+.xin-xiao-xi-fu-biao-leave-active {
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-tan-chu);
+}
+
+.xin-xiao-xi-fu-biao-enter-from,
+.xin-xiao-xi-fu-biao-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liaotian-jia-zai-leave-active,
+  .xin-xiao-xi-fu-biao-enter-active,
+  .xin-xiao-xi-fu-biao-leave-active {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  .xin-xiao-xi-fu-biao-enter-from,
+  .xin-xiao-xi-fu-biao-leave-to {
+    transform: none;
+  }
+}
+
 .liaotian-yemian {
   position: relative;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
   height: 100%;
   background: var(--beijing-zhuse);
 }
@@ -1470,6 +1516,7 @@ onBeforeUnmount(() => {
 }
 
 .xiaoxi-quyu {
+  position: relative;
   flex: 1;
   overflow-y: auto;
 }

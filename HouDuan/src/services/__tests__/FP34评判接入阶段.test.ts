@@ -60,7 +60,7 @@ describe('阶段感知评分接入评判', () => {
   })
 
   it('行为+阶段决定分数：朋友档有效交流单轮 +25', async () => {
-    const 结果 = await pingPanHaoGanDuBianHuaNei('我今天把那个项目交了', '厉害啊', '阿烁', undefined, undefined, 'u-1', 'j-1')
+    const 结果 = await pingPanHaoGanDuBianHuaNei('我今天把那个项目交了', '厉害啊', '阿烁', undefined, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     const 四维和 = 结果.jieGuo.xin_ren_du_bian_hua + 结果.jieGuo.qin_mi_du_bian_hua
       + 结果.jieGuo.qu_wei_du_bian_hua + 结果.jieGuo.guan_huai_du_bian_hua
     expect(结果.jieGuo.行为).toBe('有效交流')
@@ -68,7 +68,7 @@ describe('阶段感知评分接入评判', () => {
   })
 
   it('四维倾向比例被保留，和仍等于表值', async () => {
-    const 结果 = await pingPanHaoGanDuBianHuaNei('我今天把那个项目交了', '厉害啊', '阿烁', undefined, undefined, 'u-1', 'j-1')
+    const 结果 = await pingPanHaoGanDuBianHuaNei('我今天把那个项目交了', '厉害啊', '阿烁', undefined, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(结果.jieGuo.xin_ren_du_bian_hua).toBeGreaterThan(结果.jieGuo.qu_wei_du_bian_hua)
     const 四维和 = 结果.jieGuo.xin_ren_du_bian_hua + 结果.jieGuo.qin_mi_du_bian_hua
       + 结果.jieGuo.qu_wei_du_bian_hua + 结果.jieGuo.guan_huai_du_bian_hua
@@ -76,7 +76,7 @@ describe('阶段感知评分接入评判', () => {
   })
 
   it('评判提示词带上了行为判定标准和当前阶段', async () => {
-    await pingPanHaoGanDuBianHuaNei('我今天把那个项目交了', '厉害啊', '阿烁', undefined, undefined, 'u-1', 'j-1')
+    await pingPanHaoGanDuBianHuaNei('我今天把那个项目交了', '厉害啊', '阿烁', undefined, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     const 提词 = 取提词()
     expect(提词).toContain('【怎么判断这条消息】')
     expect(提词).toContain('朋友')
@@ -84,19 +84,19 @@ describe('阶段感知评分接入评判', () => {
   })
 
   it('批量路径也注入近期对话（P0-6）', async () => {
-    await pingPanHaoGanDuPiLiangNei('我今天把那个项目交了', ['厉害啊', '那挺累的'], '阿烁', undefined, undefined, 'u-1', 'j-1')
+    await pingPanHaoGanDuPiLiangNei('我今天把那个项目交了', ['厉害啊', '那挺累的'], '阿烁', undefined, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     const 提词 = 取提词()
     expect(提词).toContain('【本轮之前的聊天')
     expect(提词).toContain('今天加班到十点')
   })
 
   it('批量路径不再误报「这是本次会话的第一条用户消息」', async () => {
-    await pingPanHaoGanDuPiLiangNei('我今天把那个项目交了', ['厉害啊', '那挺累的'], '阿烁', undefined, undefined, 'u-1', 'j-1')
+    await pingPanHaoGanDuPiLiangNei('我今天把那个项目交了', ['厉害啊', '那挺累的'], '阿烁', undefined, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(取提词()).not.toContain('这是本次会话的第一条用户消息')
   })
 
   it('单条路径同样注入近期对话', async () => {
-    await pingPanHaoGanDuBianHuaNei('我今天把那个项目交了', '厉害啊', '阿烁', undefined, undefined, 'u-1', 'j-1')
+    await pingPanHaoGanDuBianHuaNei('我今天把那个项目交了', '厉害啊', '阿烁', undefined, undefined, '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(取提词()).toContain('今天加班到十点')
   })
 })

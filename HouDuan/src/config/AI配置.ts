@@ -1,21 +1,10 @@
 import './env'
 import { 读取生产竞速池成员 } from '../services/模型母本'
 
-// Writer 默认走非思考模式。
-// 依据一：ACL 2025《Reasoning Does Not Necessarily Improve Role-Playing Ability》
-//   实测开 CoT 反而降低角色扮演能力，机制是注意力稀释与风格漂移（推理痕迹写进正文）。
-// 依据二：本项目实机实测，Writer 开思考时会把 Director 给的正确策略执行走样——
-//   Director 策略是「不追问太多，轻轻接住，问一句是身体累还是心里累」，
-//   Writer 却输出「这么晚还没睡……要不要我陪你打会儿语音，不想说也没关系」，
-//   正是本项目自己登记的「长篇安慰+给建议+收尾」病灶。
-// 依据三：部分模型思考模式下 temperature 不生效，AI参数策略里按人设微调温度的整条链路
-//   （E型/快热/渣型/关系阶段/场景）会变成死代码。
-// 思考留给 Director：它要做的判断（该不该接、接哪个点、情绪）本来就适合推理；
-// Writer 的任务是执行，不是分析。
-export const 写手思考 =
+const 写手思考 =
   (process.env['WRITER_SI_KAO_QI_YONG'] || 'false').trim().toLowerCase() === 'true'
 
-export const 写手温度 = Math.min(
+const 写手温度 = Math.min(
   2,
   Math.max(0, parseFloat(process.env.WRITER_WENDU || '0.9') || 0.9),
 )
@@ -55,7 +44,7 @@ export const 压缩阈值占上下文比例 = 0.6
 
 const 最近历史窗口条数默认 = 200
 
-export const 摘要素材单轮Token上限默认 = 10000
+const 摘要素材单轮Token上限默认 = 10000
 
 export function 读取最近历史窗口条数(): number {
   const peiZhiZhi = (process.env['ZUI_JIN_LI_SHI_CHUANG_KOU'] || '').trim()
@@ -122,6 +111,14 @@ export const AI配置 = {
       最大Tokens: 32000,
       思考模式: 'disabled',
       响应格式: { type: 'json_object' },
+    } as MoXingCanShu,
+
+    RiChengShengCheng: {
+      模型: huoQuMoRenMoXingMing(),
+      wenDu: 0,
+      最大Tokens: 4000,
+      思考模式: 'disabled',
+      响应格式: { type: 'text' },
     } as MoXingCanShu,
 
     HaoGanDuPingPan: {
@@ -247,14 +244,6 @@ export const AI配置 = {
       响应格式: { type: 'json_object' },
     } as MoXingCanShu,
 
-    KaiChangBaiGaiLv: {
-      模型: huoQuMoRenMoXingMing(),
-      wenDu: 0,
-      最大Tokens: 30,
-      思考模式: 'disabled',
-      响应格式: { type: 'text' },
-    } as MoXingCanShu,
-
     FuPanShengCheng: {
       模型: huoQuMoRenMoXingMing(),
       top_p: 0.95,
@@ -344,13 +333,13 @@ export const AI配置 = {
   },
 } as const
 
-export interface 模型灰度分组 {
+interface 模型灰度分组 {
   mingCheng: string
   biLi: number
   思考强度?: string
 }
 
-export interface 模型灰度策略 {
+interface 模型灰度策略 {
   qiYong: boolean
   fenZu: 模型灰度分组[]
 }
@@ -371,7 +360,7 @@ function duQuHuiDu(模型类型: string, moRenFenZu: 模型灰度分组[]): 模�
   }
 }
 
-export function xuanZeHuiDuFenZu(
+function xuanZeHuiDuFenZu(
   ceLue: 模型灰度策略,
   suiJiShu: number = Math.random(),
 ): 模型灰度分组 {
@@ -384,7 +373,7 @@ export function xuanZeHuiDuFenZu(
   return ceLue.fenZu[ceLue.fenZu.length - 1]
 }
 
-export const 模型灰度策略: Record<string, 模型灰度策略> = {
+const 模型灰度策略: Record<string, 模型灰度策略> = {
   DaoYan: duQuHuiDu('DaoYan', [
     { mingCheng: 'gaoJingQueMax', biLi: 100, 思考强度: 'max' },
   ]),
@@ -411,6 +400,7 @@ const 单次超时默认毫秒: Record<string, number> = {
   GuanJianShiJian: 60_000,
   DaoYan: 90_000,
   JunShiQiuZhu: 120_000,
+  RiChengShengCheng: 30_000,
   FuPanShengCheng: 120_000,
   JiYiZhaiYao: 150_000,
 }
@@ -443,8 +433,6 @@ export function 读取调用总预算毫秒(模型类型: string): number {
 export function 读取最长调用预算毫秒(): number {
   return Object.keys(AI配置.模型).reduce((zuiDa, 类型) => Math.max(zuiDa, 读取调用总预算毫秒(类型)), 0)
 }
-
-export type AI模型类型 = keyof typeof AI配置.模型
 
 export function yingYongHuiDuCanShu(
   模型类型: string,

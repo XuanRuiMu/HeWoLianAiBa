@@ -34,10 +34,6 @@ export async function baoCunQianMing(canShu: {
   await http.put('/资料/签名', canShu)
 }
 
-export async function baoCunQianMingBaiMingDan(baiMingDan: string[]): Promise<void> {
-  await http.put('/资料/签名白名单', { baiMingDan })
-}
-
 export async function shangChuanTouXiang(wenJian: Blob): Promise<string> {
   const biaoDan = new FormData()
   biaoDan.append('file', wenJian, wenJian instanceof File && wenJian.name ? wenJian.name : 'touxiang')

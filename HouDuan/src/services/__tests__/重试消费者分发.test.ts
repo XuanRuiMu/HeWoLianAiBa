@@ -37,15 +37,15 @@ describe('重试消费者按队列类型分发', () => {
 
   it('touXiangShengCheng 项触发头像补生成（入队与消费类型一致）', async () => {
     chaXunMock.mockResolvedValue({
-      rows: [{ 用户ID: 'u-1', 年龄: 22, 性别: 'nv', MBTI: 'INFP', 性格: '安静', 预设类型: '大学生', 外貌: '长发', 爱好: ['阅读'] }],
+      rows: [{ 用户ID: '11111111-1111-4111-8111-111111111111', 年龄: 22, 性别: 'nv', MBTI: 'INFP', 性格: '安静', 预设类型: '大学生', 外貌: '长发', 爱好: ['阅读'] }],
       rowCount: 1,
     })
     shengChengTouXiangMock.mockResolvedValue({ chengGong: true })
-    await chuLiYiXiang({ leiXing: 'touXiangShengCheng', yuanYin: 'j-1' })
+    await chuLiYiXiang({ leiXing: 'touXiangShengCheng', yuanYin: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' })
     expect(shengChengTouXiangMock).toHaveBeenCalledTimes(1)
     const canShu = shengChengTouXiangMock.mock.calls[0][0] as { 用户ID: string; jiaoSeId: string }
-    expect(canShu.用户ID).toBe('u-1')
-    expect(canShu.jiaoSeId).toBe('j-1')
+    expect(canShu.用户ID).toBe('11111111-1111-4111-8111-111111111111')
+    expect(canShu.jiaoSeId).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
   })
 
   it('角色不存在时跳过且不抛错', async () => {
@@ -62,7 +62,7 @@ describe('重试消费者按队列类型分发', () => {
   })
 
   it('旧的中文类型「头像生成」不再是消费入口（历史断链类型已废弃）', async () => {
-    await chuLiYiXiang({ leiXing: '头像生成', yuanYin: 'j-1' })
+    await chuLiYiXiang({ leiXing: '头像生成', yuanYin: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' })
     expect(shengChengTouXiangMock).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,6 @@
 import { chaZhaoWeiXinXiaoBiaoQing } from '@/config/微信原生表情'
 
-export interface WenBenPianDuan {
+interface WenBenPianDuan {
   leiXing: 'wenZi' | 'weiXinBiaoQing'
   neiRong: string
   yuanWenChangDu?: number
@@ -35,8 +35,4 @@ export function qieFenWenBenWeiXinBiaoQing(neiRong: string): WenBenPianDuan[] {
     jieGuo.push({ leiXing: 'wenZi', neiRong: neiRong.slice(shangCiJieShu) })
   }
   return jieGuo
-}
-
-export function hanWeiXinXiaoBiaoQing(neiRong: string): boolean {
-  return qieFenWenBenWeiXinBiaoQing(neiRong).some((x) => x.leiXing === 'weiXinBiaoQing')
 }

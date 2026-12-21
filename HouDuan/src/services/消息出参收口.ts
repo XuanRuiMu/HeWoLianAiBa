@@ -17,7 +17,7 @@ async function yunYingZiDuanKeDu(duFangYongHuId: string): Promise<boolean> {
   }
 }
 
-export function mianYunYingZiDuan(xiao_xi: 消息信息): 消息信息 {
+function mianYunYingZiDuan(xiao_xi: 消息信息): 消息信息 {
   const shouXie: 消息信息 = { ...xiao_xi }
   delete shouXie.neiRongYuanWen
   if (xiao_xi.yi_che_hui === true) {

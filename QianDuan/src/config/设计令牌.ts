@@ -5,16 +5,13 @@ export const quXian = {
   huanYing: 'cubic-bezier(0.22, 1, 0.36, 1)',
 } as const
 
-export type QuXianLeiXing = keyof typeof quXian
-
 export const ZhanJiLuoWei = {
   shiChangHaoMiao: 320,
   tuoZhuaiHaoMiao: 320,
-  qingXieHaoMiao: 220,
+  qingXieHaoMiao: 260,
 } as const
 
 export const 拖拽长按毫秒 = 300
-
 
 export const 主页入场 = {
   首元素延迟: 900,

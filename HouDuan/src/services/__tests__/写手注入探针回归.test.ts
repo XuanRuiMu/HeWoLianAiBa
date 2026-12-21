@@ -25,10 +25,10 @@ const 换行 = String.fromCharCode(10)
 function 造输入(lunCi = '在吗'): AIYinQingShuRu {
   const xianZai = Date.now()
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: {
-      id: 'j-1', ming_zi: '林知夏', wei_xin_ming: '知夏', xing_bie: 'nv', mbti_lei_xing: 'INFP', ie_lei_xing: 'I',
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', ming_zi: '林知夏', wei_xin_ming: '知夏', xing_bie: 'nv', mbti_lei_xing: 'INFP', ie_lei_xing: 'I',
       re_shen_lei_xing: '慢热', nian_ling: 20, shen_fen: '大学生', wai_mao: '短发', xing_ge: '安静', bei_jing_gu_shi: '普通家庭',
       xi_hao: ['看书'], yan_yu_feng_ge: '简短', xing_wei_te_dian: '', tou_xiang: '', xi_huan_de_lei_xing: '',
       jia_ting_bei_jing: '', qing_gan_jing_li: '', shi_fou_zha_xing: false, shi_jie_xin_xi: {}, ba_da_mo_kuai: {},

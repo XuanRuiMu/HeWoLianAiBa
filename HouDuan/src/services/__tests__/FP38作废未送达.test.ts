@@ -31,8 +31,9 @@ vi.mock('../../socket/io', () => ({
   sheZhiIo: vi.fn(),
 }))
 
-vi.mock('../公开编号', () => ({
-  huoQuJiaoSeBianHao: vi.fn(async () => 'dui-wai-1'),
+vi.mock('../公开编号', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../公开编号')>()),
+  huoQuJiaoSeBianHao: vi.fn(async () => 'JS0000000000000001'),
 }))
 
 import { jiLuXiaoXiCaoZuo } from '../../utils/debug日志'
@@ -69,7 +70,7 @@ function 摆数据库(场景: 场景): 执行记录 {
   const 行 = 场景.行 === undefined ? 造行() : 场景.行
   数据库桩.query.mockImplementation(async (wenBen: string) => {
     if (wenBen.includes('FROM "角色" r') && wenBen.includes('r."用户ID"') && wenBen.includes('LEFT JOIN "游戏档案"')) {
-      return { rows: [{ 用户ID: 场景.所有者 ?? 'u-1' }] }
+      return { rows: [{ 用户ID: 场景.所有者 ?? '11111111-1111-4111-8111-111111111111' }] }
     }
     return { rows: [] }
   })
@@ -110,9 +111,9 @@ beforeEach(() => {
 
 describe('作废未送达：服务端零痕迹', () => {
   it('他人角色返回 403，且不进入事务', async () => {
-    摆数据库({ 所有者: 'u-2' })
+    摆数据库({ 所有者: '22222222-2222-4222-8222-222222222222' })
     const jieGuo = await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })
@@ -124,7 +125,7 @@ describe('作废未送达：服务端零痕迹', () => {
   it('非法幂等键返回 400，不进入事务', async () => {
     摆数据库({})
     const jieGuo = await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: '不是UUID',
     })
@@ -138,7 +139,7 @@ describe('作废未送达：服务端零痕迹', () => {
       行: 造行({ 创建时间: new Date(Date.now() - 3 * 60 * 1000).toISOString() }),
     })
     const jieGuo = await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })
@@ -155,7 +156,7 @@ describe('作废未送达：服务端零痕迹', () => {
   it('幂等键查不到行时返回 0 行，不泄露其它会话', async () => {
     摆数据库({ 行: null })
     const jieGuo = await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })
@@ -168,7 +169,7 @@ describe('作废未送达：服务端零痕迹', () => {
   it('已读为 true 时回落软撤回，并推送带幂等键的撤回事件', async () => {
     const 记录 = 摆数据库({ 行: 造行({ 已读: true }) })
     const jieGuo = await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })
@@ -178,7 +179,7 @@ describe('作废未送达：服务端零痕迹', () => {
     expect(记录.硬删).toBe(0)
     expect(记录.软撤回).toBe(1)
     expect(发射器.emit).toHaveBeenCalledWith('消息撤回', {
-      hui_hua_id: 'dui-wai-1',
+      hui_hua_id: 'JS0000000000000001',
       xiao_xi_id: 'm-1',
       fa_song_zhe_lei_xing: 'yonghu',
       mi_deng_jian: 幂等键,
@@ -189,7 +190,7 @@ describe('作废未送达：服务端零痕迹', () => {
   it('之后已有角色回复时回落软撤回，不硬删', async () => {
     const 记录 = 摆数据库({ 行: 造行(), 后续角色条数: 1 })
     const jieGuo = await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })
@@ -202,7 +203,7 @@ describe('作废未送达：服务端零痕迹', () => {
   it('未读且无后续角色回复时硬删，不写审计，只广播一条不带内容的删除事件', async () => {
     const 记录 = 摆数据库({ 行: 造行() })
     const jieGuo = await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })
@@ -217,7 +218,7 @@ describe('作废未送达：服务端零痕迹', () => {
     const [shiJianMing, fuZai] = 发射器.emit.mock.calls[0] as [string, Record<string, unknown>]
     expect(shiJianMing).toBe('消息撤回')
     expect(fuZai).toEqual({
-      hui_hua_id: 'dui-wai-1',
+      hui_hua_id: 'JS0000000000000001',
       xiao_xi_id: 'm-1',
       fa_song_zhe_lei_xing: 'yonghu',
       mi_deng_jian: 幂等键,
@@ -228,7 +229,7 @@ describe('作废未送达：服务端零痕迹', () => {
   it('硬删成功后在同一事务里写幂等键墓碑', async () => {
     const 记录 = 摆数据库({ 行: 造行() })
     await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })
@@ -237,20 +238,20 @@ describe('作废未送达：服务端零痕迹', () => {
 
   it('软撤回与超窗不写墓碑，行还在时幂等冲突照常由唯一约束守住', async () => {
     const 已读记录 = 摆数据库({ 行: 造行({ 已读: true }) })
-    await 作废未送达用户消息({ yong_hu_id: 'u-1', jiao_se_id: 角色ID, mi_deng_jian: 幂等键 })
+    await 作废未送达用户消息({ yong_hu_id: '11111111-1111-4111-8111-111111111111', jiao_se_id: 角色ID, mi_deng_jian: 幂等键 })
     expect(已读记录.墓碑).toBe(0)
 
     const 超窗记录 = 摆数据库({
       行: 造行({ 创建时间: new Date(Date.now() - 3 * 60 * 1000).toISOString() }),
     })
-    await 作废未送达用户消息({ yong_hu_id: 'u-1', jiao_se_id: 角色ID, mi_deng_jian: 幂等键 })
+    await 作废未送达用户消息({ yong_hu_id: '11111111-1111-4111-8111-111111111111', jiao_se_id: 角色ID, mi_deng_jian: 幂等键 })
     expect(超窗记录.墓碑).toBe(0)
   })
 
   it('带媒体的消息与文本同口径硬删，不再回落软撤回', async () => {
     const 记录 = 摆数据库({ 行: 造行({ 媒体ID: '11111111-1111-4111-8111-111111111111' }) })
     const jieGuo = await 作废未送达用户消息({
-      yong_hu_id: 'u-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
       jiao_se_id: 角色ID,
       mi_deng_jian: 幂等键,
     })

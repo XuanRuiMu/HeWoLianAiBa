@@ -16,7 +16,7 @@ import { chuangJianQianTaiCuoWu, 归一前台错误, type QianTaiCuoWu } from '@
 import { QianTaiDaiMa } from '@/config/前台错误码'
 import type { DangAnXiangQing, ZhanJiFenLei } from '@/types/类型定义'
 
-export type ZhanJiCunKuanJieGuoLeiXing =
+type ZhanJiCunKuanJieGuoLeiXing =
   | 'success'
   | 'default-protected'
   | 'invalid'

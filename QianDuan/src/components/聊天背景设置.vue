@@ -226,6 +226,7 @@
     />
 
     <Teleport to="body">
+      <Transition name="caijian-fu-ceng">
       <TuPianCaiJian
         v-if="caiJianXianShi"
         :tu-yuan="caiJianTuYuan"
@@ -238,6 +239,7 @@
         @que-ren="queRenCaiJian"
         @qu-xiao="guanBiCaiJian"
       />
+      </Transition>
     </Teleport>
   </section>
 </template>
@@ -598,6 +600,7 @@ async function 确认删除(): Promise<void> {
 </script>
 
 <style scoped>
+
 .bei-jing-she-zhi {
   display: flex;
   flex-direction: column;
@@ -684,6 +687,32 @@ async function 确认删除(): Promise<void> {
   grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   gap: var(--jiange-10);
   min-width: 0;
+}
+
+.bei-jing-bian-ji-wei {
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-tan-chu);
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .bei-jing-bian-ji-wei {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bei-jing-bian-ji-wei {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  @starting-style {
+    .bei-jing-bian-ji-wei {
+      transform: none;
+    }
+  }
 }
 
 .bei-jing-bian-ji-wei {

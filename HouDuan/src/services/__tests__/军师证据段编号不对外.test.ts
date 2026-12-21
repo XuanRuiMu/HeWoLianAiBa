@@ -17,14 +17,14 @@ const 好感度 = {
 }
 
 const 历史: DuiHuaLiShiXiang[] = [
-  { id: 'u-1', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '你在干嘛', shi_jian: '12:00' },
-  { id: 'j-1', fa_song_zhe_lei_xing: 'jiaose', fa_song_zhe_ming: '对方', nei_rong: '刚忙完，你呢', shi_jian: '12:01' },
+  { id: '11111111-1111-4111-8111-111111111111', fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_ming: '用户', nei_rong: '你在干嘛', shi_jian: '12:00' },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', fa_song_zhe_lei_xing: 'jiaose', fa_song_zhe_ming: '对方', nei_rong: '刚忙完，你呢', shi_jian: '12:01' },
 ]
 
 function 造参数(): JunShiQiuZhuCanShu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se_ming: '',
     dui_hua_li_shi: 历史,
     hao_gan_du: 好感度,
@@ -81,7 +81,7 @@ describe('军师输出不含内部证据段编号', () => {
       jian_yi: 'E2和E6都在纠午饭，别再解释这个点',
       jian_yi_fen_duan: 分段,
       shi_jian: '2026-12-05T00:00:00.000Z',
-      jiao_se_id: 'j-1',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       jiao_se_ming_zi: '帕帕洛夫',
       jun_shi_id: 'xuanRuiMu',
       jun_shi_ming_chen: '玄锐暮',

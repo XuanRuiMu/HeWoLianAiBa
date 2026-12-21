@@ -25,7 +25,7 @@ export interface BianJiQiDuan {
   neiRong?: string
 }
 
-export interface Use待发图文依赖 {
+interface Use待发图文依赖 {
   shuRuNeiRong: Ref<string>
   chuangJianYuLan?: (wenJian: File | Blob) => string | null
   huiShouYuLan?: (diZhi: string | null) => void
@@ -436,5 +436,3 @@ export function use待发图文(yiLai: Use待发图文依赖) {
     touYingWenBen,
   }
 }
-
-export type DaiFaTuWen = ReturnType<typeof use待发图文>

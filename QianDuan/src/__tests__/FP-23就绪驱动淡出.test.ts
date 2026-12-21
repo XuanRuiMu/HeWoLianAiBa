@@ -1,132 +1,228 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { 设备表, 回放, 评, 帧毫秒, 入场最短停留 } from './过渡夹具仿真'
-import { 取覆盖表, 取覆盖时刻, 取覆盖进, 未就绪封顶 } from '@/components/页面过渡/过渡渲染'
+import {
+  GuoDuDanChuHaoMiao,
+  GuoDuDanChuShouWeiHaoMiao,
+  GuoDuMoDianYanChiHaoMiao,
+  GuoDuMoDianZhouQiHaoMiao,
+  GuoDuPuMoHaoMiao,
+  GuoDuPuMoYaSuHaoMiao,
+  guoDuZhuangTai,
+  shangBaoJiuXu,
+  zhongZhiYuQu,
+  取淡出进度,
+  取铺墨进度,
+  覆盖,
+} from '@/router/预取'
+
+const { chuFaCuoWuShangBao } = vi.hoisted(() => ({ chuFaCuoWuShangBao: vi.fn() }))
+vi.mock('@/utils/错误上报', () => ({ chuFaCuoWuShangBao }))
 
 const 源码根 = resolve(__dirname, '..')
-const 读源 = (相对: string): string => readFileSync(resolve(源码根, 相对), 'utf8')
-const 快盘毫秒 = 5
-const 慢盘毫秒 = 123
+const 读源 = (相对: string): string => readFileSync(resolve(源码根, 相对), 'utf8').replace(/\r\n/g, '\n')
 
-describe('FP-23 就绪驱动：进 由素材位置反算，淡出起点就是就绪到达', () => {
-  it('取覆盖进 是 取覆盖时刻 的反函数，端点固定，全程单调', () => {
-    for (const 表 of [取覆盖表(1.6), 取覆盖表(0.46), 取覆盖表(1), 取覆盖表(0.1)]) {
-      const 末 = 表[表.length - 1]
-      expect(取覆盖进(0, 表)).toBe(0)
-      expect(取覆盖进(末, 表)).toBe(1)
-      expect(取覆盖进(-1, 表)).toBe(0)
-      expect(取覆盖进(末 + 1, 表)).toBe(1)
-      for (let 进 = 0; 进 <= 1.0001; 进 += 0.05) {
-        expect(取覆盖进(取覆盖时刻(进, 表), 表), `进=${进.toFixed(2)} 往返不一致`).toBeCloseTo(进, 6)
-      }
-      let 上一 = -1
-      for (let 秒 = 0; 秒 <= 末; 秒 += 0.01) {
-        const 进 = 取覆盖进(秒, 表)
-        expect(进, `秒=${秒.toFixed(2)} 处回退`).toBeGreaterThanOrEqual(上一)
-        上一 = 进
-      }
-    }
+beforeEach(() => {
+  vi.useFakeTimers()
+  chuFaCuoWuShangBao.mockClear()
+  zhongZhiYuQu()
+})
+
+afterEach(() => {
+  zhongZhiYuQu()
+  vi.useRealTimers()
+})
+
+describe('FP-23 就绪驱动淡出：淡出起点就是盖严之后的就绪到达', () => {
+  it.each([600, 1200, 3000, 8000])(
+    '就绪 %ims 才到（墨已盖严）：就绪当帧进入淡出，无任何额外停留',
+    async (就绪毫秒) => {
+      const 盖严 = 覆盖()
+      const banBen = guoDuZhuangTai.value.banBen
+      await vi.advanceTimersByTimeAsync(就绪毫秒)
+      expect(guoDuZhuangTai.value.jieDuan, '墨必须已经盖严').toBe('yiGaiYan')
+      expect(guoDuZhuangTai.value.danChuQiDian, '没就绪不许提前淡出').toBe(0)
+      shangBaoJiuXu(banBen)
+      const 就绪时刻 = Date.now()
+      await vi.advanceTimersByTimeAsync(1)
+      await 盖严
+      expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
+      expect(
+        guoDuZhuangTai.value.danChuQiDian - 就绪时刻,
+        '淡出起点与就绪到达之间不许有停留',
+      ).toBeLessThanOrEqual(1)
+      expect(guoDuZhuangTai.value.danChuShiChang).toBe(GuoDuDanChuHaoMiao)
+      await vi.advanceTimersByTimeAsync(GuoDuDanChuHaoMiao + GuoDuDanChuShouWeiHaoMiao)
+      expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    },
+  )
+
+  it.each([0, 120, 300, 500])('就绪 %ims 极早就到（墨未盖严）：剩余铺墨压到 150ms 内再淡出', async (就绪毫秒) => {
+    const 盖严 = 覆盖()
+    const banBen = guoDuZhuangTai.value.banBen
+    await vi.advanceTimersByTimeAsync(就绪毫秒)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
+    shangBaoJiuXu(banBen)
+    const 就绪时刻 = Date.now()
+    expect(guoDuZhuangTai.value.puMoShiChang).toBeLessThanOrEqual(GuoDuPuMoYaSuHaoMiao)
+    await vi.advanceTimersByTimeAsync(GuoDuPuMoYaSuHaoMiao + 1)
+    const 盖严时刻 = guoDuZhuangTai.value.gaiYanQiDian
+    expect(盖严时刻, '没盖严就切页').toBeGreaterThan(0)
+    expect(盖严时刻 - 就绪时刻, '加速后的剩余铺墨超过 150ms').toBeLessThanOrEqual(
+      GuoDuPuMoYaSuHaoMiao + 1,
+    )
+    await 盖严
+    expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
+    expect(guoDuZhuangTai.value.danChuQiDian - 盖严时刻).toBeLessThanOrEqual(1)
   })
 
-  it.each(设备表)('$名 就绪晚到 300/500/800/1200ms：淡出起点与就绪到达同帧（≤16.7ms）', ({ 名, 比 }) => {
-    for (const 就绪 of [300, 500, 800, 1200]) {
-      const { 退场开始 } = 回放({ 名, 比, 页面就绪: 就绪, 落位毫秒: 快盘毫秒, 总帧: 500 })
-      const 差 = Math.abs(退场开始 - 就绪)
-      expect(差, `${名} 就绪 ${就绪}ms 淡出起点 ${退场开始.toFixed(1)}ms，差 ${差.toFixed(1)}ms`).toBeLessThanOrEqual(
-        帧毫秒 + 1e-9,
-      )
+  it('铺墨期间进度单调不减、淡出恒为空；盖严那一刻铺墨跳到 1', async () => {
+    const 盖严 = 覆盖()
+    let 上一 = 0
+    for (let 步 = 1; 步 <= 16; 步 += 1) {
+      await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao / 16)
+      const 进 = 取铺墨进度()
+      expect(进, `第 ${步} 步进度回退`).toBeGreaterThanOrEqual(上一)
+      expect(取淡出进度()).toBeNull()
+      上一 = 进
     }
+    await vi.advanceTimersByTimeAsync(1)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
+    expect(取铺墨进度()).toBe(1)
+    expect(取淡出进度(), '盖严未就绪期间淡出尚未开始').toBeNull()
+    await 盖严
   })
 
-  it.each(设备表)('$名 就绪前 α 单调不减、无平台、无跳变', ({ 名, 比 }) => {
-    for (const 就绪 of [300, 500, 800, 1200]) {
-      const { 序 } = 回放({ 名, 比, 页面就绪: 就绪, 落位毫秒: 快盘毫秒, 总帧: 500 })
-      let 上一 = -1
-      for (const 帧 of 序.filter((x) => !x.退场中)) {
-        expect(
-          帧.罩,
-          `${名} 就绪 ${就绪}ms 进=${帧.进.toFixed(3)} 处覆盖回落（回退罩收尾尾部允差 1e-4 = 1/40 个 8bit 级）`,
-        ).toBeGreaterThanOrEqual(上一 - 1e-4)
-        上一 = 帧.罩
-      }
-      const 结 = 评(序, 名)
-      expect(结.平台.length, `${名} 就绪 ${就绪}ms 就绪前出现平台`).toBe(0)
-      expect(结.均匀.length, `${名} 就绪 ${就绪}ms 出现整屏均匀块`).toBe(0)
-      expect(结.Δα最大, `${名} 就绪 ${就绪}ms 单帧 Δα=${结.Δα最大}`).toBeLessThanOrEqual(0.05)
-    }
+  it('淡出进度线性走满 320ms：半程约 0.5，收尾归 1 后关闭', async () => {
+    const 盖严 = 覆盖()
+    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
+    await 盖严
+    shangBaoJiuXu(guoDuZhuangTai.value.banBen)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
+    await vi.advanceTimersByTimeAsync(GuoDuDanChuHaoMiao / 2)
+    expect(取淡出进度()).toBeGreaterThan(0.45)
+    expect(取淡出进度()).toBeLessThan(0.55)
+    await vi.advanceTimersByTimeAsync(GuoDuDanChuHaoMiao / 2 + GuoDuDanChuShouWeiHaoMiao)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
   })
 
-  it.each(设备表)('$名 就绪极快 0/1/5ms：淡出起点守住 120ms 地板', ({ 名, 比 }) => {
-    for (const 就绪 of [0, 1, 5]) {
-      const { 退场开始, 锚点 } = 回放({ 名, 比, 页面就绪: 就绪, 落位毫秒: 快盘毫秒 })
-      const 停留 = 退场开始 - 锚点
-      expect(停留, `${名} 就绪 ${就绪}ms 入场只停留 ${停留.toFixed(1)}ms`).toBeGreaterThanOrEqual(入场最短停留 - 1e-9)
-      expect(停留, `${名} 就绪 ${就绪}ms 地板后不许再拖`).toBeLessThan(入场最短停留 + 帧毫秒 + 1e-9)
-    }
-  })
-
-  it.each(设备表)('$名 素材播完等就绪：停在末帧、α 不动、不回退、不跳变', ({ 名, 比 }) => {
-    const { 序, 退场开始 } = 回放({ 名, 比, 页面就绪: 4000, 落位毫秒: 快盘毫秒, 总帧: 900 })
-    const 满 = 序.findIndex((x) => !x.退场中 && x.进 >= 未就绪封顶 - 1e-9)
-    expect(满, '素材没有走到封顶').toBeGreaterThan(0)
-    const 停段 = 序.slice(满).filter((x) => !x.退场中)
-    expect(停段.length, '等就绪那一段没有采样').toBeGreaterThan(30)
-    let 上一 = -1
-    for (const 帧 of 停段) {
-      expect(帧.罩, '等就绪时覆盖回退').toBeGreaterThanOrEqual(上一 - 1e-6)
-      上一 = 帧.罩
-    }
-    const 摆幅 = Math.max(...停段.map((x) => x.罩)) - Math.min(...停段.map((x) => x.罩))
-    expect(摆幅, `停在末帧时 α 摆幅 ${摆幅.toExponential(2)}`).toBeLessThanOrEqual(1e-6)
-    expect(停段[0].罩, '末帧必须是满罩，不是空屏').toBeGreaterThan(0.9)
-    expect(退场开始, '就绪没到就不许提前淡出').toBeGreaterThanOrEqual(4000 - 帧毫秒)
-  })
-
-  it.each(设备表)('$名 整段素材：窗口单帧 Δα ≤0.05、平台 0、均匀块 0（快盘与慢盘各一档）', ({ 名, 比 }) => {
-    for (const 落位毫秒 of [快盘毫秒, 慢盘毫秒]) {
-      const { 序 } = 回放({ 名, 比, 页面就绪: -1, 落位毫秒, 总帧: 500 })
-      const 结 = 评(序, 名)
-      expect(结.窗内帧数, `${名} 落位 ${落位毫秒}ms 窗口采样点太少`).toBeGreaterThanOrEqual(17)
-      expect(结.最大窗内步, `${名} 落位 ${落位毫秒}ms 单帧 Δα=${结.最大窗内步}`).toBeLessThanOrEqual(0.05)
-      expect(结.平台.length, `${名} 落位 ${落位毫秒}ms 平台帧`).toBe(0)
-      expect(结.均匀.length, `${名} 落位 ${落位毫秒}ms 整屏均匀块`).toBe(0)
-    }
-  })
-
-  it.each(设备表)('$名 呈现帧率 ≥54 且 ≤62：166Hz 屏不许把呈现全丢给合成器', ({ 名, 比 }) => {
-    for (const 帧率 of [60, 120, 166]) {
-      const { 呈现, 入场墙钟 } = 回放({
-        名,
-        比,
-        页面就绪: -1,
-        落位毫秒: 快盘毫秒,
-        总帧: Math.ceil(6600 / (1000 / 帧率)),
-        帧率,
-      })
-      const 率 = 呈现 / (入场墙钟 / 1000)
-      expect(率, `${名} ${帧率}Hz 屏上呈现只有 ${率.toFixed(1)}/s`).toBeGreaterThanOrEqual(54)
-      expect(率, `${名} ${帧率}Hz 屏上呈现 ${率.toFixed(1)}/s，超过素材 60fps 就是白烧`).toBeLessThanOrEqual(62)
-    }
-  })
-
-  it('结构：淡出等就绪，节流在 画() 里且复位口径同一处', () => {
+  it('结构：等待顺序必须是 盖严 → 放行 → 就绪 → 淡出，写在一处', () => {
     const 预取 = 读源('router/预取.ts')
-    const 退场段 = 预取.split('async function tuiChuDengDai(')[1]?.split('\n}')[0] ?? ''
-    expect(退场段, '退场等待段没找到').not.toBe('')
-    expect(退场段.indexOf('dengDaiJiuXu('), '没等就绪就退场').toBeGreaterThan(-1)
-    expect(退场段.indexOf("jieDuan: 'tuiChang'"), '退场必须排在等待就绪之后').toBeGreaterThan(
-      退场段.indexOf('dengDaiJiuXu('),
+    const 段 = 预取.split('async function 等待就绪并淡出(')[1]?.split('\n}')[0] ?? ''
+    expect(段, '等待就绪并淡出 没找到').not.toBe('')
+    expect(段.indexOf('等待盖严(')).toBeGreaterThan(-1)
+    expect(段.indexOf('等待放行(')).toBeGreaterThan(段.indexOf('等待盖严('))
+    expect(段.indexOf('等待就绪(')).toBeGreaterThan(段.indexOf('等待放行('))
+    expect(段.indexOf("jieDuan: 'danChu'")).toBeGreaterThan(段.indexOf('等待就绪('))
+    expect(预取, '旧的最短停留常量必须删干净').not.toContain('GuoDuRuChangZuiDuanHaoMiao')
+    expect(预取, '旧的退场尾常量必须删干净').not.toContain('GuoDuTuiChangShouWeiHaoMiao')
+    expect(预取, '旧的入场总时长必须删干净').not.toContain('GuoDuRuChangHaoMiao')
+  })
+
+  it('呼吸墨点：盖严后 400ms 才出现，随墨层淡出一起消失', () => {
+    const 载入 = 读源('components/页面过渡载入.vue')
+    expect(GuoDuMoDianYanChiHaoMiao).toBe(400)
+    expect(GuoDuMoDianZhouQiHaoMiao).toBe(1200)
+    expect(载入).toContain('guodu-modian')
+    expect(载入).toContain('width: 8px')
+    expect(载入).toContain('scale(0.8)')
+    expect(载入).toContain('scale(1.2)')
+    expect(GuoDuMoDianZhouQiHaoMiao).toBe(1200)
+    expect(载入, '呼吸周期必须由常量注入，不许写死秒数').toContain('--guodu-modian-zhouqi')
+    expect(载入, '呼吸周期必须由常量注入，不许写死秒数').toContain(
+      '`${GuoDuMoDianZhouQiHaoMiao}ms`',
     )
-    expect(退场段, '冻结进度必须取真实快照').toContain('取入场进度快照()')
-    const 抽 = 读源('components/页面过渡/过渡渲染.ts')
-    expect(抽).toContain('const 呈现最小间隔毫秒 = 判据帧毫秒 - 0.5')
-    expect(抽, '出图 没有按显示帧节流').toMatch(
-      /if \(退场进度 === null && performance\.now\(\) - 上次出图 < 呈现最小间隔毫秒\) \{/,
+    expect(载入, '呼吸动画必须吃这个周期并无限循环').toContain(
+      'animation: guodu-modian-hu-xi var(--guodu-modian-zhouqi)',
     )
-    const 复位段 = 抽.split('function 复位批次(): void {')[1]?.split('\n}')[0] ?? ''
-    expect(复位段, '复位批次 必须清 上次出图').toContain('上次出图 = Number.NEGATIVE_INFINITY')
-    const 设尺寸段 = 抽.split('function 设尺寸(')[1]?.split('\n  }')[0] ?? ''
-    expect(设尺寸段, '换画布尺寸也必须清 上次出图').toContain('上次出图 = Number.NEGATIVE_INFINITY')
+    expect(载入, '墨点随墨层整体淡出，不再单独算透明度').toContain('guodu-danchu')
+  })
+
+  it('淡出交给容器透明度过渡：主线程卡顿时也按 320ms 走完，不靠逐帧改墨的 alpha', () => {
+    const 载入 = 读源('components/页面过渡载入.vue')
+    const 渲染 = 读源('components/页面过渡/过渡渲染.ts')
+    expect(载入, '容器必须声明 opacity 过渡').toMatch(/transition:\s*opacity/)
+    expect(载入, '过渡时长必须取自预取常量').toContain('GuoDuDanChuHaoMiao')
+    expect(载入).toContain('--guodu-danchu')
+    expect(载入, '淡出阶段由状态机阶段推导').toContain("'danChu'")
+    expect(载入, '不再逐帧把淡出进度喂给渲染器').not.toContain('取淡出进度(')
+    expect(载入, '淡出期间墨必须保持整屏不透明').toContain('当.jieDuan === \'danChu\'')
+    expect(渲染, '渲染器不再承担淡出透明度').not.toContain('淡值')
+  })
+
+  it('渲染器跨批次保活：关闭态只停帧循环，不销毁视频，第二次过渡不再等元数据', () => {
+    const 载入 = 读源('components/页面过渡载入.vue')
+    const 监听段 = 载入.split('watch(')[1]?.split('onMounted(')[0] ?? ''
+    expect(监听段, 'watch 段没找到').not.toBe('')
+    expect(监听段, '关闭态不许释放渲染器').not.toContain('释放渲染()')
+    expect(监听段).toContain('停环()')
+    expect(载入.split('onBeforeUnmount(')[1] ?? '', '卸载时才释放').toContain('释放渲染()')
+  })
+
+  it('铺墨只播到素材盖满点：速率按盖满点算，播到盖满点必须停住，绝不进入退墨段', async () => {
+    const { 取盖满秒, 取铺墨速率, 素材盖满占比 } = await import('@/components/页面过渡/过渡渲染')
+    expect(素材盖满占比).toBeGreaterThanOrEqual(0.52)
+    expect(素材盖满占比).toBeLessThanOrEqual(0.57)
+    expect(取盖满秒(3.85)).toBeCloseTo(3.85 * 素材盖满占比, 3)
+    expect(取盖满秒(3.85), '盖满点必须落在素材 2.0–2.2s 的满覆盖平台上').toBeGreaterThan(2)
+    expect(取盖满秒(3.85)).toBeLessThan(2.2)
+    expect(取铺墨速率(3.85, 520)).toBeCloseTo(取盖满秒(3.85) / 0.52, 3)
+    expect(取铺墨速率(3.85, 520), '整段播放（7.4 倍）已被否决').toBeLessThan(5)
+    expect(取盖满秒(Number.NaN)).toBeNull()
+    const 渲染 = 读源('components/页面过渡/过渡渲染.ts')
+    expect(渲染, '播到盖满点必须暂停').toContain('停在盖满点')
+    expect(渲染).toMatch(/视频\.pause\(\)[\s\S]{0,60}视频\.currentTime = 盖满秒/)
+    const 画段 = 渲染.split('function 画(')[1]?.split('function 释放(')[0] ?? ''
+    expect(画段, '画 段没找到').not.toBe('')
+    expect(画段.indexOf('停在盖满点()')).toBeGreaterThan(-1)
+    expect(画段.indexOf('停在盖满点()')).toBeLessThan(画段.indexOf('出图(墨)'))
+  })
+
+  it('素材覆盖度真断言：盖满点前单调不减、盖满点即满覆盖、之后才是退墨段', () => {
+    const 夹具 = JSON.parse(
+      读源('__tests__/过渡基准帧/笔刷覆盖度.json'),
+    ) as { 时长: number; 采样步: number; 采样: Array<{ 秒: number; 遮罩: number }> }
+    expect(夹具.采样.length).toBeGreaterThan(50)
+    const 盖满秒 = 夹具.时长 * 0.53
+    const 段内 = 夹具.采样.filter((行) => 行.秒 <= 盖满秒 + 0.001)
+    for (let 序 = 1; 序 < 段内.length; 序 += 1) {
+      expect(段内[序].遮罩, `t=${段内[序].秒}s 墨覆盖回退`).toBeGreaterThanOrEqual(段内[序 - 1].遮罩 - 0.005)
+    }
+    const 盖满行 = 段内[段内.length - 1]
+    expect(盖满行.遮罩, `t=${盖满行.秒}s 未满覆盖`).toBeGreaterThanOrEqual(0.995)
+    const 退墨 = 夹具.采样.filter((行) => 行.秒 > 盖满秒 + 0.02 && 行.遮罩 < 段内[段内.length - 1].遮罩 - 0.05)
+    expect(退墨.length, '盖满点之后必须存在退墨段（正因如此才不许整段播放）').toBeGreaterThan(0)
+    expect(退墨[0].秒).toBeGreaterThan(盖满秒 + 0.02)
+  })
+
+  it('加速铺墨要落到画面上：压缩时按剩余时长重设速率并跳到当前覆盖位置', async () => {
+    const 渲染 = 读源('components/页面过渡/过渡渲染.ts')
+    expect(渲染).toContain('加速铺墨')
+    expect(渲染).toMatch(/视频\.currentTime = 盖满秒 \* 进/)
+    expect(渲染).toMatch(/\(盖满秒 \* \(1 - 进\)\) \/ 剩余秒/)
+    const 载入 = 读源('components/页面过渡载入.vue')
+    expect(载入, '铺墨段一改动就要重设播放速率').toContain('渲染.加速铺墨(')
+    expect(载入).toContain('已铺墨段')
+    const 预取 = 读源('router/预取.ts')
+    expect(预取, '压缩铺墨必须改写铺墨段起点与时长').toMatch(/puMoJinRu: 进, puMoQiDian: 现在, puMoShiChang: 新长/)
+  })
+
+  it('渲染：单画布层、墨内部 100% 不透明、色取「带」、无进度刮擦与追帧', () => {
+    const 载入 = 读源('components/页面过渡载入.vue')
+    expect(载入, '只剩一个画布').not.toContain('guodu-di')
+    expect(载入).not.toContain('底透明')
+    expect(载入).not.toContain('guodu-chaoshi')
+    expect((载入.match(/<canvas/g) ?? []).length).toBe(1)
+    const 渲染 = 读源('components/页面过渡/过渡渲染.ts')
+    for (const 旧 of ['覆盖曲线', '取覆盖进', '取覆盖时刻', '取回退罩', '取播放速率', '取追帧速率', '复位批次', '混合权重']) {
+      expect(渲染, `旧的进度取帧逻辑 ${旧} 必须删掉`).not.toContain(旧)
+    }
+    expect(渲染, '片元必须是实心墨').toContain('gl_FragColor = vec4(uInk * a, a)')
+    expect(渲染).not.toContain('uFill')
+    expect(渲染).toContain("深: { 带: '#0a0a0c' }")
+    expect(渲染).toContain("浅: { 带: '#B8741A' }")
+    expect(渲染, '盖严阶段用墨色补齐整屏').toContain('填实')
+    expect((渲染.match(/视频\.playbackRate = /g) ?? []).length, '速率只在起播与加速铺墨各写一次').toBe(2)
   })
 })

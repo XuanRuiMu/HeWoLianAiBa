@@ -3,7 +3,7 @@ import { HaoGanDuPeiZhi } from '../config/好感度配置'
 import { haoGanDuJiChuFanWei } from '../config/角色配置'
 import { 按权重分配整数 } from '../utils/整数分配'
 
-export type MBTI键 = keyof typeof haoGanDuJiChuFanWei
+type MBTI键 = keyof typeof haoGanDuJiChuFanWei
 
 function 取区间(mbti: string): [number, number] {
   const 键 = String(mbti ?? '').trim().toUpperCase() as MBTI键

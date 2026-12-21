@@ -5,7 +5,7 @@ const FuDuHangShuYuZhi = 5
 const ChangDuBiXiShu = 20
 const ChaYiBiYuZhi = 0.25
 
-export interface TuPianChiCun {
+interface TuPianChiCun {
   kuan: number
   gao: number
 }

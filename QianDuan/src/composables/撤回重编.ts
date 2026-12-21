@@ -7,7 +7,7 @@ export function huoQuCheHuiChongBianShiXian(leiXing: string): number {
   return XiaoXiPeiZhi.cheHuiShiXian
 }
 
-export function shiKeChongBianLeiXing(leiXing: string): boolean {
+function shiKeChongBianLeiXing(leiXing: string): boolean {
   return leiXing === 'wenben' || leiXing === 'tuPian'
 }
 
@@ -36,7 +36,7 @@ export function shiKeChongBian(
   return xiaoZhunShiKe - faSongShiJianChuo <= huoQuCheHuiChongBianShiXian(leiXing)
 }
 
-export interface ShiJianXiaoZhunQi {
+interface ShiJianXiaoZhunQi {
   duQu: () => number
   shouDao: (fuWuQiHaoMiao: number | null | undefined) => void
   tuiJin: (haoMiao: number) => void
@@ -95,18 +95,18 @@ export interface CheHuiChongBianXiaoXi {
   yi_che_hui?: boolean
 }
 
-export interface CheHuiChongBianYuanWen {
+interface CheHuiChongBianYuanWen {
   yuanWen: string
   fuWuQiShiJianChuo: number | null
 }
 
-export interface CheHuiChongBianYiLai {
+interface CheHuiChongBianYiLai {
   huoQuYuanWen: (xiaoXiId: string) => Promise<CheHuiChongBianYuanWen>
   huoQuFuWuQiShiJianChuo?: () => Promise<number | null>
   sheZhiCuoWu?: (xinXi: string) => void
 }
 
-export interface CheHuiChongBian {
+interface CheHuiChongBian {
   keYongJiHe: Ref<Set<string>>
   xiaoZhunYouXiao: () => boolean
   xiaoZhunShiKe: () => number | null

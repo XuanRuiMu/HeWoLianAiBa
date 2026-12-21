@@ -119,8 +119,8 @@ describe('军师知识层注入', () => {
 
   function zaoCanShu(liShi: DuiHuaLiShiXiang[]): JunShiQiuZhuCanShu {
     return {
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       jiao_se_ming: '林知夏',
       dui_hua_li_shi: liShi,
       hao_gan_du: haoGanDu,
@@ -229,8 +229,8 @@ describe('军师表达层约束（全知分析 + 单一视角表达）', () => {
 
   function zaoCanShu(liShi: DuiHuaLiShiXiang[]): JunShiQiuZhuCanShu {
     return {
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       jiao_se_ming: '林知夏',
       dui_hua_li_shi: liShi,
       hao_gan_du: haoGanDu,

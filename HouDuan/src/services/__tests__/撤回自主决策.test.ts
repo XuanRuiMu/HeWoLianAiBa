@@ -8,7 +8,7 @@ vi.mock('../AI引擎', () => ({ yunXingAIYinQing: vi.fn() }))
 vi.mock('../AI输入准备', () => ({
   保存角色XiaoXi: vi.fn(async () => ({ id: 'm-out' })),
   huoQuAIJiaoSeXinXi: vi.fn(async () => ({
-    jiao_se_id: 'j-1',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     wei_xin_ming: '糖糖',
     ming_zi: '糖糖',
     xing_bie: 'nv',
@@ -124,7 +124,7 @@ function 造撤回消息(
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
+  const 调度器 = new AI回复调度器('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'E', io, 'JS3240C0103E80AE41')
   const 内部 = 调度器 as unknown as Record<string, unknown>
   return { 调度器, 内部, emit }
 }

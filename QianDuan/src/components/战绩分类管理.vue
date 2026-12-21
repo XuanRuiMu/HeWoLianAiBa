@@ -241,6 +241,7 @@ function onPaiXuGengXin(xinLieBiao: ZhanJiFenLei[]): void {
 </script>
 
 <style scoped>
+
 .fenlei-guan-li-lan {
   display: flex;
   flex-direction: column;
@@ -366,6 +367,32 @@ function onPaiXuGengXin(xinLieBiao: ZhanJiFenLei[]): void {
   width: 42px;
   font-size: 24px;
   font-weight: 900;
+}
+
+.fenlei-bian-ji {
+  transition:
+    opacity var(--dongxiao-man) var(--quxian-biao-zhun),
+    transform var(--dongxiao-man) var(--quxian-tan-chu);
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .fenlei-bian-ji {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fenlei-bian-ji {
+    transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+  }
+
+  @starting-style {
+    .fenlei-bian-ji {
+      transform: none;
+    }
+  }
 }
 
 .fenlei-bian-ji {

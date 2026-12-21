@@ -107,7 +107,7 @@ describe('Y1 松手扶正过渡（根因：animation 填充值消失后 transiti
   it('基线保留 transform 过渡声明，回归时不会退化成瞬时归位', () => {
     const 过渡 = /(?:^|;)\s*transition\s*:\s*([^;]+)/.exec(基线内层)?.[1] ?? ''
     expect(过渡).toContain('transform')
-    expect(过渡).toMatch(/transform\s+[\d.]+m?s/)
+    expect(过渡).toMatch(/transform\s+var\(--dongxiao-biaozhun\)/)
   })
 
   it('起手关键帧与松手扶正关键帧严格互逆（首末帧互为镜像）', () => {
@@ -157,7 +157,7 @@ describe('Y1 松手扶正过渡（根因：animation 填充值消失后 transiti
   })
 
   it('扶正时长与脚本清类定时器同源——都取设计令牌，不写裸毫秒', () => {
-    expect(ZhanJiLuoWei.qingXieHaoMiao).toBe(220)
+    expect(ZhanJiLuoWei.qingXieHaoMiao).toBe(260)
     expect(战绩样式).toContain('var(--tuo-zhuai-qing-xie)')
     expect(战绩脚本).toContain('}, ZhanJiLuoWei.qingXieHaoMiao)')
     expect(战绩样式).not.toMatch(/animation:\s*kapian-[a-z-]+\s+\d+m?s/)
@@ -166,8 +166,8 @@ describe('Y1 松手扶正过渡（根因：animation 填充值消失后 transiti
   it('局部时长变量声明在卡片根上（拖拽克隆体无祖先链，变量必须跟着卡片自身走）并与 TS 常量逐值对齐', () => {
     const 卡片规则 = 规则体(基线上下文(), '.zhanji-kapian')
     const 时长 = /(?:^|;)\s*--tuo-zhuai-qing-xie\s*:\s*([^;]+)/.exec(卡片规则)?.[1].trim()
-    expect(时长, '变量必须声明在 .zhanji-kapian 上，克隆到 body 后仍生效').toBe('220ms')
-    expect(时长, '变量值必须等于 TS 常量').toBe(`${ZhanJiLuoWei.qingXieHaoMiao}ms`)
+    expect(时长, '变量必须声明在 .zhanji-kapian 上，克隆到 body 后仍生效').toBe('var(--dongxiao-man)')
+    expect(ZhanJiLuoWei.qingXieHaoMiao).toBe(260)
     expect(战绩源.match(/--tuo-zhuai-qing-xie\s*:/g)?.length, '只允许一处声明点').toBe(1)
   })
 })

@@ -1,3 +1,4 @@
+import { 格式化为时分, 补两位 } from '../utils/时间格式'
 import { AI配置 } from '../config/AI配置'
 import { huoQuFanYi } from '../config/translations'
 import { biaoQingBaoZhanShiWenBen, gouJianDanTiaoTuXiangKuai, meiTiZhanShiWenBen, shiTuXiangLeiBie } from './AI视觉辅助'
@@ -15,7 +16,7 @@ const 撤回追问人设词 = [
   '患得患失', '占有欲', '吃醋', '离不开',
 ]
 
-export function jiaoSeHuiZhuiWenCheHui(jiaoSe?: {
+function jiaoSeHuiZhuiWenCheHui(jiaoSe?: {
   xing_ge?: string | null
   yan_yu_feng_ge?: string | null
 }): boolean {
@@ -36,7 +37,7 @@ export function gouJianCheHuiFanYingQingXiang(jiaoSe?: {
 export const ZaiTiBiaoJiShuoMing =
   `内容里的方括号只是系统标的发送载体标记：图片=对方发了张图片，表情包=对方发了个表情包（方括号里冒号后面写着的短名，就是那张表情包的名字，双方各自发过哪一张都能凭它对上），语音(N秒)=对方发了条语音，视频、文件 同理，已撤回=那条被对方撤回。它们只在对方真的发来对应载体时才会出现在那一行里；对方发的是普通文字就只会是文字。这些标记不是对方说的话、不是对方的口头禅也不是昵称，不许自己数它们出现了几次，不许把没发来过的载体说成对方发过，更不许拿它们当梗反复引用。${CheHuiXinXiZhuRuJiLv}`
 
-export interface ZhuangZaiBuFen {
+interface ZhuangZaiBuFen {
   视频画面描述?: string | null
   视频转写文本?: string | null
   音频事件描述?: string | null
@@ -51,9 +52,9 @@ function shiShiPinWenjian(xiaoXi: DuiHuaLiShiXiang): boolean {
   )
 }
 
-export const YinYongZhanShiQianZhui = '引用'
+const YinYongZhanShiQianZhui = '引用'
 
-export type YinYongChaXun = (xiaoXiId: string) => DuiHuaLiShiXiang | null
+type YinYongChaXun = (xiaoXiId: string) => DuiHuaLiShiXiang | null
 
 export function gouJianYinYongChaXun(liShi: DuiHuaLiShiXiang[]): YinYongChaXun {
   const suo = new Map<string, DuiHuaLiShiXiang>()
@@ -94,8 +95,8 @@ export function zhanShiXiaoXiZhengWen(
   return yinYong ? `${yinYong}\n${zhengWen}` : zhengWen
 }
 
-export const WenJianKuaiKai = '<WEN_JIAN_ZHENG_WEN>'
-export const WenJianKuaiBi = '</WEN_JIAN_ZHENG_WEN>'
+const WenJianKuaiKai = '<WEN_JIAN_ZHENG_WEN>'
+const WenJianKuaiBi = '</WEN_JIAN_ZHENG_WEN>'
 
 function zhongHeFengLanNeiBiaoJi(wenBen: string): string {
   return wenBen
@@ -192,13 +193,13 @@ function zhanShiFenXiZaiTiZhengWen(xiaoXi: DuiHuaLiShiXiang, buFen?: ZhuangZaiBu
   return zhanShiZaiTiZhengWen(xiaoXi, buFen)
 }
 
-export interface LianFaJiaoDian {
+interface LianFaJiaoDian {
   xiaoXiLieBiao: DuiHuaLiShiXiang[]
   qiShiSuoYin: number
   jieShuSuoYin: number
 }
 
-export interface CheHuiYaoSu {
+interface CheHuiYaoSu {
   载体: string
   秒数: number | null
   原文: string
@@ -307,17 +308,6 @@ export function gouJianBenLunJiaoDianZhanShi(
     .join('\n')
 }
 
-export function guiFenZuiXinLianFaJiaoDian(liShi: DuiHuaLiShiXiang[]): LianFaJiaoDian | null {
-  let zuiHou = -1
-  for (let i = liShi.length - 1; i >= 0; i--) {
-    const xiang = liShi[i]
-    if (xiang.fa_song_zhe_lei_xing === 'yonghu') zuiHou = i
-    if (xiang.fa_song_zhe_lei_xing === 'jiaose') break
-  }
-  if (zuiHou < 0) return null
-  return { xiaoXiLieBiao: [liShi[zuiHou]], qiShiSuoYin: zuiHou, jieShuSuoYin: zuiHou }
-}
-
 export function gouJianLiShiYuBenLunFenQu(
   liShi: DuiHuaLiShiXiang[],
   quDongXiaoXiId?: string | null,
@@ -330,28 +320,7 @@ export function gouJianLiShiYuBenLunFenQu(
   }
 }
 
-export function quZuiXinYongHuXiaoXiXiang(
-  liShi: DuiHuaLiShiXiang[],
-): DuiHuaLiShiXiang | null {
-  for (let i = liShi.length - 1; i >= 0; i--) {
-    if (liShi[i].fa_song_zhe_lei_xing === 'yonghu') return liShi[i]
-  }
-  return null
-}
-
-export function quBenLunJiaoDianXiaoXiXiang(
-  liShi: DuiHuaLiShiXiang[],
-  quDongXiaoXiId?: string | null,
-): DuiHuaLiShiXiang | null {
-  if (quDongXiaoXiId) {
-    for (let i = liShi.length - 1; i >= 0; i--) {
-      if (liShi[i].id === quDongXiaoXiId && liShi[i].fa_song_zhe_lei_xing === 'yonghu') return liShi[i]
-    }
-  }
-  return quZuiXinYongHuXiaoXiXiang(liShi)
-}
-
-export interface LiShiFenQu {
+interface LiShiFenQu {
   背景: DuiHuaLiShiXiang[]
   焦点: DuiHuaLiShiXiang | null
 }
@@ -366,10 +335,6 @@ export function fenGeZuiXinYongHuXiaoXi(liShi: DuiHuaLiShiXiang[]): LiShiFenQu {
 }
 
 const BenLunJianGeZuiDiHaoMiao = 2 * 60 * 60 * 1000
-
-function buQiLiangWei(zhi: number): string {
-  return String(zhi).padStart(2, '0')
-}
 
 function quXiaoXiHaoMiao(xiaoXi: DuiHuaLiShiXiang): number | null {
   const chuo = Number(xiaoXi.shi_jian_chuo)
@@ -423,12 +388,12 @@ export function zhanShiXiaoXiShiJian(
     ? '今天'
     : chaTian === 1
       ? '昨天'
-      : `${buQiLiangWei(shiKe.getMonth() + 1)}-${buQiLiangWei(shiKe.getDate())}`
-  const shiFen = `${buQiLiangWei(shiKe.getHours())}:${buQiLiangWei(shiKe.getMinutes())}`
+      : `${补两位(shiKe.getMonth() + 1)}-${补两位(shiKe.getDate())}`
+  const shiFen = 格式化为时分(shiKe)
   return `${riQi} ${shiFen} · ${quXiangDuiShiJianWenBen(xianZai.getTime() - haoMiao)}`
 }
 
-export interface BenLunJianGe {
+interface BenLunJianGe {
   毫秒: number
   文本: string
 }
@@ -460,7 +425,7 @@ export function gouJianBenLunJianGeTiShi(
   ].join('\n')
 }
 
-export interface LiShiXuanXiang {
+interface LiShiXuanXiang {
   角色名: string
   用户名: string
   最多条数?: number
@@ -505,10 +470,10 @@ export function zhanShiLiShiWenBen(
 }
 
 
-export const 说话者标记左 = '⟦'
-export const 说话者标记右 = '⟧'
-export const 可见换行符 = '␤'
-export const 可见制表符 = '␉'
+const 说话者标记左 = '⟦'
+const 说话者标记右 = '⟧'
+const 可见换行符 = '␤'
+const 可见制表符 = '␉'
 
 const 三方标记正则 = /<<<[^<>\n]{0,60}>>>/g
 const 说话者标记正则 = /[⟦⟧]/g
@@ -520,7 +485,7 @@ export function 清理伪造标记(wenBen: unknown): string {
     .replace(说话者标记正则, '')
 }
 
-export function 单行化(wenBen: unknown): string {
+function 单行化(wenBen: unknown): string {
   return String(wenBen ?? '')
     .replace(隐形控制字符正则, '')
     .replace(/\r\n|\r|\n/g, 可见换行符)
@@ -565,7 +530,7 @@ export function 渲染单行历史(
     .join('\n')
 }
 
-export function quBenLunDengDaiHuiFuXiang(liShi: DuiHuaLiShiXiang[]): DuiHuaLiShiXiang[] {
+function quBenLunDengDaiHuiFuXiang(liShi: DuiHuaLiShiXiang[]): DuiHuaLiShiXiang[] {
   let qi = liShi.length
   while (qi > 0 && liShi[qi - 1].fa_song_zhe_lei_xing === 'yonghu') qi--
   return liShi.slice(qi)

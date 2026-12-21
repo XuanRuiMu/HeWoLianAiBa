@@ -19,7 +19,7 @@ const 全角数字 = /[０-９]/g
 const 段号带引文 = /第\s*[\d０-９]{1,3}\s*(?:[～~\-–—至到]\s*[\d０-９]{1,3}\s*)?段\s*[『「“"]([^』」”"]*)[』」”"]/g
 const 段号引用 = /第\s*[\d０-９]{1,3}\s*(?:[～~\-–—至到]\s*[\d０-９]{1,3}\s*)?段/g
 
-export function 抹去段号引用(文本: string): string {
+function 抹去段号引用(文本: string): string {
   if (!文本) return ''
   return 半角数字(文本)
     .replace(段号带引文, '「$1」')

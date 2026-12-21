@@ -33,8 +33,8 @@ function zaoChuCan(
 ): 消息信息 {
   return {
     id,
-    hui_hua_id: 'j-1',
-    fa_song_zhe_id: 'u-1',
+    hui_hua_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    fa_song_zhe_id: '11111111-1111-4111-8111-111111111111',
     fa_song_zhe_lei_xing: 'yonghu',
     ai_biao_shi: false,
     nei_rong,
@@ -52,9 +52,9 @@ describe('FP-A 聊天证据整理：撤回原文带标记进入证据段', () =>
       yi_che_hui: true,
       neiRongYuanWen: '撤回不等于空消息',
     })
-    const qian = zaoXiaoXi('u-1', '我昨天', { shi_jian_chuo: Date.parse('2026-09-01T23:59:40+08:00') })
+    const qian = zaoXiaoXi('11111111-1111-4111-8111-111111111111', '我昨天', { shi_jian_chuo: Date.parse('2026-09-01T23:59:40+08:00') })
     const cheHuiShi = { ...cheHui, shi_jian_chuo: Date.parse('2026-09-01T23:59:50+08:00') }
-    const hou = zaoXiaoXi('u-2', '没睡好', { shi_jian_chuo: Date.parse('2026-09-03T00:01:00+08:00') })
+    const hou = zaoXiaoXi('22222222-2222-4222-8222-222222222222', '没睡好', { shi_jian_chuo: Date.parse('2026-09-03T00:01:00+08:00') })
 
     const jieGuo = zhengLiLiaoTianZhengJu([qian, cheHuiShi, hou])
 
@@ -123,7 +123,7 @@ describe('FP-A 出站剥离：撤回原文不透出到客户端', () => {
       yi_che_hui: true,
       neiRongYuanWen: '绝密原文',
     })
-    const jieGuo = await shouKouXiaoXiYunYingZiDuan(chuCan, 'u-1')
+    const jieGuo = await shouKouXiaoXiYunYingZiDuan(chuCan, '11111111-1111-4111-8111-111111111111')
     expect(jieGuo).toBeDefined()
     expect(jieGuo!.nei_rong).toBe(CheHuiWenAn)
     expect('neiRongYuanWen' in jieGuo!).toBe(false)
@@ -134,8 +134,8 @@ describe('FP-A 出站剥离：撤回原文不透出到客户端', () => {
 
   it('列表收口对撤回消息同样剥离，非撤回不受影响', async () => {
     const cheHui = zaoChuCan('w-1', CheHuiWenAn, { yi_che_hui: true, neiRongYuanWen: '绝密原文' })
-    const zhengChang = zaoChuCan('u-1', '正常一句')
-    const jieGuo = await shouKouXiaoXiLieBiaoYunYingZiDuan([cheHui, zhengChang], 'u-1')
+    const zhengChang = zaoChuCan('11111111-1111-4111-8111-111111111111', '正常一句')
+    const jieGuo = await shouKouXiaoXiLieBiaoYunYingZiDuan([cheHui, zhengChang], '11111111-1111-4111-8111-111111111111')
     expect(jieGuo).toHaveLength(2)
     expect(jieGuo[0].nei_rong).toBe(CheHuiWenAn)
     expect('neiRongYuanWen' in jieGuo[0]).toBe(false)
@@ -146,13 +146,13 @@ describe('FP-A 出站剥离：撤回原文不透出到客户端', () => {
 
 describe('FP-A 复盘：撤回消息参与证据但不生成独立点评', () => {
   it('zhengLiFuPanXiaoXi 保留撤回原文段并标 yi_che_hui，纯撤回段在过滤时被排除', () => {
-    const zhengChang = zaoChuCan('u-1', '今天很烦', { shi_jian_chuo: Date.parse('2026-10-28T12:00:00.000Z') })
+    const zhengChang = zaoChuCan('11111111-1111-4111-8111-111111111111', '今天很烦', { shi_jian_chuo: Date.parse('2026-10-28T12:00:00.000Z') })
     const cheHui = zaoChuCan('w-1', CheHuiWenAn, {
       yi_che_hui: true,
       neiRongYuanWen: '撤回前的狠话',
       shi_jian_chuo: Date.parse('2026-10-28T12:00:10.000Z'),
     })
-    const hou = zaoChuCan('u-2', '你没回我', { shi_jian_chuo: Date.parse('2026-10-28T12:01:00.000Z') })
+    const hou = zaoChuCan('22222222-2222-4222-8222-222222222222', '你没回我', { shi_jian_chuo: Date.parse('2026-10-28T12:01:00.000Z') })
 
     const jieGuo = zhengLiFuPanXiaoXi([zhengChang, cheHui, hou])
     const cheHuiDuan = jieGuo.duanLieBiao.find((d) => d.yi_che_hui === true)
@@ -178,7 +178,7 @@ describe('FP-A 复盘：撤回消息参与证据但不生成独立点评', () =>
 describe('FP-A 军师证据：撤回原文按玩家可见面隔离', () => {
   it('撤回消息只以撤回提示进入证据，原文一个字都不带', () => {
     const cheHui = zaoChuCan('w-1', CheHuiWenAn, { yi_che_hui: true, neiRongYuanWen: '撤回的话' })
-    const zhengChang = zaoChuCan('u-1', '正常一句')
+    const zhengChang = zaoChuCan('11111111-1111-4111-8111-111111111111', '正常一句')
     const shuRu = 整理军师输入([cheHui, zhengChang])
     expect(shuRu.可分析).toBe(true)
     expect(shuRu.证据段).toHaveLength(2)

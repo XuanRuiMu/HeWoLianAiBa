@@ -2,8 +2,8 @@ import { huoQuFanYi } from '@/config/翻译表'
 import { huoQuQiPaoDingYi, type QiPaoYuShe } from '@/config/气泡主题'
 import { EmojiZitiDui } from './表情包库'
 
-export const ZhanBaoKuan = 1080
-export const ZhanBaoGao = 1440
+const ZhanBaoKuan = 1080
+const ZhanBaoGao = 1440
 
 const BianJu = 72
 const NeiKuan = ZhanBaoKuan - BianJu * 2

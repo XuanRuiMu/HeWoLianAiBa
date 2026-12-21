@@ -123,13 +123,6 @@ export function huoQuMeiTiQianMingMiYao(): string {
   return meiTiQianMingMiYaoHuanCun
 }
 
-export function chongZhiMeiTiQianMingMiYao(): void {
-  if (meiTiQianMingMiYaoHuanCun) {
-    meiTiQianMingMiYaoHuanCun = null
-  }
-  meiTiQianMingMiYaoHuanCun = null
-}
-
 void YunXuQianMingSuanFa
 
 async function queBaoMuLu(cunZai: string): Promise<void> {
@@ -144,11 +137,10 @@ async function qingChuWenJian(luJing: string): Promise<void> {
   try {
     await fs.promises.unlink(luJing)
   } catch {
-    // 文件不存在或已被并发清理，忽略
   }
 }
 
-export async function zhiXingBingDuSaoMiao(linShiLuJing: string): Promise<void> {
+async function zhiXingBingDuSaoMiao(linShiLuJing: string): Promise<void> {
   const qiYong = peiZhi.bingDuSaoMiaoShengChanMoRen
   const saoMiao = { ...peiZhi.bingDuSaoMiao, qiYong }
   if (!saoMiao.qiYong || saoMiao.fuWuUrl.trim() === '') return
@@ -426,7 +418,7 @@ export async function cheXiaoYongHuMeiTiQianMing(用户ID: string): Promise<void
   await redis.set(huoQuMeiTiCheXiaoJian(用户ID), String(Date.now()), 'EX', 30 * 24 * 60 * 60)
 }
 
-export const MeiTiKeDuYuJu = `
+const MeiTiKeDuYuJu = `
 SELECT 1
   FROM "媒体文件" mf
  WHERE mf."SHA256" = $1
@@ -451,7 +443,7 @@ SELECT 1
    )
  LIMIT 1`
 
-export async function yanZhengMeiTiKeDu(meiTiSha: string, 用户ID: string): Promise<boolean> {
+async function yanZhengMeiTiKeDu(meiTiSha: string, 用户ID: string): Promise<boolean> {
   const jieGuo = await 数据库.query(MeiTiKeDuYuJu, [meiTiSha, 用户ID])
   return jieGuo.rows.length > 0
 }
@@ -494,7 +486,7 @@ export async function shanChuMeiTiWenJian(sha256: string): Promise<void> {
   await 删除媒体文件(sha256)
 }
 
-export interface MeiTiHuiShouJieGuo {
+interface MeiTiHuiShouJieGuo {
   shan_chu_hang_shu: number
   dai_qing_wen_jian: string[]
 }

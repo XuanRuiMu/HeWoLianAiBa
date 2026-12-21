@@ -6,11 +6,11 @@ import { huoQuFanYi, huoQuFanYiMiaoShu } from '../config/translations'
 import { chuangJianTongZhi } from './通知'
 import { jiLuShenJiRiZhi } from './审计日志'
 
-export type FengJinJiBie = 'zheng_chang' | 'feng_jin_1_fen' | 'feng_jin_1_tian' | 'yong_feng'
+type FengJinJiBie = 'zheng_chang' | 'feng_jin_1_fen' | 'feng_jin_1_tian' | 'yong_feng'
 
-export type ShenSuZhuangTai = 'wu' | 'shen_su_zhong' | 'yi_jie_chu' | 'bo_hui'
+type ShenSuZhuangTai = 'wu' | 'shen_su_zhong' | 'yi_jie_chu' | 'bo_hui'
 
-export interface ZhangHaoFengJinZhuangTai {
+interface ZhangHaoFengJinZhuangTai {
   beiFengJin: boolean
   jiBie: FengJinJiBie
   weiGuiCiShu: number
@@ -106,7 +106,7 @@ export async function chaXunZhangHaoFengJin(用户ID: string): Promise<ZhangHaoF
   return { beiFengJin: false, jiBie: 'zheng_chang', weiGuiCiShu: ciShu, jieFengShiJian: null, yuanYin, shenSuZhuangTai: shenSu }
 }
 
-export interface WeiGuiJiLuJieGuo {
+interface WeiGuiJiLuJieGuo {
   ciShu: number
   jiBie: FengJinJiBie
   jieFengShiJian: Date | null
@@ -159,7 +159,6 @@ export async function jiLuZhangHaoWeiGui(canShu: {
   try {
     await redis.set(`${ZhangHaoWeiGuiQianZhui}${用户ID}`, String(ciShu), 'PX', WeiGuiJiShuYouXiaoHaoMiao)
   } catch {
-    /* 缓存回写失败不阻断封禁 */
   }
   try {
     const { cheXiaoYongHuMeiTiQianMing } = await import('./媒体存储')
@@ -174,7 +173,6 @@ export async function jiLuZhangHaoWeiGui(canShu: {
       nei_rong: fengJinTongZhiZhengWen(ciShu, jiBie, jieFengShiJian),
     })
   } catch {
-    /* 通知失败不阻断封禁 */
   }
   try {
     await jiLuShenJiRiZhi({
@@ -185,29 +183,8 @@ export async function jiLuZhangHaoWeiGui(canShu: {
       lei_xing: '安全',
     })
   } catch {
-    /* 审计失败不阻断封禁 */
   }
   return { ciShu, jiBie, jieFengShiJian }
-}
-
-export async function cheHuiWeiGuiXiaoXi(
-  biaoLeiXing: 'liaoTian' | 'haoYou',
-  xiaoXiId: string,
-): Promise<boolean> {
-  try {
-    if (biaoLeiXing === 'liaoTian') {
-      const gengXin = await 数据库.query(
-        `UPDATE "消息" SET "已撤回" = true, "撤回时间" = NOW(), "原始内容" = "内容" WHERE "ID" = $1 AND "已撤回" = false`,
-        [xiaoXiId],
-      )
-      return (gengXin.rowCount || 0) > 0
-    }
-    const gengXin = await 数据库.query(`UPDATE "好友消息" SET "撤回" = TRUE WHERE "ID" = $1 AND "撤回" = FALSE`, [xiaoXiId])
-    return (gengXin.rowCount || 0) > 0
-  } catch (cuoWu) {
-    debug日志.error('账号封禁', '撤回违规消息失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
-    return false
-  }
 }
 
 export async function tiJiaoShenSu(用户ID: string, liYou: string): Promise<{ cheng_gong: boolean; ti_shi?: string }> {
@@ -233,7 +210,6 @@ export async function shenHeShenSu(
     try {
       await redis.del(`${ZhangHaoWeiGuiQianZhui}${muBiaoId}`)
     } catch {
-      /* 缓存清理失败不阻断 */
     }
     await chuangJianTongZhi({
       jie_shou_zhe_id: muBiaoId,

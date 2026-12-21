@@ -1,4 +1,4 @@
-export interface HeBingXiaoXiXiang {
+interface HeBingXiaoXiXiang {
   id: string
   shi_jian_chuo: number
 }

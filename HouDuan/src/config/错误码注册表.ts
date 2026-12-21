@@ -80,11 +80,11 @@ export const JiuDaiMa = {
 } as const
 
 export type CuoWuDaiMa = typeof CuoWuDaiMa[keyof typeof CuoWuDaiMa]
-export type CuoWuJieMian = string
+type CuoWuJieMian = string
 export type 战绩分类错误代码 = Extract<CuoWuDaiMa, `ZHAN_JI_${string}`>
-export type JiaoSeShengChengCuoWuDaiMa = Extract<CuoWuDaiMa, `ROLE_GENERATION_${string}`>
+type JiaoSeShengChengCuoWuDaiMa = Extract<CuoWuDaiMa, `ROLE_GENERATION_${string}`>
 
-export interface CuoWuXianRong {
+interface CuoWuXianRong {
   code: CuoWuDaiMa
   jieMian: CuoWuJieMian
   httpStatus: number

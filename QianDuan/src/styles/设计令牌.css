@@ -49,8 +49,10 @@
   --quxian-tan-chu: cubic-bezier(0.16, 1, 0.3, 1);
   --quxian-ruan: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --quxian-huan-ying: cubic-bezier(0.22, 1, 0.36, 1);
-  --moshi-kapian-dong-xiao: 240ms;
-  --zhuye-wen-zi-yan-shi: 200ms;
+  --guodu-danchu: 320ms;
+  --guodu-modian-zhouqi: 1200ms;
+  --moshi-kapian-dong-xiao: var(--dongxiao-man);
+  --zhuye-wen-zi-yan-shi: var(--dongxiao-biaozhun);
   --shuru-gao-liang-shi-chang: 840ms;
   --shuru-gao-liang-tui-chu-shi-chang: 800ms;
   --gou-xuan-chi-cun: 18px;
@@ -86,7 +88,7 @@
   --wai-guan-re-ku: 44px;
   --shuru-kongzhi-gao-du: 35px;
   --shuru-tubiao-chicun: var(--shuru-kongzhi-gao-du);
-  --shuru-changtai-gao-du: calc(var(--shuru-kuang-zihao) * var(--shuru-kuang-hangao) * 2 + var(--shuru-kuang-shang-xia-neidian) * 2);
+  --shuru-changtai-gao-du: calc(var(--shuru-kuang-zihao) * var(--shuru-kuang-hangao) + var(--shuru-kuang-shang-xia-neidian) * 2);
   --shuru-tiao-zong-gao: calc(var(--shuru-changtai-gao-du) + var(--shuru-kuang-biankuang) * 2);
   --luyin-qipao-kuan: 162px;
   --luyin-qipao-gao: 71px;
@@ -98,7 +100,9 @@
   --luyin-bo-xing-tiao-kuan: 2px;
   --luyin-qipao-tianchong: #3eb575;
   --luyin-bo-xing-se: #1f5a3a;
-  --shuru-zhan-kai-gao-du: calc(var(--shi-jiao-kou-gao-du) * 0.5);
+  --shuru-zhan-kai-gao-du: calc(var(--shi-jiao-kou-gao-du) - var(--shuru-tiao-zong-gao) - var(--anquan-quyu-xia));
+  --shuru-zhan-kai-dangqian: var(--shuru-zhan-kai-gao-du);
+  --shuru-gao-du-guodu: var(--dongxiao-biaozhun);
   --shuru-tubiao-glyph-chicun: 22px;
   --shuru-zhan-kai-kuan-du: 24px;
   --shuru-zhan-kai-tubiao: 18px;
@@ -239,7 +243,7 @@
   --yuyin-jindu-yuandian-bofang: #1a73e8;
   --yuyin-jindu-yuandian-jingtai: #9e9e9e;
   --yuyin-yinliang-yuandian: hsl(27.5 92% 60%);
-  --yuyin-jindu-yuandian-bian-hua-shi-chang: 160ms;
+  --yuyin-jindu-yuandian-bian-hua-shi-chang: var(--dongxiao-biaozhun);
   --yuyin-jindu-zui-xiao-kuan: 60px;
   --yuyin-zui-da-kuan: min(260px, 68vw);
   --yuyin-kongzhi-chicun: 28px;
@@ -278,7 +282,7 @@
   --wenjian-se-yinshipin: #7c3aed;
   
   --renzheng-qiehuan-weiyi: 110%;
-  --renzheng-qiehuan-shi-chang: 0.5s;
+  --renzheng-qiehuan-shi-chang: var(--dongxiao-te-man);
   --renzheng-gundong-yuan-jiao: 8px;
   --renzheng-dingge-guang-yun: 0 0 32px rgba(201, 169, 106, 0.45);
   --renzheng-gundong-huakuai-kuan: 3px;
@@ -291,7 +295,7 @@
   --renzheng-ka-nei-bian-ju: calc(var(--renzheng-ka-bian-kuan) + var(--renzheng-ka-nei-xian-pian-yi));
   --renzheng-shan-guang-qi-jiao: 93deg;
   --qu-xiao-jia-shen: 0.82;
-  --deng-lu-shi-xu: 0.25s;
+  --deng-lu-shi-xu: var(--dongxiao-man);
   --zhao-hui-ju-ke-kuan: 420px;
   --zhao-hui-jin-du-jian-ju: var(--jiange-zhong);
   --zhao-hui-jin-du-xia-ju: var(--jiange-12);

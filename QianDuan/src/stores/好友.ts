@@ -10,7 +10,7 @@ import {
   type HaoYouXiang,
 } from '@/api/社交'
 
-export interface HaoYouFenZuXiang {
+interface HaoYouFenZuXiang {
   shouZiMu: string
   lieBiao: HaoYouXiang[]
 }

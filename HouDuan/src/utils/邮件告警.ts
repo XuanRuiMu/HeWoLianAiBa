@@ -3,8 +3,7 @@ import type { Transporter } from 'nodemailer'
 import { peiZhi } from '../config'
 import { xieRuRiZhi } from './debug日志'
 
-
-export interface GaoJingYouJian {
+interface GaoJingYouJian {
   biao_ti: string
   nei_rong: string
 }
@@ -13,14 +12,6 @@ let chuanShuQi: Transporter | null = null
 let ceShiFaSongGouZi: ((youJian: GaoJingYouJian) => Promise<boolean>) | null = null
 
 const lengQueBiao = new Map<string, number>()
-
-export function sheZhiGaoJingCeShiGouZi(gouZi: ((youJian: GaoJingYouJian) => Promise<boolean>) | null): void {
-  ceShiFaSongGouZi = gouZi
-}
-
-export function chongZhiGaoJingLengQue(): void {
-  lengQueBiao.clear()
-}
 
 function huoQuChuanShuQi(): Transporter | null {
   if (chuanShuQi) return chuanShuQi
@@ -91,7 +82,6 @@ export async function faSongGaoJing(
   }
 }
 
-
 let lianXuShiBaiCiShu = 0
 
 function huoQuYuDongNeiRong(ciShu: number, zuiJinCuoWu?: string): string {
@@ -118,38 +108,3 @@ export async function jiLuAIShiBai(cuoWuXinXi?: string): Promise<void> {
   )
 }
 
-export type GaoJingJiBie = 'P1' | 'P2' | 'P3' | 'P4'
-
-const GaoJingShengJiBiao: Record<GaoJingJiBie, { lengQueHaoMiao: number; shengJiHou: GaoJingJiBie | null }> = {
-  P4: { lengQueHaoMiao: 60 * 60 * 1000, shengJiHou: 'P3' },
-  P3: { lengQueHaoMiao: 30 * 60 * 1000, shengJiHou: 'P2' },
-  P2: { lengQueHaoMiao: 15 * 60 * 1000, shengJiHou: 'P1' },
-  P1: { lengQueHaoMiao: 5 * 60 * 1000, shengJiHou: null },
-}
-
-const fenJiLengQueBiao = new Map<string, number>()
-
-function huoQuFenJiJian(jiBie: GaoJingJiBie, jian: string): string {
-  return `${jiBie}:${jian}`
-}
-
-export async function faSongFenJiGaoJing(
-  jiBie: GaoJingJiBie,
-  jian: string,
-  biaoTi: string,
-  neiRong: string,
-): Promise<boolean> {
-  const peiZhiXiang = GaoJingShengJiBiao[jiBie]
-  const fenJiJian = huoQuFenJiJian(jiBie, jian)
-  const shangCi = fenJiLengQueBiao.get(fenJiJian)
-  if (shangCi && Date.now() - shangCi < peiZhiXiang.lengQueHaoMiao) {
-    return false
-  }
-  fenJiLengQueBiao.set(fenJiJian, Date.now())
-  const jieGuo = await faSongGaoJing(fenJiJian, `[${jiBie}]${biaoTi}`, neiRong, peiZhiXiang.lengQueHaoMiao)
-  if (!jieGuo && peiZhiXiang.shengJiHou) {
-    const shengJi = peiZhiXiang.shengJiHou
-    return faSongGaoJing(huoQuFenJiJian(shengJi, jian), `[${shengJi}]${biaoTi}（升级）`, neiRong)
-  }
-  return jieGuo
-}

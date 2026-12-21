@@ -28,7 +28,7 @@ describe('好感度累计变化持久化读取', () => {
         },
       ],
     })
-    const 结果 = await huoQuHaoGanDuLeiJiBianHua('u-1', 'j-1')
+    const 结果 = await huoQuHaoGanDuLeiJiBianHua('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(结果).toEqual({
       lun_ci_shu: 12,
       xin_ren_du_bian_hua: 18,
@@ -40,12 +40,12 @@ describe('好感度累计变化持久化读取', () => {
     const [语句, 参数] = 查询.mock.calls[0]
     expect(语句).toContain('FROM "好感度变化历史"')
     expect(语句).toContain('WHERE "用户ID" = $1 AND "角色ID" = $2')
-    expect(参数).toEqual(['u-1', 'j-1'])
+    expect(参数).toEqual(['11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'])
   })
 
   it('只查询表里真实存在的列，不引用来源等表外字段', async () => {
     查询.mockResolvedValueOnce({ rows: [] })
-    await huoQuHaoGanDuLeiJiBianHua('u-4', 'j-4')
+    await huoQuHaoGanDuLeiJiBianHua('44444444-4444-4444-8444-444444444444', 'dddddddd-dddd-4ddd-8ddd-dddddddddddd')
     const [语句] = 查询.mock.calls[0] as [string]
     const 表列 = new Set([
       '好感度变化历史',
@@ -73,7 +73,7 @@ describe('好感度累计变化持久化读取', () => {
 
   it('来源过滤依赖迁移 065 提供的来源列，只统计聊天产生的变化', async () => {
     查询.mockResolvedValueOnce({ rows: [] })
-    await huoQuHaoGanDuLeiJiBianHua('u-5', 'j-5')
+    await huoQuHaoGanDuLeiJiBianHua('55555555-5555-4555-8555-555555555555', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee')
     const [语句] = 查询.mock.calls[0] as [string]
     expect(语句).toContain(`"来源" = 'liaotian'`)
     const 迁移 = readFileSync(
@@ -90,7 +90,7 @@ describe('好感度累计变化持久化读取', () => {
 
   it('没有历史时返回稳定零值，不返回 null 或字符串', async () => {
     查询.mockResolvedValueOnce({ rows: [] })
-    expect(await huoQuHaoGanDuLeiJiBianHua('u-2', 'j-2')).toEqual({
+    expect(await huoQuHaoGanDuLeiJiBianHua('22222222-2222-4222-8222-222222222222', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).toEqual({
       lun_ci_shu: 0,
       xin_ren_du_bian_hua: 0,
       qin_mi_du_bian_hua: 0,
@@ -113,7 +113,7 @@ describe('好感度累计变化持久化读取', () => {
         },
       ],
     })
-    const 结果 = await huoQuHaoGanDuLeiJiBianHua('u-3', 'j-3')
+    const 结果 = await huoQuHaoGanDuLeiJiBianHua('33333333-3333-4333-8333-333333333333', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')
     expect(结果).toEqual({
       lun_ci_shu: 0,
       xin_ren_du_bian_hua: 0,

@@ -1,10 +1,10 @@
 import { appendFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
-export const 语料问题标签 = ['无关联追问', '演人设丢上下文', '长篇建议', '无理由拒绝', '空回应', '语义偏差'] as const
+const 语料问题标签 = ['无关联追问', '演人设丢上下文', '长篇建议', '无理由拒绝', '空回应', '语义偏差'] as const
 export type 问题标签 = typeof 语料问题标签[number]
 
-export interface 真人轮次 {
+interface 真人轮次 {
   A原话: string
   真人B原话: string
 }
@@ -22,7 +22,7 @@ export interface 语义评审轮次 {
   理由: string
 }
 
-export interface 回放轮次记录 {
+interface 回放轮次记录 {
   类型: '逐轮'
   运行ID: string
   时间: string
@@ -172,7 +172,7 @@ export function 汇总问题标签(评审列表: readonly { 问题标签: readon
   return 汇总
 }
 
-export interface 回放记录器 {
+interface 回放记录器 {
   记录轮次(记录: Omit<回放轮次记录, '类型' | '运行ID' | '时间'>): void
   写入(记录: Record<string, unknown>): void
 }

@@ -2,7 +2,7 @@ import { debug日志 } from '../utils/debug日志'
 import { huoQuYinPinShiJianMiaoShuZhiJie } from './语音理解调用'
 import { 数据库 } from '../数据库'
 
-export interface YuYinKeDuCanShu {
+interface YuYinKeDuCanShu {
   zhuanXieWenBen?: string | null
   yinPinShiJianMiaoShu?: string | null
   shiChangHaoMiao?: number | null
@@ -36,12 +36,6 @@ export function gouJianYuYinKeDuWenBen(canShu: YuYinKeDuCanShu): string {
   if (zhuanXie) return `[语音转写：${zhuanXie}]${shiChang}`
   if (shiJian) return `[语音：${shiJian}]${shiChang}`
   return shiChang ? `[语音]${shiChang}` : '[语音]'
-}
-
-export function rongHeYuYinXiaoXiNeiRong(neiRong: string | null | undefined, meiTiMiaoShu: string | null, canShu?: { shiChangHaoMiao?: number | null }): string {
-  const zhuanXie = qingXiWenBen(neiRong, 500)
-  if (!zhuanXie) return meiTiMiaoShu || '[语音]'
-  return gouJianYuYinKeDuWenBen({ zhuanXieWenBen: zhuanXie, yinPinShiJianMiaoShu: null, shiChangHaoMiao: canShu?.shiChangHaoMiao ?? null })
 }
 
 const YinPinShiJianBiaoQian: Array<{ moShi: RegExp; mingCheng: string }> = [

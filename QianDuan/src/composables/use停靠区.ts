@@ -12,11 +12,3 @@ export function 面板档提升(emoji: boolean, gengDuo: boolean): 面板档 {
   if (gengDuo) return 'er'
   return 'wu'
 }
-
-export function use停靠高(
-  自然高: Ref<number>,
-  档: Ref<面板档>,
-  键盘高: Readonly<Ref<number>>,
-) {
-  return computed(() => 计算面板高(自然高.value, 档.value, 键盘高.value))
-}

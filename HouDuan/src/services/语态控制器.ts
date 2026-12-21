@@ -1,6 +1,6 @@
 export type YuTai = '接内容' | '说自己' | '极短' | '另起' | '澄清' | '安排'
 
-export type ChuFaLei = '纯应答' | '是非问' | '分享' | '收尾'
+type ChuFaLei = '纯应答' | '是非问' | '分享' | '收尾'
 
 const ChunYingDaBaiMingDan = [
   '嗯', '嗯嗯', '恩', '恩恩', '嗯哪', '好', '好的', '好滴', '好呀', '好嘞', '好吧',
@@ -28,7 +28,7 @@ export function shiShouWei(触发: string): boolean {
 
 const XiaoShuCi = /[\s，。、！？!?,.~～…\-—：:；;"'“”‘’()（）【】\[\]\u{1F602}\u{1F923}\u{1F605}\u{1F64F}\u{1F44D}\u2764]/gu
 
-export function xiXiChuFa(触发: string): string {
+function xiXiChuFa(触发: string): string {
   return (触发 || '').replace(XiaoShuCi, '').replace(/[hH]{3,}/g, '').replace(/哈{2,}/g, '').trim()
 }
 
@@ -48,19 +48,12 @@ export function panChuFaLei(触发: string): ChuFaLei {
   return '分享'
 }
 
-// 对方在直接问你一件事（近况、状态、事实）。
-// 这种时候必须先回答，不能先确认「是不是在叫我」——
-// 真人被问「你最近在忙些啥」是直接答近况，不是反问一句。
 const ZAI_WEN_WO = /你(最近|这阵|这会儿|刚才|平时|眼下)?(在忙|在干嘛|在干什么|在做啥|忙啥|忙什么|最近咋|怎么样|干啥呢)|你(是|是不是|叫什么|多大|几岁|在哪|哪儿|做什么|干什么|上班|上学)/
 
 export function duiFangZaiWenNi(触发: string): boolean {
   return ZAI_WEN_WO.test(触发 || '')
 }
 
-// 用户直接问本人近况时由语态层固定接内容，其余消息先按内容分类再抽样。
-// 基准另起概率：纯应答 8.33%、是非问 2.13%、分享 2.97%、收尾 17.65%。
-// 人格系数 0.5–2.5 只调整另起；系数 1 时分享仍以接内容为主，
-// 收尾另起在系数 2 以上封顶为 25%，全部另起都先承接对方本轮消息。
 const QUAN_ZHONG_JI_REN: Record<ChuFaLei, Array<[YuTai, number]>> = {
   纯应答: [['极短', 30], ['接内容', 16], ['说自己', 10], ['安排', 8], ['澄清', 2], ['另起', 6]],
   是非问: [['极短', 48], ['接内容', 26], ['说自己', 12], ['安排', 4], ['澄清', 2], ['另起', 2]],
@@ -68,7 +61,7 @@ const QUAN_ZHONG_JI_REN: Record<ChuFaLei, Array<[YuTai, number]>> = {
   收尾: [['另起', 15], ['极短', 24], ['接内容', 22], ['说自己', 14], ['安排', 8], ['澄清', 2]],
 }
 
-export interface YuTaiQingXiang {
+interface YuTaiQingXiang {
   ieLeiXing?: string
   reShenLeiXing?: string
   shiFouZhaXing?: boolean
@@ -148,10 +141,6 @@ export function shengChengZaiMang(是学生: boolean, 随机: () => number = Mat
   return Array.from(出)
 }
 
-// 从角色人设里抽「这个人最近在忙什么」。
-// 通用池（shengChengZaiMang）里的事项与角色无关，一旦被说出口就等于凭空编造这段人生，
-// 实测出现过「九点南滨路」「明晚打两局台球」「想吃火锅」这类不在人设里的具体安排。
-// 人设里有的日常（爱好、作息、身份、专业）才是这个人真的在做的事。
 export function shengChengZaiMangZiRenShe(
   jiaoSe: { xi_hao?: string[]; shi_jie_xin_xi?: Record<string, unknown>; shen_fen?: string; zhi_ye?: string },
   随机: () => number = Math.random,

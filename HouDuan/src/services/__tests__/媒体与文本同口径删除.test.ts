@@ -34,8 +34,9 @@ vi.mock('../../socket/io', () => ({
   sheZhiIo: vi.fn(),
 }))
 
-vi.mock('../公开编号', () => ({
-  huoQuJiaoSeBianHao: vi.fn(async () => 'dui-wai-1'),
+vi.mock('../公开编号', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../公开编号')>()),
+  huoQuJiaoSeBianHao: vi.fn(async () => 'JS0000000000000001'),
 }))
 
 import { 作废未送达用户消息 } from '../消息'

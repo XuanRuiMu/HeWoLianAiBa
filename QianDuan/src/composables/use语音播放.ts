@@ -342,7 +342,7 @@ export function jiXuDangQianYuYin(): boolean {
   return true
 }
 
-export function qieHuanDangQianYuYin(): boolean {
+function qieHuanDangQianYuYin(): boolean {
   if (!dangQianKongZhi) return false
   return dangQianKongZhi.boFangZhong() ? zanTingDangQianYuYin() : jiXuDangQianYuYin()
 }

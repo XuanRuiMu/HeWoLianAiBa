@@ -1,5 +1,5 @@
 <template>
-  <div class="paihang-yemian">
+  <div ref="页根" class="paihang-yemian">
     <header class="yemian-tou">
       <div class="tou-zhu">
         <button class="fanhui-lianjie dian-ji-qu-44" type="button" @click="fanHui">
@@ -140,8 +140,11 @@ import {
   tiaoZhanZuBieLieBiao,
   type FanYeGuoDuMing,
 } from '@/composables/use挑战榜单'
+import { use页面就绪 } from '@/composables/use页面就绪'
 
 const router = useRouter()
+const 页根 = ref<HTMLElement | null>(null)
+const { 首屏就绪 } = use页面就绪(() => 页根.value)
 
 const zuBieLieBiao = tiaoZhanZuBieLieBiao
 const dangQianZuBie = ref<ZuBie>('nan_nv')
@@ -266,6 +269,7 @@ onMounted(async () => {
   }
   void yuQuQuanBu()
   await jiaZaiPaiHang()
+  await 首屏就绪()
 })
 
 onBeforeUnmount(() => {
@@ -295,8 +299,8 @@ onBeforeUnmount(() => {
   --tz-kuan: calc(var(--jiange-da) * 42);
   --tz-re-ku: 44px;
   --tz-dong: var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
-  --tz-zhi-shi-dong: 260ms;
-  --tz-ka-dong: 200ms;
+  --tz-zhi-shi-dong: var(--dongxiao-man);
+  --tz-ka-dong: var(--dongxiao-biaozhun);
   --tz-xian-kuan: 1px;
   --tz-hang-shu: 5;
   --tz-hang-nei-lv: 1.35;

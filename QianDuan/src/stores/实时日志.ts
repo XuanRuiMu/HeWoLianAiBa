@@ -4,7 +4,7 @@ import { io, Socket } from 'socket.io-client'
 import { duQuLingPai } from '@/utils/令牌存储'
 import { 使用用户仓库 } from '@/stores/用户'
 
-export type RiZhiJiBie = 'debug' | 'info' | 'warn' | 'error'
+type RiZhiJiBie = 'debug' | 'info' | 'warn' | 'error'
 
 export interface RiZhiTiaoMu {
   shi_jian: string
@@ -22,11 +22,11 @@ interface RiZhiPiLiangZaiHe {
   diu_qi_shu: number
 }
 
-export const ShiJianDingYueRiZhi = '日志_订阅'
-export const ShiJianQuXiaoRiZhi = '日志_取消订阅'
-export const ShiJianRiZhiPiLiang = '日志_批量'
+const ShiJianDingYueRiZhi = '日志_订阅'
+const ShiJianQuXiaoRiZhi = '日志_取消订阅'
+const ShiJianRiZhiPiLiang = '日志_批量'
 
-export const HuanChongZuiDaTiaoShu = 1000
+const HuanChongZuiDaTiaoShu = 1000
 export const QuanBuJiBie: RiZhiJiBie[] = ['debug', 'info', 'warn', 'error']
 
 export const 使用实时日志仓库 = defineStore('实时日志', () => {

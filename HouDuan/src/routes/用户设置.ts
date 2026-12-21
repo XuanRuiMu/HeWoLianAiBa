@@ -61,7 +61,7 @@ function shiZiDingYiBeiJingURL(zhi: unknown): boolean {
   return true
 }
 
-export function shiHeFaLiaoTianBeiJing(zhi: unknown): zhi is string {
+function shiHeFaLiaoTianBeiJing(zhi: unknown): zhi is string {
   return typeof zhi === 'string' && (LiaoTianBeiJingYuShe.has(zhi) || shiZiDingYiBeiJingURL(zhi))
 }
 

@@ -1,3 +1,5 @@
+import { 前端日志 } from '@/utils/前端日志'
+
 export const YuYinYinLiangPeiZhi = {
   fftChiCun: 512,
   pingHuaXiShu: 0.55,
@@ -95,24 +97,18 @@ export function sheZhiYuYinYinLiangTiaoShi(kaiQi: boolean): void {
   tiaoShiKaiGuan = Boolean(kaiQi)
 }
 
-export function shiYuYinYinLiangTiaoShiKaiQi(): boolean {
-  return tiaoShiKaiGuan
-}
-
 function daYinYuYinTiaoShi(mingCheng: string, xiang: Record<string, number>): void {
   if (!tiaoShiKaiGuan) return
-  if (typeof console === 'undefined' || typeof console.debug !== 'function') return
   const shiJian = huoQuShiJianHaoMiao()
   if (shiJian - zuiJinRiZhiHaoMiao < YuYinYinLiangPeiZhi.zuiXiaoRiZhiJianGeHaoMiao) return
   zuiJinRiZhiHaoMiao = shiJian
-  console.debug('[语音音量] ' + mingCheng, xiang)
+  前端日志.debug('语音音量', mingCheng, xiang)
 }
 
 function baoGaoYuYinYiChang(mingCheng: string, xiang: Record<string, number>): void {
   if (yiBaoGaoYiChang) return
   yiBaoGaoYiChang = true
-  if (typeof console === 'undefined' || typeof console.warn !== 'function') return
-  console.warn('[语音音量] ' + mingCheng, xiang)
+  前端日志.warn('语音音量', mingCheng, xiang)
 }
 
 function quRiZhiShu(zhi: number): number {
@@ -290,10 +286,6 @@ export function jieChuYuYinYinPin(yinPin?: HTMLAudioElement): void {
 
 export function shiYuYinYinLiangKeYong(): boolean {
   return dangQianFenXiQi !== null
-}
-
-export function shiYuYinZengYiKeYong(): boolean {
-  return dangQianZengYiJieDian !== null
 }
 
 export function duQuYuYinZengYiQingQiu(): number {

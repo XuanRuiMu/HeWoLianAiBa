@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { 前端日志 } from '@/utils/前端日志'
 import { DuoMeiTiPeiZhi, LuYinPeiZhi } from '@/config/消息配置'
 import { huoQuFanYi } from '@/config/翻译表'
 import { ceLiangYinPinShiChang } from '@/composables/use语音播放'
@@ -110,16 +111,16 @@ export function use录音(yiLai: Use录音依赖) {
     if (yinPinYuanJieDian) {
       try {
         yinPinYuanJieDian.disconnect()
-      } catch {
-        /* 忽略 */
+      } catch (cuoWu) {
+        前端日志.debug('录音', '断开音频源节点失败', cuoWu)
       }
       yinPinYuanJieDian = null
     }
     if (yinPinFenXiQi) {
       try {
         yinPinFenXiQi.disconnect()
-      } catch {
-        /* 忽略 */
+      } catch (cuoWu) {
+        前端日志.debug('录音', '断开分析器失败', cuoWu)
       }
       yinPinFenXiQi = null
     }
@@ -128,8 +129,8 @@ export function use录音(yiLai: Use录音依赖) {
       yinPinShangXiaWen = null
       try {
         void shangXiaWen.close().catch(() => undefined)
-      } catch {
-        /* 忽略 */
+      } catch (cuoWu) {
+        前端日志.debug('录音', '关闭音频上下文失败', cuoWu)
       }
     }
     yinPinCaiYangShuJu = null
@@ -196,8 +197,8 @@ export function use录音(yiLai: Use录音依赖) {
       if (shangXiaWen) {
         try {
           void shangXiaWen.close().catch(() => undefined)
-        } catch {
-          /* 忽略 */
+        } catch (cuoWu) {
+          前端日志.debug('录音', '启动失败后关闭音频上下文失败', cuoWu)
         }
       }
       tingZhiFenXi()
@@ -217,8 +218,8 @@ export function use录音(yiLai: Use录音依赖) {
       luYinQi.onerror = null
       try {
         if (luYinQi.state !== 'inactive') luYinQi.stop()
-      } catch {
-        /* 忽略 */
+      } catch (cuoWu) {
+        前端日志.debug('录音', '停止录音器失败', cuoWu)
       }
     }
     if (luYinLiuPian) {
@@ -305,7 +306,7 @@ export function use录音(yiLai: Use录音依赖) {
       URL.revokeObjectURL(ceLiangDiZhi)
     }
     if (ceLiangHaoMiao === null) {
-      console.warn('[录音] 语音时长实测失败，回退墙钟耗时:', yongShiHaoMiao)
+      前端日志.warn('录音', '语音时长实测失败，回退墙钟耗时', yongShiHaoMiao)
     }
     const fuJia = {
       shiChangHaoMiao: Math.round(ceLiangHaoMiao ?? yongShiHaoMiao),

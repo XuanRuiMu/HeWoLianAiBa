@@ -10,7 +10,7 @@ import {
   type FanKuiTiJiaoNeiRong,
 } from '../middleware/输入验证'
 
-export interface FanKuiXinXi {
+interface FanKuiXinXi {
   id: string
   yong_hu_id: string
   ye_mian_biao_shi: string
@@ -27,7 +27,7 @@ export interface FanKuiXinXi {
   geng_xin_shi_jian: string
 }
 
-export interface FanKuiWoDeXiang {
+interface FanKuiWoDeXiang {
   id: string
   fen_lei: string
   zhuang_tai: string
@@ -39,7 +39,7 @@ export interface FanKuiWoDeXiang {
   chuang_jian_shi_jian: string
 }
 
-export interface FanKuiGuanLiXiang {
+interface FanKuiGuanLiXiang {
   id: string
   yong_hu_ni_cheng: string | null
   yong_hu_shou_ji_hao_yan_ma: string
@@ -57,7 +57,7 @@ export interface FanKuiGuanLiXiang {
   geng_xin_shi_jian: string
 }
 
-export interface FanKuiTiJiaoRuCan {
+interface FanKuiTiJiaoRuCan {
   yong_hu_id: string
   ye_mian_biao_shi: string
   fen_lei: string
@@ -69,14 +69,14 @@ export interface FanKuiTiJiaoRuCan {
   she_bei_xin_xi: Record<string, unknown>
 }
 
-export interface FanKuiTiJiaoJieGuo {
+interface FanKuiTiJiaoJieGuo {
   cheng_gong: boolean
   fan_kui?: FanKuiXinXi
   ti_shi?: string
   zhuang_tai_ma?: number
 }
 
-export interface FanKuiWoDeLieBiaoJieGuo {
+interface FanKuiWoDeLieBiaoJieGuo {
   lie_biao: FanKuiWoDeXiang[]
   zong_shu: number
   hai_you_geng_duo: boolean
@@ -84,7 +84,7 @@ export interface FanKuiWoDeLieBiaoJieGuo {
   mei_ye_tiao_shu: number
 }
 
-export interface FanKuiGuanLiChaXun {
+interface FanKuiGuanLiChaXun {
   zhuang_tai?: string
   fen_lei?: string
   ye_mian?: string
@@ -92,7 +92,7 @@ export interface FanKuiGuanLiChaXun {
   mei_ye_tiao_shu?: number
 }
 
-export interface FanKuiGuanLiLieBiaoJieGuo {
+interface FanKuiGuanLiLieBiaoJieGuo {
   lie_biao: FanKuiGuanLiXiang[]
   zong_shu: number
   hai_you_geng_duo: boolean
@@ -100,42 +100,35 @@ export interface FanKuiGuanLiLieBiaoJieGuo {
   mei_ye_tiao_shu: number
 }
 
-export interface FanKuiTongJi {
-  zong_shu: number
-  jin_7_tian_shu: number
-  zhuang_tai_shu: Record<string, number>
-  fen_lei_shu: Record<string, number>
-}
-
-export interface GengXinFanKuiZhuangTaiRuCan {
+interface GengXinFanKuiZhuangTaiRuCan {
   fan_kui_id: string
   xin_zhuang_tai: string
   guan_li_bei_zhu?: string
 }
 
-export interface GengXinFanKuiZhuangTaiJieGuo {
+interface GengXinFanKuiZhuangTaiJieGuo {
   cheng_gong: boolean
   fan_kui?: FanKuiXinXi
   ti_shi?: string
   zhuang_tai_ma?: number
 }
 
-export interface FanKuiCheHuiJieGuo {
+interface FanKuiCheHuiJieGuo {
   cheng_gong: boolean
   fan_kui?: FanKuiWoDeXiang
   ti_shi?: string
   zhuang_tai_ma?: number
 }
 
-export interface FanKuiHuiFuYiDuJieGuo {
+interface FanKuiHuiFuYiDuJieGuo {
   cheng_gong: boolean
   yi_du_shu: number
   ti_shi?: string
   zhuang_tai_ma?: number
 }
 
-export const 反馈可撤回状态 = 'xinJian'
-export const 反馈撤回状态 = 'yiCheHui'
+const 反馈可撤回状态 = 'xinJian'
+const 反馈撤回状态 = 'yiCheHui'
 
 const fanKuiZhuangTaiLiuZhuan: Readonly<Record<string, readonly string[]>> = {
   xinJian: ['chuLiZhong'],
@@ -336,31 +329,6 @@ export async function huoQuFanKuiLieBiao(chaXun: FanKuiGuanLiChaXun): Promise<Fa
     hai_you_geng_duo: pianYi + fenYe.meiYeTiaoShu < zongShu,
     ye_ma: fenYe.yeMa,
     mei_ye_tiao_shu: fenYe.meiYeTiaoShu,
-  }
-}
-
-export async function huoQuFanKuiTongJi(): Promise<FanKuiTongJi> {
-  const [anZhuangTaiJieGuo, anFenLeiJieGuo, jin7TianJieGuo, zongShuJieGuo] = await Promise.all([
-    数据库.query(`SELECT "状态", COUNT(*) AS ci_shu FROM "意见反馈" GROUP BY "状态"`),
-    数据库.query(`SELECT "分类", COUNT(*) AS ci_shu FROM "意见反馈" GROUP BY "分类"`),
-    数据库.query(`SELECT COUNT(*) AS ci_shu FROM "意见反馈" WHERE "创建时间" >= NOW() - INTERVAL '7 days'`),
-    数据库.query(`SELECT COUNT(*) AS ci_shu FROM "意见反馈"`),
-  ])
-
-  const zhuangTaiShu: Record<string, number> = {}
-  for (const hang of anZhuangTaiJieGuo.rows) {
-    zhuangTaiShu[String(hang.状态)] = Number(hang.ci_shu || 0)
-  }
-  const fenLeiShu: Record<string, number> = {}
-  for (const hang of anFenLeiJieGuo.rows) {
-    fenLeiShu[String(hang.分类)] = Number(hang.ci_shu || 0)
-  }
-
-  return {
-    zong_shu: Number(zongShuJieGuo.rows[0]?.ci_shu || 0),
-    jin_7_tian_shu: Number(jin7TianJieGuo.rows[0]?.ci_shu || 0),
-    zhuang_tai_shu: zhuangTaiShu,
-    fen_lei_shu: fenLeiShu,
   }
 }
 

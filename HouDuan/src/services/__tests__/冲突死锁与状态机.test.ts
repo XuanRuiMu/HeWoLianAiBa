@@ -46,7 +46,7 @@ vi.mock('../好感度评判', () => 评判Mock)
 vi.mock('../AI引擎', () => ({ yunXingAIYinQing: vi.fn() }))
 vi.mock('../AI输入准备', () => ({
   保存角色XiaoXi: vi.fn(async () => null),
-  huoQuAIJiaoSeXinXi: vi.fn(async () => ({ jiao_se_id: 'j-1', wei_xin_ming: '糖糖' })),
+  huoQuAIJiaoSeXinXi: vi.fn(async () => ({ jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', wei_xin_ming: '糖糖' })),
   huoQuZuiJinDuiHuaLiShi: vi.fn(async () => []),
 }))
 vi.mock('../好感度', () => ({
@@ -107,7 +107,7 @@ import { XiaoXiPeiZhi } from '../../config/消息配置'
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
+  const 调度器 = new AI回复调度器('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'E', io, 'JS3240C0103E80AE41')
   const 内部 = 调度器 as unknown as Record<string, unknown>
   内部.计算间隔 = () => 0
   内部.获取最新消息文本 = async () => '对不起我错了'
@@ -215,8 +215,8 @@ describe('打断期间的连发计数', () => {
     const { 调度器, 内部 } = 造调度器()
     vi.mocked(保存角色XiaoXi).mockResolvedValueOnce({
       id: 'y-1',
-      hui_hua_id: 'j-1',
-      fa_song_zhe_id: 'j-1',
+      hui_hua_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      fa_song_zhe_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       fa_song_zhe_lei_xing: 'jiaose',
       ai_biao_shi: true,
       nei_rong: '你还在吗',
@@ -256,6 +256,6 @@ describe('打断期间的连发计数', () => {
 
     await 调度器.处理用户消息('m-13')
 
-    expect(chuLiYouXiJieShu).toHaveBeenCalledWith('u-1', 'j-1', 'shi_bai_mian_da_rao')
+    expect(chuLiYouXiJieShu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'shi_bai_mian_da_rao')
   })
 })

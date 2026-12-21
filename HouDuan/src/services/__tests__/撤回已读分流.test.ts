@@ -49,8 +49,8 @@ import type { AIJiaoSeXinXi, AIYinQingShuRu, DuiHuaLiShiXiang } from '../../type
 function 造行(buFen: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     ID: 'm-1',
-    用户ID: 'u-1',
-    角色ID: 'j-1',
+    用户ID: '11111111-1111-4111-8111-111111111111',
+    角色ID: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     发送者: 'yonghu',
     类型: 'wenben',
     内容: '其实我今天很难受',
@@ -65,7 +65,7 @@ function 造行(buFen: Record<string, unknown> = {}): Record<string, unknown> {
 
 function 造角色(buFen: Partial<AIJiaoSeXinXi> = {}): AIJiaoSeXinXi {
   return {
-    jiao_se_id: 'j-1',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     wei_xin_ming: '糖糖',
     ming_zi: '糖糖',
     xing_bie: 'nv',
@@ -117,8 +117,8 @@ function 造撤回(读过了: boolean): DuiHuaLiShiXiang {
 
 function 造输入(liShi: DuiHuaLiShiXiang[], jiaoSe = 造角色()): AIYinQingShuRu {
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: jiaoSe,
     hao_gan_du: {
       xin_ren_du: 50,
@@ -169,7 +169,7 @@ describe('撤回按已读分流：没读到等于没发生，读到才留证据'
       ],
     })
 
-    const 历史 = await huoQuZuiJinDuiHuaLiShi('u-1', 'j-1')
+    const 历史 = await huoQuZuiJinDuiHuaLiShi('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
 
     expect(历史.map((xiang) => xiang.id)).toEqual(['r-1'])
     expect(历史.every((xiang) => xiang.yi_che_hui !== true)).toBe(true)
@@ -197,7 +197,7 @@ describe('撤回按已读分流：没读到等于没发生，读到才留证据'
       ],
     })
 
-    const 历史 = await huoQuZuiJinDuiHuaLiShi('u-1', 'j-1')
+    const 历史 = await huoQuZuiJinDuiHuaLiShi('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     const 撤回 = 历史.find((xiang) => xiang.id === 'w-1')
 
     expect(历史).toHaveLength(2)
@@ -238,7 +238,7 @@ describe('撤回按已读分流：没读到等于没发生，读到才留证据'
       ],
     })
 
-    const 历史 = await huoQuZuiJinDuiHuaLiShi('u-1', 'j-1')
+    const 历史 = await huoQuZuiJinDuiHuaLiShi('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
 
     expect(历史.map((xiang) => xiang.id)).toEqual(['r-1', 'm-2'])
     expect(历史.at(-1)?.id).toBe('m-2')

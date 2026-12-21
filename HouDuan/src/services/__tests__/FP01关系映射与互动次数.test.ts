@@ -71,9 +71,9 @@ describe('好感度读取与运行时互动次数', () => {
     测试状态.查询.mockResolvedValueOnce({
       rows: [{ 信任度: 140, 亲密度: 80, 趣味度: 65, 关怀度: 85, 总分: 430, 关系阶段: '朋友', 互动次数: '12' }],
     })
-    expect(await huoQuWanZhengHaoGanDu('u-1', 'j-1')).toEqual({
-      yong_hu_id: 'u-1',
-      jiao_se_id: 'j-1',
+    expect(await huoQuWanZhengHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).toEqual({
+      yong_hu_id: '11111111-1111-4111-8111-111111111111',
+      jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       xin_ren_du: 140,
       qin_mi_du: 80,
       qu_wei_du: 65,
@@ -88,7 +88,7 @@ describe('好感度读取与运行时互动次数', () => {
     测试状态.查询.mockResolvedValue({
       rows: [{ 信任度: 140, 亲密度: 80, 趣味度: 65, 关怀度: 85, 总分: 430, 关系阶段: '朋友', 互动次数: huDong }],
     })
-    const 结果 = await huoQuWanZhengHaoGanDu('u-1', 'j-1')
+    const 结果 = await huoQuWanZhengHaoGanDu('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(结果?.互动次数).toBe(0)
   })
 })

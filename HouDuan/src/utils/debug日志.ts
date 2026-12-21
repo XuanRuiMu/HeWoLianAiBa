@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express'
-import { chuangJianRiZhiYinQing, sheZhiRiZhiJiBie, guanBiRiZhiYinQing } from './日志引擎'
+import { chuangJianRiZhiYinQing } from './日志引擎'
 import { fenFaRiZhi } from './日志订阅'
 import { peiZhi } from '../config'
 
@@ -16,7 +16,7 @@ export interface RiZhiTiaoMu {
   xiang_qing?: Record<string, unknown>
 }
 
-export interface RiZhiXuanXiang {
+interface RiZhiXuanXiang {
   yong_hu_id?: string
   jiao_se_id?: string
   qing_qiu_id?: string
@@ -28,13 +28,6 @@ type RiZhiDuiXiang = {
   info: (leiXing: string, xiaoXi: string, xuanXiang?: RiZhiXuanXiang) => void
   warn: (leiXing: string, xiaoXi: string, xuanXiang?: RiZhiXuanXiang) => void
   error: (leiXing: string, xiaoXi: string, xuanXiang?: RiZhiXuanXiang) => void
-}
-
-type QingQiuRiZhiDuiXiang = {
-  debug: (leiXing: string, xiaoXi: string, xiangQing?: Record<string, unknown>) => void
-  info: (leiXing: string, xiaoXi: string, xiangQing?: Record<string, unknown>) => void
-  warn: (leiXing: string, xiaoXi: string, xiangQing?: Record<string, unknown>) => void
-  error: (leiXing: string, xiaoXi: string, xiangQing?: Record<string, unknown>) => void
 }
 
 const TuoMinZhi = '***'
@@ -106,10 +99,6 @@ function gouJianShangXiaWen(xuanXiang: RiZhiXuanXiang | undefined): Record<strin
   return shangXiaWen
 }
 
-export function sheZhiZuiDiRiZhiJiBie(jiBie: RiZhiJiBie): void {
-  sheZhiRiZhiJiBie(jiBie)
-}
-
 export function xieRuRiZhi(
   jiBie: RiZhiJiBie,
   leiXing: string,
@@ -141,29 +130,6 @@ export const debug日志: RiZhiDuiXiang = {
     xieRuRiZhi('warn', leiXing, xiaoXi, xuanXiang),
   error: (leiXing: string, xiaoXi: string, xuanXiang?: RiZhiXuanXiang) =>
     xieRuRiZhi('error', leiXing, xiaoXi, xuanXiang),
-}
-
-export function daiQingQiuRiZhi(
-  qingQiuId: string,
-  用户ID?: string,
-  jiaoSeId?: string,
-): QingQiuRiZhiDuiXiang {
-  const daiRuXuanXiang = (xiangQing?: Record<string, unknown>): RiZhiXuanXiang => ({
-    qing_qiu_id: qingQiuId,
-    yong_hu_id: 用户ID,
-    jiao_se_id: jiaoSeId,
-    xiang_qing: xiangQing,
-  })
-  return {
-    debug: (leiXing: string, xiaoXi: string, xiangQing?: Record<string, unknown>) =>
-      xieRuRiZhi('debug', leiXing, xiaoXi, daiRuXuanXiang(xiangQing)),
-    info: (leiXing: string, xiaoXi: string, xiangQing?: Record<string, unknown>) =>
-      xieRuRiZhi('info', leiXing, xiaoXi, daiRuXuanXiang(xiangQing)),
-    warn: (leiXing: string, xiaoXi: string, xiangQing?: Record<string, unknown>) =>
-      xieRuRiZhi('warn', leiXing, xiaoXi, daiRuXuanXiang(xiangQing)),
-    error: (leiXing: string, xiaoXi: string, xiangQing?: Record<string, unknown>) =>
-      xieRuRiZhi('error', leiXing, xiaoXi, daiRuXuanXiang(xiangQing)),
-  }
 }
 
 export function jiLuHTTPQingQiu(
@@ -294,8 +260,4 @@ export function jiLuXiaoXiCaoZuo(
       ...xiangQing,
     },
   })
-}
-
-export function guanBiRiZhiLiu(): Promise<void> {
-  return guanBiRiZhiYinQing()
 }

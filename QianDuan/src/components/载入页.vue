@@ -184,7 +184,7 @@ const jinDuBiaoQian = huoQuFanYi('zaiRuLiaoTian', 'jinDuBiaoQian')
   height: 100%;
   background: linear-gradient(90deg, var(--nuanhui-lan), var(--roufen-zi));
   border-radius: 2px;
-  transition: width 0.25s linear;
+  transition: width var(--dongxiao-man) linear;
 }
 
 .zairu-tishi {
@@ -274,7 +274,7 @@ const jinDuBiaoQian = huoQuFanYi('zaiRuLiaoTian', 'jinDuBiaoQian')
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all var(--dongxiao-man) ease;
 }
 
 .zairu-chongshi {

@@ -8,10 +8,6 @@ const kaiGuan = ref<Record<string, boolean>>({ ...MoRenKaiGuan })
 
 export const teZhengKaiGuanCuoWu = ref<QianTaiCuoWu | null>(null)
 
-export function huoQuTeZhengKaiGuan(): Record<string, boolean> {
-  return kaiGuan.value
-}
-
 export function huoQuJunShiKaiGuan(): boolean {
   return kaiGuan.value.junShi !== false
 }
@@ -23,16 +19,6 @@ function yingYongHeFaKaiGuan(shuJu: unknown): Record<string, boolean> | null {
     if (typeof zhi === 'boolean') jieGuo[jian] = zhi
   }
   return jieGuo
-}
-
-export function sheZhiTeZhengKaiGuan(xin: Record<string, boolean>): void {
-  kaiGuan.value = { ...MoRenKaiGuan, ...xin }
-  teZhengKaiGuanCuoWu.value = null
-}
-
-export function chongZhiTeZhengKaiGuan(): void {
-  kaiGuan.value = { ...MoRenKaiGuan }
-  teZhengKaiGuanCuoWu.value = null
 }
 
 export async function laQuTeZhengKaiGuan(): Promise<void> {

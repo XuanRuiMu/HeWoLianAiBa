@@ -9,7 +9,7 @@ import {
 import { fanYi } from '@/config/翻译表'
 
 export const DaLuQuHao = '86'
-export const DaLuGuoJia: CountryCode = 'CN'
+const DaLuGuoJia: CountryCode = 'CN'
 
 type FanYiUiJian = keyof typeof fanYi.ui
 
@@ -168,7 +168,7 @@ export function zuChengGuoJiHao(quHao: string, benDiHao: string): string {
   return '+' + guiYiQuHao(quHao) + ben
 }
 
-export interface ShouJiHaoPanDing {
+interface ShouJiHaoPanDing {
   heFa: boolean
   guoJiHao: string
   guoJia: CountryCode | null
@@ -233,13 +233,6 @@ export function fenJieGuoJiHao(guoJiHao: string): { quHao: string; benDiHao: str
   return null
 }
 
-export function geShiHuaBenDiHao(quHao: string, benDiHao: string): string {
-  const 国 = huoQuGuoJia(guiYiQuHao(quHao))
-  if (!国) return benDiHao
-  const 排版 = new AsYouType(国)
-  return 排版.input(String(benDiHao ?? '').replace(/\D/g, ''))
-}
-
 export function shiFouDaLuHao(guoJiHao: string): boolean {
   const 原文 = String(guoJiHao ?? '').trim()
   return 原文.startsWith('+' + DaLuQuHao) && /^\+861[3-9]\d{9}$/.test(原文)
@@ -247,27 +240,4 @@ export function shiFouDaLuHao(guoJiHao: string): boolean {
 
 export function quanJuQuHaoZuiChang(): number {
   return Math.max(...QuHaoXuanXiang.map((项) => 项.quHao.length), 2)
-}
-
-export function quanJuGuoJiaLieBiao(): CountryCode[] {
-  return [...new Set(QuHaoXuanXiang.map((项) => 项.guoJia))]
-}
-
-export function quHaoKeYong(quHao: string): boolean {
-  const 国 = huoQuGuoJia(guiYiQuHao(quHao))
-  if (!国) return false
-  try {
-    getCountryCallingCode(国)
-    return isSupportedCountry(国)
-  } catch {
-    return false
-  }
-}
-
-export function shouJiHaoYanMa(guoJiHao: string): string {
-  const 解析 = /^\+(\d{1,4})(\d*)$/.exec(String(guoJiHao ?? '').trim())
-  if (!解析) return String(guoJiHao ?? '').trim()
-  const 号 = 解析[2]
-  if (号.length < 4) return '+' + 解析[1] + 号
-  return '+' + 解析[1] + '****' + 号.slice(-4)
 }

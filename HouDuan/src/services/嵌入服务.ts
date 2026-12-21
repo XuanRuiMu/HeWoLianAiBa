@@ -1,6 +1,6 @@
 import { pipeline, env } from '@huggingface/transformers'
 
-export interface 嵌入配置 {
+interface 嵌入配置 {
   model?: string
   quantized?: boolean
   dtype?: 'fp32' | 'q8' | 'fp16'

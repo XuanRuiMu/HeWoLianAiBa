@@ -7,21 +7,21 @@ import type {
   WoDeFanKuiXiang,
 } from '@/types/类型定义'
 
-export interface FanKuiTiJiaoJieGuo {
+interface FanKuiTiJiaoJieGuo {
   id: string
 }
 
-export interface WoDeFanKuiYe {
+interface WoDeFanKuiYe {
   lie_biao: WoDeFanKuiXiang[]
   hai_you_geng_duo: boolean
 }
 
-export interface FanKuiGuanLiYe {
+interface FanKuiGuanLiYe {
   lie_biao: FanKuiGuanLiXiang[]
   hai_you_geng_duo: boolean
 }
 
-export interface FanKuiGuanLiShaiXuan {
+interface FanKuiGuanLiShaiXuan {
   zhuangTai?: string
   fenLei?: string
   yeMian?: string

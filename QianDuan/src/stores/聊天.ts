@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { 前端日志 } from '@/utils/前端日志'
 import { ref, computed, watch, onScopeDispose } from 'vue'
 import { io, Socket } from 'socket.io-client'
 import type { 消息, 角色, DuoMeiTiLeiXing } from '@/types/类型定义'
@@ -190,8 +191,69 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
   const jiaoSeXinXi = ref<角色 | null>(null)
   const socketLianJie = ref<Socket | null>(null)
   const lianJieZhong = ref(false)
-  const jieSuan = ref<JieSuanZhuangTai | null>(null)
+  const quanJuJieSuan = ref<JieSuanZhuangTai | null>(null)
+  const jieSuanBoDongHua = ref(false)
   let daiYongJieSuan: JieSuanZhuangTai | null = null
+
+  const 结算确认键前缀 = '结算已确认:'
+  const 结算播放键前缀 = '结算已展开:'
+
+  function jieSuanBiaoJi键(jieSuanZhi: JieSuanZhuangTai): string {
+    return `${jieSuanZhi.角色ID}|${jieSuanZhi.jie_guo_lei_xing}|${jieSuanZhi.dang_an_id ?? ''}`
+  }
+
+  function duBiaoJi(qianZhui: string, jian: string): boolean {
+    if (typeof sessionStorage === 'undefined') return false
+    return sessionStorage.getItem(`${qianZhui}${jian}`) === '1'
+  }
+
+  const 结算标记保留条数 = 50
+
+  function jianShuJieSuanBiaoJi(qianZhui: string): void {
+    const suoYou: string[] = []
+    for (let xu = 0; xu < sessionStorage.length; xu += 1) {
+      const jian = sessionStorage.key(xu)
+      if (jian && jian.startsWith(qianZhui)) suoYou.push(jian)
+    }
+    const guoQi = suoYou.length - 结算标记保留条数
+    for (let xu = 0; xu < guoQi; xu += 1) sessionStorage.removeItem(suoYou[xu])
+  }
+
+  function xieBiaoJi(qianZhui: string, jian: string): void {
+    if (typeof sessionStorage === 'undefined') return
+    sessionStorage.setItem(`${qianZhui}${jian}`, '1')
+    jianShuJieSuanBiaoJi(qianZhui)
+  }
+
+  function qingBiaoJi(qianZhui: string, jian: string): void {
+    if (typeof sessionStorage === 'undefined') return
+    sessionStorage.removeItem(`${qianZhui}${jian}`)
+  }
+
+  function tanChuJieSuan(jieSuanZhi: JieSuanZhuangTai): void {
+    const jian = jieSuanBiaoJi键(jieSuanZhi)
+    if (duBiaoJi(结算确认键前缀, jian)) return
+    quanJuJieSuan.value = jieSuanZhi
+    if (duBiaoJi(结算播放键前缀, jian)) {
+      jieSuanBoDongHua.value = false
+      return
+    }
+    jieSuanBoDongHua.value = true
+    xieBiaoJi(结算播放键前缀, jian)
+  }
+
+  function biaoJiJieSuanYiQueRen(): void {
+    const 当前 = quanJuJieSuan.value
+    if (!当前) return
+    const jian = jieSuanBiaoJi键(当前)
+    xieBiaoJi(结算确认键前缀, jian)
+    qingBiaoJi(结算播放键前缀, jian)
+  }
+
+  function guanBiJieSuanCeng(): void {
+    quanJuJieSuan.value = null
+    jieSuanBoDongHua.value = false
+  }
   const youXiYiJieShu = ref(false)
   const keJiXuLiaoTian = ref(false)
   const yiDuBuHuiZhuangTai = ref(false)
@@ -440,8 +502,8 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         shenDuSiKaoLieBiao.value.splice(0, shenDuSiKaoLieBiao.value.length - 监控最大条数)
       }
       持久化监控()
-    } catch {
-      // 补全失败不影响聊天主流程
+    } catch (cuoWu) {
+      前端日志.debug('聊天仓库', '持久化监控数据失败', cuoWu)
     }
   }
 
@@ -495,17 +557,17 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
           yiChuWeiSongDaZuoFei(huiHuaId, miDengJian)
           记已处理作废(chuan)
           sheZhiCuoWu(huoQuFanYi('liaoTian', 'cheHuiGuoQiWuFaCheHui'))
-          console.warn('聊天仓库：未送达消息已过撤回时限，撤回意向终止', { huiHuaId })
+          前端日志.warn('聊天仓库', '未送达消息已过撤回时限，撤回意向终止', { huiHuaId })
           return true
         }
         jiLuWeiSongDaZuoFei(huiHuaId, miDengJian)
-        console.warn('聊天仓库：未送达作废没有命中消息，撤回意向留在队列里等下次补打', {
+        前端日志.warn('聊天仓库', '未送达作废没有命中消息，撤回意向留在队列里等下次补打', {
           huiHuaId,
         })
         return false
       } catch (cuoWu) {
         jiLuWeiSongDaZuoFei(huiHuaId, miDengJian)
-        console.warn('聊天仓库：未送达消息作废失败，已排入补打队列', {
+        前端日志.warn('聊天仓库', '未送达消息作废失败，已排入补打队列', {
           huiHuaId,
           cuoWu: cuoWu instanceof Error ? cuoWu.message : String(cuoWu),
         })
@@ -737,7 +799,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       补全旧内心消息()
     } catch (cuoWu: unknown) {
       if (import.meta.env.DEV) {
-        console.warn(`聊天仓库：${yuanYin}后增量重拉失败`, {
+        前端日志.warn('聊天仓库', `${yuanYin}后增量重拉失败`, {
           huiHuaId,
           cuoWu: cuoWu instanceof Error ? cuoWu.message : '未知错误',
         })
@@ -899,6 +961,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         const 结算 = congJieJuShiJian(shuJu)
         if (shuJu.角色ID && shuJu.角色ID !== dangQianHuiHuaId.value) {
           daiYongJieSuan = 结算
+          tanChuJieSuan(结算)
           return
         }
         const xiTongXiaoXi: 消息 = {
@@ -918,9 +981,9 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         }
         jiaRuXiaoXi(xiTongXiaoXi)
         track('biaoBaiJieGuo', { jie_guo: shuJu.lei_xing })
-        jieSuan.value = 结算
         youXiYiJieShu.value = true
         keJiXuLiaoTian.value = shuJu.ke_ji_xu_liao_tian === true
+        tanChuJieSuan(结算)
       },
     )
 
@@ -999,6 +1062,14 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     lianJieZhong.value = true
   }
 
+  function lianJieQuanJuSocket(): void {
+    if (socketLianJie.value && !socketYiFangQi) return
+    if (socketLianJie.value) jieBangSocket(socketLianJie.value)
+    socketLianJie.value = chuangJianSocket()
+    socketYiFangQi = false
+    socketHuiHuaId.value = null
+  }
+
   function duanKaiSocket() {
     if (socketLianJie.value) {
       jieBangSocket(socketLianJie.value)
@@ -1021,6 +1092,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
   async function jiaZaiXiaoXi(
     huiHuaId: string,
     jieDuanTiShi?: (jieDuan: 'xiaoXi' | 'jiaoSe') => void,
+    xuanXiang?: { tanChuJieSuan?: boolean },
   ) {
     if (yuZaiHuiHuaId.value === huiHuaId && Date.now() - yuZaiShiJian < YuZaiYouXiaoHaoMiao) {
       yuZaiHuiHuaId.value = null
@@ -1076,13 +1148,13 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         补全旧内心消息()
         try {
           await biaoJiYiDu(huiHuaId)
-        } catch {
-          /* 已读回执失败不打断首屏渲染 */
+        } catch (cuoWu) {
+          前端日志.debug('聊天仓库', '标记已读失败', cuoWu)
         }
         补打未送达作废(huiHuaId)
       } catch (cuoWu: unknown) {
         if (benCi !== jiaZaiDaiCi) return
-        console.error('聊天首屏消息加载失败', cuoWu)
+        前端日志.error('聊天仓库', '首屏消息加载失败', cuoWu)
         xiaoXiLieBiao.value = []
         zongShu.value = 0
         haiYouGengDuo.value = false
@@ -1116,12 +1188,13 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
             ? congDangAnZhuangTai(huiHuaId, dang_an_zhuang_tai)
             : null
           const 待用 = daiYongJieSuan?.角色ID === huiHuaId ? daiYongJieSuan : null
-          jieSuan.value = 待用 ?? 重建
+          const 结算 = 待用 ?? 重建
           daiYongJieSuan = null
+          if (结算 && xuanXiang?.tanChuJieSuan !== false) tanChuJieSuan(结算)
         }
       } catch (cuoWu: unknown) {
         if (benCi !== jiaZaiDaiCi) return
-        console.error('聊天角色详情加载失败', cuoWu)
+        前端日志.error('聊天仓库', '角色详情加载失败', cuoWu)
         jiaoSeXinXi.value = null
         jiaoSeQianTaiCuoWu.value = 归一前台错误(cuoWu)
       }
@@ -1168,7 +1241,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       return xinLieBiao.length > 0
     } catch (cuoWu: unknown) {
        
-      console.error('聊天历史消息加载失败', cuoWu)
+      前端日志.error('聊天仓库', '历史消息加载失败', cuoWu)
       return false
     } finally {
       jiaZaiGengDuoZhong.value = false
@@ -1275,7 +1348,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         void zengLaZuiXinXiaoXi(乐观消息.hui_hua_id, '发送消息失败')
       }
       if (import.meta.env.DEV) {
-        console.warn('聊天仓库：发送消息失败', {
+        前端日志.warn('聊天仓库', '发送消息失败', {
           huiHuaId: 乐观消息.hui_hua_id,
           cuoWu: cuoWu instanceof Error ? cuoWu.message : '未知错误',
         })
@@ -1305,7 +1378,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     if (!zhi) return null
     const beiYongXing = xiaoXiLieBiao.value.find((m) => m.id === zhi)
     if (beiYongXing && shiBenDiLinShiXiaoXi(beiYongXing)) {
-      console.warn('聊天仓库：引用目标仍是本地乐观气泡（未落库），本次按无引用发送', { id: zhi })
+      前端日志.warn('聊天仓库', '引用目标仍是本地乐观气泡（未落库），本次按无引用发送', { id: zhi })
       return null
     }
     return zhi
@@ -1415,7 +1488,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       移除媒体重发(xiaoXi.ke_hu_duan_id)
       return fuWuQiXiaoXi
     } catch (cuoWu: unknown) {
-      console.error('发送多媒体消息失败', cuoWu)
+      前端日志.error('聊天仓库', '发送多媒体消息失败', cuoWu)
       if (xiaoXi.hui_hua_id === dangQianHuiHuaId.value && !shiZaiCheHuiTaiZhang(xiaoXi.ke_hu_duan_id)) {
         标记发送失败(xiaoXi)
         if (xiaoXi.ke_hu_duan_id) 记录媒体重发(xiaoXi.ke_hu_duan_id, shangXiaWen)
@@ -1453,7 +1526,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       }))
       return fuWuQiXiaoXi
     } catch (cuoWu: unknown) {
-      console.error('发送图文混排消息失败', cuoWu)
+      前端日志.error('聊天仓库', '发送图文混排消息失败', cuoWu)
       if (xiaoXi.hui_hua_id === dangQianHuiHuaId.value && !shiZaiCheHuiTaiZhang(xiaoXi.ke_hu_duan_id)) {
         标记发送失败(xiaoXi)
         sheZhiCuoWu(归一前台错误(cuoWu).yingXiang)
@@ -1663,7 +1736,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       }))
       return xiaoXi
     } catch (cuoWu: unknown) {
-      console.error('发送图文混排消息失败', cuoWu)
+      前端日志.error('聊天仓库', '发送图文混排消息失败', cuoWu)
       if (linShiXiaoXi.hui_hua_id === dangQianHuiHuaId.value) {
         标记发送失败(linShiXiaoXi)
         sheZhiCuoWu(归一前台错误(cuoWu).yingXiang)
@@ -1724,7 +1797,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     try {
       luoKu = await renWu
     } catch (cuoWu) {
-      console.warn('聊天仓库：发送没落定，撤回意向留在补打队列里', {
+      前端日志.warn('聊天仓库', '发送没落定，撤回意向留在补打队列里', {
         huiHuaId,
         cuoWu: cuoWu instanceof Error ? cuoWu.message : String(cuoWu),
       })
@@ -1732,14 +1805,14 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     }
     if (!luoKu || !luoKu.id) {
       if (yuDingJian) {
-        console.warn('聊天仓库：发送已落定但没有消息行，撤回意向留在补打队列里', { huiHuaId })
+        前端日志.warn('聊天仓库', '发送已落定但没有消息行，撤回意向留在补打队列里', { huiHuaId })
       }
       return
     }
     const jian =
       typeof luoKu.mi_deng_jian === 'string' && luoKu.mi_deng_jian ? luoKu.mi_deng_jian : yuDingJian
     if (!jian) {
-      console.warn('聊天仓库：发送落定后拿不到幂等键，无法作废未送达消息', { huiHuaId })
+      前端日志.warn('聊天仓库', '发送落定后拿不到幂等键，无法作废未送达消息', { huiHuaId })
       return
     }
     if (yuDingJian && jian !== yuDingJian) yiChuWeiSongDaZuoFei(huiHuaId, yuDingJian)
@@ -1811,7 +1884,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       try {
         await cheHuiXiaoXiApi(dangQianHuiHuaId.value, xiaoXiId)
       } catch (e) {
-        console.warn('撤回消息失败', e)
+        前端日志.warn('聊天仓库', '撤回消息失败', e)
         return
       }
     }
@@ -1836,7 +1909,6 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
   }
 
   function qingKongJieSuan(): void {
-    jieSuan.value = null
     daiYongJieSuan = null
   }
 
@@ -1850,7 +1922,6 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     zuiHouXuHao = 0
     qingKongLunCiZhuangTai()
     jiaoSeXinXi.value = null
-    jieSuan.value = null
     youXiYiJieShu.value = false
     keJiXuLiaoTian.value = false
     yiDuBuHuiZhuangTai.value = false
@@ -1882,7 +1953,11 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     zhengZaiShuRu,
     aiZhuangTai,
     jiaoSeXinXi,
-    jieSuan,
+    quanJuJieSuan,
+    jieSuanBoDongHua,
+    biaoJiJieSuanYiQueRen,
+    guanBiJieSuanCeng,
+    lianJieQuanJuSocket,
     qingKongJieSuan,
     youXiYiJieShu,
     keJiXuLiaoTian,

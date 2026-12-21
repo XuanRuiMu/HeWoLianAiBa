@@ -23,7 +23,7 @@ import type { AIYinQingShuRu } from '../../types'
 
 function 造角色(): AIYinQingShuRu['jiao_se'] {
   return {
-    id: 'j-1',
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     ming_zi: '林知夏',
     wei_xin_ming: '知夏',
     xing_bie: 'nv',
@@ -53,8 +53,8 @@ function 造角色(): AIYinQingShuRu['jiao_se'] {
 function 造输入(eWai: Partial<AIYinQingShuRu> = {}): AIYinQingShuRu {
   const xianZai = Date.now()
   return {
-    yong_hu_id: 'u-1',
-    jiao_se_id: 'j-1',
+    yong_hu_id: '11111111-1111-4111-8111-111111111111',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     jiao_se: 造角色(),
     hao_gan_du: { xin_ren_du: 100, qin_mi_du: 100, qu_wei_du: 100, guan_huai_du: 100, zong_fen: 400, guan_xi_jie_duan: '朋友' },
     dui_hua_li_shi: [

@@ -1,4 +1,5 @@
 import { JunShiPeiZhi, JunShiPeiZhiMoRen } from '../config/军师配置'
+import { 格式化为时分 } from '../utils/时间格式'
 import { AI配置 } from '../config/AI配置'
 import { huoQuFanYi } from '../config/translations'
 import { huoQuWanZhengHaoGanDu } from './好感度'
@@ -25,7 +26,7 @@ import { 构建军师可见性, type 角色可见性来源 } from './分析可�
 import { 抹去分段的证据段编号, 抹去证据段编号 } from '../utils/证据段编号过滤'
 import type { HaoGanDuXinXi, JunShiZhiDaoFenDuan } from '../types'
 
-export interface JunShiLieBiaoXiangYing {
+interface JunShiLieBiaoXiangYing {
   junShiLieBiao: {
     id: string
     mingCheng: string
@@ -36,13 +37,13 @@ export interface JunShiLieBiaoXiangYing {
   }[]
 }
 
-export interface JunShiZhiDaoCanShu {
+interface JunShiZhiDaoCanShu {
   yong_hu_id: string
   jiao_se_id: string
   jun_shi_id?: string
 }
 
-export interface JunShiZhiDaoJieGuo {
+interface JunShiZhiDaoJieGuo {
   junShi: {
     id: string
     mingCheng: string
@@ -54,10 +55,6 @@ export interface JunShiZhiDaoJieGuo {
   zhiDaoNeiRong: string
   zhiDaoFenDuan: JunShiZhiDaoFenDuan | null
   shiJian: string
-}
-
-export interface 军师记录项Ying {
-  jiLuLieBiao: 军师记录项[]
 }
 
 const CheHuiYuanWenQianZhui = huoQuFanYi('liaoTian', 'yiCheHuiYuanWenQianZhui')
@@ -81,7 +78,7 @@ interface QianDuan军师记录项 {
   }[]
 }
 
-export interface QianDuan军师记录项Ying {
+interface QianDuan军师记录项Ying {
   jiLuLieBiao: QianDuan军师记录项[]
 }
 
@@ -124,7 +121,7 @@ export async function huoQuJunShiJiLu(
   return { jiLuLieBiao: qianDuanLieBiao.map(清理军师记录撤回) }
 }
 
-export function qingLiJunShiYuanWen(nei_rong: string): string {
+function qingLiJunShiYuanWen(nei_rong: string): string {
   return nei_rong.split('\n').filter((hang) => !hang.includes(CheHuiYuanWenQianZhui)).join('\n').trim()
 }
 
@@ -486,8 +483,5 @@ function shengChengDuiHuaZhaiYaoDaiCheHui(xiaoXiLieBiao: 消息信息[]): string
 }
 
 function geShiHuaShiJian(shi_jian_chuo: number): string {
-  const shi_jian = new Date(shi_jian_chuo)
-  const xiao_shi = String(shi_jian.getHours()).padStart(2, '0')
-  const fen_zhong = String(shi_jian.getMinutes()).padStart(2, '0')
-  return `${xiao_shi}:${fen_zhong}`
+  return 格式化为时分(new Date(shi_jian_chuo))
 }

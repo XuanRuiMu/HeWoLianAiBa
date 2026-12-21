@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { BeiJingXiangMu } from '@/stores/用户设置'
 
-export interface 背景编辑目标 {
+interface 背景编辑目标 {
   区: 'beiJing'
   键: string
   模式: 'qian' | 'shen'
@@ -18,9 +18,9 @@ export interface 气泡编辑目标 {
   文字颜色: string
 }
 
-export type 外观编辑目标 = 背景编辑目标 | 气泡编辑目标
+type 外观编辑目标 = 背景编辑目标 | 气泡编辑目标
 
-export interface 外观编辑预览 {
+interface 外观编辑预览 {
   mingCheng: string
   wenZiYanSe: string
 }

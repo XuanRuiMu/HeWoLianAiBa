@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 
-export type 缩放方向 =
+type 缩放方向 =
   | 'zuo'
   | 'you'
   | 'shang'
@@ -21,14 +21,14 @@ export const 缩放方向清单: readonly 缩放方向[] = [
   'youXia',
 ]
 
-export type 停靠边 = 'zuo' | 'you' | 'shang' | 'xia'
+type 停靠边 = 'zuo' | 'you' | 'shang' | 'xia'
 
 const 拖动左边缘: readonly 缩放方向[] = ['zuo', 'zuoShang', 'zuoXia']
 const 拖动右边缘: readonly 缩放方向[] = ['you', 'youShang', 'youXia']
 const 拖动上边缘: readonly 缩放方向[] = ['shang', 'zuoShang', 'youShang']
 const 拖动下边缘: readonly 缩放方向[] = ['xia', 'zuoXia', 'youXia']
 
-export interface 可拖动浮窗选项 {
+interface 可拖动浮窗选项 {
   元素: Ref<HTMLElement | null>
   存储键: string
   横向停靠?: 'zuo' | 'you'

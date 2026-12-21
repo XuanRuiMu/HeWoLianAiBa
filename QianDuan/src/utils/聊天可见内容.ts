@@ -1,4 +1,4 @@
-export interface 文字可见度量 {
+interface 文字可见度量 {
   行高: number
   字体上: number
   字体下: number
@@ -6,7 +6,7 @@ export interface 文字可见度量 {
   笔画下: number
 }
 
-export interface 图片可见度量 {
+interface 图片可见度量 {
   行高: number
   目标可见高?: number
   原图宽: number
@@ -18,7 +18,7 @@ function 有效数值(值: number): boolean {
   return Number.isFinite(值) && 值 >= 0
 }
 
-export interface 内联片段类型 {
+interface 内联片段类型 {
   leiXing: string
 }
 

@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { 前端日志 } from '@/utils/前端日志'
 import { ref } from 'vue'
 import { chuangJianHuiHua, queRenJiaoSe, shengChengJiaoSe } from '@/api/聊天'
 import { kaiShiTiaoZhan } from '@/api/挑战'
@@ -97,9 +98,9 @@ export const 使用角色生成仓库 = defineStore('角色生成', () => {
         const yuJiaZaiChengGong = await 预加载聊天页(huiHua.id, (baiFenShu) => {
           tiShengJinDu(64 + Math.round(baiFenShu * 0.36))
         })
-        if (!yuJiaZaiChengGong) console.warn('聊天页预加载未完成，进入聊天页后继续加载')
+        if (!yuJiaZaiChengGong) 前端日志.warn('角色生成', '聊天页预加载未完成，进入聊天页后继续加载')
       } catch {
-        console.warn('聊天页预加载异常，进入聊天页后继续加载')
+        前端日志.warn('角色生成', '聊天页预加载异常，进入聊天页后继续加载')
       }
       if (zaiJiaZaiYe.value) tiShengJinDu(100)
       zhuangTai.value = 'yi_wan_cheng'
@@ -114,7 +115,7 @@ export const 使用角色生成仓库 = defineStore('角色生成', () => {
           shiFouShenHeJuJue.value = false
         }
       } else {
-        console.warn('生成角色流程在用户离开加载页后失败：', cuoWu)
+        前端日志.warn('角色生成', '用户离开加载页后流程失败', cuoWu)
         shiFouShenHeJuJue.value = false
       }
       touRenTiShi.value = false

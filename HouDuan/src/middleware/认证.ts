@@ -10,7 +10,7 @@ export interface RenZhengQingQiu extends Request {
   yong_hu?: LingPaiZaiHe
 }
 
-export interface GongKaiLuJing {
+interface GongKaiLuJing {
   fang_fa: string | string[]
   lu_jing: string
 }

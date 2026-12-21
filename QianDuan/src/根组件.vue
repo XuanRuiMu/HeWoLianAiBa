@@ -5,11 +5,9 @@
       <QuanJuCaiDan />
       <main class="app-zhuti">
         <router-view v-slot="{ Component }">
-          <Transition name="yemian-guodu" mode="out-in">
-            <KeepAlive :include="['liaoTian']">
-              <component :is="Component" v-if="Component" :key="route.path" />
-            </KeepAlive>
-          </Transition>
+          <KeepAlive :include="['liaoTian']">
+            <component :is="Component" v-if="Component" :key="route.path" />
+          </KeepAlive>
         </router-view>
       </main>
       <YeMianGuoDuZaiRu />
@@ -69,14 +67,23 @@
       {{ huoQuFanYi('caoDi', 'jiaZaiShiBai') }}
     </div>
     <ShiShiRiZhi />
+    <JieSuanCeng
+      :jie-suan="聊天仓库.quanJuJieSuan"
+      :bo-dong-hua="聊天仓库.jieSuanBoDongHua"
+      @qu-fu-pan="quFuPan"
+      @qu-zhan-ji="quZhanJi"
+      @hui-shou-ye="huiShouYe"
+    />
     <FanKuiTanChuang />
   </CuoWuBianJie>
 </template>
 
 <script setup lang="ts">
+import { 前端日志 } from '@/utils/前端日志'
 import { onMounted, onBeforeUnmount, computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import QuanJuCaiDan from '@/components/全局菜单.vue'
+import JieSuanCeng from '@/components/结算层.vue'
 import CuoWuBianJie from '@/components/错误边界.vue'
 import ShiShiRiZhi from '@/components/实时日志.vue'
 import DuanWangHengFu from '@/components/断网横幅.vue'
@@ -95,11 +102,48 @@ import { 使用主题仓库, 浅色值 } from '@/stores/主题'
 import { use禁止自动填充 } from '@/composables/use禁止自动填充'
 
 const route = useRoute()
+const router = useRouter()
 const 用户仓库 = 使用用户仓库()
 const 聊天仓库 = 使用聊天仓库()
 const 设置仓库 = 使用用户设置仓库()
 const 主题仓库 = 使用主题仓库()
 const shiQianSe = computed(() => 主题仓库.dangQianZhuti === 浅色值)
+
+watch(
+  () => 用户仓库.令牌,
+  (lingPai) => {
+    if (lingPai) {
+      聊天仓库.lianJieQuanJuSocket()
+      return
+    }
+    聊天仓库.duanKaiSocket()
+    聊天仓库.guanBiJieSuanCeng()
+  },
+)
+
+function quFuPan(): void {
+  聊天仓库.biaoJiJieSuanYiQueRen()
+  const 结算 = 聊天仓库.quanJuJieSuan
+  if (!结算) return
+  const 目标 = 结算.dang_an_id
+    ? `/chat/${结算.角色ID}?fuPan=1&dangAnId=${encodeURIComponent(结算.dang_an_id)}`
+    : '/guo-wang-zhan-ji'
+  聊天仓库.guanBiJieSuanCeng()
+  void router.push(目标)
+}
+
+function quZhanJi(): void {
+  聊天仓库.biaoJiJieSuanYiQueRen()
+  聊天仓库.guanBiJieSuanCeng()
+  void router.push('/guo-wang-zhan-ji')
+}
+
+function huiShouYe(): void {
+  聊天仓库.biaoJiJieSuanYiQueRen()
+  聊天仓库.guanBiJieSuanCeng()
+  聊天仓库.qingKongZhuangTai()
+  void router.push('/')
+}
 
 use禁止自动填充()
 
@@ -191,6 +235,7 @@ function chongShiBeiJingJiaZai(): void {
     return
   }
   beiJingChongShiCiShu.value += 1
+  caoDiYiKaiGong = false
   yingJiaZaiBeiJing.value = false
   beiJingChongShiDengDaiDingShiQi = setTimeout(() => {
     beiJingChongShiDengDaiDingShiQi = null
@@ -234,8 +279,56 @@ function chaXunBeiJingYuShui(): void {
   }
 }
 
+function quCaoDiGuoDuJinXing(): boolean {
+  if (typeof document === 'undefined') return false
+  const fuGai = document.querySelector('.guodu-fugai') as HTMLElement | null
+  if (!fuGai) return false
+  return fuGai.style.display !== 'none'
+}
+
+function faCaoDiGuoDu(zhuangTai: boolean): void {
+  const chuangKou = grassIframe.value && grassIframe.value.contentWindow
+  if (!chuangKou) return
+  try {
+    chuangKou.postMessage({ type: 'grass-transition', active: zhuangTai }, window.location.origin)
+  } catch {
+    return
+  }
+}
+
+let caoDiGuoDuShangCi = false
+let caoDiGuoDuDingShiQi: ReturnType<typeof setInterval> | null = null
+let caoDiShouCiGuoDuJieShu = false
+let caoDiYiKaiGong = false
+
+function faCaoDiKaiGong(): void {
+  if (caoDiYiKaiGong) return
+  if (quCaoDiGuoDuJinXing()) return
+  if (!caoDiShouCiGuoDuJieShu && performance.now() < caoDiPeiZhi.caoDiShouCiYanChiHaoMiao) return
+  const chuangKou = grassIframe.value && grassIframe.value.contentWindow
+  if (!chuangKou) return
+  try {
+    chuangKou.postMessage({ type: 'grass-go' }, window.location.origin)
+  } catch {
+    return
+  }
+  caoDiYiKaiGong = true
+}
+
+function tongBuCaoDiGuoDu(): void {
+  const jinXing = quCaoDiGuoDuJinXing()
+  if (jinXing !== caoDiGuoDuShangCi) {
+    caoDiGuoDuShangCi = jinXing
+    faCaoDiGuoDu(jinXing)
+    if (!jinXing) caoDiShouCiGuoDuJieShu = true
+  }
+  faCaoDiKaiGong()
+}
+
 function beiJingYiJiaZai() {
   beiJingShiBai.value = false
+  faCaoDiGuoDu(quCaoDiGuoDuJinXing())
+  faCaoDiKaiGong()
   kaiShiBeiJingDengDai()
   tongBuBeiJingZanTing()
   chaXunBeiJingYuShui()
@@ -321,10 +414,10 @@ function shuChuCaoDiZhenDuan(
   } catch {
     zhenDuan = null
   }
-  if (zhuangTai === 'shi-bai') console.warn('[草地背景] 失败', zhenDuan, shuJu)
-  else if (zhuangTai === 'jie-shi-wan-cheng') console.info('[草地背景] 揭示完成', zhenDuan, shuJu)
-  else if (zhuangTai === 'ke-bo-fang') console.info('[草地背景] 可播放', zhenDuan, shuJu)
-  else console.info('[草地背景] 就绪', zhenDuan, shuJu)
+  if (zhuangTai === 'shi-bai') 前端日志.warn('草地背景', '失败', { zhenDuan, shuJu })
+  else if (zhuangTai === 'jie-shi-wan-cheng') 前端日志.info('草地背景', '揭示完成', { zhenDuan, shuJu })
+  else if (zhuangTai === 'ke-bo-fang') 前端日志.info('草地背景', '可播放', { zhenDuan, shuJu })
+  else 前端日志.info('草地背景', '就绪', { zhenDuan, shuJu })
 }
 
 function chuLiBeiJingJiaZaiShiBai() {
@@ -339,7 +432,15 @@ async function qiDongBeiJingJiaZai() {
     beiJingShiBai.value = true
   }
   await dengDaiZhuXianChengKongXian()
+  await dengDaiCaoDiGuoDuJieShu()
   yingJiaZaiBeiJing.value = true
+}
+
+async function dengDaiCaoDiGuoDuJieShu(): Promise<void> {
+  const jieZhi = Date.now() + caoDiPeiZhi.caoDiGuoDuDengDaiHaoMiao
+  while (quCaoDiGuoDuJinXing() && Date.now() < jieZhi) {
+    await new Promise<void>((jieShu) => setTimeout(jieShu, 120))
+  }
 }
 
 watch(beiJingGuaQi, (暂停) => {
@@ -366,6 +467,7 @@ function dengDaiZhuXianChengKongXian(): Promise<void> {
     setTimeout(resolve, caoDiPeiZhi.beiJingKongXianTuiJiHaoMiao)
   })
 }
+
 
 const grassIframe = ref<HTMLIFrameElement | null>(null)
 const shangCiGuangBiao = { x: 0, y: 0 }
@@ -449,7 +551,7 @@ function queRenLuoPanZhuCe(): void {
 }
 
 function shuChuLuoPanTiaoShi(xiaoXi: string): void {
-  console.debug('[草地背景][陀螺仪] ' + xiaoXi)
+  前端日志.debug('草地背景', '陀螺仪', xiaoXi)
 }
 
 function zhuCeLuoPan() {
@@ -591,8 +693,8 @@ function zhuRuCaoDiGuangBiao(leiXing: CaoDiZhiZhenLeiXing = 'mouse') {
       }
       huaBu.dispatchEvent(shiJian)
     }
-  } catch {
-    // 注入失败仅影响背景视差与草弯曲，与正常功能无关（背景完全独立）
+  } catch (cuoWu) {
+    前端日志.debug('草地背景', '构造媒体手势失败', cuoWu)
   }
 }
 
@@ -652,6 +754,7 @@ watch(键盘高度值, () => gengXinShiJiaoKouGaoDu())
 
 onMounted(() => {
   用户仓库.queBaoShenFenJiuXu()
+  if (用户仓库.令牌) 聊天仓库.lianJieQuanJuSocket()
   聊天仓库.补打未送达作废()
   gengXinShiJiaoKouGaoDu()
   jianCeAnQuanQuYu()
@@ -666,6 +769,7 @@ onMounted(() => {
   window.addEventListener('touchcancel', chuLiChuMoJieShu, { passive: true })
   document.addEventListener('visibilitychange', chuLiYeMianKeJian)
   window.addEventListener('message', chuLiBeiJingXiaoXi)
+  caoDiGuoDuDingShiQi = setInterval(tongBuCaoDiGuoDu, 120)
   void qiDongBeiJingJiaZai()
 })
 
@@ -684,6 +788,11 @@ onBeforeUnmount(() => {
   window.removeEventListener('message', chuLiBeiJingXiaoXi)
   qingLiBeiJingDengDai()
   qingLiBeiJingChongShiDengDai()
+  if (caoDiGuoDuDingShiQi !== null) {
+    clearInterval(caoDiGuoDuDingShiQi)
+    caoDiGuoDuDingShiQi = null
+  }
+  聊天仓库.duanKaiSocket()
 })
 </script>
 
@@ -712,28 +821,6 @@ onBeforeUnmount(() => {
   flex-direction: column;
   overflow: hidden;
   min-height: 0;
-}
-
-.yemian-guodu-enter-active {
-  transition:
-    opacity 0.35s var(--quxian-tan-chu),
-    transform 0.35s var(--quxian-tan-chu);
-}
-
-.yemian-guodu-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.yemian-guodu-enter-from {
-  opacity: 0;
-  transform: translateY(12px);
-}
-
-.yemian-guodu-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
 }
 
 .grass-bg-iframe {

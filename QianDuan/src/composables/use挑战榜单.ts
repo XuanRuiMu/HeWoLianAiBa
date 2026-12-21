@@ -5,7 +5,7 @@ export const tiaoZhanZuBieLieBiao: readonly ZuBie[] = ['nan_nv', 'nv_nan', 'nan_
 
 export type FanYeGuoDuMing = 'fanYe-qianJin' | 'fanYe-houTui'
 
-export interface Use挑战榜单返回值 {
+interface Use挑战榜单返回值 {
   bangDanHuanCun: Ref<Map<ZuBie, PaiHangXiangMu[]>>
   yuQuZhong: Ref<boolean>
   yuQuQuanBu: (zuBieLieBiao?: readonly ZuBie[]) => Promise<void>
@@ -13,7 +13,7 @@ export interface Use挑战榜单返回值 {
   qingChu: () => void
 }
 
-export function zuBieSuoYin(zuBie: ZuBie): number {
+function zuBieSuoYin(zuBie: ZuBie): number {
   const suoYin = tiaoZhanZuBieLieBiao.indexOf(zuBie)
   return suoYin < 0 ? 0 : suoYin
 }

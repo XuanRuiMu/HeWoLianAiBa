@@ -1,7 +1,7 @@
 import { 表情人设气质词库 } from '../config/表情包配置'
 import type { AIJiaoSeXinXi } from '../types'
 
-export interface 气质记分项 {
+interface 气质记分项 {
   qiZhi: string
   fen: number
 }
@@ -36,10 +36,4 @@ export function 气质记分(jiaoSe?: Partial<AIJiaoSeXinXi>): 气质记分项[]
     if (fen > 0) jiFen.push({ qiZhi, fen })
   }
   return jiFen.sort((jia, yi) => yi.fen - jia.fen)
-}
-
-export function tuiDaoRenSheQiZhi(jiaoSe?: Partial<AIJiaoSeXinXi>): string[] {
-  const jiFen = 气质记分(jiaoSe)
-  if (jiFen.length === 0) return ['通用']
-  return jiFen.map((xiang) => xiang.qiZhi)
 }

@@ -14,12 +14,12 @@ export type QiPaoYuShe = (typeof QiPaoYuSheXuanXiang)[number]
 export const QiPaoZiJiMoRen: QiPaoYuShe = 'weiXinLv'
 export const QiPaoAiMoRen: QiPaoYuShe = 'yunBai'
 
-export interface QiPaoYuSheDingYi {
+interface QiPaoYuSheDingYi {
   beiJing: string
   wenBen: string
 }
 
-export const QiPaoYuSheBiao: Record<QiPaoYuShe, QiPaoYuSheDingYi> = {
+const QiPaoYuSheBiao: Record<QiPaoYuShe, QiPaoYuSheDingYi> = {
   weiXinLv: { beiJing: '#95EC69', wenBen: '#000000' },
   tianKongLan: { beiJing: '#7FB8F0', wenBen: '#06263F' },
   yingFen: { beiJing: '#F4A9C4', wenBen: '#571C33' },
@@ -31,8 +31,6 @@ export const QiPaoYuSheBiao: Record<QiPaoYuShe, QiPaoYuSheDingYi> = {
 }
 
 import { QiPaoMingChengWenAn } from './气泡主题文案'
-
-export const QiPaoMingCheng: Record<QiPaoYuShe, string> = QiPaoMingChengWenAn
 
 export function shiHeFaQiPao(zhi: unknown): zhi is QiPaoYuShe {
   return typeof zhi === 'string' && (QiPaoYuSheXuanXiang as readonly string[]).includes(zhi)

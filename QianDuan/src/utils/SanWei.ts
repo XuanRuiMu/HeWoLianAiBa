@@ -1,5 +1,5 @@
-export type SanWeiMoKuai = typeof import('three')
-export type GLTFJiaZaiQiLeiXing = import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader
+type SanWeiMoKuai = typeof import('three')
+type GLTFJiaZaiQiLeiXing = import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader
 
 declare global {
   interface Window {
@@ -8,9 +8,9 @@ declare global {
   }
 }
 
-export type GLTFJiaZaiQiGouZao = NonNullable<Window['GLTFLoader']>
+type GLTFJiaZaiQiGouZao = NonNullable<Window['GLTFLoader']>
 
-export interface SanWeiJiuXu {
+interface SanWeiJiuXu {
   THREE: SanWeiMoKuai
   GLTFLoader: GLTFJiaZaiQiGouZao | null
 }

@@ -39,7 +39,7 @@ vi.mock('../AI引擎', () => ({ yunXingAIYinQing: vi.fn() }))
 vi.mock('../AI输入准备', () => ({
   保存角色XiaoXi: vi.fn(),
   huoQuAIJiaoSeXinXi: vi.fn(async () => ({
-    jiao_se_id: 'j-1',
+    jiao_se_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     wei_xin_ming: '糖糖',
     ming_zi: '糖糖',
     re_shen_lei_xing: '快热',
@@ -124,7 +124,7 @@ const 待结束回合: Promise<void>[] = []
 function 造调度器() {
   const emit = vi.fn()
   const io = { to: vi.fn(() => ({ emit })) } as unknown as Server
-  const 调度器 = new AI回复调度器('j-1', 'u-1', 'E', io)
+  const 调度器 = new AI回复调度器('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'E', io, 'JS3240C0103E80AE41')
   const 内部 = 调度器 as unknown as Record<string, unknown>
   const yuanChuLi = (内部.触发AI处理 as (gouDongXiaoXiId: string | null) => Promise<void>).bind(调度器)
   内部.触发AI处理 = (gouDongXiaoXiId: string | null) => {
@@ -142,8 +142,8 @@ function 造调度器() {
 function 造消息(id: string, neiRong: string): 消息信息 {
   return {
     id,
-    hui_hua_id: 'j-1',
-    fa_song_zhe_id: 'j-1',
+    hui_hua_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    fa_song_zhe_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     fa_song_zhe_lei_xing: 'jiaose',
     ai_biao_shi: true,
     nei_rong: neiRong,
@@ -216,9 +216,9 @@ describe('已读不回闸', () => {
 
     expect(yunXingAIYinQing).not.toHaveBeenCalled()
     expect(vi.mocked(保存角色XiaoXi)).not.toHaveBeenCalled()
-    expect(chongTuHuMock.biaoJiXiaoXiYiDu).toHaveBeenCalledWith('u-1', 'j-1', ['m-1'])
+    expect(chongTuHuMock.biaoJiXiaoXiYiDu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', ['m-1'])
     expect(用户房事件()).toEqual([
-      ['已读不回', { jiao_se_id: 'j-1', yuan_yin: 'chongTuYiDuBuHui' }],
+      ['已读不回', { jiao_se_id: 'JS3240C0103E80AE41', yuan_yin: 'chongTuYiDuBuHui' }],
     ])
     expect(chongTuHuMock.huaJieChongTu).not.toHaveBeenCalled()
     expect(chongTuHuMock.diZengFuYanJiShu).not.toHaveBeenCalled()
@@ -233,10 +233,10 @@ describe('已读不回闸', () => {
 
     await 调度器.处理用户消息('m-2')
 
-    expect(chongTuHuMock.diZengFuYanJiShu).toHaveBeenCalledWith('u-1', 'j-1')
+    expect(chongTuHuMock.diZengFuYanJiShu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(chongTuHuMock.huaJieChongTu).not.toHaveBeenCalled()
     expect(yunXingAIYinQing).not.toHaveBeenCalled()
-    expect(chongTuHuMock.biaoJiXiaoXiYiDu).toHaveBeenCalledWith('u-1', 'j-1', ['m-2'])
+    expect(chongTuHuMock.biaoJiXiaoXiYiDu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', ['m-2'])
   })
 
   it('已读不回状态里真诚道歉当场化解：状态归零、心情好转、人设加成落库，本轮照常回复且单条消息只生成一次', async () => {
@@ -258,11 +258,11 @@ describe('已读不回闸', () => {
     await jiShiQiChuFaChuLi
 
     expect(chongTuHuMock.huaJieChongTu).toHaveBeenCalledTimes(1)
-    expect(chongTuHuMock.huaJieChongTu).toHaveBeenCalledWith('u-1', 'j-1')
+    expect(chongTuHuMock.huaJieChongTu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledWith('j-1', '平静', 15, '冲突化解')
+    expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledWith('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '平静', 15, '冲突化解')
     expect(vi.mocked(gengXinHaoGanDu)).toHaveBeenCalledTimes(1)
-    expect(vi.mocked(gengXinHaoGanDu)).toHaveBeenCalledWith('u-1', 'j-1', {
+    expect(vi.mocked(gengXinHaoGanDu)).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', {
       xin_ren_du_bian_hua: 6,
       qin_mi_du_bian_hua: 6,
       qu_wei_du_bian_hua: 6,
@@ -283,7 +283,7 @@ describe('已读不回闸', () => {
     expect(vi.mocked(debug日志.warn)).toHaveBeenCalledWith(
       'AI调度器',
       '冲突状态读取失败，本轮不启用已读不回闸',
-      expect.objectContaining({ xiang_qing: expect.objectContaining({ yong_hu_id: 'u-1' }) }),
+      expect.objectContaining({ xiang_qing: expect.objectContaining({ yong_hu_id: '11111111-1111-4111-8111-111111111111' }) }),
     )
   })
 })
@@ -301,8 +301,8 @@ describe('Director 冲突事件升档', () => {
 
     await (内部.触发AI处理 as () => Promise<void>)()
 
-    expect(chongTuHuMock.shengJiChongTu).toHaveBeenCalledWith('u-1', 'j-1', '拿我家人开玩笑')
-    expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledWith('j-1', '生气', 90, '拿我家人开玩笑')
+    expect(chongTuHuMock.shengJiChongTu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '拿我家人开玩笑')
+    expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledWith('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '生气', 90, '拿我家人开玩笑')
   })
 
   it('弧内再次严重冒犯逐级升档；普通生气事件不改档也不覆盖心情', async () => {
@@ -317,8 +317,8 @@ describe('Director 冲突事件升档', () => {
 
     await (内部.触发AI处理 as () => Promise<void>)()
 
-    expect(chongTuHuMock.shengJiChongTu).toHaveBeenCalledWith('u-1', 'j-1', '变本加厉')
-    expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledWith('j-1', '生气', 90, '变本加厉')
+    expect(chongTuHuMock.shengJiChongTu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '变本加厉')
+    expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledWith('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '生气', 90, '变本加厉')
 
     vi.clearAllMocks()
     chongTuHuMock.huoQuChongTuZhuangTai.mockResolvedValue('wu')
@@ -331,7 +331,7 @@ describe('Director 冲突事件升档', () => {
     await (内部.触发AI处理 as () => Promise<void>)()
 
     expect(chongTuHuMock.shengJiChongTu).not.toHaveBeenCalled()
-    expect(vi.mocked(xieRuDangQianXinQing)).not.toHaveBeenCalledWith('j-1', '生气', 90, expect.anything())
+    expect(vi.mocked(xieRuDangQianXinQing)).not.toHaveBeenCalledWith('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '生气', 90, expect.anything())
   })
 })
 
@@ -345,11 +345,11 @@ describe('修复判定与敷衍递减（主聊天路径）', () => {
 
     await (内部.触发AI处理 as () => Promise<void>)()
 
-    expect(chongTuHuMock.huaJieChongTu).toHaveBeenCalledWith('u-1', 'j-1')
-    expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledWith('j-1', '平静', 15, '冲突化解')
+    expect(chongTuHuMock.huaJieChongTu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+    expect(vi.mocked(xieRuDangQianXinQing)).toHaveBeenCalledWith('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '平静', 15, '冲突化解')
     expect(vi.mocked(gengXinHaoGanDu)).toHaveBeenCalledWith(
-      'u-1',
-      'j-1',
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       {
         xin_ren_du_bian_hua: 11,
         qin_mi_du_bian_hua: 11,
@@ -373,10 +373,10 @@ describe('修复判定与敷衍递减（主聊天路径）', () => {
     await (内部.触发AI处理 as () => Promise<void>)()
 
     expect(chongTuHuMock.huaJieChongTu).not.toHaveBeenCalled()
-    expect(chongTuHuMock.diZengFuYanJiShu).toHaveBeenCalledWith('u-1', 'j-1')
+    expect(chongTuHuMock.diZengFuYanJiShu).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     expect(vi.mocked(gengXinHaoGanDu)).toHaveBeenCalledWith(
-      'u-1',
-      'j-1',
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       {
         xin_ren_du_bian_hua: 5,
         qin_mi_du_bian_hua: 5,
@@ -388,7 +388,7 @@ describe('修复判定与敷衍递减（主聊天路径）', () => {
       0,
       0,
     )
-    expect(vi.mocked(xieRuDangQianXinQing)).not.toHaveBeenCalledWith('j-1', '平静', 15, expect.anything())
+    expect(vi.mocked(xieRuDangQianXinQing)).not.toHaveBeenCalledWith('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '平静', 15, expect.anything())
   })
 })
 

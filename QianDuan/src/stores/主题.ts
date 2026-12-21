@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-export type 主题模式 = '浅色' | '暗色'
+type 主题模式 = '浅色' | '暗色'
 export const 主题键 = '主题'
 export const 浅色值: 主题模式 = '浅色'
 export const 暗色值: 主题模式 = '暗色'

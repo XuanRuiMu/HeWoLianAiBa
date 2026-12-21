@@ -26,22 +26,11 @@ function 使用用户仓库() {
   return import('@/stores/用户').then((m) => m.使用用户仓库())
 }
 
-export interface 业务错误 extends Error {
+interface 业务错误 extends Error {
   cuo_wu_ma?: string
   code?: string
   traceId?: string
   retryable?: boolean
-}
-
-export function 是业务错误(错误: unknown): 错误 is 业务错误 {
-  return shiQianTaiCuoWu(错误) || (错误 instanceof Error && 'cuo_wu_ma' in 错误)
-}
-
-export function huoQuCuoWuXiangYing(错误: unknown) {
-  if (axios.isAxiosError(错误)) {
-    return 错误.response
-  }
-  return undefined
 }
 
 const 实例 = axios.create({
@@ -432,5 +421,5 @@ function shangBaQianTaiCuoWu(cuoWu: QianTaiCuoWu, yuanLeiXing: string, url?: str
   },
 )
 
-export { 实例 as 默认实例, 包装实例 as 请求实例 }
+export { 包装实例 as 请求实例 }
 export default 实例

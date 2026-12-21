@@ -1,6 +1,6 @@
 import type { JunShiZhiDaoFenDuan } from '../types'
 
-export interface JunShiPeiZhiXiang {
+interface JunShiPeiZhiXiang {
   id: string
   mingCheng: string
   fuBiaoTi: string
@@ -41,7 +41,7 @@ export const JunShiZhiDaoDuanDingYi: JunShiZhiDaoDuanDingYi[] = [
   },
 ]
 
-export interface JunShiRenSheXiang {
+interface JunShiRenSheXiang {
   是谁: string[]
   怎么看人: string[]
   怎么点评: string[]

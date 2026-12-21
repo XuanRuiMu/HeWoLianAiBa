@@ -55,7 +55,6 @@ const luYou: RouteRecordRaw[] = [
         meta: {
           xuYaoDengLu: true,
           yuJiaZai: {
-            wenAn: 'tongZhi',
             renWu: [
               async () => {
                 const { 使用通知仓库 } = await import('@/stores/通知')
@@ -85,7 +84,6 @@ const luYou: RouteRecordRaw[] = [
         meta: {
           xuYaoDengLu: true,
           yuJiaZai: {
-            wenAn: 'guoWangZhanJi',
             renWu: [
               async () => {
                 const { 使用战绩仓库 } = await import('@/stores/战绩')
@@ -109,7 +107,6 @@ const luYou: RouteRecordRaw[] = [
         meta: {
           xuYaoDengLu: true,
           yuJiaZai: {
-            wenAn: 'zhangHaoAnQuan',
             renWu: [
               async (to) => {
                 const [{ huoQuFengJinZhuangTai }, { huoQuHaoYouLieBiao }, { 使用用户设置仓库 }] =
@@ -135,7 +132,6 @@ const luYou: RouteRecordRaw[] = [
         meta: {
           xuYaoDengLu: true,
           yuJiaZai: {
-            wenAn: 'tiaoZhanZhuYe',
             renWu: [
               async (to) => {
                 const { huoQuDangQianDuiJu, huoQuWoDeGaiKuang } = await import('@/api/挑战')
@@ -158,7 +154,6 @@ const luYou: RouteRecordRaw[] = [
         meta: {
           xuYaoDengLu: true,
           yuJiaZai: {
-            wenAn: 'tiaoZhanPaiHangBang',
             renWu: [
               async () => {
                 const { use挑战榜单 } = await import('@/composables/use挑战榜单')
@@ -176,7 +171,6 @@ const luYou: RouteRecordRaw[] = [
         meta: {
           xuYaoDengLu: true,
           yuJiaZai: {
-            wenAn: 'haoYouLieBiao',
             renWu: [
               async () => {
                 const { 使用好友仓库 } = await import('@/stores/好友')
@@ -250,7 +244,6 @@ router.beforeEach(async (to, from) => {
   if (!youLingPai) return
   if (from.matched.length === 0) return
   if (to.path === from.path) return
-  if (to.name === 'dengLu' || to.name === 'wangJiMiMa' || to.name === 'ziLiaoSheZhi') return
   await kaiShiLuYouYuQu(to.meta.yuJiaZai ?? { renWu: [] }, to)
 })
 

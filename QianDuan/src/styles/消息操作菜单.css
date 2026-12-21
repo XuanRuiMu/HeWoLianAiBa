@@ -5,8 +5,8 @@
   --xiaoxi-caidan-xiang-shui-ping: 14px;
   --xiaoxi-caidan-zi-ju: 0.1px;
   --xiaoxi-caidan-mo-hu: 20px;
-  --xiaoxi-caidan-du-ru: 0.16s;
-  --xiaoxi-caidan-du-chu: 0.12s;
+  --xiaoxi-caidan-du-ru: var(--dongxiao-biaozhun);
+  --xiaoxi-caidan-du-chu: var(--dongxiao-kuai);
 }
 
 :root,
