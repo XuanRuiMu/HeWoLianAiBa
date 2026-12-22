@@ -99,8 +99,6 @@ jobs:
       NODE_ENV: test
 
       JWT_SECRET: ${{ secrets.CI_TEST_JWT_SECRET || 'ci-test-jwt-secret-ci-test-jwt-secret-32' }}
-
-      DEEPSEEK_API_KEY: ci-placeholder-key-model-name-self-check
     services:
       postgres:
         image: pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
