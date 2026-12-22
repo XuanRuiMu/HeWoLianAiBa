@@ -797,6 +797,7 @@ function 构建Writer系统提示(
     gouJianShenFenBaoHuCeng(),
     gouJianGongXiangQianZhui(shuRu),
     构建通用知识层(zhiShi),
+    ...(shuRu.lianWangSouSuo ? [shuRu.lianWangSouSuo] : []),
     gouJianDiYiCeng(geiBiaoQingBaoTiShi),
     gouJianYuYanCeng(shuRu, ceLue),
     gouJianDiLiuCeng(shuRu, shuRu.shi_fou_di_yi_lun),
@@ -807,9 +808,7 @@ function 构建Writer系统提示(
     构建普通生气形态层(shuRu),
     构建回想提示层(shuRu),
     构建必答事实层(shuRu.bi_da_shi_shi),
-    ChengNuoDuiXian.需要现实拦截(shuRu.dui_hua_li_shi, shuRu.yong_hu_xin_xiao_xi, shuRu.weiDuiXianChengNuo)
-      ? ChengNuoDuiXian.构建现实拦截注入()
-      : '',
+    ChengNuoDuiXian.构建线下铁律注入(),
     gouJianJingXiangTiShi(shuRu),
     构建接住点层(ceLue?.yao_jie_zhu_de_dian),
     构建回复策略层(ceLue?.hui_fu_ce_lue),
@@ -988,9 +987,7 @@ export function 构建导演判断规则层(
         ]
       : []),
 
-    ChengNuoDuiXian.需要现实拦截(shuRu.dui_hua_li_shi, shuRu.yong_hu_xin_xiao_xi, shuRu.weiDuiXianChengNuo)
-      ? ChengNuoDuiXian.构建现实拦截注入()
-      : '',
+    ChengNuoDuiXian.构建线下铁律注入(),
     '',
     ...(shuRu.weiDuiXianChengNuo && shuRu.weiDuiXianChengNuo.length > 0
       ? [
@@ -1233,9 +1230,7 @@ export function 构建合并提示块(
     构建普通生气形态层(shuRu),
     构建回想提示层(shuRu),
     构建必答事实层(shuRu.bi_da_shi_shi),
-    ChengNuoDuiXian.需要现实拦截(shuRu.dui_hua_li_shi, shuRu.yong_hu_xin_xiao_xi, shuRu.weiDuiXianChengNuo)
-      ? ChengNuoDuiXian.构建现实拦截注入()
-      : '',
+    ChengNuoDuiXian.构建线下铁律注入(),
     gouJianJingXiangTiShi(shuRu),
     表情层,
     yuTaiCeng,
