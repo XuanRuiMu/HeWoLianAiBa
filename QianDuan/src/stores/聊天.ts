@@ -258,6 +258,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
   const keJiXuLiaoTian = ref(false)
   const yiDuBuHuiZhuangTai = ref(false)
   const cuoWuXinXi = ref<string | null>(null)
+  const wenJianShengChengZhong = ref(false)
   const weiJiGanYu = ref<{ yuanZhuReXian: string; ganYuTiShi: string; chaoShiTiXingMiao: number } | null>(null)
   let weiJiChaoShiQi: ReturnType<typeof setTimeout> | null = null
 
@@ -1765,6 +1766,31 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     }
   }
 
+  async function shengChengWenJian(
+    geShi: 'docx' | 'xlsx' | 'pdf',
+    xuQiu: string,
+  ): Promise<消息 | null> {
+    if (!dangQianHuiHuaId.value) return null
+    if (wenJianShengChengZhong.value) {
+      sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'wenJianShengChengZhong'))
+      return null
+    }
+    qingChuCuoWu()
+    wenJianShengChengZhong.value = true
+    try {
+      const { qingQiuShengChengWenJian: shengChengApi } = await import('@/api/聊天')
+      const xiaoXi = await shengChengApi(dangQianHuiHuaId.value, geShi, xuQiu.trim().slice(0, 400))
+      jiaRuXiaoXi(xiaoXi)
+      return xiaoXi
+    } catch (cuoWu: unknown) {
+      const tiShi = 归一前台错误(cuoWu).yingXiang
+      sheZhiCuoWu(tiShi)
+      return null
+    } finally {
+      wenJianShengChengZhong.value = false
+    }
+  }
+
   async function qingQiuShengChengShiPin(tiShiCi: string): Promise<消息 | null> {
     if (!dangQianHuiHuaId.value) return null
     const qingXiHou = tiShiCi.trim().slice(0, 200)
@@ -1992,6 +2018,8 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     faSongMeiTiXiaoXi,
     faSongTuWenXiaoXi,
     qingQiuShengTu,
+    shengChengWenJian,
+    wenJianShengChengZhong,
     qingQiuShengChengShiPin,
     cheHuiXiaoXi,
     jieShouXiaoXiCheHuiTuiSong,

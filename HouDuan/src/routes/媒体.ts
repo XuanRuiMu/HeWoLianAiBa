@@ -248,7 +248,14 @@ luYou.get('/:sha256', async (qingQiu: Request, xiangYing: Response) => {
     if (String(chaXun.rows[0].类别 || '') === 'wenjian') {
       const anQuanWenJianMing = String(chaXun.rows[0].原始文件名 || 'download')
         .replace(/[\r\n"\\]/g, '_')
-      xiangYing.setHeader('Content-Disposition', `attachment; filename="${anQuanWenJianMing}"`)
+      const asciiWenJianMing = anQuanWenJianMing.replace(/[^\x20-\x7e]/g, '_')
+      const bianMaWenJianMing = encodeURIComponent(anQuanWenJianMing).replace(/['()*]/g, (ziFu) =>
+        `%${ziFu.charCodeAt(0).toString(16).toUpperCase()}`,
+      )
+      xiangYing.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${asciiWenJianMing}"; filename*=UTF-8''${bianMaWenJianMing}`,
+      )
       xiangYing.setHeader('X-Content-Type-Options', 'nosniff')
     }
 

@@ -1532,7 +1532,8 @@ async function xieRuJiaoSeMeiTiHang(
          RETURNING *
        )
        SELECT xin.*, mf."SHA256" AS "媒体SHA256", mf."时长毫秒" AS "媒体时长毫秒",
-              mf."宽" AS "媒体宽", mf."高" AS "媒体高"
+              mf."宽" AS "媒体宽", mf."高" AS "媒体高", mf."原始文件名" AS "媒体原始文件名",
+              mf."类别" AS "媒体类别"
        FROM xin LEFT JOIN "媒体文件" mf ON xin."媒体ID" = mf."ID"`,
       [
         canShu.yong_hu_id,

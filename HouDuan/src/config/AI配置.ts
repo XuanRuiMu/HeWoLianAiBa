@@ -171,6 +171,16 @@ export const AI配置 = {
       响应格式: { type: 'json_object' },
     } as MoXingCanShu,
 
+    WenJianShengCheng: {
+      模型: huoQuMoRenMoXingMing(),
+      wenDu: 0.4,
+      top_p: 0.9,
+      最大Tokens: 16000,
+      思考模式: 'disabled',
+      响应格式: { type: 'json_object' },
+      上下文预算: 16000,
+    } as MoXingCanShu,
+
     JunShiQiuZhu: {
       模型: huoQuMoRenMoXingMing(),
       top_p: 0.95,
@@ -471,6 +481,7 @@ const 单次超时默认毫秒: Record<string, number> = {
   GuanJianShiJian: 60_000,
   DaoYan: 90_000,
   JunShiQiuZhu: 120_000,
+  WenJianShengCheng: 60_000,
   RiChengShengCheng: 30_000,
   FuPanShengCheng: 120_000,
   JiYiZhaiYao: 150_000,

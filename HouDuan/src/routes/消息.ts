@@ -51,6 +51,7 @@ import {
 import {
   保存角色XiaoXi,
 } from '../services/AI输入准备'
+import { 生成文件消息 } from '../services/文件生成'
 import { cheHuiHuoZuoFeiJiaoSeTiaoDuQi, luoKuChuFaJiaoSeTiaoDuQi } from '../socket/聊天'
 import { huoQuIo } from '../socket/io'
 import { 管理监控房间名 } from '../socket/管理通道'
@@ -1066,6 +1067,55 @@ luYou.post(
     } catch (cuoWu) {
       debug日志.error('消息接口', '语音理解失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
       return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('liaoTian', 'yuYinLiJieShiBai'))
+    }
+  },
+)
+
+luYou.post(
+  '/会话/:huiHuaId/生成文件',
+  aiQingQiuXianLiu,
+  async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+    const yongHu = qingQiu.yong_hu
+    if (!yongHu) {
+      return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+    }
+    const jiaoSeId = await guiYiHuaJiaoSeBiaoShi(qingQiu.params.huiHuaId)
+    if (!jiaoSeId) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'queShaoCanShu'))
+    }
+    const qingQiuTi = (qingQiu.body || {}) as Record<string, unknown>
+    const geShi = typeof qingQiuTi['geShi'] === 'string'
+      ? String(qingQiuTi['geShi']).trim().toLowerCase()
+      : typeof qingQiuTi['ge_shi'] === 'string'
+        ? String(qingQiuTi['ge_shi']).trim().toLowerCase()
+        : ''
+    const xuQiu = typeof qingQiuTi['xuQiu'] === 'string'
+      ? String(qingQiuTi['xuQiu'])
+      : typeof qingQiuTi['xu_qiu'] === 'string'
+        ? String(qingQiuTi['xu_qiu'])
+        : ''
+    try {
+      const jieGuo = await 生成文件消息({
+        yong_hu_id: yongHu.用户ID,
+        jiao_se_id: jiaoSeId,
+        ge_shi: geShi,
+        xu_qiu: xuQiu,
+      })
+      if (!jieGuo.cheng_gong || !jieGuo.xiao_xi) {
+        return shiBaiXiangYing(
+          xiangYing,
+          jieGuo.zhuang_tai_ma || 400,
+          jieGuo.ti_shi || huoQuFanYi('liaoTian', 'wenJianShengChengShiBai'),
+          jieGuo.cuo_wu_ma,
+        )
+      }
+      const duiWaiHuiHuaId = await huoQuJiaoSeBianHao(jiaoSeId)
+      return chengGongXiangYing(xiangYing, {
+        ...转对外消息(jieGuo.xiao_xi, jiaoSeId, duiWaiHuiHuaId),
+      })
+    } catch (cuoWu) {
+      debug日志.error('消息接口', '生成文件失败', { xiang_qing: { cuo_wu: String(cuoWu), ge_shi: geShi } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('liaoTian', 'wenJianShengChengShiBai'))
     }
   },
 )

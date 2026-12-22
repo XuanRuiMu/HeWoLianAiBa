@@ -431,8 +431,10 @@
         <template #er>
           <GengDuoMianBan
             :zhan-kai="!fuPanMoShi && gengDuoMianBanZhanKai"
+            :sheng-cheng-zhong="聊天仓库.wenJianShengChengZhong"
             @dian-ji-xiang-ce="daKaiXiangCe"
             @dian-ji-wen-jian="daKaiWenJianXuanZe"
+            @sheng-cheng-wen-jian="chuLiShengChengWenJian"
           />
         </template>
       </QieHuanMianBan>
@@ -1205,6 +1207,14 @@ function daKaiXiangCe() {
 function daKaiWenJianXuanZe() {
   guanBiGengDuoMianBan()
   wenJianInputRef.value?.click()
+}
+
+async function chuLiShengChengWenJian(neiRong: { geShi: string; xuQiu: string }) {
+  const geShi = neiRong.geShi
+  if (geShi !== 'docx' && geShi !== 'xlsx' && geShi !== 'pdf') return
+  const xuQiu = neiRong.xuQiu || shuRuNeiRong.value.trim()
+  guanBiGengDuoMianBan()
+  await 聊天仓库.shengChengWenJian(geShi, xuQiu)
 }
 
 function jiaruDaiFaTuPian(wenJian: File | Blob): void {

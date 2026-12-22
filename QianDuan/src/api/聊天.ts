@@ -666,6 +666,21 @@ export async function qingQiuShengChengShiPin(huiHuaId: string, tiShiCi: string)
   return 响应.data.shu_ju
 }
 
+export type WenJianShengChengGeShi = 'docx' | 'xlsx' | 'pdf'
+
+export async function qingQiuShengChengWenJian(
+  huiHuaId: string,
+  geShi: WenJianShengChengGeShi,
+  xuQiu: string,
+): Promise<Xiaoxi> {
+  const 响应 = await http.post<{ cheng_gong: boolean; shu_ju: Xiaoxi }>(
+    `/聊天/会话/${huiHuaId}/生成文件`,
+    { geShi, xuQiu },
+    { timeout: 70000 },
+  )
+  return 响应.data.shu_ju
+}
+
 export async function chongQianMeiTiURL(huiHuaId: string, meiTiId: string): Promise<string | null> {
   try {
     const 响应 = await http.get<{ cheng_gong: boolean; shu_ju: { mei_ti_url: string } }>(
