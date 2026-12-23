@@ -10,10 +10,12 @@ const 消息 = 读('services/消息.ts')
 
 describe('语音时长从合成落库到消息出参的单一链路', () => {
   it('TTS 合成结果把 duration_ms 传给媒体落库，不再生成 NULL 时长', () => {
+    const 时长起 = TTS.indexOf('const 时长毫秒 = jieGuo.shiChangHaoMiao ?? 估算时长')
+    expect(时长起).toBeGreaterThan(-1)
     const 调用起 = TTS.indexOf('liuShiBaoCunMeiTi(')
-    expect(调用起).toBeGreaterThan(-1)
+    expect(调用起).toBeGreaterThan(时长起)
     const 调用块 = TTS.slice(调用起, 调用起 + 400)
-    expect(调用块).toContain('jieGuo.shiChangHaoMiao')
+    expect(调用块).toContain('时长毫秒')
   })
 
   it('用户消息回查、角色多媒体落库与撤回回包都取媒体时长列', () => {

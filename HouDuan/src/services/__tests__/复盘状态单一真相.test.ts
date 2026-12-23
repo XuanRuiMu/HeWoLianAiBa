@@ -30,7 +30,7 @@ import { 推导复盘状态, 收口复盘载荷, 复盘状态 } from '../复盘'
 import { 是否复盘已完成 } from '../战绩'
 import { 确保复盘生成, 清空复盘调度 } from '../复盘调度'
 
-const 夹具目录 = resolve(__dirname, '../../../../XHGC-动画复盘结局/artifacts/服务器')
+const 夹具目录 = resolve(__dirname, 'fixtures')
 const 余光 = JSON.parse(readFileSync(resolve(夹具目录, '余光复盘数据.json'), 'utf8'))
 const 吴昊阳 = JSON.parse(readFileSync(resolve(夹具目录, '吴昊阳复盘数据.json'), 'utf8'))
 

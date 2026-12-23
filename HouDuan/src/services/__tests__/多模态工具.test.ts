@@ -182,7 +182,7 @@ describe('OCR：主路、次选与交叉校验', () => {
       expect(jieGuo.wenBen).toContain('1234567890')
       expect(jieGuo.wenBen).toContain('和我恋爱吧')
     },
-    180000,
+    300000,
   )
 })
 

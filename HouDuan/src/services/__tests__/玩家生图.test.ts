@@ -291,7 +291,7 @@ describe('玩家主动生图编排', () => {
     expect(jieGuo.cheng_gong).toBe(false)
     expect(jieGuo.zhuang_tai_ma).toBe(504)
     expect(jieGuo.cuo_wu_ma).toBe('SHENG_TU_CHAO_SHI')
-    expect(jieGuo.ti_shi).toBe('这次生成等太久了，请稍后重试')
+    expect(jieGuo.ti_shi).toBe('这次生成等太久了，本次没有生成，请重新发起生成')
     expect(Date.now() - kaiShi).toBeLessThan(3000)
     expect(redisMock.decr).toHaveBeenCalledTimes(1)
     expect(保存媒体).not.toHaveBeenCalled()

@@ -1,0 +1,173 @@
+{
+  "zhuang_tai": "yi_wan_cheng",
+  "duan": [
+    {
+      "xu_hao": 1,
+      "nei_rong": "你好呀，今天过得怎么样？",
+      "fa_song_zhe_lei_xing": "jiaose",
+      "fa_song_zhe_ming": "余光",
+      "shi_jian": "20:01",
+      "shi_jian_chuo": 1766145660000,
+      "xiao_xi_ids": [
+        "m-1"
+      ],
+      "yuan_xu_hao": [
+        1
+      ],
+      "pi_zhu": {
+        "ping_lun": "开场问候自然，给对方留了接话空间",
+        "qing_gan": "积极"
+      }
+    },
+    {
+      "xu_hao": 2,
+      "nei_rong": "刚下班，有点累，你呢？",
+      "fa_song_zhe_lei_xing": "yonghu",
+      "fa_song_zhe_ming": "对方",
+      "shi_jian": "20:02",
+      "shi_jian_chuo": 1766145720000,
+      "xiao_xi_ids": [
+        "m-2"
+      ],
+      "yuan_xu_hao": [
+        2
+      ],
+      "pi_zhu": {
+        "ping_lun": "主动分享状态，互动意愿明确",
+        "qing_gan": "积极"
+      }
+    },
+    {
+      "xu_hao": 3,
+      "nei_rong": "我也刚忙完，先喝口水歇一会儿",
+      "fa_song_zhe_lei_xing": "jiaose",
+      "fa_song_zhe_ming": "余光",
+      "shi_jian": "20:03",
+      "shi_jian_chuo": 1766145780000,
+      "xiao_xi_ids": [
+        "m-3"
+      ],
+      "yuan_xu_hao": [
+        3
+      ],
+      "pi_zhu": {
+        "ping_lun": "回应了对方的状态，节奏平稳",
+        "qing_gan": "积极"
+      }
+    },
+    {
+      "xu_hao": 4,
+      "nei_rong": "周末有空吗，想出去走走",
+      "fa_song_zhe_lei_xing": "yonghu",
+      "fa_song_zhe_ming": "对方",
+      "shi_jian": "20:05",
+      "shi_jian_chuo": 1766145900000,
+      "xiao_xi_ids": [
+        "m-4"
+      ],
+      "yuan_xu_hao": [
+        4
+      ],
+      "pi_zhu": {
+        "ping_lun": "试探邀约，关系推进信号明显",
+        "qing_gan": "积极"
+      }
+    },
+    {
+      "xu_hao": 5,
+      "nei_rong": "周六下午可以，你想去哪儿",
+      "fa_song_zhe_lei_xing": "jiaose",
+      "fa_song_zhe_ming": "余光",
+      "shi_jian": "20:06",
+      "shi_jian_chuo": 1766145960000,
+      "xiao_xi_ids": [
+        "m-5"
+      ],
+      "yuan_xu_hao": [
+        5
+      ],
+      "pi_zhu": {
+        "ping_lun": "接住邀约并追问细节，态度明确",
+        "qing_gan": "积极"
+      }
+    },
+    {
+      "xu_hao": 6,
+      "nei_rong": "去江边走走，顺便吃个晚饭",
+      "fa_song_zhe_lei_xing": "yonghu",
+      "fa_song_zhe_ming": "对方",
+      "shi_jian": "20:07",
+      "shi_jian_chuo": 1766146020000,
+      "xiao_xi_ids": [
+        "m-6"
+      ],
+      "yuan_xu_hao": [
+        6
+      ],
+      "pi_zhu": {
+        "ping_lun": "给出具体安排，邀约落地",
+        "qing_gan": "积极"
+      }
+    },
+    {
+      "xu_hao": 7,
+      "nei_rong": "好，那周六见，别迟到",
+      "fa_song_zhe_lei_xing": "jiaose",
+      "fa_song_zhe_ming": "余光",
+      "shi_jian": "20:08",
+      "shi_jian_chuo": 1766146080000,
+      "xiao_xi_ids": [
+        "m-7"
+      ],
+      "yuan_xu_hao": [
+        7
+      ],
+      "pi_zhu": {
+        "ping_lun": "确认约定并带一点玩笑，收尾轻松",
+        "qing_gan": "积极"
+      }
+    }
+  ],
+  "ju_pi_zhu": [
+    {
+      "xiao_xi_id": "m-1",
+      "ping_lun": "开场问候得体，不突兀",
+      "qing_gan": "积极"
+    },
+    {
+      "xiao_xi_id": "m-2",
+      "ping_lun": "主动暴露疲惫，拉近距离",
+      "qing_gan": "积极"
+    },
+    {
+      "xiao_xi_id": "m-3",
+      "ping_lun": "先照顾自己再回应，分寸合适",
+      "qing_gan": "中性"
+    },
+    {
+      "xiao_xi_id": "m-4",
+      "ping_lun": "用周末邀约试探对方意愿",
+      "qing_gan": "积极"
+    },
+    {
+      "xiao_xi_id": "m-5",
+      "ping_lun": "明确答应并追问地点，推进关系",
+      "qing_gan": "积极"
+    },
+    {
+      "xiao_xi_id": "m-6",
+      "ping_lun": "安排具体，给对方安全感",
+      "qing_gan": "积极"
+    },
+    {
+      "xiao_xi_id": "m-7",
+      "ping_lun": "确认时间并轻轻调侃，气氛自然",
+      "qing_gan": "积极"
+    },
+    {
+      "xiao_xi_id": "m-5",
+      "ping_lun": "回应邀约时没有犹豫，态度真诚",
+      "qing_gan": "积极"
+    }
+  ]
+}

@@ -174,7 +174,6 @@ export const AI配置 = {
     WenJianShengCheng: {
       模型: huoQuMoRenMoXingMing(),
       wenDu: 0.4,
-      top_p: 0.9,
       最大Tokens: 16000,
       思考模式: 'disabled',
       响应格式: { type: 'json_object' },

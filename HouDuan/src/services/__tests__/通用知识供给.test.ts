@@ -64,6 +64,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env['HE_BING_LIANG_TIAO_QI_YONG']
+  delete process.env['HE_BING_LIANG_TIAO_HUI_DU_BI_LI']
   sheZhiMockTiaoYong(null)
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -273,6 +274,7 @@ describe('对象生成共享通用知识', () => {
 
   it('合并单跳分支下，一次外呼里同时带着知识层、决策要求和写作纪律', async () => {
     process.env['HE_BING_LIANG_TIAO_QI_YONG'] = 'true'
+    process.env['HE_BING_LIANG_TIAO_HUI_DU_BI_LI'] = '100'
     const 外呼: 调用参数[] = []
     sheZhiMockTiaoYong(async (参数) => {
       外呼.push(参数)

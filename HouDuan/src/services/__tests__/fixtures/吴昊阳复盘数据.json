@@ -1,0 +1,71 @@
+{
+  "zhuang_tai": "yi_wan_cheng",
+  "duan": [
+    {
+      "xu_hao": 1,
+      "nei_rong": "在忙吗？",
+      "fa_song_zhe_lei_xing": "jiaose",
+      "fa_song_zhe_ming": "吴昊阳",
+      "shi_jian": "21:10",
+      "shi_jian_chuo": 1766149800000,
+      "xiao_xi_ids": [
+        "m-1"
+      ],
+      "yuan_xu_hao": [
+        1
+      ],
+      "pi_zhu": {
+        "ping_lun": "开场询问略显试探",
+        "qing_gan": "中性"
+      }
+    },
+    {
+      "xu_hao": 2,
+      "nei_rong": "刚忙完，怎么了？",
+      "fa_song_zhe_lei_xing": "yonghu",
+      "fa_song_zhe_ming": "对方",
+      "shi_jian": "21:11",
+      "shi_jian_chuo": 1766149860000,
+      "xiao_xi_ids": [
+        "m-2"
+      ],
+      "yuan_xu_hao": [
+        2
+      ],
+      "pi_zhu": {
+        "ping_lun": "回应及时但情绪平淡",
+        "qing_gan": "中性"
+      }
+    },
+    {
+      "xu_hao": 3,
+      "nei_rong": "没什么，就是想问问你周末有没有安排",
+      "fa_song_zhe_lei_xing": "jiaose",
+      "fa_song_zhe_ming": "吴昊阳",
+      "shi_jian": "21:12",
+      "shi_jian_chuo": 1766149920000,
+      "xiao_xi_ids": [
+        "m-3"
+      ],
+      "yuan_xu_hao": [
+        3
+      ],
+      "pi_zhu": {
+        "ping_lun": "绕弯试探，没有直接表达邀约",
+        "qing_gan": "中性"
+      }
+    }
+  ],
+  "pi_zhu": [
+    {
+      "xu_hao": 1,
+      "ping_lun": "旧格式顶层批注：开场略显试探",
+      "qing_gan": "中性"
+    },
+    {
+      "xu_hao": 2,
+      "ping_lun": "旧格式顶层批注：回应偏被动",
+      "qing_gan": "中性"
+    }
+  ]
+}

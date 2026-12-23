@@ -6,11 +6,11 @@ import { changDuBiYiChang, chaYiChaoYuZhi, jieZhiFuDu, kongBaiHuanJue, wenBenCha
 const RiZhiLeiXing = '多模态工具'
 const ZhengWenShangXian = 20000
 const TuPianZuiDaZiJie = 8 * 1024 * 1024
-const DanYeChaoShiHaoMiao = 15000
+const DanYeChaoShiHaoMiao = 100000
 const ZhuLuMoXing = 'PaddlePaddle/PaddleOCR-VL-1.5'
 const CiXuanMoXing = 'qwen-vl-ocr'
 const CiXuanJiChuMoRen = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
-const OCRTiShi = '请逐字识别图片中的全部文字，按原始行顺序输出。不要翻译、不要解释、不要补充，只输出识别到的文字。'
+const OCRTiShi = '请逐字识别图片中的全部文字，不要翻译、不要解释、不要补充，只输出识别到的文字。'
 
 interface OCRZhiJieJieGuo extends OCRJieGuo {
   juJue?: boolean
@@ -34,7 +34,7 @@ async function qingQiuShiJue(
   mime: string,
 ): Promise<ShiJueJieGuo> {
   let zuiHou = 'OCR 请求失败'
-  for (let ci = 0; ci < 3; ci += 1) {
+  for (let ci = 0; ci < 2; ci += 1) {
     if (ci > 0) await shuiMian(ci === 1 ? 1000 : 3000)
     const kongZhi = new AbortController()
     const dingShi = setTimeout(() => kongZhi.abort(), DanYeChaoShiHaoMiao)
