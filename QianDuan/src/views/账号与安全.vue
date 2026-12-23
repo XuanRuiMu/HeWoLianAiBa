@@ -158,10 +158,14 @@
         <div v-if="qianMingKeJianXing === 'jin_bu_fen_ren'" class="bai-ming-dan-qu">
           <p class="kapian-miao-shu">{{ huoQuFanYi('sheZhi', 'baiMingDanTiShi') }}</p>
           <p v-if="!haoYouKeXuan.length" class="kapian-miao-shu">{{ huoQuFanYi('sheZhi', 'zanWuHaoYouKeXuan') }}</p>
-          <label v-for="haoYou in haoYouKeXuan" :key="haoYou.id" class="bai-ming-dan-xiang">
-            <input v-model="qianMingBaiMingDan" type="checkbox" :value="haoYou.id" />
-            <span>{{ haoYou.ni_cheng || haoYou.yong_hu_ming }}</span>
-          </label>
+          <GouXuanKuang
+            v-for="haoYou in haoYouKeXuan"
+            :key="haoYou.id"
+            class="bai-ming-dan-xiang"
+            :模型值="qianMingBaiMingDan.includes(haoYou.id)"
+            :文案="haoYou.ni_cheng || haoYou.yong_hu_ming"
+            @update:模型值="qieHuanBaiMingDan(haoYou.id, $event)"
+          />
         </div>
         <button class="anniu-fu-zhu xiao-anniu" :disabled="qianMingBaoCunZhong" @click="baoCunQianMing">
           {{ qianMingBaoCunZhong ? huoQuFanYi('sheZhi', 'baoCunZhong') : huoQuFanYi('sheZhi', 'baoCunQianMing') }}
@@ -475,6 +479,85 @@
             <KaiGuan :模型值="设置仓库.gongKaiYouXiang" :标签="huoQuFanYi('sheZhi', 'gongKaiYouXiang')" @更新:模型值="qieHuanGongKai('gongKaiYouXiang', $event)" />
           </span>
         </label>
+        <div v-if="当前标签 === '隐私' || 搜索中" class="she-jiao-yin-si">
+          <label class="she-zhi-hang she-zhi-hang--she-jiao">
+            <span class="she-zhi-hang__shuo-ming">
+              <span class="she-jiao-biao-ti">{{ huoQuFanYi('sheZhi', 'keBeiSouSuo') }}</span>
+              <span class="she-jiao-shuo-ming">{{ huoQuFanYi('sheZhi', 'keBeiSouSuoShuoMing') }}</span>
+            </span>
+            <span class="she-zhi-hang__kong-zhi">
+              <KaiGuan :模型值="keBeiSouSuo" :标签="huoQuFanYi('sheZhi', 'keBeiSouSuo')" @更新:模型值="qieHuanKeBeiSouSuo($event)" />
+            </span>
+          </label>
+          <div class="she-zhi-hang she-zhi-hang--she-jiao she-zhi-hang--fang-shi">
+            <span class="she-zhi-hang__shuo-ming">
+              <span class="she-jiao-biao-ti">{{ huoQuFanYi('sheZhi', 'jiaHaoYouFangShi') }}</span>
+              <span class="she-jiao-shuo-ming">{{ jiaHaoYouFangShiShuoMing }}</span>
+            </span>
+            <span class="she-zhi-hang__kong-zhi she-jiao-fang-shi-zu">
+              <button
+                v-for="fangShi in JiaHaoYouFangShiLieBiao"
+                :key="fangShi.zhi"
+                class="fang-shi-an-niu"
+                :class="{ 'fang-shi-an-niu--xuan': jiaHaoYouFangShi === fangShi.zhi }"
+                type="button"
+                :data-testid="`fang-shi-${fangShi.zhi}`"
+                :aria-pressed="jiaHaoYouFangShi === fangShi.zhi"
+                @click="dianJiFangShi(fangShi.zhi)"
+              >
+                {{ huoQuFanYi('sheZhi', fangShi.wenZi) }}
+              </button>
+            </span>
+          </div>
+          <div v-if="jiaHaoYouFangShi === 'wen_ti_yan_zheng'" class="she-jiao-wen-ti-qu">
+            <label class="she-jiao-shu-ru-hang">
+              <span class="she-jiao-shu-ru-biao-ti">{{ huoQuFanYi('sheZhi', 'yanZhengWenTi') }}</span>
+              <input
+                v-model="yanZhengWenTi"
+                class="she-jiao-shu-ru"
+                type="text"
+                autocomplete="off"
+                maxlength="50"
+                data-testid="yan-zheng-wen-ti-shu-ru"
+                :placeholder="huoQuFanYi('sheZhi', 'yanZhengWenTiZhanWei')"
+              />
+            </label>
+            <label class="she-jiao-shu-ru-hang">
+              <span class="she-jiao-shu-ru-biao-ti">{{ huoQuFanYi('sheZhi', 'yanZhengDaAn') }}</span>
+              <input
+                v-model="yanZhengDaAn"
+                class="she-jiao-shu-ru"
+                type="text"
+                autocomplete="off"
+                maxlength="50"
+                data-testid="yan-zheng-da-an-shu-ru"
+                :placeholder="huoQuFanYi('sheZhi', 'yanZhengDaAnZhanWei')"
+              />
+            </label>
+            <p v-if="yanZhengWenTiCuoWu" class="ti-shi-wen ti-shi-cuowu" role="alert">{{ yanZhengWenTiCuoWu }}</p>
+            <button
+              class="anniu-fu-zhu xiao-anniu"
+              type="button"
+              data-testid="bao-cun-yan-zheng-wen-ti"
+              :disabled="sheJiaoBaoCunZhong"
+              @click="baoCunYanZhengWenTi"
+            >
+              {{ huoQuFanYi('sheZhi', 'baoCunYanZhengWenTi') }}
+            </button>
+          </div>
+          <p v-if="sheJiaoTiShi" class="ti-shi-wen" :class="{ 'ti-shi-cuowu': sheJiaoShiBai }">
+            {{ sheJiaoTiShi }}
+          </p>
+          <div class="she-zhi-hang she-zhi-hang--she-jiao she-zhi-hang--bian-hao">
+            <span class="she-zhi-hang__shuo-ming">{{ huoQuFanYi('sheZhi', 'gongKaiBianHao') }}</span>
+            <span class="she-zhi-hang__kong-zhi she-jiao-bianhao-zu">
+              <span class="she-jiao-bianhao" data-testid="gong-kai-bian-hao">{{ gongKaiBianHaoWen }}</span>
+              <button class="anniu-fu-zhu xiao-anniu" type="button" @click="fuZhiGongKaiBianHao">
+                {{ huoQuFanYi('sheZhi', 'gongKaiBianHaoFuZhi') }}
+              </button>
+            </span>
+          </div>
+        </div>
       </div>
 
       <div
@@ -600,7 +683,13 @@ import {
   type KeJianXing,
   type FengJinZhuangTai,
 } from '@/api/资料'
-import { huoQuHaoYouLieBiao, type HaoYouXiang } from '@/api/社交'
+import {
+  huoQuHaoYouLieBiao,
+  huoQuYongHuSheZhi,
+  baoCunYinSiSheZhi,
+  type HaoYouXiang,
+  type JiaHaoYouFangShi,
+} from '@/api/社交'
 import { quYuQuJiaoJie } from '@/router/预取'
 import { use页面就绪 } from '@/composables/use页面就绪'
 import { yaSuoTuPiang } from '@/utils/图片压缩'
@@ -610,6 +699,7 @@ import QiPaoXuanZeQi from '@/components/气泡主题选择器.vue'
 import LiaoTianBeiJingSheZhi from '@/components/聊天背景设置.vue'
 import LiaoTianYuLan from '@/components/聊天/聊天预览.vue'
 import KaiGuan from '@/components/表单/开关.vue'
+import GouXuanKuang from '@/components/表单/勾选框.vue'
 import QueRenDuiHuaKuang from '@/components/确认对话框.vue'
 import { QiPaoWenAn, QiPaoMingChengWenAn } from '@/config/气泡主题文案'
 import { CaoGaoJian, useCaoGao } from '@/composables/use草稿'
@@ -721,11 +811,144 @@ async function qieHuanGongKai(开关名: 隐私开关项, 目标值: boolean): P
       const 本次目标 = 隐私待写目标.get(开关名) as boolean
       隐私待写目标.delete(开关名)
       await 设置仓库.baoCunYinSi(隐私写入参数(开关名, 本次目标))
+      if (开关名 === 'gongKaiZhangHao' && 本次目标 === false) keBeiSouSuo.value = false
     }
   } finally {
     隐私写入中.delete(开关名)
   }
 }
+
+const JiaHaoYouFangShiLieBiao = [
+  { zhi: 'wu_xu_yan_zheng', wenZi: 'fangShiWuXuYanZheng' },
+  { zhi: 'yan_zheng_xiao_xi', wenZi: 'fangShiYanZhengXiaoXi' },
+  { zhi: 'wen_ti_yan_zheng', wenZi: 'fangShiWenTiYanZheng' },
+] as const
+
+const sheJiaoYiJiaZai = ref(false)
+const sheJiaoJiaZaiZhong = ref(false)
+const keBeiSouSuo = ref(true)
+const jiaHaoYouFangShi = ref<JiaHaoYouFangShi>('yan_zheng_xiao_xi')
+const yanZhengWenTi = ref('')
+const yanZhengDaAn = ref('')
+const gongKaiBianHao = ref('')
+const yanZhengWenTiCuoWu = ref('')
+const sheJiaoBaoCunZhong = ref(false)
+const sheJiaoTiShi = ref('')
+const sheJiaoShiBai = ref(false)
+
+const jiaHaoYouFangShiShuoMing = computed(() => {
+  if (jiaHaoYouFangShi.value === 'wu_xu_yan_zheng') return huoQuFanYi('sheZhi', 'fangShiShuoMingWuXu')
+  if (jiaHaoYouFangShi.value === 'wen_ti_yan_zheng') return huoQuFanYi('sheZhi', 'fangShiShuoMingWenTi')
+  return huoQuFanYi('sheZhi', 'fangShiShuoMingYanZhengXiaoXi')
+})
+
+const gongKaiBianHaoWen = computed(
+  () => gongKaiBianHao.value || huoQuFanYi('sheZhi', 'gongKaiBianHaoWeiQuDao'),
+)
+
+async function jiaZaiSheJiaoYinSi(): Promise<void> {
+  if (sheJiaoYiJiaZai.value || sheJiaoJiaZaiZhong.value) return
+  sheJiaoJiaZaiZhong.value = true
+  try {
+    const sheZhi = await huoQuYongHuSheZhi()
+    keBeiSouSuo.value = sheZhi.ke_bei_sou_suo !== false
+    jiaHaoYouFangShi.value = sheZhi.jia_hao_you_fang_shi || 'yan_zheng_xiao_xi'
+    yanZhengWenTi.value = sheZhi.yan_zheng_wen_ti || ''
+    yanZhengDaAn.value = sheZhi.yan_zheng_da_an || ''
+    gongKaiBianHao.value = sheZhi.gong_kai_bian_hao || ''
+    sheJiaoYiJiaZai.value = true
+  } catch (cuoWu: unknown) {
+    jieShouFenQuanCuoWu('sheJiao', cuoWu, jiaZaiSheJiaoYinSi)
+  } finally {
+    sheJiaoJiaZaiZhong.value = false
+  }
+}
+
+async function qieHuanKeBeiSouSuo(muBiao: boolean): Promise<void> {
+  qingFenQuanCuoWu('sheJiao')
+  sheJiaoTiShi.value = ''
+  sheJiaoShiBai.value = false
+  try {
+    await baoCunYinSiSheZhi({ keBeiSouSuo: muBiao })
+    keBeiSouSuo.value = muBiao
+    if (muBiao) 设置仓库.gongKaiZhangHao = true
+    sheJiaoTiShi.value = huoQuFanYi('sheZhi', 'sheJiaoYiBaoCun')
+  } catch (cuoWu: unknown) {
+    sheJiaoShiBai.value = true
+    jieShouFenQuanCuoWu('sheJiao', cuoWu, () => qieHuanKeBeiSouSuo(muBiao))
+  }
+}
+
+async function dianJiFangShi(zhi: JiaHaoYouFangShi): Promise<void> {
+  if (zhi === 'wen_ti_yan_zheng') {
+    jiaHaoYouFangShi.value = 'wen_ti_yan_zheng'
+    yanZhengWenTiCuoWu.value = ''
+    sheJiaoTiShi.value = ''
+    return
+  }
+  const jiuZhi = jiaHaoYouFangShi.value
+  if (jiuZhi === zhi) return
+  qingFenQuanCuoWu('sheJiao')
+  sheJiaoTiShi.value = ''
+  sheJiaoShiBai.value = false
+  jiaHaoYouFangShi.value = zhi
+  yanZhengWenTiCuoWu.value = ''
+  try {
+    await baoCunYinSiSheZhi({ jiaHaoYouFangShi: zhi })
+    sheJiaoTiShi.value = huoQuFanYi('sheZhi', 'sheJiaoYiBaoCun')
+  } catch (cuoWu: unknown) {
+    jiaHaoYouFangShi.value = jiuZhi
+    sheJiaoShiBai.value = true
+    jieShouFenQuanCuoWu('sheJiao', cuoWu, () => dianJiFangShi(zhi))
+  }
+}
+
+async function baoCunYanZhengWenTi(): Promise<void> {
+  if (sheJiaoBaoCunZhong.value) return
+  const wenTi = yanZhengWenTi.value.trim()
+  const daAn = yanZhengDaAn.value.trim()
+  if (!wenTi || !daAn) {
+    yanZhengWenTiCuoWu.value = huoQuFanYi('sheZhi', 'yanZhengWenTiBiXu')
+    return
+  }
+  qingFenQuanCuoWu('sheJiao')
+  sheJiaoTiShi.value = ''
+  sheJiaoShiBai.value = false
+  sheJiaoBaoCunZhong.value = true
+  try {
+    await baoCunYinSiSheZhi({
+      jiaHaoYouFangShi: 'wen_ti_yan_zheng',
+      yanZhengWenTi: wenTi,
+      yanZhengDaAn: daAn,
+    })
+    jiaHaoYouFangShi.value = 'wen_ti_yan_zheng'
+    yanZhengWenTi.value = wenTi
+    yanZhengDaAn.value = daAn
+    yanZhengWenTiCuoWu.value = ''
+    sheJiaoTiShi.value = huoQuFanYi('sheZhi', 'sheJiaoYiBaoCun')
+  } catch (cuoWu: unknown) {
+    sheJiaoShiBai.value = true
+    jieShouFenQuanCuoWu('sheJiao', cuoWu, baoCunYanZhengWenTi)
+  } finally {
+    sheJiaoBaoCunZhong.value = false
+  }
+}
+
+async function fuZhiGongKaiBianHao(): Promise<void> {
+  if (!gongKaiBianHao.value) return
+  try {
+    await navigator.clipboard.writeText(gongKaiBianHao.value)
+    sheJiaoShiBai.value = false
+    sheJiaoTiShi.value = huoQuFanYi('sheZhi', 'yiFuZhi')
+  } catch {
+    sheJiaoShiBai.value = true
+    sheJiaoTiShi.value = huoQuFanYi('sheZhi', 'fuZhiShiBai')
+  }
+}
+
+watch(当前标签, (zhi) => {
+  if (zhi === '隐私') void jiaZaiSheJiaoYinSi()
+})
 
 const dangQianTouXiang = computed(() => 设置仓库.touXiang || 用户仓库.dangQianYongHu?.tou_xiang || null)
 
@@ -792,6 +1015,15 @@ const { huiFuCaoGao: huiFuQianMingCaoGao, qingChuCaoGao: qingChuQianMingCaoGao }
 const qianMingCaoGaoYiHuiFu = ref(false)
 const qianMingKeJianXing = ref<KeJianXing>('gong_kai')
 const qianMingBaiMingDan = ref<string[]>([])
+function qieHuanBaiMingDan(haoYouId: string, xuanZhong: boolean): void {
+  if (xuanZhong) {
+    if (!qianMingBaiMingDan.value.includes(haoYouId)) {
+      qianMingBaiMingDan.value = [...qianMingBaiMingDan.value, haoYouId]
+    }
+    return
+  }
+  qianMingBaiMingDan.value = qianMingBaiMingDan.value.filter((id) => id !== haoYouId)
+}
 const qianMingBaoCunZhong = ref(false)
 const qianMingTiShi = ref('')
 const qianMingShiBai = ref(false)
@@ -852,7 +1084,7 @@ function qingFenQuanCuoWu(fenQuan: string): void {
   delete fenQuanChongShi[fenQuan]
 }
 
-const BangFenQuan = ['uid', 'fengJin', 'gongKai', 'zhuXiao', 'beiJing', 'touXiang', 'qianMing', 'yongHuMing', 'miMa', 'shenSu'] as const
+const BangFenQuan = ['uid', 'fengJin', 'gongKai', 'zhuXiao', 'beiJing', 'touXiang', 'qianMing', 'yongHuMing', 'miMa', 'shenSu', 'sheJiao'] as const
 
 function tongYiShiBai(cuoWu: QianTaiCuoWu | null | undefined, lingYi: QianTaiCuoWu | null | undefined): boolean {
   if (!cuoWu || !lingYi) return false
@@ -912,7 +1144,7 @@ async function baoCunQianMing() {
     await baoCunQianMingApi({
       qianMing: qianMingCaoGao.value.trim(),
       keJianXing: qianMingKeJianXing.value,
-      baiMingDan: qianMingKeJianXing.value === 'jin_bu_fen_ren' ? qianMingBaiMingDan.value : [],
+      bai_ming_dan: qianMingKeJianXing.value === 'jin_bu_fen_ren' ? qianMingBaiMingDan.value : [],
     })
     设置仓库.qianMing = qianMingCaoGao.value.trim() || null
     设置仓库.qianMingKeJianXing = qianMingKeJianXing.value
@@ -1183,7 +1415,7 @@ const bangDingSouSuoWenBen = computed(
 )
 const yinSiSouSuoWenBen = computed(
   () =>
-    `${huoQuFanYi('sheZhi', 'yinSiBiaoTi')} ${huoQuFanYi('sheZhi', 'gongKaiZhangHao')} ${huoQuFanYi('sheZhi', 'gongKaiShouJiHao')} ${huoQuFanYi('sheZhi', 'gongKaiYouXiang')}`,
+    `${huoQuFanYi('sheZhi', 'yinSiBiaoTi')} ${huoQuFanYi('sheZhi', 'gongKaiZhangHao')} ${huoQuFanYi('sheZhi', 'gongKaiShouJiHao')} ${huoQuFanYi('sheZhi', 'gongKaiYouXiang')} ${huoQuFanYi('sheZhi', 'keBeiSouSuo')} ${huoQuFanYi('sheZhi', 'jiaHaoYouFangShi')} ${huoQuFanYi('sheZhi', 'fangShiWuXuYanZheng')} ${huoQuFanYi('sheZhi', 'fangShiYanZhengXiaoXi')} ${huoQuFanYi('sheZhi', 'fangShiWenTiYanZheng')} ${huoQuFanYi('sheZhi', 'yanZhengWenTi')} ${huoQuFanYi('sheZhi', 'yanZhengDaAn')} ${huoQuFanYi('sheZhi', 'gongKaiBianHao')}`,
 )
 const beiJingSouSuoWenBen = computed(() => {
   const yuSheMing = 设置仓库
@@ -1838,10 +2070,9 @@ async function zhiXingZhuXiao() {
   cursor: pointer;
 }
 
-.bai-ming-dan-xiang input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--yeLv);
+.bai-ming-dan-xiang :deep(.gou-xuan-wen-an) {
+  font-size: 14px;
+  color: var(--moSe);
 }
 
 .xiao-anniu {
@@ -1884,6 +2115,105 @@ label.she-zhi-hang {
 .she-zhi-hang__kong-zhi button {
   min-height: var(--wai-guan-re-ku);
   align-self: center;
+}
+
+.she-jiao-yin-si {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.she-jiao-yin-si > .she-zhi-hang:last-child {
+  border-bottom: none;
+}
+
+.she-zhi-hang--fang-shi {
+  align-items: flex-start;
+}
+
+.she-jiao-biao-ti {
+  display: block;
+  color: var(--moSe);
+}
+
+.she-jiao-shuo-ming {
+  display: block;
+  margin-top: var(--jiange-2);
+  font-size: 12px;
+  color: var(--huiSe);
+}
+
+.she-jiao-fang-shi-zu {
+  flex-wrap: wrap;
+  gap: var(--jiange-6);
+  justify-content: flex-end;
+}
+
+.fang-shi-an-niu {
+  min-height: var(--wai-guan-re-ku);
+  padding: var(--jiange-6) var(--jiange-12);
+  border-radius: var(--yuanjiao-xiao);
+  border: 1px solid var(--bianKuang);
+  background: transparent;
+  color: var(--huiSe);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fang-shi-an-niu--xuan {
+  border-color: var(--yeLv);
+  background: var(--danLv);
+  color: var(--yeLvShen);
+  font-weight: 600;
+}
+
+.she-jiao-wen-ti-qu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-xiao);
+  padding: var(--jiange-12) var(--jiange-2);
+  border-bottom: 1px solid var(--bianKuang);
+}
+
+.she-jiao-shu-ru-hang {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-4);
+}
+
+.she-jiao-shu-ru-biao-ti {
+  font-size: 13px;
+  color: var(--moSe);
+}
+
+.she-jiao-shu-ru {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--wai-guan-re-ku);
+  padding: var(--jiange-xiao) var(--jiange-12);
+  border: 1px solid var(--bianKuang);
+  border-radius: var(--yuanjiao-xiao);
+  background: var(--kaPian);
+  color: var(--moSe);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.she-jiao-shu-ru:focus {
+  outline: none;
+  border-color: var(--yeLv);
+}
+
+.she-jiao-bianhao-zu {
+  gap: var(--jiange-xiao);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.she-jiao-bianhao {
+  font-size: 13px;
+  color: var(--moSe);
+  word-break: break-all;
 }
 
 .uid-wenben {
@@ -2015,6 +2345,17 @@ label.she-zhi-hang {
 
   .yanzhengma-hang .xiao-anniu {
     width: 100%;
+  }
+
+  .she-zhi-hang--fang-shi,
+  .she-zhi-hang--bian-hao {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .she-zhi-hang--fang-shi .she-jiao-fang-shi-zu,
+  .she-zhi-hang--bian-hao .she-jiao-bianhao-zu {
+    justify-content: flex-start;
   }
 }
 

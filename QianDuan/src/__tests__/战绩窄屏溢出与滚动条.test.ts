@@ -178,8 +178,8 @@ describe('过往战绩滚动条：手绘实现已彻底删除，只剩一套原�
       expect(深色表.get(令牌), `${令牌} 深色档缺失`).toBeTruthy()
       expect(浅色表.get(令牌)).not.toBe(深色表.get(令牌))
     }
-    expect(浅色表.get('--gundong-tiao-kuan-du')).toBe('8px')
-    expect(深色表.get('--gundong-tiao-kuan-du')).toBe('8px')
+    expect(浅色表.get('--gundong-tiao-kuan-du')).toBe('6px')
+    expect(深色表.get('--gundong-tiao-kuan-du')).toBe('6px')
     expect(求几何算式('var(--gundong-tiao-kuan-du)', 块们)).toBeGreaterThan(0)
   })
 })

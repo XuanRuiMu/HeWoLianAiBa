@@ -25,8 +25,14 @@ import {
 } from '../services/外观自定义'
 import { panDingMeiTiShenHeChuCan } from '../services/媒体审核出参'
 import { chaXunZhangHaoFengJin, jiLuZhangHaoWeiGui } from '../services/账号封禁'
-import { 是否公开账号 } from '../services/可见性'
+import {
+  是否公开账号,
+  duQuSheJiaoYinSi,
+  shiHeFaJiaHaoYouFangShi,
+  type JiaHaoYouFangShi,
+} from '../services/可见性'
 import { 获取IP } from '../services/IP封禁'
+import { 清洗玩家文本 } from '../utils/控制字符'
 import {
   QiPaoAiMoRen,
   QiPaoZiJiMoRen,
@@ -210,11 +216,12 @@ luYou.get('/', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Resp
   try {
     const sheZhi = await queBaoSheZhiHang(yongHu.用户ID)
     const yongHuHang = await 数据库.query(
-      `SELECT "ID", "手机号", "用户名", "昵称", "头像", "签名", "签名可见性", "签名白名单" FROM "用户" WHERE "ID" = $1 LIMIT 1`,
+      `SELECT "ID", "手机号", "用户名", "昵称", "头像", "签名", "签名可见性", "签名白名单", "公开编号" FROM "用户" WHERE "ID" = $1 LIMIT 1`,
       [yongHu.用户ID],
     )
     const hang = yongHuHang.rows[0] as Record<string, unknown> | undefined
     const 白名单Raw = hang?.['签名白名单']
+    const sheJiao = await duQuSheJiaoYinSi(yongHu.用户ID)
     const { tiQuMeiTiSha } = await import('../services/媒体存储')
     const cunChuBeiJing = String(sheZhi['聊天背景'] || 'moRen')
     const beiJingSha = tiQuMeiTiSha(cunChuBeiJing)
@@ -253,6 +260,11 @@ luYou.get('/', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Resp
       gong_kai_zhang_hao: 是否公开账号(sheZhi['公开账号']),
       gong_kai_shou_ji_hao: sheZhi['公开手机号'] === true,
       gong_kai_you_xiang: sheZhi['公开邮箱'] === true,
+      ke_bei_sou_suo: sheJiao.keBeiSouSuo,
+      jia_hao_you_fang_shi: sheJiao.jiaHaoYouFangShi,
+      yan_zheng_wen_ti: sheJiao.yanZhengWenTi,
+      yan_zheng_da_an: sheJiao.yanZhengDaAn,
+      gong_kai_bian_hao: hang?.['公开编号'] ? String(hang['公开编号']) : '',
       bang_ding_you_xiang: String(sheZhi['绑定邮箱'] || ''),
       wai_guan: shengChengChuCan(waiGuan, yongHu.用户ID),
       dui_xiang_jiao_se_id: duiXiangHang ? String(duiXiangHang['ID']) : null,
@@ -401,16 +413,72 @@ luYou.put('/隐私', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing
     if (typeof qingQiuTi[xiaHuaJian] === 'boolean') return qingQiuTi[xiaHuaJian] as boolean
     return null
   }
+  const quZiChuan = (jian: string, xiaHuaJian: string): string | undefined => {
+    if (typeof qingQiuTi[jian] === 'string') return qingQiuTi[jian] as string
+    if (typeof qingQiuTi[xiaHuaJian] === 'string') return qingQiuTi[xiaHuaJian] as string
+    return undefined
+  }
   const gongKaiZhangHao = quZhi('gongKaiZhangHao', 'gong_kai_zhang_hao')
   const gongKaiShouJi = quZhi('gongKaiShouJiHao', 'gong_kai_shou_ji_hao')
   const gongKaiYouXiang = quZhi('gongKaiYouXiang', 'gong_kai_you_xiang')
+  const keBeiSouSuo = quZhi('keBeiSouSuo', 'ke_bei_sou_suo')
+  const jiaHaoYouFangShiRaw = quZiChuan('jiaHaoYouFangShi', 'jia_hao_you_fang_shi')
+  const yanZhengWenTiRaw = quZiChuan('yanZhengWenTi', 'yan_zheng_wen_ti')
+  const yanZhengDaAnRaw = quZiChuan('yanZhengDaAn', 'yan_zheng_da_an')
+  if (jiaHaoYouFangShiRaw !== undefined && !shiHeFaJiaHaoYouFangShi(jiaHaoYouFangShiRaw)) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'), 'JIA_HAO_YOU_FANG_SHI_BU_HE_FA')
+  }
+  const wenTi = yanZhengWenTiRaw !== undefined ? 清洗玩家文本(yanZhengWenTiRaw).trim() : undefined
+  const daAn = yanZhengDaAnRaw !== undefined ? 清洗玩家文本(yanZhengDaAnRaw).trim() : undefined
+  if (wenTi !== undefined && Array.from(wenTi).length > 50) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'), 'YAN_ZHENG_WEN_TI_GUO_CHANG')
+  }
+  if (daAn !== undefined && Array.from(daAn).length > 50) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'), 'YAN_ZHENG_DA_AN_GUO_CHANG')
+  }
   try {
     await queBaoSheZhiHang(yongHu.用户ID)
+    const sheJiao = await duQuSheJiaoYinSi(yongHu.用户ID)
+    const 最终方式: JiaHaoYouFangShi =
+      jiaHaoYouFangShiRaw !== undefined ? jiaHaoYouFangShiRaw : sheJiao.jiaHaoYouFangShi
+    const 最终问题 = wenTi !== undefined ? wenTi : sheJiao.yanZhengWenTi
+    const 最终答案 = daAn !== undefined ? daAn : sheJiao.yanZhengDaAn
+    if (最终方式 === 'wen_ti_yan_zheng' && (!最终问题 || !最终答案)) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'), 'YAN_ZHENG_WEN_TI_QUE_SHAO')
+    }
     const 公开字段: Partial<{ 公开账号: boolean; 公开手机号: boolean; 公开邮箱: boolean }> = {}
-    if (gongKaiZhangHao !== null) 公开字段.公开账号 = gongKaiZhangHao
+    let 目标可被搜索: boolean | null = keBeiSouSuo
+    if (gongKaiZhangHao === false) {
+      公开字段.公开账号 = false
+      目标可被搜索 = false
+    } else if (keBeiSouSuo === true) {
+      公开字段.公开账号 = true
+      目标可被搜索 = true
+    } else if (gongKaiZhangHao !== null) {
+      公开字段.公开账号 = gongKaiZhangHao
+    }
     if (gongKaiShouJi !== null) 公开字段.公开手机号 = gongKaiShouJi
     if (gongKaiYouXiang !== null) 公开字段.公开邮箱 = gongKaiYouXiang
     await 写入账号公开设置(yongHu.用户ID, 公开字段)
+    const 需要写社交 =
+      目标可被搜索 !== null ||
+      jiaHaoYouFangShiRaw !== undefined ||
+      wenTi !== undefined ||
+      daAn !== undefined
+    if (需要写社交) {
+      const 最终可被搜索 = 目标可被搜索 !== null ? 目标可被搜索 : sheJiao.keBeiSouSuo
+      await 数据库.query(
+        `INSERT INTO "社交隐私设置" ("用户ID", "可被搜索", "加好友方式", "验证问题", "验证答案")
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT ("用户ID") DO UPDATE SET
+           "可被搜索" = EXCLUDED."可被搜索",
+           "加好友方式" = EXCLUDED."加好友方式",
+           "验证问题" = EXCLUDED."验证问题",
+           "验证答案" = EXCLUDED."验证答案",
+           "更新时间" = NOW()`,
+        [yongHu.用户ID, 最终可被搜索, 最终方式, 最终问题, 最终答案],
+      )
+    }
     return chengGongXiangYing(xiangYing, { cheng_gong: true })
   } catch (cuoWu) {
     debug日志.error('用户设置接口', '保存隐私设置失败', { xiang_qing: { cuo_wu: String(cuoWu) } })

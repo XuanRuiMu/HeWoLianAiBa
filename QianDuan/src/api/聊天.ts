@@ -648,20 +648,38 @@ interface DuoMoTaiPeiZhi {
   meiRiShengChengShangXian: number
 }
 
-export async function qingQiuShengTu(huiHuaId: string, tiShiCi: string): Promise<Xiaoxi> {
+export async function qingQiuShengTu(
+  huiHuaId: string,
+  tiShiCi: string,
+  canKaoMeiTiId?: string,
+): Promise<Xiaoxi> {
   const 响应 = await http.post<{ cheng_gong: boolean; shu_ju: Xiaoxi }>(
     `/聊天/会话/${huiHuaId}/生图`,
-    { tiShiCi },
-    { timeout: 120000 },
+    { tiShiCi, ...(canKaoMeiTiId ? { canKaoMeiTiId } : {}) },
+    { timeout: 70000 },
   )
   return 响应.data.shu_ju
 }
 
-export async function qingQiuShengChengShiPin(huiHuaId: string, tiShiCi: string): Promise<Xiaoxi> {
-  const 响应 = await http.post<{ cheng_gong: boolean; shu_ju: Xiaoxi }>(
+export interface ShiPinShengChengCanShu {
+  prompt: string
+  duration?: number
+  ratio?: string
+}
+
+export interface ShiPinShengChengShouLi {
+  task_id: string
+  zhuang_tai: string
+}
+
+export async function qingQiuShengChengShiPin(
+  huiHuaId: string,
+  canShu: ShiPinShengChengCanShu,
+): Promise<ShiPinShengChengShouLi> {
+  const 响应 = await http.post<{ cheng_gong: boolean; shu_ju: ShiPinShengChengShouLi }>(
     `/聊天/会话/${huiHuaId}/生成视频`,
-    { tiShiCi },
-    { timeout: 300000 },
+    canShu,
+    { timeout: 30000 },
   )
   return 响应.data.shu_ju
 }

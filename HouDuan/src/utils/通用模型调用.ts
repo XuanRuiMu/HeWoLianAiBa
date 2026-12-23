@@ -39,7 +39,7 @@ export interface 调用参数 {
   xiaoXi: 对话消息[]
 }
 
-type 调用优先级 = '交互' | '后台'
+export type 调用优先级 = '交互' | '后台'
 
 export interface 调用结果 {
   neiRong: string
@@ -349,6 +349,26 @@ function 按健康排序(成员: ChiChengYuanZhuangTai[]): ChiChengYuanZhuangTai
   return [...成员].sort((a, b) => 分数(a) - 分数(b))
 }
 
+const 主候选固定模型默认 = 'orcarouter/deepseek/deepseek-v4.1-flash-1214-free'
+
+export function 读取主候选固定模型(): string {
+  const 原值 = process.env['AI_ZHU_HOU_XUAN_MO_XING']
+  if (原值 === undefined) return 主候选固定模型默认
+  const 规范 = 原值.trim()
+  if (规范 === '') return 主候选固定模型默认
+  const 小写 = 规范.toLowerCase()
+  if (小写 === 'off' || 小写 === 'false' || 小写 === '0' || 小写 === 'none' || 小写 === '关闭') return ''
+  return 规范
+}
+
+function 固定主候选排序(成员: ChiChengYuanZhuangTai[]): ChiChengYuanZhuangTai[] {
+  const 主候选 = 读取主候选固定模型()
+  if (主候选 === '') return 成员
+  const 命中 = 成员.filter((x) => x.moXing === 主候选)
+  if (命中.length === 0) return 成员
+  return [...命中, ...成员.filter((x) => x.moXing !== 主候选)]
+}
+
 function 记成员成功(x: ChiChengYuanZhuangTai, haoShi: number): void {
   x.lianXuShiBai = 0
   x.lengQueDaoShiJian = 0
@@ -496,7 +516,7 @@ async function 访问池成员(
 const DuiChongPeiZhi: DuiChongPeiZhi = (() => {
   const duiChong = (() => {
     const yuan = Number(process.env['AI_HEDGE_DUI_CHONG_HAO_MIAO'])
-    return Number.isFinite(yuan) && yuan >= 100 ? Math.min(30000, Math.trunc(yuan)) : 2000
+    return Number.isFinite(yuan) && yuan >= 100 ? Math.min(30000, Math.trunc(yuan)) : 7000
   })()
   const bingFa = (() => {
     const yuan = Number(process.env['AI_HEDGE_ZUI_DA_BING_FA'])
@@ -508,10 +528,20 @@ const DuiChongPeiZhi: DuiChongPeiZhi = (() => {
   })()
   const houXuan = (() => {
     const yuan = Number(process.env['AI_HEDGE_ZUI_DUO_HOU_XUAN'])
-    return Number.isFinite(yuan) && yuan >= 1 ? Math.min(8, Math.trunc(yuan)) : 3
+    return Number.isFinite(yuan) && yuan >= 1 ? Math.min(8, Math.trunc(yuan)) : 2
   })()
   return { 对冲毫秒: duiChong, 最大并发: bingFa, 每秒新请求: suLv, 最多候选: houXuan }
 })()
+
+export function 读取请求对冲配置(): DuiChongPeiZhi {
+  return { ...DuiChongPeiZhi }
+}
+
+const 允许对冲模型类型 = new Set(['DaoYan', 'XieShou', 'HeBing'])
+
+export function 允许对冲调用(模型LeiXing: string, 优先级: 调用优先级): boolean {
+  return 优先级 === '交互' && 允许对冲模型类型.has(模型LeiXing)
+}
 
 const 对冲器 = 创建请求对冲器(DuiChongPeiZhi)
 
@@ -533,14 +563,29 @@ async function zouMoXingChi(
     throw 错误
   }
 
-  const 排序后可用 = 按健康排序(可用)
-  debug日志.info('模型路由', '统一走延迟对冲', {
-    xiang_qing: { 可用成员数: 排序后可用.length, 候选顺序: 排序后可用.map((x) => x.moXing) },
+  const 排序后可用 = 固定主候选排序(按健康排序(可用))
+  const 调用上下文 = (yuanBody['__diaoYongShangXiaWen'] ?? {}) as { 模型LeiXing?: unknown; 优先级?: unknown }
+  const 模型LeiXing = typeof 调用上下文.模型LeiXing === 'string' ? 调用上下文.模型LeiXing : ''
+  const 调用优先级: 调用优先级 =
+    调用上下文.优先级 === '后台' ? '后台' : 调用上下文.优先级 === '交互' ? '交互' : 默认调用优先级(模型LeiXing)
+  const yunXuDuiChong = 允许对冲调用(模型LeiXing, 调用优先级)
+  const 候选成员 = yunXuDuiChong
+    ? 排序后可用.slice(0, Math.max(1, DuiChongPeiZhi.最多候选))
+    : 排序后可用.slice(0, 1)
+  debug日志.info('模型路由', yunXuDuiChong ? '交互调用走延迟对冲' : '后台调用单候选不对冲', {
+    xiang_qing: {
+      模型LeiXing,
+      优先级: 调用优先级,
+      可用成员数: 排序后可用.length,
+      候选数: 候选成员.length,
+      候选顺序: 候选成员.map((x) => x.moXing),
+      ...(yunXuDuiChong ? { 对冲毫秒: DuiChongPeiZhi.对冲毫秒, 最多候选: DuiChongPeiZhi.最多候选 } : {}),
+    },
   })
 
   const 最后错误: unknown[] = []
 
-  const houXuan: DuiChongQingQiu[] = 排序后可用.map((chengYuan) => ({
+  const houXuan: DuiChongQingQiu[] = 候选成员.map((chengYuan) => ({
     标识: chengYuan.moXing,
     async 执行(signal: AbortSignal): Promise<string> {
       const kaiShi = Date.now()
@@ -970,9 +1015,24 @@ let 当前并发数 = 0
 const 交互并发等待队列: Array<() => void> = []
 const 后台并发等待队列: Array<() => void> = []
 
+const 后台默认模型类型 = new Set([
+  'HaoGanDuPingPan',
+  'JiYiZhaiYao',
+  'FuPanShengCheng',
+  'RiChengShengCheng',
+  'AnQuanShenHe',
+  'SiLianJian',
+  'JiaoSeJingGaoFanYing',
+  'JieShouBiaoBaiJianCe',
+  'BiaoBaiJianCe',
+  'HuShanJianCe',
+  'ShiPoJianCe',
+  'ShenJingBingJianCe',
+  'TuPianShenHe',
+])
+
 function 默认调用优先级(模型LeiXing: string): 调用优先级 {
-  if (模型LeiXing === 'HaoGanDuPingPan' || 模型LeiXing === 'JiYiZhaiYao' || 模型LeiXing === 'FuPanShengCheng') return '后台'
-  return '交互'
+  return 后台默认模型类型.has(模型LeiXing) ? '后台' : '交互'
 }
 
 async function 占用并发额度(waiBuXinHao?: AbortSignal, 优先级: 调用优先级 = '交互'): Promise<() => void> {
@@ -1051,6 +1111,7 @@ export async function tiaoYongMoXing(
   let 请求模型 = canShu.模型 || AI配置.moRenMoXing.模型
   let 模型 = 请求模型
   const 响应格式 = canShu.响应格式 || { type: 'text' as const }
+  const 调用优先级 = canShu.优先级 ?? 默认调用优先级(模型LeiXing)
 
   if (peiZhi.kaiFaMoShi) {
     debug日志.debug('通用模型调用', '[AI参数] 最终生效参数', {
@@ -1092,6 +1153,7 @@ export async function tiaoYongMoXing(
   const body: Record<string, unknown> = {
     model: 模型,
     input: shuRuXiang,
+    ...(模型池.length > 0 ? { __diaoYongShangXiaWen: { 模型LeiXing, 优先级: 调用优先级 } } : {}),
   }
   if (响应格式.type === 'json_object') {
     const zuiHou = shuRuXiang[shuRuXiang.length - 1]
@@ -1147,7 +1209,6 @@ export async function tiaoYongMoXing(
     let chaoShiDingShi: ReturnType<typeof setTimeout> | null = null
     try {
       const benCiChaoShi = Math.min(读取单次超时毫秒(模型LeiXing), Math.max(1, 调用截止时刻 - Date.now()))
-      const 调用优先级 = canShu.优先级 ?? 默认调用优先级(模型LeiXing)
       const chaoShiKongZhi = new AbortController()
       chaoShiDingShi = setTimeout(() => chaoShiKongZhi.abort(), benCiChaoShi)
       const youXiaoXinHao = waiBuXinHao

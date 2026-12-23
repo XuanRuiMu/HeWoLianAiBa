@@ -316,7 +316,7 @@ select {
 
 ::-webkit-scrollbar-thumb {
   background: var(--gundong-tiao-huakuai);
-  border-radius: var(--gundong-tiao-kuan-du);
+  border-radius: var(--gundong-tiao-yuanjiao);
   cursor: var(--gundong-tiao-huakuai-cursor);
 }
 
@@ -358,6 +358,16 @@ select {
   }
 }
 
+.biaodan-gundong {
+  scrollbar-width: none;
+}
+
+.biaodan-gundong::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 ul,
 ol {
   list-style: none;
@@ -375,7 +385,7 @@ img {
   padding: 12px 24px;
   min-height: 44px;
   background: var(--zhuse);
-  color: var(--beijing-kaopian);
+  color: var(--zhuse-wenben);
   border-radius: var(--yuanjiao-zhong);
   font-size: var(--ziti-zhong);
   font-weight: 600;

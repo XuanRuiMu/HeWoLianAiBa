@@ -18,6 +18,8 @@ const jiaZaiZhangHaoAnQuan = () => import('@/views/账号与安全.vue')
 const jiaZaiTiaoZhanZhuYe = () => import('@/views/挑战主页.vue')
 const jiaZaiTiaoZhanPaiHangBang = () => import('@/views/挑战积分榜.vue')
 const jiaZaiHaoYouLieBiao = () => import('@/views/好友列表.vue')
+const jiaZaiQunLiaoHuiHua = () => import('@/views/群聊会话.vue')
+const jiaZaiQunZiLiaoYe = () => import('@/views/群资料页.vue')
 
 const luYou: RouteRecordRaw[] = [
   jiaZaiShiBaiLuYou,
@@ -47,7 +49,7 @@ const luYou: RouteRecordRaw[] = [
         path: 'profile-setup',
         name: 'ziLiaoSheZhi',
         component: () => import('@/views/资料设置向导.vue'),
-        meta: { xuYaoDengLu: true },
+        meta: { xuYaoDengLu: true, buBoQuanJuGuoDu: true },
       },
       {
         path: 'tong-zhi',
@@ -127,6 +129,18 @@ const luYou: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'ge-ren-xin-xi',
+        name: 'geRenXinXi',
+        component: () => import('@/views/个人信息页.vue'),
+        meta: { xuYaoDengLu: true },
+      },
+      {
+        path: 'dui-xiang-xin-xi/:id',
+        name: 'duiXiangXinXi',
+        component: () => import('@/views/对象信息页.vue'),
+        meta: { xuYaoDengLu: true },
+      },
+      {
         path: 'tiao-zhan',
         name: 'tiaoZhanZhuYe',
         component: jiaZaiTiaoZhanZhuYe,
@@ -187,6 +201,26 @@ const luYou: RouteRecordRaw[] = [
         name: 'haoYouLiaoTian',
         component: () => import('@/views/好友聊天.vue'),
         meta: { xuYaoDengLu: true, shouYeJiuXu: true, buBoQuanJuGuoDu: true },
+      },
+      {
+        path: 'qun/jiaru/:qunHao',
+        name: 'qunJiaRu',
+        redirect: (to) => ({
+          path: '/hao-you',
+          query: { mianban: 'qun', qunHao: String(to.params.qunHao || '') },
+        }),
+      },
+      {
+        path: 'qun/:qunId',
+        name: 'qunLiao',
+        component: jiaZaiQunLiaoHuiHua,
+        meta: { xuYaoDengLu: true, shouYeJiuXu: true, buBoQuanJuGuoDu: true },
+      },
+      {
+        path: 'qun/:qunId/zi-liao',
+        name: 'qunZiLiao',
+        component: jiaZaiQunZiLiaoYe,
+        meta: { xuYaoDengLu: true, shouYeJiuXu: true },
       },
       {
         path: 'qi-pao-she-zhi',

@@ -92,3 +92,27 @@ class JiaResizeObserver {
 }
 
 vi.stubGlobal('ResizeObserver', JiaResizeObserver)
+
+if (typeof globalThis.SVGGeometryElement === 'undefined') {
+  vi.stubGlobal('SVGGeometryElement', class SVGGeometryElement extends SVGElement {})
+}
+
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+  const jiaMatchMedia = (chaXun: string): MediaQueryList =>
+    ({
+      matches: false,
+      media: chaXun,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }) as unknown as MediaQueryList
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: jiaMatchMedia,
+  })
+  vi.stubGlobal('matchMedia', jiaMatchMedia)
+}

@@ -98,7 +98,7 @@ describe('动画时长令牌收敛', () => {
     }
   })
 
-  it('U1 过渡淡出在令牌里补齐，且与 router/预取.ts 的常量钉等', () => {
+  it('U1 过渡淡出在令牌里补齐，且与 router/预取.ts 的常量钉等；白色单点令牌已删除', () => {
     const 令牌源 = 读('styles/设计令牌.css')
     const 预取源 = 读('router/预取.ts')
     const 淡出常量 = /export const GuoDuDanChuHaoMiao = (\d+)/.exec(预取源)
@@ -106,14 +106,14 @@ describe('动画时长令牌收敛', () => {
     expect(令牌源, '--guodu-danchu 未登记').toContain(
       `--guodu-danchu: ${(淡出常量 as RegExpMatchArray)[1]}ms;`,
     )
-    const 呼吸常量 = /export const GuoDuMoDianZhouQiHaoMiao = (\d+)/.exec(预取源)
-    expect(呼吸常量, 'router/预取.ts 缺 GuoDuMoDianZhouQiHaoMiao').not.toBeNull()
-    expect(令牌源, '--guodu-modian-zhouqi 未登记').toContain(
-      `--guodu-modian-zhouqi: ${(呼吸常量 as RegExpMatchArray)[1]}ms;`,
-    )
+    expect(令牌源, '白色单点令牌必须删除').not.toContain('--guodu-modian-zhouqi')
+    expect(预取源, '白色单点常量必须删除').not.toContain('GuoDuMoDian')
+    const 呼吸常量 = /export const GuoDuHuXiZhouQiHaoMiao = (\d+)/.exec(预取源)
+    expect(呼吸常量, 'router/预取.ts 缺 GuoDuHuXiZhouQiHaoMiao').not.toBeNull()
+    expect(Number((呼吸常量 as RegExpMatchArray)[1])).toBe(6000)
   })
 
-  it('U6 结算层不做运行时墨径注入，遮罩淡入只走 --dongxiao-man', () => {
+  it('U6 结算层不做运行时墨径注入，Dialog 过渡走 260ms 档位', () => {
     const 令牌源 = 读('styles/设计令牌.css')
     expect(令牌源, '墨迹已删除，不许留 --jiesuan-mo-jing 这类死变量').not.toContain(
       '--jiesuan-mo-jing',
@@ -121,9 +121,9 @@ describe('动画时长令牌收敛', () => {
     const 结算源 = 读('components/结算层.vue')
     expect(结算源, '结算层仍有墨径注入').not.toContain('--jiesuan-mo-jing')
     expect(结算源, '结算层仍有墨迹节点').not.toContain('jiesuan-mo')
-    expect(结算源, '遮罩淡入必须走 260ms 令牌').toMatch(
-      /animation: jiesuan-zhezhao-ru var\(--dongxiao-man\)/,
-    )
+    expect(结算源, '遮罩与卡片过渡必须走 260ms 档位').toMatch(/const 过渡时长秒 = 0\.26/)
+    expect(结算源, '过渡必须消费 260ms 令牌').toContain('var(--dongxiao-man)')
+    expect(读('styles/动画令牌.css'), '260ms 档位令牌被改动').toMatch(/--dongxiao-man:\s*260ms/)
     const 账本 = 读('__tests__/FP20令牌消费者.test.ts')
     expect(账本, 'FP20 幻影账本还留着已删除的 --jiesuan-mo-jing').not.toContain(
       "'--jiesuan-mo-jing'",

@@ -1,67 +1,85 @@
 <template>
-  <Teleport to="body">
-    <Transition name="motaikuang">
-      <div v-if="xianShi" class="xieyi-zhezhao" @click.self="guanBi">
-        <section
-          ref="tanChuangQu"
-          class="xieyi-tanchuang"
-          role="dialog"
-          aria-modal="true"
-          :aria-labelledby="biaoTiId"
+  <DialogRoot :open="xianShi" @update:open="chuLiKaiGuan">
+    <DialogPortal>
+      <DialogOverlay as-child :transition="zheZhaoGuoDu" :exit-transition="zheZhaoGuoDu">
+        <div class="xieyi-zhezhao" @click.self="guanBi"></div>
+      </DialogOverlay>
+      <div class="xieyi-dingwei">
+        <DialogContent
+          as-child
+          :transition="neiRongGuoDu"
+          :exit-transition="neiRongGuoDu"
+          aria-describedby=""
+          @open-auto-focus="chuLiZiDongJuJiao"
+          @pointer-down-outside="zuZhiWaiBuGuanBi"
         >
-          <header class="xieyi-toubu">
-            <h2 :id="biaoTiId" class="xieyi-biaoti">
-              {{ biaoTi }}
-            </h2>
-            <button
-              ref="guanBiAnNiu"
-              type="button"
-              class="xieyi-guanbi"
-              :aria-label="huoQuFanYi('caidan', 'guanBi')"
-              @click="guanBi"
-            >
-              <svg class="xieyi-guanbi-tubiao" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </header>
-          <div
-            ref="neirongQu"
-            class="xieyi-neirong"
-            role="document"
-            tabindex="0"
-            :aria-label="biaoTi"
+          <section
+            class="xieyi-tanchuang"
+            role="dialog"
+            aria-modal="true"
+            tabindex="-1"
           >
-            <article class="xieyi-zhengwen">
-              <template v-for="(kuai, xuHao) in neiRongKuai" :key="xuHao">
-                <p v-if="kuai.leiXing === 'gengxin'" class="xieyi-gengxin">
-                  {{ kuai.wenBen }}
-                </p>
-                <h3 v-else-if="kuai.leiXing === 'zhang'" class="xieyi-zhang">
-                  {{ kuai.wenBen }}
-                </h3>
-                <h4 v-else-if="kuai.leiXing === 'jie'" class="xieyi-jie">
-                  {{ kuai.wenBen }}
-                </h4>
-                <p v-else class="xieyi-duan">
-                  {{ kuai.wenBen }}
-                </p>
-              </template>
-            </article>
-          </div>
-          <footer class="xieyi-dibu">
-            <button type="button" class="xieyi-zhidao" @click="guanBi">
-              {{ huoQuFanYi('caidan', 'yiYiZhiXiao') }}
-            </button>
-          </footer>
-        </section>
+            <header class="xieyi-toubu">
+              <DialogTitle as="h2" class="xieyi-biaoti">
+                {{ biaoTi }}
+              </DialogTitle>
+              <button
+                ref="guanBiAnNiu"
+                type="button"
+                class="xieyi-guanbi"
+                :aria-label="huoQuFanYi('caidan', 'guanBi')"
+                @click="guanBi"
+              >
+                <svg class="xieyi-guanbi-tubiao" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </header>
+            <div
+              ref="neirongQu"
+              class="xieyi-neirong"
+              role="document"
+              tabindex="0"
+              :aria-label="biaoTi"
+            >
+              <article class="xieyi-zhengwen">
+                <template v-for="(kuai, xuHao) in neiRongKuai" :key="xuHao">
+                  <p v-if="kuai.leiXing === 'gengxin'" class="xieyi-gengxin">
+                    {{ kuai.wenBen }}
+                  </p>
+                  <h3 v-else-if="kuai.leiXing === 'zhang'" class="xieyi-zhang">
+                    {{ kuai.wenBen }}
+                  </h3>
+                  <h4 v-else-if="kuai.leiXing === 'jie'" class="xieyi-jie">
+                    {{ kuai.wenBen }}
+                  </h4>
+                  <p v-else class="xieyi-duan">
+                    {{ kuai.wenBen }}
+                  </p>
+                </template>
+              </article>
+            </div>
+            <footer class="xieyi-dibu">
+              <button type="button" class="xieyi-zhidao" @click="guanBi">
+                {{ huoQuFanYi('caidan', 'yiYiZhiXiao') }}
+              </button>
+            </footer>
+          </section>
+        </DialogContent>
       </div>
-    </Transition>
-  </Teleport>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, ref } from 'vue'
+import {
+  DialogContent,
+  DialogOverlay,
+  DialogPortal,
+  DialogRoot,
+  DialogTitle,
+} from '@animate-ui/vue/primitives/reka-ui'
 import yongHuXieYiText from '@/assets/yongHuXieYi.txt?raw'
 import yinSiZhengCeText from '@/assets/yinSiZhengCe.txt?raw'
 import { huoQuFanYi } from '@/config/翻译表'
@@ -84,14 +102,12 @@ const emit = defineEmits<{
 
 const ZhangZhengZe = /^[一二三四五六七八九十百]+、\S/
 const JieZhengZe = /^\d+(?:\.\d+)+\s*\S/
-const JiaoDianXuanZeQi =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-const biaoTiId = useId()
-const tanChuangQu = ref<HTMLElement | null>(null)
 const neirongQu = ref<HTMLElement | null>(null)
 const guanBiAnNiu = ref<HTMLButtonElement | null>(null)
-const zhiQianJiaoDian = ref<HTMLElement | null>(null)
+
+const zheZhaoGuoDu = { duration: 0.26, ease: [0.4, 0, 0.2, 1] as [number, number, number, number] }
+const neiRongGuoDu = { duration: 0.26, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }
 
 const biaoTi = computed(() => {
   return props.leiXing === 'yongHuXieYi'
@@ -159,64 +175,33 @@ function guanBi(): void {
   emit('guanBi')
 }
 
-function chuLiJianPan(shiJian: KeyboardEvent): void {
-  if (shiJian.isComposing) return
-  if (shiJian.key === 'Escape') {
-    shiJian.preventDefault()
-    guanBi()
-    return
-  }
-  if (shiJian.key !== 'Tab') return
-  const rongQi = tanChuangQu.value
-  if (!rongQi) return
-  const keJiaoDian = Array.from(rongQi.querySelectorAll<HTMLElement>(JiaoDianXuanZeQi)).filter(
-    (yuanSu) => !yuanSu.hasAttribute('disabled') && yuanSu.getAttribute('aria-hidden') !== 'true',
-  )
-  if (keJiaoDian.length === 0) return
-  const diYi = keJiaoDian[0]
-  const zuiHou = keJiaoDian[keJiaoDian.length - 1]
-  const dangQian = document.activeElement
-  if (shiJian.shiftKey) {
-    if (dangQian === diYi || !rongQi.contains(dangQian)) {
-      shiJian.preventDefault()
-      zuiHou.focus()
-    }
-    return
-  }
-  if (dangQian === zuiHou || !rongQi.contains(dangQian)) {
-    shiJian.preventDefault()
-    diYi.focus()
-  }
+function chuLiKaiGuan(kai: boolean): void {
+  if (!kai) guanBi()
 }
 
-watch(
-  () => props.xianShi,
-  (xinZhi) => {
-    if (xinZhi) {
-      zhiQianJiaoDian.value =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null
-      document.addEventListener('keydown', chuLiJianPan)
-      void nextTick(() => {
-        if (neirongQu.value) neirongQu.value.scrollTop = 0
-        guanBiAnNiu.value?.focus()
-      })
-      return
-    }
-    document.removeEventListener('keydown', chuLiJianPan)
-    const qian = zhiQianJiaoDian.value
-    zhiQianJiaoDian.value = null
-    if (qian && document.contains(qian)) qian.focus()
-  },
-  { immediate: true },
-)
+function chuLiZiDongJuJiao(shiJian: Event): void {
+  shiJian.preventDefault()
+  if (neirongQu.value) neirongQu.value.scrollTop = 0
+  guanBiAnNiu.value?.focus()
+}
 
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', chuLiJianPan)
-})
+function zuZhiWaiBuGuanBi(shiJian: Event): void {
+  shiJian.preventDefault()
+}
 </script>
 
 <style scoped>
 .xieyi-zhezhao {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ceng-xieyi);
+  background: var(--zhezhao-beijing);
+  backdrop-filter: var(--boli-mohu);
+  -webkit-backdrop-filter: var(--boli-mohu);
+  pointer-events: auto;
+}
+
+.xieyi-dingwei {
   position: fixed;
   inset: 0;
   display: flex;
@@ -224,9 +209,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   z-index: var(--ceng-xieyi);
   padding: var(--jiange-da);
-  background: var(--zhezhao-beijing);
-  backdrop-filter: var(--boli-mohu);
-  -webkit-backdrop-filter: var(--boli-mohu);
+  pointer-events: none;
 }
 
 .xieyi-tanchuang {
@@ -247,6 +230,7 @@ onBeforeUnmount(() => {
   backdrop-filter: var(--boli-mohu);
   -webkit-backdrop-filter: var(--boli-mohu);
   color: var(--wenben-zhuse);
+  pointer-events: auto;
 }
 
 .xieyi-toubu {
@@ -402,7 +386,7 @@ onBeforeUnmount(() => {
   background: var(--tanchuang-biaoti);
   border: 1px solid var(--tanchuang-biaoti);
   border-radius: var(--yuanjiao-zhong);
-  color: var(--beijing-zhuse);
+  color: var(--xieyi-zhidao-wenben);
   font-size: var(--ziti-zhong);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -422,46 +406,8 @@ onBeforeUnmount(() => {
   outline-offset: var(--jujiao-huan-pian-yi);
 }
 
-.motaikuang-enter-active {
-  transition: opacity var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
-}
-
-.motaikuang-enter-active .xieyi-tanchuang {
-  transition:
-    transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu),
-    opacity var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
-}
-
-.motaikuang-leave-active {
-  transition: opacity var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
-}
-
-.motaikuang-leave-active .xieyi-tanchuang {
-  transition:
-    transform var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun),
-    opacity var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
-}
-
-.motaikuang-enter-from {
-  opacity: 0;
-}
-
-.motaikuang-enter-from .xieyi-tanchuang {
-  transform: scale(0.96) translateY(var(--jiange-zhong));
-  opacity: 0;
-}
-
-.motaikuang-leave-to {
-  opacity: 0;
-}
-
-.motaikuang-leave-to .xieyi-tanchuang {
-  transform: scale(0.96);
-  opacity: 0;
-}
-
 @media (max-width: 767px) {
-  .xieyi-zhezhao {
+  .xieyi-dingwei {
     padding: var(--jiange-zhong);
   }
 
@@ -483,14 +429,9 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motaikuang-enter-active,
-  .motaikuang-leave-active,
-  .motaikuang-enter-active .xieyi-tanchuang,
-  .motaikuang-leave-active .xieyi-tanchuang,
   .xieyi-guanbi,
   .xieyi-zhidao {
     transition: none;
   }
 }
 </style>
-

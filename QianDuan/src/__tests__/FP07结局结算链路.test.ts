@@ -25,20 +25,26 @@ describe('结局事件映射到结算态', () => {
     expect(乙.tong_guan).toBe(false)
   })
 
-  it('渣型与档案 ID 随事件下发后进入结算态，未下发时为假值', () => {
+  it('渣型、对象性格与档案 ID 随事件下发后进入结算态，未下发时为假值', () => {
     const 有 = congJieJuShiJian({
       角色ID: 'r2',
       lei_xing: 'sheng_li_shi_po',
       xiao_xi: '识破',
       shi_fou_zha_xing: true,
       dang_an_id: 'd2',
+      mbti_lei_xing: 'ENFP',
+      sui_ji_xing_ge: true,
     })
     expect(有.zha_xing).toBe(true)
     expect(有.dang_an_id).toBe('d2')
+    expect(有.mbti_lei_xing).toBe('ENFP')
+    expect(有.sui_ji_xing_ge).toBe(true)
 
     const 无 = congJieJuShiJian({ 角色ID: 'r2', lei_xing: 'sheng_li_shi_po', xiao_xi: '识破' })
     expect(无.zha_xing).toBe(false)
     expect(无.dang_an_id).toBeNull()
+    expect(无.mbti_lei_xing).toBe('')
+    expect(无.sui_ji_xing_ge).toBe(false)
   })
 })
 
@@ -53,8 +59,8 @@ describe('档案状态重建结算态', () => {
     ke_ji_xu_liao_tian: true,
   }
 
-  it('已结束对局按档案重建，字段一个不少', () => {
-    const 结算 = congDangAnZhuangTai('r1', 已结束)
+  it('已结束对局按档案重建，字段一个不少，对象性格可由同响应角色资料回退补齐', () => {
+    const 结算 = congDangAnZhuangTai('r1', 已结束, { mbti_lei_xing: 'INFP', sui_ji_xing_ge: true })
     expect(结算).not.toBeNull()
     expect(结算?.角色ID).toBe('r1')
     expect(结算?.jie_guo_lei_xing).toBe('sheng_li_ai_qing')
@@ -62,6 +68,8 @@ describe('档案状态重建结算态', () => {
     expect(结算?.tong_guan).toBe(true)
     expect(结算?.dang_an_id).toBe('d1')
     expect(结算?.ke_ji_xu_liao_tian).toBe(true)
+    expect(结算?.mbti_lei_xing).toBe('INFP')
+    expect(结算?.sui_ji_xing_ge).toBe(true)
   })
 
   it('进行中的对局不生成结算态，刷新也不会误弹结算', () => {
@@ -77,7 +85,7 @@ describe('结算链路的投递与恢复', () => {
   })
 
   it('加载会话时按档案重建结算态，并在切会话时清空', () => {
-    expect(仓库).toContain('congDangAnZhuangTai(huiHuaId, dang_an_zhuang_tai)')
+    expect(仓库).toContain('congDangAnZhuangTai(huiHuaId, dang_an_zhuang_tai, jiao_se)')
     expect(仓库).toMatch(/function qingKongJieSuan\(\)/)
     expect(仓库).toContain('function qingKongZhuangTai()')
   })
@@ -104,6 +112,8 @@ describe('结算界面契约', () => {
 
   it('不让点遮罩或 ESC 静默关掉，必须走三个去路之一', () => {
     expect(层).toContain('@keydown.esc.stop.prevent')
+    expect(层).toContain('@escape-key-down.prevent')
+    expect(层).toContain('@pointer-down-outside.prevent')
     expect(层).not.toMatch(/jiesuan-ceng[^>]*@click/)
     for (const 键 of ['qu-fu-pan', 'qu-zhan-ji', 'hui-shou-ye']) {
       expect(层).toContain(`@click="faChu('${键}')"`)
@@ -111,8 +121,10 @@ describe('结算界面契约', () => {
   })
 
   it('面向玩家的文字全部走翻译表', () => {
-    expect(层).toContain("huoQuFanYi('liaoTian', 'jieSuanBiaoTiShengLi')")
-    expect(层).toContain("huoQuFanYi('liaoTian', 'jieSuanZhaXingJieXiao')")
+    expect(层).toContain("huoQuFanYi('liaoTian', 'jieSuanShengLi')")
+    expect(层).toContain("huoQuFanYi('liaoTian', 'jieSuanShiBai')")
+    expect(层).toContain("huoQuFanYi('liaoTian', 'jieSuanDuiXiangLeiXing')")
+    expect(层).toContain("huoQuFanYi('liaoTian', 'jieSuanDuiXiangXingGe')")
     expect(层).toContain("huoQuFanYi('liaoTian', 'jieSuanQuFuPan')")
     expect(层).not.toMatch(/[>]\s*[\u4e00-\u9fa5]{2,}\s*</)
   })
@@ -160,5 +172,13 @@ describe('服务端结局状态可重建', () => {
 
   it('结局事件只在结局状态真正变化时推送，重复结算不重复弹', () => {
     expect(判定).toContain('yuanJieJu !== jie_guo_lei_xing')
+  })
+
+  it('结局事件携带对象性格（MBTI/随机性格），结算查询直接读角色表无需迁移', () => {
+    expect(判定).toContain('r."MBTI"')
+    expect(判定).toContain('r."预设类型"')
+    expect(判定).toContain('r."随机性格"')
+    expect(判定).toContain("mbti_lei_xing: jie_guo.mbti_lei_xing ?? ''")
+    expect(判定).toContain('sui_ji_xing_ge: jie_guo.sui_ji_xing_ge === true')
   })
 })

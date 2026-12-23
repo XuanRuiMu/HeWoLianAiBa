@@ -54,6 +54,8 @@
         :fa-song-zhong="shiFaSongZhong(xiaoXi)"
         :fa-song-shi-bai="shiFaSongShiBai(xiaoXi)"
         :fa-song-ti-shi="huoQuFaSongZhuangTaiTiShi(xiaoXi)"
+        :ke-dian-ji-tou-xiang="!xiaoXi.yi_che_hui"
+        @dian-ji-tou-xiang="dianJiXiaoXiTouXiang(xiaoXi)"
         @chong-xin-bian-ji="chuLiChongXinBianJi(xiaoXi)"
         @chong-xin-fa-song="chongXinFaSong(xiaoXi.id)"
         @contextmenu.prevent="chuLiYouJianCaiDan(xiaoXi, $event)"
@@ -288,13 +290,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { use手机版 } from '@/composables/use手机版'
 import { huoQuFanYi } from '@/config/翻译表'
 import { 使用用户仓库 } from '@/stores/用户'
 import { 使用会话标题仓库 } from '@/stores/会话标题'
-import { 使用好友仓库 } from '@/stores/好友'
+import { 使用好友仓库, gouJianHaoYouXiaoXi } from '@/stores/好友'
 import { 使用用户设置仓库 } from '@/stores/用户设置'
 import { use页面就绪 } from '@/composables/use页面就绪'
 import {
@@ -451,6 +453,15 @@ function xianShiTouXiang(xiaoXi: HaoYouXiaoXi): string | null {
   return diZhi && shiTuPianDiZhi(diZhi) ? diZhi : null
 }
 
+function dianJiXiaoXiTouXiang(xiaoXi: HaoYouXiaoXi): void {
+  if (xiaoXi.fa_song_zhe_id === woDeId) {
+    void router.push('/ge-ren-xin-xi')
+    return
+  }
+  if (!haoYouId) return
+  void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(haoYouId)}`)
+}
+
 function touXiangMoRenZi(xiaoXi: HaoYouXiaoXi): string {
   if (xiaoXi.fa_song_zhe_id === woDeId) {
     return (用户仓库.dangQianYongHu?.ni_cheng || 用户仓库.dangQianYongHu?.yong_hu_ming || '我').slice(0, 1)
@@ -557,6 +568,20 @@ async function shuaXin(shouCi = false): Promise<boolean> {
   )
   return chengGong
 }
+
+watch(
+  () => 好友仓库.zuiXinHaoYouXiaoXi,
+  (xiaoXi) => {
+    if (!xiaoXi || xiaoXi.fa_song_zhe_id !== haoYouId) return
+    if (xiaoXiLieBiao.value.some((xiang) => xiang.id === xiaoXi.id)) return
+    const xinXiaoXi = gouJianHaoYouXiaoXi(xiaoXi)
+    xiaoXiLieBiao.value = heBingXiaoXiLieBiao([...xiaoXiLieBiao.value, xinXiaoXi], [])
+    weiDuXinShu.value = 0
+    好友仓库.qingChuHaoYouWeiDu(haoYouId)
+    gunDongDaoDiBu()
+    void biaoJiHaoYouYiDu(haoYouId).catch(() => undefined)
+  },
+)
 
 function fanHuiLieBiao() {
   router.replace('/hao-you')

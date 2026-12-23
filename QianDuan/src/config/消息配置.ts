@@ -35,6 +35,11 @@ export const DuoMeiTiPeiZhi = {
   yuYinShiChangChiJiuShiXiaoHaoMiao: 30 * 24 * 60 * 60 * 1000,
   yuYinShiChangXieRuYanChiHaoMiao: 320,
   wenJianMingZuiDaXianShiZiFu: 24,
+  shiPinZuiXiaoMiao: 2,
+  shiPinZuiDaMiao: 6,
+  shiPinMoRenMiao: 5,
+  shiPinTiShiCiZuiDaZiFu: 200,
+  shiPinShengChengChaoShiHaoMiao: 6 * 60 * 1000,
 } as const
 
 export const ShengYinBaiFenBi = {

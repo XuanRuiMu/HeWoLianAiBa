@@ -10,8 +10,8 @@
            - 鼠标视差：iframe 设了 pointer-events:none 且压在应用内容之下，收不到鼠标事件；
              故由 App.vue 转发归一化光标到本页，本页用 rAF 轻推 CameraGroup 旋转，形成"跟随鼠标微晃"。 */
         (function () {
-            var DAY = ['#d9a441', '#9c6b1e', '#b08746', '#8a6a38'];        // 白天金草 L,D,dL,dD
-            var NIGHT = ['#b07be0', '#7a3fa0', '#5e2d8a', '#2e1450'];      // 夜晚紫草（深色模式=全紫草+紫地）
+            var DAY = ['#FFB6D3', '#E88FB8', '#FFD9E8', '#C97AA0'];        // 白天樱花粉草 L,D,dL,dD
+            var NIGHT = ['#8B7CFF', '#5B4BD6', '#6A5ACD', '#2A1F66'];      // 夜晚蓝紫草 L,D,dL,dD
             var themeOverride = null;
             try {
                 var wangZhiCanShu = new URLSearchParams(window.location.search);
@@ -106,10 +106,12 @@
                             var key2 = TERRAIN_KEYS[j];
                             if (!u[key2] || !u[key2].value || !u[key2].value.set) continue;
                             if (isDark) {
-                                var purpleMap = { uGrassColor: palette[0], uGrassColorAlt: palette[1], uDirtColor: palette[2], uRockColor: palette[3], uWaterColor: '#2a1245', uSnowColor: '#c89be8' };
+                                var purpleMap = { uGrassColor: palette[0], uGrassColorAlt: palette[1], uDirtColor: palette[2], uRockColor: palette[3], uWaterColor: '#3A2A7A', uSnowColor: '#FFB6E3' };
                                 u[key2].value.set(purpleMap[key2] || palette[3]);
-                            } else if (terrainCaptured[key2]) {
-                                u[key2].value.copy(terrainCaptured[key2]);
+                            } else {
+                                var yingHuaMap = { uGrassColor: palette[0], uGrassColorAlt: palette[1], uDirtColor: palette[2], uRockColor: palette[3], uWaterColor: '#8FB8F0', uSnowColor: '#FFF1F7' };
+                                if (yingHuaMap[key2]) u[key2].value.set(yingHuaMap[key2]);
+                                else if (terrainCaptured[key2]) u[key2].value.copy(terrainCaptured[key2]);
                             }
                         }
                     }

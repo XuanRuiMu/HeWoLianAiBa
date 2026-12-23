@@ -85,6 +85,31 @@ async function huoQuZhuDongShengTuZiGe(
   return { keYi, zongFen: haoGanDu.zong_fen, fengCun }
 }
 
+async function huoQuZhuDongShengShiPinZiGe(
+  用户ID: string,
+  jiaoSeId: string,
+): Promise<{ zongFen: number; fengCun: boolean }> {
+  const haoGanDu = await huoQuWanZhengHaoGanDu(用户ID, jiaoSeId)
+  if (!haoGanDu) return { zongFen: 0, fengCun: true }
+  const jiaoSe = await 数据库.query(`SELECT "封存" FROM "角色" WHERE "ID" = $1 AND "用户ID" = $2 LIMIT 1`, [
+    jiaoSeId,
+    用户ID,
+  ])
+  if (jiaoSe.rows.length === 0) return { zongFen: 0, fengCun: true }
+  return { zongFen: haoGanDu.zong_fen, fengCun: Boolean(jiaoSe.rows[0].封存) }
+}
+
+async function zhuDongShengShiPinJinRiYiYong(用户ID: string): Promise<number> {
+  const zhi = Number(await redis.get(`${键前缀.主动生视频}${用户ID}:${huoQuRiQi()}`)) || 0
+  return zhi
+}
+
+async function jiShuZhuDongShengShiPin(用户ID: string): Promise<void> {
+  const jian = `${键前缀.主动生视频}${用户ID}:${huoQuRiQi()}`
+  const zhi = await redis.incr(jian)
+  if (zhi === 1) await redis.expire(jian, 2 * 24 * 60 * 60)
+}
+
 export async function changShiZhuDongShengTu(canShu: {
   用户ID: string
   jiaoSeId: string
@@ -152,6 +177,54 @@ export async function changShiZhuDongShengTu(canShu: {
     return true
   } catch (cuoWu) {
     debug日志.warn('主动多模态', '主动生图失败，本轮跳过', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    return false
+  }
+}
+
+export async function changShiZhuDongShengShiPin(canShu: {
+  用户ID: string
+  jiaoSeId: string
+  huiFuWenBen: string
+  suiJiShu?: number
+}): Promise<boolean> {
+  const peiZhi = huoQuDuoMoTaiPeiZhi()
+  if (!peiZhi.zhuDongShengShiPinGaiLv || peiZhi.zhuDongShengShiPinGaiLv <= 0) return false
+  if (peiZhi.zhuDongShengShiPinRiShangXian <= 0) return false
+  const { shiPinShengChengKeYong, tiJiaoShiPinShengCheng } = await import('./视频生成')
+  if (!shiPinShengChengKeYong()) return false
+  const suiJiShu = canShu.suiJiShu ?? Math.random()
+  if (suiJiShu >= peiZhi.zhuDongShengShiPinGaiLv) return false
+  if (!panDuanFengJingChangJing(huoQuShiJianChangJingWenBen(), canShu.huiFuWenBen)) return false
+  let ziGe: { zongFen: number; fengCun: boolean }
+  try {
+    ziGe = await huoQuZhuDongShengShiPinZiGe(canShu.用户ID, canShu.jiaoSeId)
+  } catch (cuoWu) {
+    debug日志.warn('主动多模态', '主动视频资格查询失败，本轮跳过', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    return false
+  }
+  if (ziGe.fengCun || ziGe.zongFen < peiZhi.zhuDongShengShiPinZuiDiZongFen) return false
+  try {
+    if ((await zhuDongShengShiPinJinRiYiYong(canShu.用户ID)) >= peiZhi.zhuDongShengShiPinRiShangXian) return false
+    const tiShiCi = `手机随手拍的写实短视频，${dangQianJingSeZhuTi()}，自然光线，真实感，镜头轻微晃动`.slice(0, 200)
+    const jieGuo = await tiJiaoShiPinShengCheng({
+      yong_hu_id: canShu.用户ID,
+      jiao_se_id: canShu.jiaoSeId,
+      ti_shi_ci: tiShiCi,
+      shi_chang_miao: peiZhi.wanShiPinMoRenMiao,
+      bi_li: '16:9',
+      lai_yuan: 'zhu_dong',
+      nei_rong: huoQuFanYi('liaoTian', 'zhuDongFenXiangFengJingShiPin'),
+    })
+    if (!jieGuo.cheng_gong) return false
+    await jiShuZhuDongShengShiPin(canShu.用户ID)
+    debug日志.info('主动多模态', '主动视频任务已提交', {
+      yong_hu_id: canShu.用户ID,
+      jiao_se_id: canShu.jiaoSeId,
+      xiang_qing: { task_id: jieGuo.task_id ?? '' },
+    })
+    return true
+  } catch (cuoWu) {
+    debug日志.warn('主动多模态', '主动视频提交失败，本轮跳过', { xiang_qing: { cuo_wu: String(cuoWu) } })
     return false
   }
 }

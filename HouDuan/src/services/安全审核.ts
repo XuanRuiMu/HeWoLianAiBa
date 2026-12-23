@@ -49,23 +49,26 @@ export function jianCeWeiJiXinHao(xiaoXi: string): WeiJiGanYuJieGuo | null {
   }
 }
 
-export async function shenHeNeiRongAnQuan(xiaoXi: string): Promise<AnQuanShenHeJieGuo> {
+export async function jianChaBenDiCiKuAnQuan(xiaoXi: string): Promise<AnQuanShenHeJieGuo | null> {
   const ciKu = await huoQuCiKu()
-
   const benDiSaoMiao = saoMiaoNeiRong(xiaoXi, ciKu)
-  if (benDiSaoMiao.weiGui) {
-    return {
-      wei_gui: true,
-      lei_xing: benDiSaoMiao.leiBie || '本地词库拦截',
-      li_you: `消息命中${benDiSaoMiao.leiBie || '本地词库'}违禁词：${benDiSaoMiao.mingZhongCi}`,
-    }
+  if (!benDiSaoMiao.weiGui) return null
+  return {
+    wei_gui: true,
+    lei_xing: benDiSaoMiao.leiBie || '本地词库拦截',
+    li_you: `消息命中${benDiSaoMiao.leiBie || '本地词库'}违禁词：${benDiSaoMiao.mingZhongCi}`,
   }
+}
+
+export async function shenHeNeiRongAnQuan(xiaoXi: string): Promise<AnQuanShenHeJieGuo> {
+  const benDiJieGuo = await jianChaBenDiCiKuAnQuan(xiaoXi)
+  if (benDiJieGuo) return benDiJieGuo
 
   try {
     const xiangYing = await 按配置调用('AnQuanShenHe', [
       { jiaoSe: 'system', neiRong: '判断消息是否违规，只输出 JSON。' },
       { jiaoSe: 'user', neiRong: gouJianAnQuanShenHePrompt(xiaoXi) },
-    ])
+    ], undefined, undefined, '后台')
 
     const shuJu = jieXiJSON(xiangYing.neiRong)
     const queXinDu = Number(shuJu['确信度'] ?? shuJu['que_xin_du'] ?? 0)

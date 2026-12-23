@@ -267,6 +267,7 @@ export async function gengXinHaoGanDu(
   xiShu?: number,
   muBiaoQuXian?: number,
   lianXuWeiDaBiao?: number,
+  huDongCiShuZengLiang = 1,
 ): Promise<HaoGanDuGengXinJieGuo> {
   try {
     const { quanZhong } = HaoGanDuPeiZhi
@@ -317,7 +318,7 @@ export async function gengXinHaoGanDu(
          "趣味度" = $4::integer,
          "关怀度" = $5::integer,
          "关系阶段" = $6,
-         "互动次数" = "互动次数" + 1,
+         "互动次数" = "互动次数" + $10::integer,
          "最后互动时间" = NOW()
        WHERE "用户ID" = $7 AND "角色ID" = $8
          AND "总分" = $9::integer
@@ -332,6 +333,7 @@ export async function gengXinHaoGanDu(
         yong_hu_id,
         jiao_se_id,
         jiuZongFen,
+        Number.isFinite(huDongCiShuZengLiang) && huDongCiShuZengLiang > 0 ? Math.floor(huDongCiShuZengLiang) : 1,
       ],
     )
 
@@ -339,7 +341,7 @@ export async function gengXinHaoGanDu(
       debug日志.info('好感度服务', '好感度更新遇到并发写入，重试一次', {
         xiang_qing: { yong_hu_id, jiao_se_id },
       })
-      return gengXinHaoGanDu(yong_hu_id, jiao_se_id, bianHua, xiShu, muBiaoQuXian, lianXuWeiDaBiao)
+      return gengXinHaoGanDu(yong_hu_id, jiao_se_id, bianHua, xiShu, muBiaoQuXian, lianXuWeiDaBiao, huDongCiShuZengLiang)
     }
 
     const hang = gengXinJieGuo.rows[0]

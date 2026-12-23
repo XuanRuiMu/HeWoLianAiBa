@@ -1,4 +1,7 @@
 import http from './请求'
+import { 归一前台错误 } from '@/utils/前台错误'
+import { QianTaiDaiMa } from '@/config/前台错误码'
+import type { JiaHaoYouFangShi } from './社交'
 
 export const KeJianXingLieBiao = [
   'gong_kai',
@@ -22,14 +25,53 @@ export interface MingPian {
   qian_ming: string | null
   shi_hao_you: boolean
   shi_zi_ji: boolean
+  shi_la_hei?: boolean
+  jia_hao_you_fang_shi?: JiaHaoYouFangShi
+  yan_zheng_wen_ti?: string
   qi_pao_zi_ji?: string | null
   qi_pao_ai?: string
+}
+
+export interface AiDuiXiangGengDuoZiLiao {
+  wai_mao: string
+  xing_ge: string
+  xi_hao: string[]
+  jia_ting_bei_jing: string
+  qing_gan_jing_li: string
+  yan_yu_feng_ge: string
+}
+
+export interface AiDuiXiangZiLiao {
+  lei_xing: 'ai'
+  bian_hao: string
+  ming_zi: string
+  tou_xiang: string | null
+  xing_bie: string | null
+  nian_ling: number | null
+  mbti: string | null
+  biao_qian: string[]
+  qian_ming: string | null
+  qian_ming_gong_kai: boolean
+  shi_zi_ji: boolean
+  geng_duo_zi_liao: AiDuiXiangGengDuoZiLiao
+}
+
+export async function huoQuAiDuiXiangZiLiao(jiaoSeId: string): Promise<AiDuiXiangZiLiao | null> {
+  try {
+    const xiangYing = await http.get<{ cheng_gong: boolean; shu_ju: AiDuiXiangZiLiao }>(
+      `/资料/对象/${encodeURIComponent(jiaoSeId)}`,
+    )
+    return xiangYing.data.shu_ju
+  } catch (cuoWu: unknown) {
+    if (归一前台错误(cuoWu).code === QianTaiDaiMa.RESOURCE_NOT_FOUND) return null
+    throw cuoWu
+  }
 }
 
 export async function baoCunQianMing(canShu: {
   qianMing: string
   keJianXing?: KeJianXing
-  baiMingDan?: string[]
+  bai_ming_dan?: string[]
 }): Promise<void> {
   await http.put('/资料/签名', canShu)
 }

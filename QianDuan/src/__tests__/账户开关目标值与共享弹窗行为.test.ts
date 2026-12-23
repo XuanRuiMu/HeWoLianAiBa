@@ -111,7 +111,7 @@ async function 挂载账号页() {
 
 function 找开关(包: Awaited<ReturnType<typeof 挂载账号页>>, 标签: string) {
   const 元素 = 包
-    .findAll('input[role="switch"]')
+    .findAll('[role="switch"]')
     .find((项) => 项.attributes('aria-label') === 标签)
   if (!元素) throw new Error('找不到开关：' + 标签)
   return 元素
@@ -189,10 +189,16 @@ describe('浮层对话框：键盘与焦点行为', () => {
     框.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     expect(包.emitted('guan-bi')).toHaveLength(1)
 
+    await vi.waitFor(() => expect(框.style.opacity).toBe('1'), { timeout: 2500 })
     await 包.setProps({ xianShi: false })
-    await nextTick()
-    expect(document.activeElement).toBe(归还焦点到)
-    expect(document.body.style.overflow).toBe('')
+    await vi.waitFor(
+      () => {
+        expect(document.querySelector('.fu-ceng-kuang')).toBeNull()
+        expect(document.activeElement).toBe(归还焦点到)
+        expect(document.body.style.overflow).toBe('')
+      },
+      { timeout: 2500 },
+    )
     包.unmount()
   })
 
@@ -245,16 +251,14 @@ describe('需求17：隐私开关按回传的目标值写入并串行化', () =>
 
     const 包 = await 挂载账号页()
     const 公开账号开关 = 找开关(包, huoQuFanYi('sheZhi', 'gongKaiZhangHao'))
-    expect((公开账号开关.element as HTMLInputElement).checked).toBe(true)
+    expect(公开账号开关.attributes('aria-checked')).toBe('true')
 
-    ;(公开账号开关.element as HTMLInputElement).checked = false
-    await 公开账号开关.trigger('change')
+    await 公开账号开关.trigger('click')
     await nextTick()
     expect(vi.mocked(baoCunYinSiSheZhi)).toHaveBeenCalledTimes(1)
     expect(vi.mocked(baoCunYinSiSheZhi)).toHaveBeenLastCalledWith({ gongKaiZhangHao: false })
 
-    ;(公开账号开关.element as HTMLInputElement).checked = true
-    await 公开账号开关.trigger('change')
+    await 公开账号开关.trigger('click')
     await nextTick()
     expect(vi.mocked(baoCunYinSiSheZhi)).toHaveBeenCalledTimes(1)
 

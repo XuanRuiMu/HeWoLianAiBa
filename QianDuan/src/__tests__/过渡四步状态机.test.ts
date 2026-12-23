@@ -1,19 +1,20 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import type { RouteLocationNormalized } from 'vue-router'
 import {
   GuoDuDanChuHaoMiao,
   GuoDuDanChuShouWeiHaoMiao,
-  GuoDuGaiYanShangXianHaoMiao,
+  GuoDuHuXiZhouQiHaoMiao,
   GuoDuJiuXuYingDouDiHaoMiao,
-  GuoDuMoDianYanChiHaoMiao,
   GuoDuPuMoHaoMiao,
-  GuoDuPuMoYaSuHaoMiao,
   guoDuZhuangTai,
   kaiShiLuYouYuQu,
   shangBaoJiuXu,
   zhongZhiYuQu,
   覆盖,
   就绪,
+  取呼吸相位,
   取铺墨进度,
   取淡出进度,
   type YuJiaZaiPeiZhi,
@@ -21,6 +22,9 @@ import {
 
 const { chuFaCuoWuShangBao } = vi.hoisted(() => ({ chuFaCuoWuShangBao: vi.fn() }))
 vi.mock('@/utils/错误上报', () => ({ chuFaCuoWuShangBao }))
+
+const 源码根 = resolve(__dirname, '..')
+const 读源 = (相对: string): string => readFileSync(resolve(源码根, 相对), 'utf8').replace(/\r\n/g, '\n')
 
 const 假路由 = (名字: string): RouteLocationNormalized =>
   ({ name: 名字 }) as unknown as RouteLocationNormalized
@@ -36,23 +40,28 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('过渡四步状态机：关闭 → 铺墨 → 已盖严 → 淡出 → 关闭', () => {
-  it('常量集中在预取模块：铺墨 520、加速上限 150、盖严上限 600、淡出 320', () => {
+describe('过渡状态机：关闭 → 铺墨 → 呼吸渐变 → 淡出 → 关闭', () => {
+  it('常量集中在预取模块：铺墨 520、淡出 320、呼吸周期 6000、就绪硬兜底 10000；旧常量已删', () => {
     expect(GuoDuPuMoHaoMiao).toBe(520)
-    expect(GuoDuPuMoYaSuHaoMiao).toBe(150)
-    expect(GuoDuGaiYanShangXianHaoMiao).toBe(600)
     expect(GuoDuDanChuHaoMiao).toBe(320)
-    expect(GuoDuGaiYanShangXianHaoMiao).toBeLessThanOrEqual(GuoDuJiuXuYingDouDiHaoMiao)
-    expect(GuoDuPuMoYaSuHaoMiao).toBeLessThan(GuoDuPuMoHaoMiao)
+    expect(GuoDuHuXiZhouQiHaoMiao).toBe(6000)
+    expect(GuoDuJiuXuYingDouDiHaoMiao).toBe(10000)
+    expect(GuoDuDanChuHaoMiao).toBeLessThan(GuoDuPuMoHaoMiao)
+    expect(GuoDuPuMoHaoMiao).toBeLessThan(GuoDuHuXiZhouQiHaoMiao)
+    const 预取 = 读源('router/预取.ts')
+    expect(预取).not.toContain('GuoDuPuMoYaSuHaoMiao')
+    expect(预取).not.toContain('GuoDuGaiYanShangXianHaoMiao')
+    expect(预取).not.toContain('GuoDuMoDian')
   })
 
-  it('铺墨阶段：进度 0→1 单调，盖严前不淡出、旧页仍在', async () => {
+  it('铺墨阶段：进度 0→1 单调，未就绪不淡出、旧页仍在；520ms 播完进入呼吸', async () => {
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
-    const 盖严 = 覆盖()
+    const 批次 = 覆盖()
     await vi.advanceTimersByTimeAsync(0)
     expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
     expect(取铺墨进度()).toBe(0)
     expect(取淡出进度()).toBeNull()
+    expect(取呼吸相位()).toBe(-1)
     let 上一 = 0
     for (let 步 = 1; 步 <= 20; 步 += 1) {
       await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao / 20)
@@ -63,58 +72,58 @@ describe('过渡四步状态机：关闭 → 铺墨 → 已盖严 → 淡出 →
     }
     expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
     expect(取铺墨进度()).toBe(1)
-    await 盖严
+    expect(取呼吸相位()).toBeGreaterThanOrEqual(0)
+    await 批次
   })
 
-  it('墨未盖严就绪：剩余铺墨压到 ≤150ms，盖严后立即淡出', async () => {
-    const 盖严 = 覆盖()
+  it('墨未播完就绪（100ms）：立刻冻结当前进度并淡出，不压缩铺墨也不盖满', async () => {
+    const 批次 = 覆盖()
     await vi.advanceTimersByTimeAsync(100)
     const banBen = guoDuZhuangTai.value.banBen
     expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
     const 就绪时刻 = Date.now()
+    const 冻结进度 = 取铺墨进度()
+    expect(冻结进度).toBeCloseTo(100 / GuoDuPuMoHaoMiao, 3)
     就绪(banBen)
     await vi.advanceTimersByTimeAsync(0)
-    expect(guoDuZhuangTai.value.puMoShiChang).toBeLessThanOrEqual(GuoDuPuMoYaSuHaoMiao)
-    expect(guoDuZhuangTai.value.jiuXu).toBe(true)
-    await vi.advanceTimersByTimeAsync(GuoDuPuMoYaSuHaoMiao)
-    expect(guoDuZhuangTai.value.gaiYanQiDian - 就绪时刻).toBeLessThanOrEqual(GuoDuPuMoYaSuHaoMiao)
-    await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
-    await 盖严
+    expect(guoDuZhuangTai.value.jiuXu).toBe(true)
+    expect(guoDuZhuangTai.value.danChuQiDian - 就绪时刻).toBeLessThanOrEqual(1)
+    expect(guoDuZhuangTai.value.danChuJinDu).toBeCloseTo(冻结进度, 4)
+    expect(取铺墨进度()).toBeCloseTo(冻结进度, 4)
+    expect(取呼吸相位()).toBe(-1)
+    await vi.advanceTimersByTimeAsync(GuoDuDanChuHaoMiao + GuoDuDanChuShouWeiHaoMiao)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    await 批次
   })
 
-  it('盖严超 400ms 仍未就绪显示呼吸墨点，就绪当帧不熄灭，随墨层一起淡出到关闭', async () => {
-    const 盖严 = 覆盖()
+  it('墨播完仍未就绪：进入呼吸并按 6 秒循环相位；就绪当帧冻结相位并淡出到关闭', async () => {
+    const 批次 = 覆盖()
     await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
-    expect(guoDuZhuangTai.value.moDian).toBe(false)
-    await vi.advanceTimersByTimeAsync(GuoDuMoDianYanChiHaoMiao - 1)
-    expect(guoDuZhuangTai.value.moDian).toBe(false)
-    await vi.advanceTimersByTimeAsync(1)
-    expect(guoDuZhuangTai.value.moDian).toBe(true)
-    await 盖严
+    expect(取呼吸相位()).toBeCloseTo(0, 3)
+    await vi.advanceTimersByTimeAsync(GuoDuHuXiZhouQiHaoMiao / 4)
+    expect(取呼吸相位()).toBeCloseTo(0.25, 3)
+    await vi.advanceTimersByTimeAsync(GuoDuHuXiZhouQiHaoMiao * 0.75)
+    expect(取呼吸相位(), '满一周期回到起点').toBeCloseTo(0, 3)
+    await vi.advanceTimersByTimeAsync(1000)
+    const 冻结相位 = 取呼吸相位()
+    expect(冻结相位).toBeCloseTo(1000 / GuoDuHuXiZhouQiHaoMiao, 3)
     就绪(guoDuZhuangTai.value.banBen)
     await vi.advanceTimersByTimeAsync(0)
     expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
-    expect(guoDuZhuangTai.value.moDian, '就绪当帧墨点不许瞬消').toBe(true)
+    expect(guoDuZhuangTai.value.danChuJinDu).toBe(1)
+    expect(取呼吸相位(), '就绪当帧冻结呼吸相位').toBeCloseTo(冻结相位, 5)
     await vi.advanceTimersByTimeAsync(GuoDuDanChuHaoMiao + GuoDuDanChuShouWeiHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
-    expect(guoDuZhuangTai.value.moDian).toBe(false)
+    expect(取呼吸相位()).toBe(-1)
+    await 批次
   })
 
-  it('就绪早于墨点出现时不会补出墨点', async () => {
-    const 盖严 = 覆盖()
+  it('自进入呼吸起 10 秒硬兜底：按了结上报并放行淡出', async () => {
+    const 批次 = 覆盖()
     await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
-    await 盖严
-    就绪(guoDuZhuangTai.value.banBen)
-    await vi.advanceTimersByTimeAsync(GuoDuMoDianYanChiHaoMiao + 50)
-    expect(guoDuZhuangTai.value.moDian).toBe(false)
-  })
-
-  it('自盖严起 10 秒硬兜底：按了结上报并放行淡出', async () => {
-    const 盖严 = 覆盖()
-    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
-    await 盖严
+    expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
     await vi.advanceTimersByTimeAsync(GuoDuJiuXuYingDouDiHaoMiao - 1)
     expect(guoDuZhuangTai.value.jiuXu).toBe(false)
     expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
@@ -124,10 +133,11 @@ describe('过渡四步状态机：关闭 → 铺墨 → 已盖严 → 淡出 →
     expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
     expect(chuFaCuoWuShangBao).toHaveBeenCalled()
     expect(chuFaCuoWuShangBao.mock.calls[0][0]).toMatchObject({ fuJia: { laiYuan: 'guoDuJiuXu' } })
+    await 批次
   })
 
-  it('路由时序：盖严之后才跑预取，预取完成后才放行导航', async () => {
-    const 记 = { 起点: Date.now(), 预取开始: 0, 预取结束: 0 }
+  it('路由时序：点击当帧铺墨并启动预取，预取完成后放行导航，就绪后淡出', async () => {
+    const 记 = { 起点: Date.now(), 预取开始: -1, 预取结束: 0 }
     const peiZhi: YuJiaZaiPeiZhi = {
       renWu: [
         async () => {
@@ -138,17 +148,19 @@ describe('过渡四步状态机：关闭 → 铺墨 → 已盖严 → 淡出 →
       ],
     }
     const 运行 = kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))
-    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao - 1)
-    expect(记.预取开始, '未盖严就提交了预取').toBe(0)
     expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
-    await vi.advanceTimersByTimeAsync(1)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
     await vi.advanceTimersByTimeAsync(0)
-    expect(记.预取开始 - 记.起点).toBeGreaterThanOrEqual(GuoDuPuMoHaoMiao)
+    expect(记.预取开始, '预取必须在点击当帧启动，不等盖严').toBe(记.起点)
     await vi.advanceTimersByTimeAsync(200)
     await 运行
     expect(记.预取结束).toBeGreaterThan(记.预取开始)
-    expect(guoDuZhuangTai.value.jieDuan, '没就绪不许淡出').toBe('yiGaiYan')
+    expect(记.预取结束 - 记.起点, '预取完成即放行，不等 520ms').toBe(200)
+    expect(guoDuZhuangTai.value.jieDuan, '没就绪不许淡出').toBe('puMo')
+    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao - 200)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
+    shangBaoJiuXu(guoDuZhuangTai.value.banBen)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
   })
 
   it('单任务失败按了结：上报错误但不卡住导航', async () => {
@@ -156,23 +168,25 @@ describe('过渡四步状态机：关闭 → 铺墨 → 已盖严 → 淡出 →
       { renWu: [() => Promise.reject(new Error('wangLuo'))] },
       假路由('tongZhi'),
     )
-    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
+    await vi.advanceTimersByTimeAsync(0)
     await 运行
     expect(chuFaCuoWuShangBao).toHaveBeenCalledTimes(1)
     expect(chuFaCuoWuShangBao.mock.calls[0][0]).toMatchObject({
       leiBie: 'chengNuo',
       fuJia: { laiYuan: 'luYouYuQu' },
     })
+    expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
+    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
   })
 
   it('zhongZhiYuQu 收敛到关闭，旧批次的上报不再写回', async () => {
-    const 盖严 = 覆盖()
+    const 批次 = 覆盖()
     await vi.advanceTimersByTimeAsync(100)
     const 旧批 = guoDuZhuangTai.value.banBen
     zhongZhiYuQu()
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
-    await 盖严
+    await 批次
     await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao + GuoDuJiuXuYingDouDiHaoMiao)
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
     shangBaoJiuXu(旧批)
@@ -180,9 +194,9 @@ describe('过渡四步状态机：关闭 → 铺墨 → 已盖严 → 淡出 →
   })
 
   it('淡出固定 320ms，收尾后自动回到关闭', async () => {
-    const 盖严 = 覆盖()
+    const 批次 = 覆盖()
     await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
-    await 盖严
+    await 批次
     就绪(guoDuZhuangTai.value.banBen)
     await vi.advanceTimersByTimeAsync(0)
     expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')

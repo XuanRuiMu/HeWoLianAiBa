@@ -87,7 +87,7 @@ describe('免全局过渡 · 内核在开启过渡之前早退', () => {
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
   })
 
-  it('非免过渡路由照旧铺墨：内核照常开启批次并等盖严', async () => {
+  it('非免过渡路由照旧铺墨：内核照常开启批次并进入呼吸', async () => {
     const 运行 = kaiShiLuYouYuQu({ renWu: [() => Promise.resolve('hao')] }, 假路由({}))
     await vi.advanceTimersByTimeAsync(0)
     expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
@@ -99,9 +99,9 @@ describe('免全局过渡 · 内核在开启过渡之前早退', () => {
 })
 
 describe('免全局过渡 · 路由声明与守卫契约', () => {
-  it('四条进聊天路由声明 meta.buBoQuanJuGuoDu，其余页面一个都不沾', () => {
+  it('四条进聊天路由与普通模式入口声明 meta.buBoQuanJuGuoDu，其余页面一个都不沾', () => {
     const 源 = 读源('router/路由表.ts')
-    for (const 名 of ['liaoTian', 'haoYouLiaoTian', 'zaiRuLiaoTian', 'tianJiaWeiXin']) {
+    for (const 名 of ['liaoTian', 'haoYouLiaoTian', 'zaiRuLiaoTian', 'tianJiaWeiXin', 'ziLiaoSheZhi']) {
       const 段 = 源.split(`name: '${名}'`)[1]?.split("name: '")[0] ?? ''
       expect(段, `${名} 缺 buBoQuanJuGuoDu`).toContain(`${免全局过渡元键}: true`)
     }
@@ -109,7 +109,6 @@ describe('免全局过渡 · 路由声明与守卫契约', () => {
       'zhuJieMian',
       'dengLu',
       'wangJiMiMa',
-      'ziLiaoSheZhi',
       'tongZhi',
       'guoWangZhanJi',
       'zhangHaoAnQuan',
@@ -124,6 +123,27 @@ describe('免全局过渡 · 路由声明与守卫契约', () => {
       expect(段.length, `${名} 段没找到`).toBeGreaterThan(0)
       expect(段, `${名} 不许跟着免过渡`).not.toContain(免全局过渡元键)
     }
+  })
+
+  it('主页→普通模式：/profile-setup 命中免过渡判据，内核不开启任何批次', async () => {
+    const 源 = 读源('router/路由表.ts')
+    const 段 = 源.split("name: 'ziLiaoSheZhi'")[1]?.split("name: '")[0] ?? ''
+    expect(源).toContain("path: 'profile-setup'")
+    expect(段).toContain(`${免全局过渡元键}: true`)
+    expect(需要全局过渡({ 元: { [免全局过渡元键]: true }, 同路径: false, 有令牌: true })).toBe(false)
+    const 旧批 = guoDuZhuangTai.value.banBen
+    await kaiShiLuYouYuQu(
+      {
+        renWu: [
+          () => {
+            throw new Error('免过渡路由不应执行预取任务')
+          },
+        ],
+      },
+      假路由(免过渡元),
+    )
+    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    expect(guoDuZhuangTai.value.banBen).toBe(旧批)
   })
 
   it('守卫把豁免交给统一判据，不写路径字符串 if 链', () => {

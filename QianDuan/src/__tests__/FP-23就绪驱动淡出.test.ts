@@ -4,13 +4,11 @@ import { resolve } from 'node:path'
 import {
   GuoDuDanChuHaoMiao,
   GuoDuDanChuShouWeiHaoMiao,
-  GuoDuMoDianYanChiHaoMiao,
-  GuoDuMoDianZhouQiHaoMiao,
   GuoDuPuMoHaoMiao,
-  GuoDuPuMoYaSuHaoMiao,
   guoDuZhuangTai,
   shangBaoJiuXu,
   zhongZhiYuQu,
+  取呼吸相位,
   取淡出进度,
   取铺墨进度,
   覆盖,
@@ -33,51 +31,58 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('FP-23 就绪驱动淡出：淡出起点就是盖严之后的就绪到达', () => {
+describe('FP-23 就绪驱动淡出：淡出起点就是就绪到达', () => {
   it.each([600, 1200, 3000, 8000])(
-    '就绪 %ims 才到（墨已盖严）：就绪当帧进入淡出，无任何额外停留',
+    '就绪 %ims 才到（墨已播完进入呼吸）：就绪当帧冻结呼吸并进入淡出，无任何额外停留',
     async (就绪毫秒) => {
-      const 盖严 = 覆盖()
+      const 批次 = 覆盖()
       const banBen = guoDuZhuangTai.value.banBen
       await vi.advanceTimersByTimeAsync(就绪毫秒)
-      expect(guoDuZhuangTai.value.jieDuan, '墨必须已经盖严').toBe('yiGaiYan')
+      expect(guoDuZhuangTai.value.jieDuan, '墨已播完必须停在呼吸阶段').toBe('yiGaiYan')
       expect(guoDuZhuangTai.value.danChuQiDian, '没就绪不许提前淡出').toBe(0)
+      const 冻结相位 = 取呼吸相位()
       shangBaoJiuXu(banBen)
       const 就绪时刻 = Date.now()
       await vi.advanceTimersByTimeAsync(1)
-      await 盖严
+      await 批次
       expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
       expect(
         guoDuZhuangTai.value.danChuQiDian - 就绪时刻,
         '淡出起点与就绪到达之间不许有停留',
       ).toBeLessThanOrEqual(1)
       expect(guoDuZhuangTai.value.danChuShiChang).toBe(GuoDuDanChuHaoMiao)
+      expect(取呼吸相位(), '淡出期间呼吸相位必须冻结').toBeCloseTo(冻结相位, 5)
       await vi.advanceTimersByTimeAsync(GuoDuDanChuHaoMiao + GuoDuDanChuShouWeiHaoMiao)
       expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
     },
   )
 
-  it.each([0, 120, 300, 500])('就绪 %ims 极早就到（墨未盖严）：剩余铺墨压到 150ms 内再淡出', async (就绪毫秒) => {
-    const 盖严 = 覆盖()
-    const banBen = guoDuZhuangTai.value.banBen
-    await vi.advanceTimersByTimeAsync(就绪毫秒)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
-    shangBaoJiuXu(banBen)
-    const 就绪时刻 = Date.now()
-    expect(guoDuZhuangTai.value.puMoShiChang).toBeLessThanOrEqual(GuoDuPuMoYaSuHaoMiao)
-    await vi.advanceTimersByTimeAsync(GuoDuPuMoYaSuHaoMiao + 1)
-    const 盖严时刻 = guoDuZhuangTai.value.gaiYanQiDian
-    expect(盖严时刻, '没盖严就切页').toBeGreaterThan(0)
-    expect(盖严时刻 - 就绪时刻, '加速后的剩余铺墨超过 150ms').toBeLessThanOrEqual(
-      GuoDuPuMoYaSuHaoMiao + 1,
-    )
-    await 盖严
-    expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
-    expect(guoDuZhuangTai.value.danChuQiDian - 盖严时刻).toBeLessThanOrEqual(1)
-  })
+  it.each([0, 120, 300, 500])(
+    '就绪 %ims 极早就到（墨未播完）：立刻冻结当前进度并淡出，不压缩铺墨也不盖满',
+    async (就绪毫秒) => {
+      const 批次 = 覆盖()
+      const banBen = guoDuZhuangTai.value.banBen
+      await vi.advanceTimersByTimeAsync(就绪毫秒)
+      expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
+      const 就绪时刻 = Date.now()
+      const 冻结进度 = 取铺墨进度()
+      shangBaoJiuXu(banBen)
+      await vi.advanceTimersByTimeAsync(1)
+      await 批次
+      expect(guoDuZhuangTai.value.jieDuan, '就绪当帧必须切淡出').toBe('danChu')
+      expect(guoDuZhuangTai.value.danChuQiDian - 就绪时刻).toBeLessThanOrEqual(1)
+      expect(guoDuZhuangTai.value.danChuJinDu).toBeCloseTo(冻结进度, 4)
+      expect(guoDuZhuangTai.value.danChuJinDu, '未播完的墨迹必须停在 1 之前').toBeLessThan(1)
+      expect(取铺墨进度(), '淡出期间墨迹进度必须冻结').toBeCloseTo(冻结进度, 4)
+      expect(取呼吸相位(), '半截墨迹淡出不进入呼吸').toBe(-1)
+      expect(guoDuZhuangTai.value.danChuShiChang).toBe(GuoDuDanChuHaoMiao)
+      await vi.advanceTimersByTimeAsync(GuoDuDanChuHaoMiao + GuoDuDanChuShouWeiHaoMiao)
+      expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    },
+  )
 
-  it('铺墨期间进度单调不减、淡出恒为空；盖严那一刻铺墨跳到 1', async () => {
-    const 盖严 = 覆盖()
+  it('铺墨期间进度单调不减、淡出恒为空；铺墨 520ms 播完那一刻进入呼吸且铺墨进度为 1', async () => {
+    const 批次 = 覆盖()
     let 上一 = 0
     for (let 步 = 1; 步 <= 16; 步 += 1) {
       await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao / 16)
@@ -89,14 +94,15 @@ describe('FP-23 就绪驱动淡出：淡出起点就是盖严之后的就绪到�
     await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
     expect(取铺墨进度()).toBe(1)
-    expect(取淡出进度(), '盖严未就绪期间淡出尚未开始').toBeNull()
-    await 盖严
+    expect(取呼吸相位(), '进入呼吸后相位从 0 开始').toBeGreaterThanOrEqual(0)
+    expect(取淡出进度(), '未就绪期间淡出尚未开始').toBeNull()
+    await 批次
   })
 
   it('淡出进度线性走满 320ms：半程约 0.5，收尾归 1 后关闭', async () => {
-    const 盖严 = 覆盖()
+    const 批次 = 覆盖()
     await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
-    await 盖严
+    await 批次
     shangBaoJiuXu(guoDuZhuangTai.value.banBen)
     await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
@@ -107,53 +113,52 @@ describe('FP-23 就绪驱动淡出：淡出起点就是盖严之后的就绪到�
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
   })
 
-  it('结构：等待顺序必须是 盖严 → 放行 → 就绪 → 淡出，写在一处', () => {
+  it('结构：等待顺序必须是 放行 → 就绪 → 淡出，写在一处；预取不再等盖严', () => {
     const 预取 = 读源('router/预取.ts')
     const 段 = 预取.split('async function 等待就绪并淡出(')[1]?.split('\n}')[0] ?? ''
     expect(段, '等待就绪并淡出 没找到').not.toBe('')
-    expect(段.indexOf('等待盖严(')).toBeGreaterThan(-1)
-    expect(段.indexOf('等待放行(')).toBeGreaterThan(段.indexOf('等待盖严('))
+    expect(段.indexOf('等待放行(')).toBeGreaterThan(-1)
     expect(段.indexOf('等待就绪(')).toBeGreaterThan(段.indexOf('等待放行('))
-    expect(段.indexOf("jieDuan: 'danChu'")).toBeGreaterThan(段.indexOf('等待就绪('))
+    expect(段.indexOf('进入淡出(')).toBeGreaterThan(段.indexOf('等待就绪('))
+    expect(预取, '旧的等待盖严必须删干净').not.toContain('等待盖严')
+    expect(预取, '旧的压缩铺墨必须删干净').not.toContain('压缩铺墨')
+    const 内核 = 预取.split('export async function kaiShiLuYouYuQu(')[1]?.split('export async function 覆盖(')[0] ?? ''
+    expect(内核.length).toBeGreaterThan(0)
+    expect(内核.indexOf('发起任务')).toBeGreaterThan(-1)
+    expect(内核).not.toContain('等待盖严')
     expect(预取, '旧的最短停留常量必须删干净').not.toContain('GuoDuRuChangZuiDuanHaoMiao')
     expect(预取, '旧的退场尾常量必须删干净').not.toContain('GuoDuTuiChangShouWeiHaoMiao')
     expect(预取, '旧的入场总时长必须删干净').not.toContain('GuoDuRuChangHaoMiao')
   })
 
-  it('呼吸墨点：盖严后 400ms 才出现，随墨层淡出一起消失', () => {
+  it('白色单点已删除：模板、样式、预取状态里都没有 guodu-modian / moDian', () => {
     const 载入 = 读源('components/页面过渡载入.vue')
-    expect(GuoDuMoDianYanChiHaoMiao).toBe(400)
-    expect(GuoDuMoDianZhouQiHaoMiao).toBe(1200)
-    expect(载入).toContain('guodu-modian')
-    expect(载入).toContain('width: 8px')
-    expect(载入).toContain('scale(0.8)')
-    expect(载入).toContain('scale(1.2)')
-    expect(GuoDuMoDianZhouQiHaoMiao).toBe(1200)
-    expect(载入, '呼吸周期必须由常量注入，不许写死秒数').toContain('--guodu-modian-zhouqi')
-    expect(载入, '呼吸周期必须由常量注入，不许写死秒数').toContain(
-      '`${GuoDuMoDianZhouQiHaoMiao}ms`',
-    )
-    expect(载入, '呼吸动画必须吃这个周期并无限循环').toContain(
-      'animation: guodu-modian-hu-xi var(--guodu-modian-zhouqi)',
-    )
-    expect(载入, '墨点随墨层整体淡出，不再单独算透明度').toContain('guodu-danchu')
+    const 预取 = 读源('router/预取.ts')
+    expect(载入).not.toContain('guodu-modian')
+    expect(载入).not.toContain('moDian')
+    expect(预取).not.toContain('moDian')
+    expect(预取).not.toContain('GuoDuMoDian')
+    expect(载入).toContain('guodu-danchu')
   })
 
-  it('淡出交给容器透明度过渡：主线程卡顿时也按 320ms 走完，不靠逐帧改墨的 alpha', () => {
+  it('淡出交给容器透明度过渡：过渡声明在 guodu-danchu 上，主线程卡顿时也按 320ms 走完，不靠逐帧改墨的 alpha', () => {
     const 载入 = 读源('components/页面过渡载入.vue')
     const 渲染 = 读源('components/页面过渡/过渡渲染.ts')
-    expect(载入, '容器必须声明 opacity 过渡').toMatch(/transition:\s*opacity/)
+    const 淡出块 = /\.guodu-danchu \{([^}]*)\}/.exec(载入)?.[1] ?? ''
+    expect(淡出块, '淡出类必须声明 opacity 过渡').toMatch(
+      /transition:\s*opacity var\(--guodu-danchu\) linear/,
+    )
     expect(载入, '过渡时长必须取自预取常量').toContain('GuoDuDanChuHaoMiao')
     expect(载入).toContain('--guodu-danchu')
     expect(载入, '淡出阶段由状态机阶段推导').toContain("'danChu'")
     expect(载入, '不再逐帧把淡出进度喂给渲染器').not.toContain('取淡出进度(')
-    expect(载入, '淡出期间墨必须保持整屏不透明').toContain('当.jieDuan === \'danChu\'')
+    expect(载入, '淡出期间墨层由容器冻结').toContain("当.jieDuan === 'danChu'")
     expect(渲染, '渲染器不再承担淡出透明度').not.toContain('淡值')
   })
 
   it('渲染器跨批次保活：关闭态只停帧循环，不销毁视频，第二次过渡不再等元数据', () => {
     const 载入 = 读源('components/页面过渡载入.vue')
-    const 监听段 = 载入.split('watch(')[1]?.split('onMounted(')[0] ?? ''
+    const 监听段 = 载入.split('watch(\n  状,')[1]?.split('onMounted(')[0] ?? ''
     expect(监听段, 'watch 段没找到').not.toBe('')
     expect(监听段, '关闭态不许释放渲染器').not.toContain('释放渲染()')
     expect(监听段).toContain('停环()')
@@ -196,16 +201,15 @@ describe('FP-23 就绪驱动淡出：淡出起点就是盖严之后的就绪到�
     expect(退墨[0].秒).toBeGreaterThan(盖满秒 + 0.02)
   })
 
-  it('加速铺墨要落到画面上：压缩时按剩余时长重设速率并跳到当前覆盖位置', async () => {
+  it('半截墨迹冻结：渲染器提供 冻结() 暂停视频，画() 冻结时保留当前帧出图，不再有加速铺墨', () => {
     const 渲染 = 读源('components/页面过渡/过渡渲染.ts')
-    expect(渲染).toContain('加速铺墨')
-    expect(渲染).toMatch(/视频\.currentTime = 盖满秒 \* 进/)
-    expect(渲染).toMatch(/\(盖满秒 \* \(1 - 进\)\) \/ 剩余秒/)
     const 载入 = 读源('components/页面过渡载入.vue')
-    expect(载入, '铺墨段一改动就要重设播放速率').toContain('渲染.加速铺墨(')
-    expect(载入).toContain('已铺墨段')
-    const 预取 = 读源('router/预取.ts')
-    expect(预取, '压缩铺墨必须改写铺墨段起点与时长').toMatch(/puMoJinRu: 进, puMoQiDian: 现在, puMoShiChang: 新长/)
+    expect(渲染).toContain('冻结')
+    expect(渲染).toMatch(/视频\.pause\(\)/)
+    expect(渲染).toContain('出图(墨)')
+    expect(渲染, '压缩铺墨已删除').not.toContain('加速铺墨')
+    expect(载入, '进入淡出当帧同步冻结视频').toContain('冻结()')
+    expect(载入).toContain("当.jieDuan === 'danChu'")
   })
 
   it('渲染：单画布层、墨内部 100% 不透明、色取「带」、无进度刮擦与追帧', () => {
@@ -220,9 +224,9 @@ describe('FP-23 就绪驱动淡出：淡出起点就是盖严之后的就绪到�
     }
     expect(渲染, '片元必须是实心墨').toContain('gl_FragColor = vec4(uInk * a, a)')
     expect(渲染).not.toContain('uFill')
-    expect(渲染).toContain("深: { 带: '#0a0a0c' }")
-    expect(渲染).toContain("浅: { 带: '#B8741A' }")
+    expect(渲染).toContain("带: '#0a0a0c'")
+    expect(渲染).toContain("带: '#B8741A'")
     expect(渲染, '盖严阶段用墨色补齐整屏').toContain('填实')
-    expect((渲染.match(/视频\.playbackRate = /g) ?? []).length, '速率只在起播与加速铺墨各写一次').toBe(2)
+    expect((渲染.match(/视频\.playbackRate = /g) ?? []).length, '速率只在起播写一次').toBe(1)
   })
 })

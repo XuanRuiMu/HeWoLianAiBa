@@ -381,7 +381,7 @@ function 读开关(键名: string, moRen: boolean): boolean {
 
 export function 读取合并两跳配置(): 合并两跳配置 {
   const 比例原 = (process.env['HE_BING_LIANG_TIAO_HUI_DU_BI_LI'] || '').trim()
-  const 比例 = 比例原 === '' ? 100 : Math.max(0, Math.min(100, Number(比例原) || 0))
+  const 比例 = 比例原 === '' ? 20 : Math.max(0, Math.min(100, Number(比例原) || 0))
   const 名单 = (process.env['HE_BING_LIANG_TIAO_HUI_DU_JIAO_SE'] || '')
     .split(/[,，\s]+/)
     .map((xiang) => xiang.trim())

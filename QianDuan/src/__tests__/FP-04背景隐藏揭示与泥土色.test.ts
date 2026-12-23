@@ -313,21 +313,21 @@ describe('父页握手模块转发可播放与完成', () => {
 })
 
 describe('草地材质创建后泥土色立即恢复主题色', () => {
-  it('bundle 在 push 后写入棕色时，微任务会改回当前主题的紫色', async () => {
+  it('bundle 在 push 后写入棕色时，微任务会改回当前主题的蓝紫色', async () => {
     vi.useFakeTimers()
     vi.stubGlobal('requestAnimationFrame', vi.fn())
     document.documentElement.setAttribute('data-theme', 'dark')
     const 窗口 = 建主题窗口()
     const 材质 = 建草地材质()
     ;(窗口.__grassMats as Array<typeof 材质>).push(材质)
-    expect(材质.uniforms.uLightDirt.value.hex).toBe('#5e2d8a')
-    expect(材质.uniforms.uDarkDirt.value.hex).toBe('#2e1450')
+    expect(材质.uniforms.uLightDirt.value.hex).toBe('#6A5ACD')
+    expect(材质.uniforms.uDarkDirt.value.hex).toBe('#2A1F66')
     材质.uniforms.uLightDirt.value.set('#b08746')
     材质.uniforms.uDarkDirt.value.set('#8a6a38')
     await Promise.resolve()
     await Promise.resolve()
-    expect(材质.uniforms.uLightDirt.value.hex).toBe('#5e2d8a')
-    expect(材质.uniforms.uDarkDirt.value.hex).toBe('#2e1450')
+    expect(材质.uniforms.uLightDirt.value.hex).toBe('#6A5ACD')
+    expect(材质.uniforms.uDarkDirt.value.hex).toBe('#2A1F66')
   })
 })
 

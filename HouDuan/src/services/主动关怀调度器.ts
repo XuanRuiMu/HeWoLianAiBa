@@ -208,21 +208,6 @@ function yuanYinMiaoShu(yuanYin: GuanHuaiZuZhiYuanYin): string {
   return ''
 }
 
-async function jiLuGuanHuaiFaSong(
-  yongHuId: string,
-  jiaoSeId: string,
-  neiRong: string,
-): Promise<void> {
-  try {
-    await 数据库.query(
-      `INSERT INTO "通知" ("接收者ID", "标题", "内容", "已读") VALUES ($1, $2, $3, FALSE)`,
-      [yongHuId, '来自 AI 的关心', neiRong],
-    )
-  } catch (cuoWu) {
-    debug日志.warn(RiZhiLeiXing, '关怀记录落库失败', { xiang_qing: { cuo_wu: String(cuoWu).slice(0, 200) } })
-  }
-}
-
 async function biaoJiXiaoXiLaiYuan(xiaoXiId: string): Promise<void> {
   try {
     await 数据库.query(`UPDATE "消息" SET "来源" = $2 WHERE "ID" = $1`, [xiaoXiId, GuanHuaiLaiYuan])
@@ -428,7 +413,6 @@ export async function zhiXingGuanHuaiFaSong(
       return fangQi('关怀消息落库失败')
     }
     await baoCunGuanHuaiWenAn(yongHuId, jiaoSeId, neiRong)
-    await jiLuGuanHuaiFaSong(yongHuId, jiaoSeId, neiRong)
     if (zhaMenJian) {
       const shiFangJian = zhaMenJian
       zhaMenJian = null

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Server } from 'socket.io'
 import type { AIYinQingShuChu, DuiHuaLiShiXiang } from '../../types'
 
-import { pingPanHaoGanDuPiLiangNei } from '../好感度评判'
+import { pingPanHaoGanDuLunCiPiLiang, pingPanHaoGanDuPiLiangNei } from '../好感度评判'
 
 const redisMock = vi.hoisted(() => ({
   get: vi.fn(async () => null),
@@ -33,6 +33,7 @@ const chongTuHuMock = vi.hoisted(() => ({
 
 const 评判Mock = vi.hoisted(() => ({
   pingPanHaoGanDuPiLiangNei: vi.fn(),
+  pingPanHaoGanDuLunCiPiLiang: vi.fn(),
   pingPanXiuFu: vi.fn(async () => undefined),
 }))
 
@@ -146,6 +147,7 @@ vi.mock('../当前心情', () => ({
 }))
 vi.mock('../胜利失败条件', () => ({
   jianCeYongHuXiaoXiBingChuLi: vi.fn(async () => null),
+  判断四联件触发: vi.fn((xiaoXi: string) => ({ chuFa: /喜欢|表白|互删/.test(xiaoXi), mingZhong: [] })),
   chuLiAIHuiFuHouJieShuJianCha: vi.fn(async () => null),
   chuLiYouXiJieShu: vi.fn(),
   触发消息已全部撤回: vi.fn(async () => false),
@@ -173,9 +175,10 @@ vi.mock('../Prompt构建器', async (importOriginal) => {
 })
 vi.mock('../../utils/debug日志', () => 日志Mock)
 
-import { AI回复调度器 } from '../AI回复调度器'
+import { AI回复调度器, 作废活跃回合, 取出回合角色消息ID } from '../AI回复调度器'
 import { yunXingAIYinQing } from '../AI引擎'
-import { 结算暂存神经病, chuLiAIHuiFuHouJieShuJianCha } from '../胜利失败条件'
+import { 结算暂存神经病, chuLiAIHuiFuHouJieShuJianCha, jianCeYongHuXiaoXiBingChuLi } from '../胜利失败条件'
+import { gengXinHaoGanDu, huoQuWanZhengHaoGanDu } from '../好感度'
 import type { PingPanJieGuoYuXiShu } from '../好感度评判'
 
 const 等待上限次 = 400
@@ -222,13 +225,17 @@ function 回复(文本列表: string[]): AIYinQingShuChu {
   }
 }
 
-function 好感度评判结果(xinRenDu = 2): PingPanJieGuoYuXiShu {
+function 好感度评判结果(
+  xinRenDu = 2,
+  行为?: PingPanJieGuoYuXiShu['jieGuo']['行为'],
+): PingPanJieGuoYuXiShu {
   return {
     jieGuo: {
       xin_ren_du_bian_hua: xinRenDu,
       qin_mi_du_bian_hua: 2,
       qu_wei_du_bian_hua: 2,
       guan_huai_du_bian_hua: 2,
+      ...(行为 ? { 行为 } : {}),
       li_you: '测试评判',
     },
     xiShu: 1,
@@ -278,17 +285,32 @@ function 管理员好感度变化次数(发射列表: Array<{ shiJian: string; f
 beforeEach(() => {
   vi.clearAllMocks()
   历史桩.lieBiao = []
+  redisMock.get.mockResolvedValue(null)
   chongTuHuMock.huoQuChongTuZhuangTai.mockResolvedValue('wu')
+  vi.mocked(huoQuWanZhengHaoGanDu).mockResolvedValue({ zong_fen: 400 })
+  vi.mocked(gengXinHaoGanDu).mockResolvedValue({
+    cheng_gong: true,
+    zeng_liang_shi_jian: { xin_ren_du: 5, qin_mi_du: 5, qu_wei_du: 5, guan_huai_du: 5 },
+  } as never)
   vi.mocked(pingPanHaoGanDuPiLiangNei).mockResolvedValue(好感度评判结果())
+  vi.mocked(pingPanHaoGanDuLunCiPiLiang).mockResolvedValue(好感度评判结果())
+  vi.mocked(jianCeYongHuXiaoXiBingChuLi).mockResolvedValue(null)
+  vi.mocked(结算暂存神经病).mockResolvedValue(null)
+  vi.mocked(chuLiAIHuiFuHouJieShuJianCha).mockResolvedValue(null)
 })
 
 afterEach(async () => {
+  delete process.env.HAO_GAN_DU_PI_LIANG_LUN_SHU
   当前调度器?.重置()
   当前调度器 = null
   await new Promise((resolve) => setTimeout(resolve, 等待步长毫秒))
 })
 
 describe('好感度评判不阻塞主链路', () => {
+  beforeEach(() => {
+    process.env.HAO_GAN_DU_PI_LIANG_LUN_SHU = '1'
+  })
+
   it('回复交付后处理中立即清空，新消息可立即开启下一轮，不等待好感度评判', async () => {
     const { 调度器, 内部, 发射列表 } = 造调度器()
     历史桩.lieBiao = [造历史('yonghu', 'm-1', '我们去哪吃饭啊？')]
@@ -355,6 +377,10 @@ describe('好感度评判不阻塞主链路', () => {
 })
 
 describe('同一会话后台好感度评判严格按序', () => {
+  beforeEach(() => {
+    process.env.HAO_GAN_DU_PI_LIANG_LUN_SHU = '1'
+  })
+
   it('第二个评判在第一个完成后才开始，不并发乱序覆盖', async () => {
     const { 调度器, 内部, 发射列表 } = 造调度器()
     历史桩.lieBiao = [造历史('yonghu', 'm-1', '我们去哪吃饭啊？')]
@@ -412,6 +438,10 @@ describe('同一会话后台好感度评判严格按序', () => {
 })
 
 describe('后台链不因打断或纯表情包轮丢掉结算检查', () => {
+  beforeEach(() => {
+    process.env.HAO_GAN_DU_PI_LIANG_LUN_SHU = '1'
+  })
+
   type 排入结算 = (a: string, b: string[], c: number, d: AbortSignal) => void
 
   async function 走完后台(内部: Record<string, unknown>): Promise<void> {
@@ -498,5 +528,414 @@ describe('后台链不因打断或纯表情包轮丢掉结算检查', () => {
     expect(await 取分.call(内部, 0)).toBe(400)
     放行结算()
     await 内部.好感度结算链
+  })
+})
+
+describe('好感度评判默认每 3 轮批量一次', () => {
+  type 排入结算 = (a: string, b: string[], c: number, d: AbortSignal) => void
+
+  it('前两轮只入批不调模型，第三轮合并成一次多轮评判并按本轮行为确认神经病', async () => {
+    const { 调度器, 内部, 发射列表 } = 造调度器()
+    vi.mocked(pingPanHaoGanDuLunCiPiLiang).mockResolvedValue(好感度评判结果(7, '有效交流'))
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '第一轮消息')]
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['第一轮回复']))
+    await 调度器.处理用户消息('m-1')
+    await 直到(() => 内部.本回合已交付 === true && 内部.处理中 === false)
+    await 直到(() => (内部.待批量好感度轮次 as unknown[]).length === 1)
+    expect(vi.mocked(pingPanHaoGanDuLunCiPiLiang)).not.toHaveBeenCalled()
+
+    历史桩.lieBiao.push(造历史('yonghu', 'm-2', '第二轮消息'))
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['第二轮回复']))
+    await 调度器.处理用户消息('m-2')
+    await 直到(() => (内部.待批量好感度轮次 as unknown[]).length === 2)
+    expect(vi.mocked(pingPanHaoGanDuLunCiPiLiang)).not.toHaveBeenCalled()
+
+    历史桩.lieBiao.push(造历史('yonghu', 'm-3', '第三轮消息'))
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['第三轮回复']))
+    await 调度器.处理用户消息('m-3')
+    await 直到(() => vi.mocked(pingPanHaoGanDuLunCiPiLiang).mock.calls.length === 1)
+    await 直到(() => 管理员好感度变化次数(发射列表) >= 1)
+
+    expect(vi.mocked(pingPanHaoGanDuPiLiangNei)).not.toHaveBeenCalled()
+    const 批次 = vi.mocked(pingPanHaoGanDuLunCiPiLiang).mock.calls[0][0] as Array<{ 用户消息: string; 角色回复: string[] }>
+    expect(批次.map((轮) => 轮.用户消息)).toEqual(['第一轮消息', '第二轮消息', '第三轮消息'])
+    expect(批次[2].角色回复).toEqual(['第三轮回复'])
+    const 第三轮处理ID = 内部.当前处理ID as number
+    const 变化事件 = 发射列表.filter((条) => 条.shiJian === '管理员_好感度变化')
+    expect((变化事件.at(-1)?.fuZai as { 轮次?: number }).轮次).toBe(第三轮处理ID)
+    expect(vi.mocked(gengXinHaoGanDu)).toHaveBeenCalledWith(
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      expect.objectContaining({ 行为: '有效交流' }),
+      1,
+      0,
+      0,
+      3,
+    )
+    const 神经病调用 = vi.mocked(结算暂存神经病).mock.calls
+    expect(神经病调用.length).toBe(3)
+    expect(神经病调用[0]?.[2]).toBeUndefined()
+    expect(神经病调用[1]?.[2]).toBeUndefined()
+    expect(神经病调用[2]?.[2]).toBe('有效交流')
+  })
+
+  it('存在暂存神经病判定时该轮立即评判，用本轮行为交叉确认而不等批末', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    redisMock.get.mockImplementation(async (键: string) => {
+      if (String(键).includes('shen_jing_bing_dai_jie_suan')) {
+        return JSON.stringify({ fa_san_si_wei_ren_she: true, chu_fa_xiao_xi_id: ['m-1'], cun_ru_shi_ke: Date.now() })
+      }
+      return null
+    })
+    vi.mocked(pingPanHaoGanDuPiLiangNei).mockResolvedValue(好感度评判结果(3, '低情商'))
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '神经病消息')]
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['回复']))
+
+    await 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(pingPanHaoGanDuPiLiangNei).mock.calls.length === 1)
+    await 直到(() => vi.mocked(结算暂存神经病).mock.calls.length >= 1)
+
+    expect(vi.mocked(pingPanHaoGanDuLunCiPiLiang)).not.toHaveBeenCalled()
+    expect(vi.mocked(结算暂存神经病).mock.calls.at(-1)?.[2]).toBe('低情商')
+    expect(内部.待批量好感度轮次).toEqual([])
+  })
+
+  it('冲突弧内按每轮即时评判，不进入 3 轮批量', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    chongTuHuMock.huoQuChongTuZhuangTai.mockResolvedValue('lengZhan')
+    vi.mocked(pingPanHaoGanDuPiLiangNei).mockResolvedValue(好感度评判结果(4, '客套'))
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '冲突弧消息')]
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['回复']))
+
+    await 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(pingPanHaoGanDuPiLiangNei).mock.calls.length === 1)
+
+    expect(vi.mocked(pingPanHaoGanDuLunCiPiLiang)).not.toHaveBeenCalled()
+    expect(内部.待批量好感度轮次).toEqual([])
+  })
+
+  it('表白判定通过回调先 flush 待批轮次，判定读取到刷新后的总分', async () => {
+    const { 调度器 } = 造调度器()
+    const 顺序: string[] = []
+    let 当前总分 = 400
+    let 判定用分 = -1
+    let 回调返回分 = -1
+    vi.mocked(huoQuWanZhengHaoGanDu).mockImplementation(async () => ({ zong_fen: 当前总分 }))
+    vi.mocked(gengXinHaoGanDu).mockImplementation(async () => {
+      当前总分 = 800
+      顺序.push('落库')
+      return {
+        cheng_gong: true,
+        zeng_liang_shi_jian: { xin_ren_du: 5, qin_mi_du: 5, qu_wei_du: 5, guan_huai_du: 5 },
+      } as never
+    })
+    vi.mocked(pingPanHaoGanDuLunCiPiLiang).mockImplementation(async () => {
+      顺序.push('flush')
+      return 好感度评判结果(7, '有效交流')
+    })
+    vi.mocked(jianCeYongHuXiaoXiBingChuLi).mockImplementation(async (...args: unknown[]) => {
+      顺序.push('判定开始')
+      判定用分 = Number(args[3])
+      const 刷新回调 = args[9] as (() => Promise<number>) | undefined
+      if (刷新回调) 回调返回分 = await 刷新回调()
+      顺序.push('判定结束')
+      return null
+    })
+    const 内部 = 调度器 as unknown as Record<string, unknown>
+    内部.待批量好感度轮次 = [
+      { 用户消息: '第一轮消息', 角色回复: ['第一轮回复'], 消息ID列表: ['m-1'] },
+      { 用户消息: '第二轮消息', 角色回复: ['第二轮回复'], 消息ID列表: ['m-2'] },
+    ]
+    历史桩.lieBiao = [
+      造历史('yonghu', 'm-1', '第一轮消息'),
+      造历史('jiaose', 'r-1', '第一轮回复'),
+      造历史('yonghu', 'm-2', '第二轮消息'),
+      造历史('jiaose', 'r-2', '第二轮回复'),
+      造历史('yonghu', 'm-3', '我喜欢你'),
+    ]
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['表白回复']))
+
+    await 调度器.处理用户消息('m-3')
+    await 直到(() => 顺序.includes('判定结束'))
+
+    expect(顺序.slice(0, 4)).toEqual(['判定开始', 'flush', '落库', '判定结束'])
+    expect(判定用分).toBe(400)
+    expect(回调返回分).toBe(800)
+  })
+
+  it('低分时归零结局检查前先 flush 待批轮次，再执行归零检查', async () => {
+    const { 内部 } = 造调度器()
+    const 顺序: string[] = []
+    vi.mocked(huoQuWanZhengHaoGanDu).mockResolvedValue({ zong_fen: 100 })
+    vi.mocked(pingPanHaoGanDuPiLiangNei).mockImplementation(async () => {
+      顺序.push('flush评判')
+      return 好感度评判结果(1, '严重冒犯')
+    })
+    vi.mocked(chuLiAIHuiFuHouJieShuJianCha).mockImplementation(async () => {
+      顺序.push('归零检查')
+      return null
+    })
+    const 排入 = 内部.排入后台好感度结算 as 排入结算
+    排入.call(内部, '我回来了', ['在的'], 内部.当前处理ID as number, new AbortController().signal)
+    await 内部.好感度后台链
+    await 内部.好感度结算链
+
+    expect(顺序).toEqual(['flush评判', '归零检查'])
+  })
+
+  it('回复交付后处理中=false 撤回已入批消息，待批轮次被移除且后续批量不评分该轮', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    vi.mocked(pingPanHaoGanDuLunCiPiLiang).mockResolvedValue({
+      ...好感度评判结果(5, '有效交流'),
+      逐轮行为: [{ 行为: '有效交流' }, { 行为: '有效交流' }, { 行为: '有效交流' }],
+    })
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '第一轮消息')]
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['第一轮回复']))
+    await 调度器.处理用户消息('m-1')
+    await 直到(
+      () =>
+        内部.本回合已交付 === true &&
+        内部.处理中 === false &&
+        (内部.待批量好感度轮次 as unknown[]).length === 1,
+    )
+
+    await expect(
+      作废活跃回合(
+        '11111111-1111-4111-8111-111111111111',
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'm-1',
+      ),
+    ).resolves.toBe(false)
+    expect(内部.待批量好感度轮次).toEqual([])
+    expect((内部.已作废用户消息ID as Map<string, number>).has('m-1')).toBe(true)
+
+    const 后续轮次 = [
+      ['m-2', '第二轮消息', '第二轮回复'],
+      ['m-3', '第三轮消息', '第三轮回复'],
+      ['m-4', '第四轮消息', '第四轮回复'],
+    ] as const
+    for (let i = 0; i < 后续轮次.length; i += 1) {
+      const [id, 文本, 回复文本] = 后续轮次[i]
+      历史桩.lieBiao.push(造历史('yonghu', id, 文本))
+      vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复([回复文本]))
+      await 调度器.处理用户消息(id)
+      await 直到(
+        () =>
+          vi.mocked(yunXingAIYinQing).mock.calls.length === i + 2 && 内部.处理中 === false,
+      )
+      if (i < 后续轮次.length - 1) {
+        await 直到(() => (内部.待批量好感度轮次 as unknown[]).length === i + 1)
+      }
+    }
+    await 直到(() => vi.mocked(pingPanHaoGanDuLunCiPiLiang).mock.calls.length === 1)
+
+    const 批次 = vi.mocked(pingPanHaoGanDuLunCiPiLiang).mock.calls[0][0] as Array<{
+      用户消息: string
+      角色回复: string[]
+    }>
+    expect(批次.map((轮) => 轮.用户消息)).toEqual(['第二轮消息', '第三轮消息', '第四轮消息'])
+    expect(批次.some((轮) => 轮.用户消息 === '第一轮消息')).toBe(false)
+    expect(vi.mocked(gengXinHaoGanDu)).toHaveBeenCalledWith(
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      expect.objectContaining({ 行为: '有效交流' }),
+      1,
+      0,
+      0,
+      3,
+    )
+  })
+
+  it('重置默认清理待批量轮次，作废活跃回合含合并成员时作废整轮并清理待批量', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    内部.待批量好感度轮次 = [{ 用户消息: '旧轮', 角色回复: ['旧回复'] }]
+    调度器.重置()
+    expect(内部.待批量好感度轮次).toEqual([])
+
+    内部.处理中 = true
+    内部.当前处理ID = 5
+    内部.当前驱动消息ID = null
+    const 取消控制器 = new AbortController()
+    内部.取消控制器 = 取消控制器
+    内部.当前回合用户消息ID列表 = ['m-1', 'm-2']
+    内部.待批量好感度轮次 = [{ 用户消息: '旧轮', 角色回复: ['旧回复'], 消息ID列表: ['m-1'] }]
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', 'B违规'), 造历史('yonghu', 'm-2', 'C正常')]
+    const 续答 = vi.fn(async () => undefined)
+    内部.处理用户消息 = 续答
+
+    await expect(作废活跃回合(
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'm-1',
+      { 包含合并成员: true, 清理待批量: true },
+    )).resolves.toBe(true)
+    expect(取消控制器.signal.aborted).toBe(true)
+    expect(内部.处理中).toBe(false)
+    expect(内部.待批量好感度轮次).toEqual([])
+    await 直到(() => 续答.mock.calls.length === 1)
+    expect(续答).toHaveBeenCalledWith('m-2')
+    expect(续答).not.toHaveBeenCalledWith('m-1')
+  })
+
+  it('作废回合默认 flush 待批轮次而不是丢弃', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    内部.处理中 = true
+    内部.当前处理ID = 5
+    内部.当前驱动消息ID = 'm-1'
+    内部.待批量好感度轮次 = [
+      { 用户消息: '待批消息', 角色回复: ['待批回复'] },
+    ]
+    历史桩.lieBiao = []
+    const 续答 = vi.fn(async () => undefined)
+    内部.处理用户消息 = 续答
+
+    await expect(调度器.作废回合('m-1')).resolves.toBe(true)
+
+    expect(vi.mocked(pingPanHaoGanDuPiLiangNei)).toHaveBeenCalledTimes(1)
+    expect(内部.待批量好感度轮次).toEqual([])
+  })
+
+  it('结局成立时清理待批量轮次，不跨局残留', async () => {
+    const { 内部 } = 造调度器()
+    内部.待批量好感度轮次 = [{ 用户消息: '旧轮', 角色回复: ['旧回复'] }]
+    vi.mocked(结算暂存神经病).mockResolvedValue({ jie_guo_lei_xing: 'sheng_li_ai_qing' } as never)
+    const 检查 = 内部.后台结算检查 as (行为?: string) => Promise<void>
+    await 检查.call(内部, undefined)
+    expect(内部.待批量好感度轮次).toEqual([])
+  })
+
+  it('冲突弧内即时评判只结算当前轮，之前待批的正常轮单独 flush 且不混入多轮批量', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    chongTuHuMock.huoQuChongTuZhuangTai.mockResolvedValue('lengZhan')
+    const 评判顺序: string[] = []
+    vi.mocked(pingPanHaoGanDuPiLiangNei).mockImplementation(async (用户消息: string) => {
+      评判顺序.push(用户消息)
+      if (用户消息 === '冲突弧消息') {
+        return { ...好感度评判结果(4, '客套'), xiuFuPanDing: 'chengLi' as const }
+      }
+      return 好感度评判结果(2, '有效交流')
+    })
+    内部.待批量好感度轮次 = [
+      { 用户消息: '旧正常轮', 角色回复: ['旧正常回复'], 消息ID列表: ['m-old'] },
+    ]
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '冲突弧消息')]
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['回复']))
+
+    await 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(pingPanHaoGanDuPiLiangNei).mock.calls.length === 2)
+    await 直到(() => (内部.待批量好感度轮次 as unknown[]).length === 0)
+
+    expect(vi.mocked(pingPanHaoGanDuLunCiPiLiang)).not.toHaveBeenCalled()
+    expect(评判顺序).toEqual(['旧正常轮', '冲突弧消息'])
+    expect(vi.mocked(pingPanHaoGanDuPiLiangNei).mock.calls.map((调用) => 调用[7])).toEqual([true, false])
+    expect(chongTuHuMock.huaJieChongTu).toHaveBeenCalledTimes(1)
+  })
+
+  it('安全清理只移除违规消息对应待批轮次，保留之前正常轮，且非处理中同样生效', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    内部.处理中 = false
+    内部.待批量好感度轮次 = [
+      { 用户消息: '正常轮', 角色回复: ['正常回复'], 消息ID列表: ['m-normal'] },
+      { 用户消息: '违规轮', 角色回复: ['违规回复'], 消息ID列表: ['m-bad'] },
+    ]
+
+    await expect(调度器.作废回合('m-bad', { 清理待批量: true })).resolves.toBe(false)
+
+    expect(内部.待批量好感度轮次).toEqual([
+      { 用户消息: '正常轮', 角色回复: ['正常回复'], 消息ID列表: ['m-normal'] },
+    ])
+    expect((内部.已作废用户消息ID as Map<string, number>).has('m-bad')).toBe(true)
+  })
+
+  it('清理待批量后已排队的后台评判任务不再把轮次写回队列', async () => {
+    const { 内部 } = 造调度器()
+    const 排入 = 内部.排入后台好感度结算 as 排入结算
+    内部.当前回合用户消息ID列表 = ['m-1']
+    排入.call(内部, '待清理消息', ['待清理回复'], 内部.当前处理ID as number, new AbortController().signal)
+    ;(内部.清空待批量好感度 as () => void).call(内部)
+    await 内部.好感度后台链
+    await 内部.好感度结算链
+
+    expect(内部.待批量好感度轮次).toEqual([])
+    expect(vi.mocked(pingPanHaoGanDuPiLiangNei)).not.toHaveBeenCalled()
+  })
+
+  it('真实回复落库后按用户消息登记角色消息 ID，供安全审核精确撤回', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '你好呀')]
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['你好']))
+
+    await 调度器.处理用户消息('m-1')
+    await 直到(() => 内部.本回合已交付 === true && 内部.处理中 === false)
+
+    const 登记 = 取出回合角色消息ID(
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'm-1',
+    )
+    expect(登记.已登记).toBe(true)
+    expect(登记.角色消息ID列表).toEqual(['jiaose-2'])
+  })
+
+  it('清理待批量后已进入模型调用的评判结果不再落库', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    const 挂起 = 造挂起()
+    vi.mocked(pingPanHaoGanDuPiLiangNei).mockImplementation(async () => {
+      await 挂起.promise
+      return 好感度评判结果(7, '有效交流')
+    })
+    const 结算 = 内部.结算好感度批次 as (本批: unknown[], 处理ID: number) => Promise<unknown>
+    const 任务 = 结算.call(
+      内部,
+      [{ 用户消息: '违规轮', 角色回复: ['违规回复'], 消息ID列表: ['m-bad'] }],
+      内部.当前处理ID as number,
+    )
+    await 直到(() => vi.mocked(pingPanHaoGanDuPiLiangNei).mock.calls.length === 1)
+    await 调度器.作废回合('m-bad', { 清理待批量: true })
+    挂起.放行()
+    await 任务
+
+    expect(vi.mocked(gengXinHaoGanDu)).not.toHaveBeenCalled()
+  })
+
+  it('合并轮无回复后新轮回复只登记到新轮，旧轮消息不携带新回复', async () => {
+    const { 调度器, 内部 } = 造调度器()
+    历史桩.lieBiao = [造历史('yonghu', 'm-1', '第一句'), 造历史('yonghu', 'm-2', '第二句')]
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复([]))
+    await 调度器.处理用户消息('m-1')
+    await 直到(() => vi.mocked(yunXingAIYinQing).mock.calls.length === 1 && 内部.处理中 === false)
+    expect(取出回合角色消息ID('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'm-1')).toEqual({
+      已登记: true,
+      角色消息ID列表: [],
+    })
+
+    历史桩.lieBiao.push(造历史('yonghu', 'm-3', '第三句'))
+    vi.mocked(yunXingAIYinQing).mockResolvedValueOnce(回复(['新轮回复']))
+    await 调度器.处理用户消息('m-3')
+    await 直到(() => 内部.本回合已交付 === true && 内部.处理中 === false)
+
+    const 新轮登记 = 取出回合角色消息ID('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'm-3')
+    expect(新轮登记.已登记).toBe(true)
+    expect(新轮登记.角色消息ID列表).toHaveLength(1)
+    expect(取出回合角色消息ID('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'm-1').角色消息ID列表).toEqual([])
+    expect(取出回合角色消息ID('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'm-2').角色消息ID列表).toEqual([])
+  })
+
+  it('合并轮无回复后新轮与续答新回复只登记到各自轮次，不串到旧消息', () => {
+    const { 内部 } = 造调度器()
+    const 记录 = 内部.记录本轮角色消息ID as (id: string) => void
+    内部.当前回合用户消息ID列表 = ['m-1', 'm-2']
+    记录.call(内部, 'r-1')
+    内部.当前回合用户消息ID列表 = ['m-3']
+    记录.call(内部, 'r-2')
+    内部.当前回合用户消息ID列表 = ['m-2']
+    记录.call(内部, 'r-3')
+
+    const 查 = (id: string) =>
+      取出回合角色消息ID('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', id)
+    expect(查('m-1')).toEqual({ 已登记: true, 角色消息ID列表: ['r-1'] })
+    expect(查('m-2')).toEqual({ 已登记: true, 角色消息ID列表: ['r-1', 'r-3'] })
+    expect(查('m-3')).toEqual({ 已登记: true, 角色消息ID列表: ['r-2'] })
+    expect(查('m-unknown')).toEqual({ 已登记: false, 角色消息ID列表: [] })
   })
 })

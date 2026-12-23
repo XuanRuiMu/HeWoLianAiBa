@@ -379,6 +379,22 @@ export async function gengXinFanKuiZhuangTai(ruCan: GengXinFanKuiZhuangTaiRuCan)
           [ruCan.xin_zhuang_tai, ruCan.guan_li_bei_zhu, ruCan.fan_kui_id],
         )
 
+  const gengXinHang = gengXinJieGuo.rows[0] as Record<string, unknown>
+  try {
+    const { chuangJianFanKuiJieGuoTongZhi } = await import('./通知')
+    await chuangJianFanKuiJieGuoTongZhi({
+      yong_hu_id: String(dangQianHang.用户ID),
+      fan_kui_id: ruCan.fan_kui_id,
+      zhuang_tai: ruCan.xin_zhuang_tai,
+      guan_li_bei_zhu:
+        ruCan.guan_li_bei_zhu !== undefined
+          ? ruCan.guan_li_bei_zhu
+          : gengXinHang?.管理备注
+            ? String(gengXinHang.管理备注)
+            : null,
+    })
+  } catch {
+  }
   return { cheng_gong: true, fan_kui: 映射反馈(gengXinJieGuo.rows[0]) }
 }
 

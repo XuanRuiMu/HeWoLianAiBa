@@ -12,6 +12,9 @@ import {
   biaoJiTongZhiYiDu,
   biaoJiSuoYouTongZhiYiDu,
   guanLiYuanFaSongTongZhi,
+  qingLiSuoYouWeiDuTongZhi,
+  huoQuTongZhiPianHaoXiang,
+  sheZhiTongZhiPianHao,
 } from '../services/通知'
 import { yanZhengUUID } from '../utils/验证'
 
@@ -57,13 +60,16 @@ luYou.get(
       return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
     }
 
-    const xianShiShu = huoQuShuZi(qingQiu.query.xian_shi_shu, 100)
+    const xianShiShu = huoQuShuZi(qingQiu.query.xian_shi_shu ?? qingQiu.query.xianShiShu, 100)
+    const leiXingRaw = qingQiu.query.lei_xing ?? qingQiu.query.leiXing
+    const leiXing = typeof leiXingRaw === 'string' && leiXingRaw.trim() ? leiXingRaw.trim() : undefined
 
     try {
-      const jieGuo = await huoQuTongZhiLieBiao(yongHu.用户ID, xianShiShu)
+      const jieGuo = await huoQuTongZhiLieBiao(yongHu.用户ID, xianShiShu, leiXing)
       return chengGongXiangYing(xiangYing, {
         lie_biao: jieGuo.lie_biao,
         wei_du_shu: jieGuo.wei_du_shu,
+        wei_du_fen_lei: jieGuo.wei_du_fen_lei,
       })
     } catch (cuoWu) {
       debug日志.error('通知接口', '获取通知列表失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
@@ -111,6 +117,78 @@ luYou.put(
       return chengGongXiangYing(xiangYing, null)
     } catch (cuoWu) {
       debug日志.error('通知接口', '标记全部已读失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+    }
+  },
+)
+
+luYou.put(
+  '/清理未读',
+  async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+    const yongHu = qingQiu.yong_hu
+    if (!yongHu) {
+      return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+    }
+
+    try {
+      const qingLiShu = await qingLiSuoYouWeiDuTongZhi(yongHu.用户ID)
+      return chengGongXiangYing(xiangYing, { qing_li_shu: qingLiShu })
+    } catch (cuoWu) {
+      debug日志.error('通知接口', '清理未读通知失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+    }
+  },
+)
+
+luYou.get(
+  '/偏好',
+  async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+    const yongHu = qingQiu.yong_hu
+    if (!yongHu) {
+      return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+    }
+
+    try {
+      const jieGuo = await huoQuTongZhiPianHaoXiang(yongHu.用户ID)
+      return chengGongXiangYing(xiangYing, jieGuo)
+    } catch (cuoWu) {
+      debug日志.error('通知接口', '获取通知偏好失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+    }
+  },
+)
+
+luYou.put(
+  '/偏好',
+  async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+    const yongHu = qingQiu.yong_hu
+    if (!yongHu) {
+      return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+    }
+
+    const qingQiuTi = qingQiu.body as Record<string, unknown>
+    const duiXiangLeiXing =
+      jieXiZiFuChuan(qingQiuTi, 'dui_xiang_lei_xing') || jieXiZiFuChuan(qingQiuTi, 'duiXiangLeiXing')
+    const duiXiangId =
+      jieXiZiFuChuan(qingQiuTi, 'dui_xiang_id') || jieXiZiFuChuan(qingQiuTi, 'duiXiangId')
+    const zhuangTai = jieXiZiFuChuan(qingQiuTi, 'zhuang_tai') || jieXiZiFuChuan(qingQiuTi, 'zhuangTai')
+
+    if (!duiXiangLeiXing || !duiXiangId || !zhuangTai || !yanZhengUUID(duiXiangId)) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+    }
+
+    try {
+      const jieGuo = await sheZhiTongZhiPianHao(yongHu.用户ID, duiXiangLeiXing, duiXiangId, zhuangTai)
+      if (!jieGuo.cheng_gong) {
+        return shiBaiXiangYing(
+          xiangYing,
+          jieGuo.zhuang_tai_ma || 400,
+          jieGuo.ti_shi || huoQuFanYi('tongYong', 'canShuBuHeFa'),
+        )
+      }
+      return chengGongXiangYing(xiangYing, { cheng_gong: true })
+    } catch (cuoWu) {
+      debug日志.error('通知接口', '设置通知偏好失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
       return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
     }
   },

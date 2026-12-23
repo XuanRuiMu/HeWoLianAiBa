@@ -59,6 +59,12 @@ export function 查基础分(行为: 行为键, 阶段: string): number {
   return 行[键]
 }
 
+export function 查行为最大跌幅(行为: 行为键): number {
+  const 行 = 阶段感知评分表[行为]
+  if (!行) return 0
+  return Math.max(0, ...Object.values(行).map((分) => -分))
+}
+
 export function 构建行为判定说明(): string[] {
   return [
     '【怎么判断这条消息】',

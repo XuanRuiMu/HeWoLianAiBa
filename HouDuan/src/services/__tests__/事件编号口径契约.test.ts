@@ -211,7 +211,7 @@ describe('已知同类错口径四处逐个补上用例', () => {
   it('调试与运营广播里的角色相关事件也已出口化', () => {
     expect(读('socket/夺舍.ts')).toContain("import { 发出角色事件 } from './事件出口'")
     expect(读('services/消息.ts')).toContain("import { 发出角色事件, 发出角色事件即发 } from '../socket/事件出口'")
-    expect(读('routes/消息.ts')).toContain("import { 发出角色事件 } from '../socket/事件出口'")
+    expect(读('routes/消息.ts')).toContain("import { 发出角色事件, 发出角色事件即发 } from '../socket/事件出口'")
   })
 })
 

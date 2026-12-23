@@ -75,11 +75,29 @@ export async function qingLiGuoQiYuYinWenJian(): Promise<number> {
   return zongShanChu
 }
 
+async function qingLiGuoQiQunMianDuiMianKouLing(): Promise<number> {
+  const jieGuo = await 数据库.query(
+    `DELETE FROM "群面对面口令" WHERE "过期时间" < NOW() - ($1 || ' days')::interval`,
+    ['1'],
+  )
+  return jieGuo.rowCount ?? 0
+}
+
+async function qingLiGuoQiQunAiDiaoYongJiShu(): Promise<number> {
+  const jieGuo = await 数据库.query(
+    `DELETE FROM "群AI调用计数" WHERE "日期" < CURRENT_DATE - ($1 || ' days')::interval`,
+    ['30'],
+  )
+  return jieGuo.rowCount ?? 0
+}
+
 async function zhiXingShuJuBaoCunQiXianQingLi(): Promise<{ liaoTian: number; tongZhi: number; yuYin: number }> {
   const liaoTian = await qingLiGuoQiLiaoTianJiLu()
   const tongZhi = await qingLiGuoQiTongZhi()
   const yuYin = await qingLiGuoQiYuYinWenJian()
-  if (liaoTian + tongZhi + yuYin > 0) {
+  const qunKouLing = await qingLiGuoQiQunMianDuiMianKouLing()
+  const qunAiJiShu = await qingLiGuoQiQunAiDiaoYongJiShu()
+  if (liaoTian + tongZhi + yuYin + qunKouLing + qunAiJiShu > 0) {
     日志引擎.info('shuJuBaoCun', '保存期限清理完成', {
       liao_tian: liaoTian,
       tong_zhi: tongZhi,

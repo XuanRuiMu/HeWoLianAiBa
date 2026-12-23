@@ -1,5 +1,6 @@
 import { debug日志 } from '../utils/debug日志'
-import { huoQuDuoMoTaiPeiZhi, huoQuGuiJiLiuDongMiYao } from '../config/多模态配置'
+import { huoQuDuoMoTaiPeiZhi, huoQuGuiJiLiuDongMiYao, huoQuTTSMiYao } from '../config/多模态配置'
+import { 归一QwenYinSe, qwenYinSeZhuanGuiJiYinSe } from '../config/TTS音色配置'
 import { tiQuZhengWen } from './多模态/正文提取'
 import { ocrShiBieBenDi } from './多模态/图片文字识别'
 import type { ASRJieGuo, OCRJieGuo, TTSJieGuo, WangYeSouSuoJieGuo, WangYeSouSuoTiaoMu, ZhuaQuJieGuo } from './多模态/类型'
@@ -207,6 +208,194 @@ interface TTSZhiJieJieGuo extends TTSJieGuo {
   juJue?: boolean
 }
 
+const QwenTTSZuiDaZiFu = 600
+const GuiJiTTSMoXing = 'FunAudioLLM/CosyVoice2-0.5B'
+
+export function shiWavWenJian(huanChong: Buffer): boolean {
+  return (
+    huanChong.length >= 44 &&
+    huanChong.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    huanChong.subarray(8, 12).toString('ascii') === 'WAVE'
+  )
+}
+
+export function jieXiWavShiChangHaoMiao(huanChong: Buffer): number | null {
+  if (!shiWavWenJian(huanChong)) return null
+  let pianYi = 12
+  let ziJieLv = 0
+  let shuJuDaXiao = 0
+  while (pianYi + 8 <= huanChong.length) {
+    const kuaiId = huanChong.subarray(pianYi, pianYi + 4).toString('ascii')
+    const kuaiDaXiao = huanChong.readUInt32LE(pianYi + 4)
+    if (kuaiId === 'fmt ' && pianYi + 24 <= huanChong.length) {
+      ziJieLv = huanChong.readUInt32LE(pianYi + 16)
+    } else if (kuaiId === 'data') {
+      shuJuDaXiao = Math.min(kuaiDaXiao, huanChong.length - (pianYi + 8))
+      break
+    }
+    pianYi += 8 + kuaiDaXiao + (kuaiDaXiao % 2)
+  }
+  if (ziJieLv <= 0 || shuJuDaXiao <= 0) return null
+  return Math.max(1, Math.round((shuJuDaXiao / ziJieLv) * 1000))
+}
+
+export function 规整WavTouBu(huanChong: Buffer): Buffer {
+  if (!shiWavWenJian(huanChong)) return huanChong
+  let pianYi = 12
+  while (pianYi + 8 <= huanChong.length) {
+    const kuaiId = huanChong.subarray(pianYi, pianYi + 4).toString('ascii')
+    const kuaiDaXiao = huanChong.readUInt32LE(pianYi + 4)
+    if (kuaiId === 'data') {
+      const shiJiShuJu = huanChong.length - (pianYi + 8)
+      const riffDaXiao = huanChong.readUInt32LE(4)
+      if (kuaiDaXiao === shiJiShuJu && riffDaXiao === huanChong.length - 8) return huanChong
+      const xin = Buffer.from(huanChong)
+      xin.writeUInt32LE(shiJiShuJu, pianYi + 4)
+      xin.writeUInt32LE(xin.length - 8, 4)
+      return xin
+    }
+    if (kuaiDaXiao <= 0 || kuaiDaXiao > huanChong.length - (pianYi + 8)) break
+    pianYi += 8 + kuaiDaXiao + (kuaiDaXiao % 2)
+  }
+  return huanChong
+}
+
+async function heChengYuYinQwen3(canShu: { text: string; yinSeId?: string; durationMs?: number }): Promise<TTSZhiJieJieGuo> {
+  const text = (canShu.text || '').trim()
+  if (text === '') return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: '文本为空', juJue: true }
+  const duoMoTai = huoQuDuoMoTaiPeiZhi()
+  const miYao = huoQuTTSMiYao().trim()
+  const yinSe = 归一QwenYinSe(canShu.yinSeId)
+  const moXing = duoMoTai.ttsMoXing
+  if (miYao === '') {
+    return {
+      cheng_gong: false,
+      yinPin: null,
+      mime: '',
+      shiChangHaoMiao: null,
+      ti_shi: '语音合成未配置：缺少百炼密钥',
+      laiYuan: '百炼',
+      moXing,
+      yinSe,
+    }
+  }
+  const kongZhi = new AbortController()
+  const dingShi = setTimeout(() => kongZhi.abort(), duoMoTai.ttsQingQiuChaoShiHaoMiao)
+  try {
+    const xiangYing = await fetch(duoMoTai.ttsDashScopeUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${miYao}` },
+      body: JSON.stringify({
+        model: moXing,
+        input: { text: text.slice(0, QwenTTSZuiDaZiFu), voice: yinSe },
+      }),
+      signal: kongZhi.signal,
+    })
+    if (!xiangYing.ok) {
+      debug日志.warn(RiZhiLeiXing, '百炼语音合成返回异常状态', {
+        xiang_qing: { zhuang_tai: xiangYing.status, mo_xing: moXing, yin_se: yinSe },
+      })
+      return {
+        cheng_gong: false,
+        yinPin: null,
+        mime: '',
+        shiChangHaoMiao: null,
+        ti_shi: `语音合成失败：百炼服务返回 ${xiangYing.status}`,
+        laiYuan: '百炼',
+        moXing,
+        yinSe,
+      }
+    }
+    const shuJu = (await xiangYing.json()) as {
+      output?: { audio?: { url?: string; data?: string } }
+      usage?: { characters?: number }
+      code?: string
+      message?: string
+    }
+    const yinPinXinXi = shuJu.output?.audio
+    const url = typeof yinPinXinXi?.url === 'string' ? yinPinXinXi.url.trim() : ''
+    const base64 = typeof yinPinXinXi?.data === 'string' ? yinPinXinXi.data.trim() : ''
+    let huanChong: Buffer | null = null
+    if (url !== '') {
+      const xiaZai = await fetch(url, { signal: kongZhi.signal })
+      if (!xiaZai.ok) {
+        debug日志.warn(RiZhiLeiXing, '百炼语音下载失败', { xiang_qing: { zhuang_tai: xiaZai.status } })
+        return {
+          cheng_gong: false,
+          yinPin: null,
+          mime: '',
+          shiChangHaoMiao: null,
+          ti_shi: `语音合成失败：音频下载返回 ${xiaZai.status}`,
+          laiYuan: '百炼',
+          moXing,
+          yinSe,
+        }
+      }
+      huanChong = Buffer.from(await xiaZai.arrayBuffer())
+    } else if (base64 !== '') {
+      huanChong = Buffer.from(base64, 'base64')
+    }
+    if (!huanChong || huanChong.length === 0) {
+      debug日志.warn(RiZhiLeiXing, '百炼语音合成返回空音频', {
+        xiang_qing: { dai_ma: shuJu.code ?? '', ti_shi: String(shuJu.message ?? '').slice(0, 120) },
+      })
+      return {
+        cheng_gong: false,
+        yinPin: null,
+        mime: '',
+        shiChangHaoMiao: null,
+        ti_shi: '语音合成失败：返回空音频',
+        laiYuan: '百炼',
+        moXing,
+        yinSe,
+      }
+    }
+    if (!shiWavWenJian(huanChong)) {
+      debug日志.warn(RiZhiLeiXing, '百炼语音返回非 WAV 数据', { xiang_qing: { zi_jie: huanChong.length } })
+      return {
+        cheng_gong: false,
+        yinPin: null,
+        mime: '',
+        shiChangHaoMiao: null,
+        ti_shi: '语音合成失败：返回音频不是合法 WAV',
+        laiYuan: '百炼',
+        moXing,
+        yinSe,
+      }
+    }
+    const guiZhengHou = 规整WavTouBu(huanChong)
+    const shiChang =
+      jieXiWavShiChangHaoMiao(guiZhengHou) ??
+      (typeof canShu.durationMs === 'number' && canShu.durationMs > 0 ? Math.round(canShu.durationMs) : null)
+    return {
+      cheng_gong: true,
+      yinPin: guiZhengHou,
+      mime: 'audio/wav',
+      shiChangHaoMiao: shiChang,
+      laiYuan: '百炼',
+      moXing,
+      yinSe,
+      ziFuShu: typeof shuJu.usage?.characters === 'number' ? shuJu.usage.characters : undefined,
+    }
+  } catch (cuoWu) {
+    debug日志.warn(RiZhiLeiXing, '百炼语音合成请求异常', {
+      xiang_qing: { cuo_wu: String(cuoWu).slice(0, 200), mo_xing: moXing, yin_se: yinSe },
+    })
+    return {
+      cheng_gong: false,
+      yinPin: null,
+      mime: '',
+      shiChangHaoMiao: null,
+      ti_shi: '语音合成请求异常，请稍后重试',
+      laiYuan: '百炼',
+      moXing,
+      yinSe,
+    }
+  } finally {
+    clearTimeout(dingShi)
+  }
+}
+
 async function heChengYuYinGuiJiLiuDong(canShu: { text: string; yinSeId?: string; durationMs?: number }): Promise<TTSZhiJieJieGuo> {
   const text = (canShu.text || '').trim()
   if (text === '') return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: '文本为空', juJue: true }
@@ -214,9 +403,17 @@ async function heChengYuYinGuiJiLiuDong(canShu: { text: string; yinSeId?: string
   const mianFeiKey = huoQuGuiJiLiuDongMiYao().trim()
   const mianFeiBase = duoMoTai.guiJiLiuDongJiChuUrl.trim().replace(/\/$/, '')
   if (mianFeiKey === '' || mianFeiBase === '') {
-    return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: '语音合成未配置：缺少硅基流动密钥或地址' }
+    return {
+      cheng_gong: false,
+      yinPin: null,
+      mime: '',
+      shiChangHaoMiao: null,
+      ti_shi: '语音合成未配置：缺少硅基流动密钥或地址',
+      laiYuan: '硅基流动',
+      moXing: GuiJiTTSMoXing,
+    }
   }
-  const yinSe = canShu.yinSeId === 'male-qn-chenqing' || canShu.yinSeId === 'tide' ? 'benjamin' : 'anna'
+  const yinSe = qwenYinSeZhuanGuiJiYinSe(canShu.yinSeId)
   const kongZhi = new AbortController()
   const dingShi = setTimeout(() => kongZhi.abort(), 90000)
   try {
@@ -224,31 +421,67 @@ async function heChengYuYinGuiJiLiuDong(canShu: { text: string; yinSeId?: string
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mianFeiKey}` },
       body: JSON.stringify({
-        model: 'FunAudioLLM/CosyVoice2-0.5B',
+        model: GuiJiTTSMoXing,
         input: text.slice(0, 10000),
-        voice: `FunAudioLLM/CosyVoice2-0.5B:${yinSe}`,
+        voice: `${GuiJiTTSMoXing}:${yinSe}`,
         response_format: 'wav',
       }),
       signal: kongZhi.signal,
     })
     if (!xiangYing.ok) {
-      debug日志.warn(RiZhiLeiXing, '语音合成返回异常状态', { xiang_qing: { zhuang_tai: xiangYing.status } })
-      return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: `语音合成失败：服务返回 ${xiangYing.status}` }
+      debug日志.warn(RiZhiLeiXing, '硅基语音合成返回异常状态', {
+        xiang_qing: { zhuang_tai: xiangYing.status, yin_se: yinSe },
+      })
+      return {
+        cheng_gong: false,
+        yinPin: null,
+        mime: '',
+        shiChangHaoMiao: null,
+        ti_shi: `语音合成失败：服务返回 ${xiangYing.status}`,
+        laiYuan: '硅基流动',
+        moXing: GuiJiTTSMoXing,
+        yinSe,
+      }
     }
     const huanChong = Buffer.from(await xiangYing.arrayBuffer())
     if (huanChong.length === 0) {
-      debug日志.warn(RiZhiLeiXing, '语音合成返回空音频')
-      return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: '语音合成失败：返回空音频' }
+      debug日志.warn(RiZhiLeiXing, '硅基语音合成返回空音频')
+      return {
+        cheng_gong: false,
+        yinPin: null,
+        mime: '',
+        shiChangHaoMiao: null,
+        ti_shi: '语音合成失败：返回空音频',
+        laiYuan: '硅基流动',
+        moXing: GuiJiTTSMoXing,
+        yinSe,
+      }
     }
+    const guiZhengHou = 规整WavTouBu(huanChong)
+    const shiChang =
+      jieXiWavShiChangHaoMiao(guiZhengHou) ??
+      (typeof canShu.durationMs === 'number' && canShu.durationMs > 0 ? Math.round(canShu.durationMs) : null)
     return {
       cheng_gong: true,
-      yinPin: huanChong,
+      yinPin: guiZhengHou,
       mime: 'audio/wav',
-      shiChangHaoMiao: typeof canShu.durationMs === 'number' && canShu.durationMs > 0 ? Math.round(canShu.durationMs) : null,
+      shiChangHaoMiao: shiChang,
+      laiYuan: '硅基流动',
+      moXing: GuiJiTTSMoXing,
+      yinSe,
     }
   } catch {
-    debug日志.warn(RiZhiLeiXing, '语音合成请求异常')
-    return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: '语音合成请求异常，请稍后重试' }
+    debug日志.warn(RiZhiLeiXing, '硅基语音合成请求异常')
+    return {
+      cheng_gong: false,
+      yinPin: null,
+      mime: '',
+      shiChangHaoMiao: null,
+      ti_shi: '语音合成请求异常，请稍后重试',
+      laiYuan: '硅基流动',
+      moXing: GuiJiTTSMoXing,
+      yinSe,
+    }
   } finally {
     clearTimeout(dingShi)
   }
@@ -256,19 +489,56 @@ async function heChengYuYinGuiJiLiuDong(canShu: { text: string; yinSeId?: string
 
 export async function heChengYuYin(canShu: { text: string; yinSeId?: string; durationMs?: number }): Promise<TTSJieGuo> {
   const kaiShiHaoMiao = Date.now()
-  const zhiJie = await heChengYuYinGuiJiLiuDong(canShu)
+  const duoMoTai = huoQuDuoMoTaiPeiZhi()
+  const zhuYao = duoMoTai.ttsTiGongFang
+  let zhiJie: TTSZhiJieJieGuo
+  if (zhuYao === 'siliconflow') {
+    zhiJie = await heChengYuYinGuiJiLiuDong(canShu)
+  } else {
+    zhiJie = await heChengYuYinQwen3(canShu)
+    if (!zhiJie.cheng_gong && !zhiJie.juJue && duoMoTai.ttsHuiTuiQiYong) {
+      debug日志.warn(RiZhiLeiXing, '百炼语音合成失败，回退硅基 CosyVoice2', {
+        xiang_qing: {
+          yuan_yin: zhiJie.ti_shi ?? '',
+          yin_se: 归一QwenYinSe(canShu.yinSeId),
+        },
+      })
+      const huiTui = await heChengYuYinGuiJiLiuDong(canShu)
+      if (huiTui.cheng_gong) {
+        zhiJie = { ...huiTui, huiTui: true }
+      } else {
+        zhiJie = {
+          ...zhiJie,
+          ti_shi: `${zhiJie.ti_shi ?? '百炼语音合成失败'}；回退硅基也失败：${huiTui.ti_shi ?? '未知错误'}`,
+        }
+      }
+    }
+  }
   if (zhiJie.cheng_gong) {
     debug日志.info(RiZhiLeiXing, '语音合成成功', {
       xiang_qing: {
-        lai_yuan: '硅基流动',
-        mo_xing: 'FunAudioLLM/CosyVoice2-0.5B',
+        lai_yuan: zhiJie.laiYuan ?? (zhuYao === 'siliconflow' ? '硅基流动' : '百炼'),
+        mo_xing: zhiJie.moXing ?? '',
+        yin_se: zhiJie.yinSe ?? '',
         hao_miao: Date.now() - kaiShiHaoMiao,
         zi_shu: canShu.text.length,
         zi_jie: zhiJie.yinPin?.length ?? 0,
+        shi_chang_hao_miao: zhiJie.shiChangHaoMiao ?? null,
+        ji_fei_zi_fu: zhiJie.ziFuShu ?? null,
+        hui_tui: zhiJie.huiTui === true,
       },
     })
     return zhiJie
   }
   if (zhiJie.juJue) return zhiJie
+  debug日志.warn(RiZhiLeiXing, '语音合成失败', {
+    xiang_qing: {
+      ti_gong_fang: zhuYao,
+      mo_xing: duoMoTai.ttsMoXing,
+      yin_se: 归一QwenYinSe(canShu.yinSeId),
+      ti_shi: zhiJie.ti_shi ?? '语音合成失败',
+      hao_miao: Date.now() - kaiShiHaoMiao,
+    },
+  })
   return { cheng_gong: false, yinPin: null, mime: '', shiChangHaoMiao: null, ti_shi: zhiJie.ti_shi ?? '语音合成失败' }
 }

@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { nextTick } from 'vue'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import 根组件 from '@/根组件.vue'
 import { guoDuZhuangTai } from '@/router/预取'
@@ -393,5 +393,18 @@ describe('U16 草地渲染闸过渡降频与解冻自愈', () => {
     expect(闸源).toContain('caoDiJiangPin')
     expect(闸源).toContain('放行间隔毫秒')
     expect(闸源).toContain('重置时域历史')
+  })
+
+  it('揭示遮罩材质关闭深度写入与深度测试，dist 渲染闸与 public 同步', () => {
+    const 包文 = 读('public/grass-bg/references/-assets-index-G3tB3Owe-purple.patched.js')
+    expect(包文).toContain('transparent:!0,depthWrite:!1,depthTest:!1,side:Ri')
+    expect(包文).not.toContain('transparent:!0,depthWrite:!0,depthTest:!0,side:Ri')
+    const 闸源 = 读('public/grass-bg/scripts/block-11.js')
+    const 产物 = resolve(项目根, 'dist/grass-bg/scripts/block-11.js')
+    if (existsSync(产物)) {
+      const 产物源 = readFileSync(产物, 'utf8')
+      expect(产物源).toBe(闸源)
+      expect(产物源).toContain('needsHistoryReset')
+    }
   })
 })

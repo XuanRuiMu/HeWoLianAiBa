@@ -43,6 +43,8 @@ vi.mock('../../utils/debug日志', () => ({
 }))
 
 import { AI回复调度器 } from '../AI回复调度器'
+import { peiZhi } from '../../config'
+import { QwenTTSHeFaYinSe, 分配角色专属音色 } from '../../config/TTS音色配置'
 import { 保存角色XiaoXi } from '../AI输入准备'
 import { 保存角色媒体消息 } from '../消息'
 import { 尝试合成语音 } from '../TTS服务'
@@ -125,12 +127,44 @@ describe('FP09 语音与文字不得把同一句话各发一遍', () => {
 
   it('AI语音总开关关闭时全部文本段按文字发出且不走语音链路', async () => {
     const { 推送序列, 运行 } = 造调度器()
+    const 原开关 = peiZhi.ttsEnabled
+    peiZhi.ttsEnabled = false
+    try {
+      await 运行(['第一段文字', '第二段文字', '第三段文字'])
 
-    await 运行(['第一段文字', '第二段文字', '第三段文字'])
+      expect(推送序列()).toEqual(['文:第一段文字', '文:第二段文字', '文:第三段文字'])
+      expect(计算TTS概率).not.toHaveBeenCalled()
+      expect(尝试合成语音).not.toHaveBeenCalled()
+      expect(保存角色媒体消息).not.toHaveBeenCalled()
+    } finally {
+      peiZhi.ttsEnabled = 原开关
+    }
+  })
 
-    expect(推送序列()).toEqual(['文:第一段文字', '文:第二段文字', '文:第三段文字'])
-    expect(计算TTS概率).not.toHaveBeenCalled()
-    expect(尝试合成语音).not.toHaveBeenCalled()
-    expect(保存角色媒体消息).not.toHaveBeenCalled()
+  it('触发语音时把角色专属音色传给合成服务，且音色属于 qwen3-tts-flash 合法音色', async () => {
+    const { 内部, 推送序列, 运行 } = 造调度器()
+    const 原开关 = peiZhi.ttsEnabled
+    peiZhi.ttsEnabled = true
+    try {
+      vi.mocked(计算TTS概率).mockReturnValueOnce({ 是否触发: true } as unknown as ReturnType<typeof 计算TTS概率>)
+      vi.mocked(尝试合成语音).mockResolvedValueOnce({ mediaId: 'mf-voice', durationMs: 1200 })
+      vi.mocked(保存角色媒体消息).mockResolvedValueOnce({
+        ...造文本消息('m-voice', '想你了'),
+        lei_xing: 'yuYin',
+      })
+
+      await 运行(['想你了'])
+
+      expect(推送序列()).toEqual(['语音:想你了'])
+      expect(尝试合成语音).toHaveBeenCalledTimes(1)
+      const 参数 = vi.mocked(尝试合成语音).mock.calls[0][0]
+      const 当前角色 = 内部.当前角色 as { id: string; xing_bie?: string; voice_id?: string }
+      expect(参数.yinSeId).toBe(分配角色专属音色(当前角色))
+      expect(QwenTTSHeFaYinSe).toContain(参数.yinSeId)
+      expect(参数.roleId).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+      expect(参数.用户ID).toBe('11111111-1111-4111-8111-111111111111')
+    } finally {
+      peiZhi.ttsEnabled = 原开关
+    }
   })
 })

@@ -3,7 +3,7 @@ import { Router } from 'express'
 import type { Response } from 'express'
 import { huoQuFanYi } from '../config/translations'
 import { chengGongXiangYing, shiBaiXiangYing } from '../utils/xiangying'
-import { anIdChaJiaoSeXiangQing, touYingGuanLiJiaoSe, touYingWanJiaKeJianJiaoSe } from '../services/角色生成'
+import { anIdChaJiaoSeXiangQing, queBaoAiZiLiao, touYingGuanLiJiaoSe, touYingWanJiaKeJianJiaoSe } from '../services/角色生成'
 import { anYongHuIdJuBeiNengLi } from '../middleware/管理员'
 import { 取角色所有者 } from '../services/消息'
 import { zhongXinQianMingMeiTiURL } from '../services/媒体存储'
@@ -52,11 +52,19 @@ luYou.get(
       const touYingJiaoSe = youYunYingNengLi
         ? touYingGuanLiJiaoSe(jiaoSe)
         : touYingWanJiaKeJianJiaoSe(jiaoSe)
+      const qianMingXinXi = await queBaoAiZiLiao(jiaoSeId, {
+        mbti_lei_xing: jiaoSe.mbti_lei_xing,
+        ming_zi: jiaoSe.ming_zi,
+        wei_xin_ming: jiaoSe.wei_xin_ming,
+        xing_ge: jiaoSe.xing_ge,
+      })
 
       return chengGongXiangYing(xiangYing, {
         jiao_se: {
           ...touYingJiaoSe,
           tou_xiang: zhongXinQianMingMeiTiURL(jiaoSe.tou_xiang, yongHu.用户ID) ?? '',
+          qian_ming: qianMingXinXi.qianMing,
+          qian_ming_gong_kai: qianMingXinXi.qianMingGongKai,
         },
         dang_an_zhuang_tai: {
           jie_guo_lei_xing: suoYouZhe.jie_ju_zhuang_tai,

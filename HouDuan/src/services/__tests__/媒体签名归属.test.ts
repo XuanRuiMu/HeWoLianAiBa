@@ -92,4 +92,17 @@ describe('媒体签名必须绑定用户归属', () => {
     expect(canShu.u).toBe(YongHu)
     expect(canShu.t).not.toBe('')
   })
+
+  it('归属校验 SQL 覆盖群消息与群头像的在群成员可见性', async () => {
+    const url = shengChengQianMingURL(SHA, YongHu)
+    const { e, u, t, s } = jieXiCanShu(url)
+    chaXunMock.mockResolvedValueOnce({ rows: [{ yi: 1 }], rowCount: 1 })
+    await expect(yanZhengQianMing(SHA, e, u, s, t)).resolves.toBe(true)
+    const sql = String(chaXunMock.mock.calls[0]?.[0] ?? '')
+    expect(sql).toContain('FROM "群消息" gm')
+    expect(sql).toContain('JOIN "群成员" cm')
+    expect(sql).toContain('FROM "群" q')
+    expect(sql).toContain('cm."状态" = \'在群\'')
+    expect(sql).toContain('gm."撤回" = FALSE')
+  })
 })

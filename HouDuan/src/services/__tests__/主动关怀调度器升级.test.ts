@@ -278,7 +278,7 @@ afterEach(() => {
 })
 
 describe('主动关怀调度器升级', () => {
-  it('发送成功后抢占48小时已发锁与单发闸门（NX），发完释放闸门只留48小时锁，存关怀原文、落通知并推送', async () => {
+  it('发送成功后抢占48小时已发锁与单发闸门（NX），发完释放闸门只留48小时锁，存关怀原文并推送（不再单独插通知）', async () => {
     const jiLu: 调用参数[] = []
     jiaMoXing('今天突然想起你，晚上记得吃饭', jiLu)
     const chengGong = await zhiXingGuanHuaiFaSong('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 25 * 3600 * 1000)
@@ -293,9 +293,7 @@ describe('主动关怀调度器升级', () => {
     const io = huoQuIoMock.mock.results[0].value as { to: ReturnType<typeof vi.fn> }
     expect(io.to).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111')
     const tongZhi = chaXunMock.mock.calls.find(([yuJu]) => String(yuJu).includes('INSERT INTO "通知"'))
-    expect(tongZhi).toBeDefined()
-    expect(tongZhi![1]).toEqual(['11111111-1111-4111-8111-111111111111', '来自 AI 的关心', '今天突然想起你，晚上记得吃饭'])
-    expect(String(tongZhi![0])).toContain('FALSE')
+    expect(tongZhi).toBeUndefined()
   })
 
   it('发送前复核静默不满足（用户已回归）时放弃且不占锁不发送', async () => {

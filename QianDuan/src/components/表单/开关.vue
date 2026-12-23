@@ -1,17 +1,19 @@
 <template>
-  <input
+  <SwitchRoot
     class="kaiguan"
-    type="checkbox"
-    role="switch"
-    :checked="模型值"
+    :class="{ 'kaiguan--kai': 模型值 }"
+    :model-value="模型值"
     :disabled="禁用"
-    :aria-checked="模型值"
     :aria-label="标签 || undefined"
-    @change="处理变更"
-  />
+    @update:model-value="chuLiGengXin"
+  >
+    <SwitchThumb class="kaiguan-qiu" />
+  </SwitchRoot>
 </template>
 
 <script setup lang="ts">
+import { SwitchRoot, SwitchThumb } from '@animate-ui/vue/primitives/reka-ui'
+
 withDefaults(
   defineProps<{
     模型值: boolean
@@ -26,63 +28,64 @@ withDefaults(
 
 const faChu = defineEmits<{ (shiJian: '更新:模型值', zhi: boolean): void }>()
 
-function 处理变更(事件: Event): void {
-  const 目标 = 事件.target as HTMLInputElement | null
-  faChu('更新:模型值', 目标 ? 目标.checked : false)
+function chuLiGengXin(zhi: boolean): void {
+  faChu('更新:模型值', zhi === true)
 }
 </script>
 
-<style scoped>
-.kaiguan {
-  appearance: none;
+<style>
+button.kaiguan[role='switch'] {
+  position: relative;
   flex: none;
+  display: inline-flex;
+  align-items: center;
   width: var(--kaiguan-kuan);
   height: var(--kaiguan-gao);
   margin: 0;
+  padding: 0;
   border: 1px solid var(--biankuang-yanse);
   border-radius: calc(var(--kaiguan-gao) / 2);
   background: var(--kaiguan-gui-dao);
-  position: relative;
   cursor: pointer;
   transition:
-    background-color var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun),
-    border-color var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
+    background-color var(--dongxiao-man) var(--quxian-biao-zhun),
+    border-color var(--dongxiao-man) var(--quxian-biao-zhun);
 }
 
-.kaiguan::before {
-  content: '';
+button.kaiguan[role='switch'][data-state='checked'] {
+  background: var(--kaiguan-gui-dao-kai);
+  border-color: var(--kaiguan-gui-dao-kai);
+}
+
+button.kaiguan[role='switch'] .kaiguan-qiu {
   position: absolute;
   top: var(--kaiguan-jianxi);
   left: var(--kaiguan-jianxi);
+  display: block;
   width: var(--kaiguan-qiu);
   height: var(--kaiguan-qiu);
   border-radius: 50%;
   background: var(--kaiguan-qiu-se);
-  transition: transform var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
+  box-shadow: var(--yinying-1);
+  pointer-events: none;
 }
 
-.kaiguan:checked {
-  background-color: var(--kaiguan-gui-dao-kai);
-  border-color: var(--kaiguan-gui-dao-kai);
+button.kaiguan[role='switch'][data-state='checked'] .kaiguan-qiu {
+  left: calc(var(--kaiguan-jianxi) + var(--kaiguan-tuodong));
 }
 
-.kaiguan:checked::before {
-  transform: translateX(var(--kaiguan-tuodong));
-}
-
-.kaiguan:focus-visible {
+button.kaiguan[role='switch']:focus-visible {
   outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
   outline-offset: var(--jujiao-huan-pian-yi);
 }
 
-.kaiguan:disabled {
+button.kaiguan[role='switch']:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kaiguan,
-  .kaiguan::before {
+  button.kaiguan[role='switch'] {
     transition: none;
   }
 }

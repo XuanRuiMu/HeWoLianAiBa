@@ -150,6 +150,7 @@ export function chuangJianSheBeiXinXi(yeMian: string): FanKuiSheBeiXinXi {
 
 export const 使用反馈仓库 = defineStore('反馈', () => {
   const tanChuangXianShi = ref(false)
+  const daiKaiBiaoQianYe = ref<'tiJiao' | 'woDe' | null>(null)
   const fuJianXiaoXi = ref<XiaoXiYinYongKuaiZhao[]>([])
   const biaoQingXuanZe = ref<BiaoQingBaoYinYongKuaiZhao[]>([])
   const tiJiaoZhong = ref(false)
@@ -228,12 +229,14 @@ export const 使用反馈仓库 = defineStore('反馈', () => {
     biaoQingXuanZe.value = []
   }
 
-  function daKaiFanKui(): void {
+  function daKaiFanKui(biaoQianYe: 'tiJiao' | 'woDe' = 'tiJiao'): void {
+    daiKaiBiaoQianYe.value = biaoQianYe
     tanChuangXianShi.value = true
   }
 
   function guanBiFanKui(): void {
     tanChuangXianShi.value = false
+    daiKaiBiaoQianYe.value = null
   }
 
   async function tiJiao(biaoDan: FanKuiTiJiao): Promise<string> {
@@ -325,6 +328,7 @@ export const 使用反馈仓库 = defineStore('反馈', () => {
 
   return {
     tanChuangXianShi,
+    daiKaiBiaoQianYe,
     fuJianXiaoXi,
     biaoQingXuanZe,
     tiJiaoZhong,

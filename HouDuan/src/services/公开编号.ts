@@ -1,7 +1,26 @@
+import { createHash } from 'node:crypto'
 import { 数据库 } from '../数据库'
 import { yanZhengUUID } from '../utils/验证'
 
 const JiaoSeBianHaoZhengZe = /^JS[0-9A-F]{16}$/
+
+export interface AiBianHaoXinXi {
+  mingZi?: string | null
+  mbti?: string | null
+  xingGe?: string | null
+}
+
+export function shengChengAiBianHao(jiaoSeId: string, xinXi: AiBianHaoXinXi = {}): string {
+  const yuan = [
+    'AI-BIANHAO',
+    jiaoSeId,
+    xinXi.mingZi ?? '',
+    xinXi.mbti ?? '',
+    xinXi.xingGe ?? '',
+  ].join('|')
+  const zhaiYao = createHash('md5').update(yuan).digest('hex').slice(0, 16).toUpperCase()
+  return `JS${zhaiYao}`
+}
 
 const HuanCunShangXian = 2000
 const HuanCunHaoMiao = 5 * 60 * 1000

@@ -21,35 +21,113 @@
       }"
       aria-hidden="true"
     >
-      <div class="jiang-ji-xing-kong" />
-      <div class="jiang-ji-yue-liang" />
-      <div class="jiang-ji-ji-guang jiang-ji-ji-guang--yi" />
-      <div class="jiang-ji-ji-guang jiang-ji-ji-guang--er" />
+      <div class="jiang-ji-ri-guang jiang-ji-ri-guang--yi jiang-ji-dong" />
+      <div class="jiang-ji-ri-guang jiang-ji-ri-guang--er jiang-ji-dong" />
+      <div class="jiang-ji-ji-guang jiang-ji-ji-guang--yi jiang-ji-dong" />
+      <div class="jiang-ji-ji-guang jiang-ji-ji-guang--er jiang-ji-dong" />
+      <div class="jiang-ji-ji-guang jiang-ji-ji-guang--san jiang-ji-dong" />
+      <div class="jiang-ji-xing-kong jiang-ji-dong" />
+      <div class="jiang-ji-xing-kong jiang-ji-xing-kong--shuo jiang-ji-dong" />
+      <div class="jiang-ji-liu-xing jiang-ji-dong" />
+      <div class="jiang-ji-yue-liang jiang-ji-dong" />
+      <div class="jiang-ji-yun-ceng jiang-ji-yun-ceng--yi jiang-ji-dong" />
+      <div class="jiang-ji-yun-ceng jiang-ji-yun-ceng--er jiang-ji-dong" />
+      <div class="jiang-ji-yun-ceng jiang-ji-yun-ceng--san jiang-ji-dong" />
       <svg
-        class="jiang-ji-di-ping"
+        class="jiang-ji-di-ping jiang-ji-dong"
         viewBox="0 0 1440 220"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="cao-di-jiang-ji-yuan-shan" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#3d2168" />
-            <stop offset="1" stop-color="#160b26" />
+          <linearGradient id="cao-di-jiang-ji-ye-yuan" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#2a2058" />
+            <stop offset="1" stop-color="#151034" />
           </linearGradient>
-          <linearGradient id="cao-di-jiang-ji-jin-shan" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#2a1547" />
-            <stop offset="1" stop-color="#0d0718" />
+          <linearGradient id="cao-di-jiang-ji-ye-jin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1c1640" />
+            <stop offset="1" stop-color="#0b0820" />
+          </linearGradient>
+          <linearGradient id="cao-di-jiang-ji-ye-shan-ji" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#f26ca7" stop-opacity="0" />
+            <stop offset="0.35" stop-color="#f26ca7" stop-opacity="0.55" />
+            <stop offset="0.68" stop-color="#4f7cff" stop-opacity="0.6" />
+            <stop offset="1" stop-color="#4f7cff" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="cao-di-jiang-ji-ri-yuan" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#b7c6f5" />
+            <stop offset="1" stop-color="#9fb4f2" />
+          </linearGradient>
+          <linearGradient id="cao-di-jiang-ji-ri-jin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#f3c6d8" />
+            <stop offset="1" stop-color="#e7a9c4" />
+          </linearGradient>
+          <linearGradient id="cao-di-jiang-ji-ri-shan-ji" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+            <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.85" />
+            <stop offset="0.68" stop-color="#a0c4ff" stop-opacity="0.85" />
+            <stop offset="1" stop-color="#a0c4ff" stop-opacity="0" />
           </linearGradient>
         </defs>
-        <path
-          d="M0 118 C 180 58 330 148 520 102 C 720 54 900 132 1100 90 C 1250 60 1360 100 1440 82 L 1440 220 L 0 220 Z"
-          fill="url(#cao-di-jiang-ji-yuan-shan)"
-        />
-        <path
-          d="M0 162 C 220 122 400 192 640 152 C 880 112 1100 182 1440 142 L 1440 220 L 0 220 Z"
-          fill="url(#cao-di-jiang-ji-jin-shan)"
-        />
+        <g class="jiang-ji-ye-shan">
+          <path
+            d="M0 122 C 140 78 260 104 400 84 C 560 60 690 118 860 96 C 1020 76 1160 118 1300 96 C 1360 86 1400 94 1440 84 L 1440 220 L 0 220 Z"
+            fill="url(#cao-di-jiang-ji-ye-yuan)"
+          />
+          <path
+            d="M0 122 C 140 78 260 104 400 84 C 560 60 690 118 860 96 C 1020 76 1160 118 1300 96 C 1360 86 1400 94 1440 84"
+            fill="none"
+            stroke="url(#cao-di-jiang-ji-ye-shan-ji)"
+            stroke-width="1.5"
+            vector-effect="non-scaling-stroke"
+          />
+          <path
+            d="M0 168 C 150 140 290 176 450 156 C 640 132 800 176 980 158 C 1160 140 1300 172 1440 150 L 1440 220 L 0 220 Z"
+            fill="url(#cao-di-jiang-ji-ye-jin)"
+          />
+          <path
+            d="M0 168 C 150 140 290 176 450 156 C 640 132 800 176 980 158 C 1160 140 1300 172 1440 150"
+            fill="none"
+            stroke="url(#cao-di-jiang-ji-ye-shan-ji)"
+            stroke-width="1"
+            stroke-opacity="0.55"
+            vector-effect="non-scaling-stroke"
+          />
+        </g>
+        <g class="jiang-ji-ri-shan">
+          <path
+            d="M0 132 C 160 92 300 122 470 100 C 650 76 820 126 1010 104 C 1180 84 1320 116 1440 98 L 1440 220 L 0 220 Z"
+            fill="url(#cao-di-jiang-ji-ri-yuan)"
+          />
+          <path
+            d="M0 132 C 160 92 300 122 470 100 C 650 76 820 126 1010 104 C 1180 84 1320 116 1440 98"
+            fill="none"
+            stroke="url(#cao-di-jiang-ji-ri-shan-ji)"
+            stroke-width="1.5"
+            vector-effect="non-scaling-stroke"
+          />
+          <path
+            d="M0 174 C 170 148 330 182 520 162 C 720 140 900 182 1090 164 C 1260 148 1360 172 1440 158 L 1440 220 L 0 220 Z"
+            fill="url(#cao-di-jiang-ji-ri-jin)"
+          />
+          <path
+            d="M0 174 C 170 148 330 182 520 162 C 720 140 900 182 1090 164 C 1260 148 1360 172 1440 158"
+            fill="none"
+            stroke="url(#cao-di-jiang-ji-ri-shan-ji)"
+            stroke-width="1"
+            stroke-opacity="0.7"
+            vector-effect="non-scaling-stroke"
+          />
+        </g>
       </svg>
+      <div class="jiang-ji-fu-guang jiang-ji-fu-guang--fen jiang-ji-fu-guang--yi jiang-ji-dong" />
+      <div class="jiang-ji-fu-guang jiang-ji-fu-guang--lan jiang-ji-fu-guang--er jiang-ji-dong" />
+      <div class="jiang-ji-fu-guang jiang-ji-fu-guang--fen jiang-ji-fu-guang--san jiang-ji-dong" />
+      <div class="jiang-ji-fu-guang jiang-ji-fu-guang--lan jiang-ji-fu-guang--si jiang-ji-dong" />
+      <div class="jiang-ji-fu-guang jiang-ji-fu-guang--fen jiang-ji-fu-guang--wu jiang-ji-dong" />
+      <div class="jiang-ji-fu-guang jiang-ji-fu-guang--lan jiang-ji-fu-guang--liu jiang-ji-dong" />
+      <div class="jiang-ji-wu-qi jiang-ji-dong" />
+      <div class="jiang-ji-an-jiao" />
       <div class="jiang-ji-zao-dian" />
     </div>
     <iframe
@@ -63,6 +141,7 @@
       @load="beiJingYiJiaZai"
       @error="chuLiBeiJingJiaZaiShiBai"
     ></iframe>
+    <BeiJingFenWeiZhao :qian-se="shiQianSe" :zan-ting="!shiYongCaoDiBeiJing" />
     <div v-if="beiJingShiBai" class="cao-di-jia-zai-shi-bai" role="status">
       {{ huoQuFanYi('caoDi', 'jiaZaiShiBai') }}
     </div>
@@ -89,6 +168,7 @@ import ShiShiRiZhi from '@/components/实时日志.vue'
 import DuanWangHengFu from '@/components/断网横幅.vue'
 import YeMianGuoDuZaiRu from '@/components/页面过渡载入.vue'
 import FanKuiTanChuang from '@/components/意见反馈/反馈弹窗.vue'
+import BeiJingFenWeiZhao from '@/components/背景氛围罩.vue'
 import { 使用用户仓库 } from '@/stores/用户'
 import { 使用聊天仓库 } from '@/stores/聊天'
 import { chuFaCuoWuShangBao } from '@/utils/错误上报'
@@ -875,12 +955,34 @@ onBeforeUnmount(() => {
 }
 
 .cao-di-jiang-ji {
+  --jiang-ji-shuo-xing-zhouqi: calc(11s);
+  --jiang-ji-shuo-xing-yanchi: calc(-4s);
+  --jiang-ji-liu-xing-zhouqi: calc(14s);
+  --jiang-ji-liu-xing-yanchi: calc(6s);
+  --jiang-ji-ji-guang-san-zhouqi: calc(30s);
+  --jiang-ji-ji-guang-san-yanchi: calc(-11s);
+  --jiang-ji-fu-guang-zhouqi: calc(22s);
+  --jiang-ji-fu-guang-yanchi: calc(-6s);
+  --jiang-ji-fu-guang-yanchi-er: calc(-15s);
+  --jiang-ji-ri-guang-zhouqi: calc(16s);
+  --jiang-ji-ri-guang-yanchi: calc(-5s);
+  --jiang-ji-yun-yi-zhouqi: calc(52s);
+  --jiang-ji-yun-yi-yanchi: calc(-8s);
+  --jiang-ji-yun-er-zhouqi: calc(44s);
+  --jiang-ji-yun-er-yanchi: calc(-20s);
+  --jiang-ji-yun-san-zhouqi: calc(60s);
+  --jiang-ji-yun-san-yanchi: calc(-32s);
+  --jiang-ji-hua-ban-zhouqi: calc(24s);
+  --jiang-ji-hua-ban-yanchi: calc(-7s);
+  --jiang-ji-hua-ban-yanchi-er: calc(-16s);
+  --jiang-ji-wu-qi-zhouqi: calc(18s);
+  --jiang-ji-wu-qi-yanchi: calc(-6s);
   position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(180deg, #050814 0%, #0b1028 34%, #191036 66%, #221040 100%);
+  background: linear-gradient(180deg, #070b1f 0%, #101a3d 34%, #2b2459 62%, #5a3a73 84%, #8a4a76 100%);
   opacity: 1;
   transition: opacity 0.9s ease;
 }
@@ -890,38 +992,35 @@ onBeforeUnmount(() => {
   transition: opacity 0.9s ease 0.8s;
 }
 
-.jiang-ji-xing-kong {
-  position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 1px, transparent 1.6px),
-    radial-gradient(circle, rgba(200, 220, 255, 0.55) 0 1px, transparent 1.5px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.38) 0 1.5px, transparent 2px);
-  background-size:
-    240px 200px,
-    320px 280px,
-    460px 360px;
-  background-position:
-    20px 30px,
-    140px 110px,
-    60px 200px;
-  opacity: 0.5;
-  animation: jiang-ji-xing-guang 7s ease-in-out infinite alternate;
+.jiang-ji-ri-guang,
+.jiang-ji-yun-ceng,
+.jiang-ji-wu-qi {
+  display: none;
 }
 
-.jiang-ji-yue-liang {
+.jiang-ji-ri-guang {
   position: absolute;
-  top: 12%;
-  right: 13%;
-  width: clamp(68px, 8vw, 108px);
-  aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #fdf6e3 0%, #eadfc4 56%, #cdbb96 100%);
-  box-shadow:
-    0 0 28px rgba(253, 246, 227, 0.42),
-    0 0 90px rgba(210, 190, 255, 0.28),
-    0 0 180px rgba(168, 140, 255, 0.18);
-  animation: jiang-ji-yue-liang-hu-xi 9s ease-in-out infinite alternate;
+  filter: blur(72px);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.jiang-ji-ri-guang--yi {
+  top: -8%;
+  right: -10%;
+  width: 56vw;
+  height: 56vw;
+  background: radial-gradient(circle, rgba(255, 236, 201, 0.55), transparent 66%);
+}
+
+.jiang-ji-ri-guang--er {
+  left: -20%;
+  top: 16%;
+  width: 60vw;
+  height: 58vh;
+  background: radial-gradient(circle, rgba(255, 204, 226, 0.42), transparent 68%);
+  filter: blur(80px);
 }
 
 .jiang-ji-ji-guang {
@@ -937,15 +1036,224 @@ onBeforeUnmount(() => {
 .jiang-ji-ji-guang--yi {
   left: -22%;
   top: -16%;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.6), transparent 66%);
+  background: radial-gradient(circle, rgba(79, 124, 255, 0.55), transparent 66%);
 }
 
 .jiang-ji-ji-guang--er {
   right: -26%;
   top: 12%;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.38), transparent 66%);
+  background: radial-gradient(circle, rgba(242, 108, 167, 0.42), transparent 66%);
   animation-duration: 24s;
   animation-delay: -7s;
+}
+
+.jiang-ji-ji-guang--san {
+  left: 16%;
+  bottom: -24%;
+  width: 76vw;
+  height: 56vh;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.3), transparent 66%);
+  animation-duration: var(--jiang-ji-ji-guang-san-zhouqi);
+  animation-delay: var(--jiang-ji-ji-guang-san-yanchi);
+}
+
+.jiang-ji-xing-kong {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, rgba(255, 240, 248, 0.85) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgba(196, 231, 255, 0.6) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(255, 240, 248, 0.55) 0 1.5px, transparent 2px);
+  background-size:
+    220px 180px,
+    300px 260px,
+    460px 380px;
+  background-position:
+    24px 30px,
+    150px 120px,
+    70px 220px;
+  opacity: 0.78;
+  animation: jiang-ji-xing-guang 7s ease-in-out infinite alternate;
+}
+
+.jiang-ji-xing-kong--shuo {
+  background-image:
+    radial-gradient(circle, rgba(255, 246, 251, 0.95) 0 1.5px, transparent 2.6px),
+    radial-gradient(circle, rgba(196, 231, 255, 0.85) 0 1.5px, transparent 2.8px),
+    radial-gradient(circle, rgba(242, 108, 167, 0.7) 0 1.2px, transparent 2.4px);
+  background-size:
+    360px 420px,
+    520px 480px,
+    640px 560px;
+  background-position:
+    40px 60px,
+    260px 200px,
+    180px 340px;
+  opacity: 0.85;
+  animation-name: jiang-ji-xing-shuo;
+  animation-duration: var(--jiang-ji-shuo-xing-zhouqi);
+  animation-delay: var(--jiang-ji-shuo-xing-yanchi);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.jiang-ji-liu-xing {
+  position: absolute;
+  top: 12%;
+  left: 14%;
+  width: 170px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 240, 248, 0), rgba(255, 240, 248, 0.9) 72%, #ffffff 100%);
+  box-shadow: 0 0 10px rgba(242, 108, 167, 0.55);
+  opacity: 0;
+  transform: rotate(24deg);
+  animation-name: jiang-ji-liu-xing-luo;
+  animation-duration: var(--jiang-ji-liu-xing-zhouqi);
+  animation-delay: var(--jiang-ji-liu-xing-yanchi);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+
+.jiang-ji-yue-liang {
+  position: absolute;
+  top: 12%;
+  right: 13%;
+  width: clamp(68px, 8vw, 108px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff6fb 0%, #ffd9ec 52%, #f5a3c7 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 0 28px rgba(255, 214, 236, 0.55),
+    0 0 90px rgba(242, 108, 167, 0.35),
+    0 0 180px rgba(79, 124, 255, 0.28);
+  animation: jiang-ji-yue-liang-hu-xi 9s ease-in-out infinite alternate;
+}
+
+.jiang-ji-yun-ceng {
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(16px);
+  opacity: 0.78;
+  animation-name: jiang-ji-yun-piao;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.jiang-ji-yun-ceng--yi {
+  top: 15%;
+  left: 6%;
+  width: 280px;
+  height: 74px;
+  background:
+    radial-gradient(ellipse at 32% 62%, rgba(255, 255, 255, 0.98), transparent 62%),
+    radial-gradient(ellipse at 66% 44%, rgba(255, 232, 242, 0.92), transparent 64%),
+    radial-gradient(ellipse at 50% 72%, rgba(206, 228, 255, 0.88), transparent 66%);
+  animation-duration: var(--jiang-ji-yun-yi-zhouqi);
+  animation-delay: var(--jiang-ji-yun-yi-yanchi);
+}
+
+.jiang-ji-yun-ceng--er {
+  top: 30%;
+  right: 4%;
+  width: 330px;
+  height: 86px;
+  background:
+    radial-gradient(ellipse at 36% 58%, rgba(255, 255, 255, 0.95), transparent 62%),
+    radial-gradient(ellipse at 68% 46%, rgba(255, 222, 236, 0.9), transparent 64%),
+    radial-gradient(ellipse at 48% 74%, rgba(196, 222, 255, 0.86), transparent 66%);
+  opacity: 0.7;
+  animation-duration: var(--jiang-ji-yun-er-zhouqi);
+  animation-delay: var(--jiang-ji-yun-er-yanchi);
+}
+
+.jiang-ji-yun-ceng--san {
+  top: 7%;
+  left: 42%;
+  width: 200px;
+  height: 56px;
+  background:
+    radial-gradient(ellipse at 34% 60%, rgba(255, 255, 255, 0.94), transparent 64%),
+    radial-gradient(ellipse at 64% 48%, rgba(255, 228, 240, 0.88), transparent 66%),
+    radial-gradient(ellipse at 50% 74%, rgba(202, 226, 255, 0.84), transparent 68%);
+  opacity: 0.64;
+  animation-duration: var(--jiang-ji-yun-san-zhouqi);
+  animation-delay: var(--jiang-ji-yun-san-yanchi);
+}
+
+.jiang-ji-fu-guang {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.5;
+  will-change: transform, opacity;
+  animation-name: jiang-ji-fu-guang-piao;
+  animation-duration: var(--jiang-ji-fu-guang-zhouqi);
+  animation-delay: var(--jiang-ji-fu-guang-yanchi);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.jiang-ji-fu-guang--fen {
+  background: radial-gradient(circle, rgba(255, 222, 240, 0.95) 0%, rgba(242, 108, 167, 0.62) 46%, transparent 72%);
+  box-shadow: 0 0 12px rgba(242, 108, 167, 0.45);
+}
+
+.jiang-ji-fu-guang--lan {
+  background: radial-gradient(circle, rgba(220, 236, 255, 0.95) 0%, rgba(79, 124, 255, 0.58) 46%, transparent 72%);
+  box-shadow: 0 0 12px rgba(79, 124, 255, 0.4);
+}
+
+.jiang-ji-fu-guang--yi {
+  left: 9%;
+  top: 34%;
+  width: 10px;
+  height: 10px;
+}
+
+.jiang-ji-fu-guang--er {
+  left: 24%;
+  top: 66%;
+  width: 14px;
+  height: 14px;
+  animation-delay: var(--jiang-ji-fu-guang-yanchi-er);
+  animation-direction: alternate-reverse;
+}
+
+.jiang-ji-fu-guang--san {
+  left: 46%;
+  top: 22%;
+  width: 8px;
+  height: 8px;
+}
+
+.jiang-ji-fu-guang--si {
+  left: 68%;
+  top: 58%;
+  width: 12px;
+  height: 12px;
+  animation-delay: var(--jiang-ji-fu-guang-yanchi-er);
+  animation-direction: alternate-reverse;
+}
+
+.jiang-ji-fu-guang--wu {
+  left: 82%;
+  top: 30%;
+  width: 9px;
+  height: 9px;
+}
+
+.jiang-ji-fu-guang--liu {
+  left: 58%;
+  top: 76%;
+  width: 11px;
+  height: 11px;
+  animation-delay: var(--jiang-ji-fu-guang-yanchi-er);
+  animation-direction: alternate-reverse;
 }
 
 .jiang-ji-di-ping {
@@ -958,51 +1266,195 @@ onBeforeUnmount(() => {
   animation: jiang-ji-di-ping-hu-xi 12s ease-in-out infinite alternate;
 }
 
+.jiang-ji-ri-shan {
+  display: none;
+}
+
+.jiang-ji-wu-qi {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 42vh;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 238, 244, 0.32) 46%, rgba(255, 226, 210, 0.55) 100%);
+  animation-name: jiang-ji-wu-qi-piao;
+  animation-duration: var(--jiang-ji-wu-qi-zhouqi);
+  animation-delay: var(--jiang-ji-wu-qi-yanchi);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
+.jiang-ji-an-jiao {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(4, 6, 18, 0.45) 100%);
+}
+
 .jiang-ji-zao-dian {
   position: absolute;
   inset: 0;
   background-image: url('/grass-bg/noise2.png');
   background-size: 320px;
-  opacity: 0.1;
+  opacity: 0.08;
   mix-blend-mode: soft-light;
 }
 
 .cao-di-jiang-ji.is-light {
-  background: linear-gradient(180deg, #bfe0f7 0%, #dcebf3 36%, #f4e8cf 68%, #e7ca92 100%);
+  background: linear-gradient(180deg, #bbd7ff 0%, #d7e8ff 28%, #f6e3f3 58%, #ffd1e0 82%, #ffe2d2 100%);
 }
 
 .cao-di-jiang-ji.is-light .jiang-ji-xing-kong,
-.cao-di-jiang-ji.is-light .jiang-ji-ji-guang,
-.cao-di-jiang-ji.is-light .jiang-ji-di-ping {
+.cao-di-jiang-ji.is-light .jiang-ji-liu-xing,
+.cao-di-jiang-ji.is-light .jiang-ji-ji-guang {
   display: none;
 }
 
+.cao-di-jiang-ji.is-light .jiang-ji-ri-guang,
+.cao-di-jiang-ji.is-light .jiang-ji-yun-ceng,
+.cao-di-jiang-ji.is-light .jiang-ji-wu-qi {
+  display: block;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-ri-guang {
+  animation-name: jiang-ji-ri-guang-hu-xi;
+  animation-duration: var(--jiang-ji-ri-guang-zhouqi);
+  animation-delay: var(--jiang-ji-ri-guang-yanchi);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+
 .cao-di-jiang-ji.is-light .jiang-ji-yue-liang {
-  background: radial-gradient(circle at 38% 34%, #fffdf2 0%, #ffe6a8 54%, #ffc35c 100%);
+  background: radial-gradient(circle at 40% 36%, #fffdf7 0%, #ffe9c9 52%, #ffc9a8 100%);
   box-shadow:
-    0 0 28px rgba(255, 220, 140, 0.55),
-    0 0 90px rgba(255, 210, 120, 0.35),
-    0 0 180px rgba(255, 200, 100, 0.22);
+    0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 0 34px rgba(255, 233, 201, 0.75),
+    0 0 110px rgba(255, 196, 210, 0.45),
+    0 0 190px rgba(150, 190, 255, 0.32);
   animation: none;
 }
 
-.cao-di-jiang-ji.is-yin-cang .jiang-ji-xing-kong,
-.cao-di-jiang-ji.is-yin-cang .jiang-ji-yue-liang,
-.cao-di-jiang-ji.is-yin-cang .jiang-ji-ji-guang,
-.cao-di-jiang-ji.is-yin-cang .jiang-ji-di-ping,
-.cao-di-jiang-ji.is-zan-ting .jiang-ji-xing-kong,
-.cao-di-jiang-ji.is-zan-ting .jiang-ji-yue-liang,
-.cao-di-jiang-ji.is-zan-ting .jiang-ji-ji-guang,
-.cao-di-jiang-ji.is-zan-ting .jiang-ji-di-ping {
+.cao-di-jiang-ji.is-light .jiang-ji-ye-shan {
+  display: none;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-ri-shan {
+  display: block;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang {
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, rgba(255, 224, 238, 0.95), rgba(245, 139, 176, 0.78));
+  box-shadow: none;
+  opacity: 0.72;
+  animation-name: jiang-ji-hua-ban-piao;
+  animation-duration: var(--jiang-ji-hua-ban-zhouqi);
+  animation-delay: var(--jiang-ji-hua-ban-yanchi);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--er,
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--si,
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--liu {
+  animation-delay: var(--jiang-ji-hua-ban-yanchi-er);
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--yi {
+  left: 12%;
+  top: -6%;
+  width: 14px;
+  height: 10px;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--er {
+  left: 34%;
+  top: -10%;
+  width: 12px;
+  height: 9px;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--san {
+  left: 56%;
+  top: -4%;
+  width: 15px;
+  height: 11px;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--si {
+  left: 74%;
+  top: -8%;
+  width: 12px;
+  height: 9px;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--wu {
+  left: 88%;
+  top: -5%;
+  width: 13px;
+  height: 10px;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-fu-guang--liu {
+  display: none;
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-an-jiao {
+  background: radial-gradient(120% 95% at 50% 40%, transparent 62%, rgba(243, 176, 196, 0.28) 100%);
+}
+
+.cao-di-jiang-ji.is-light .jiang-ji-zao-dian {
+  opacity: 0.05;
+}
+
+.cao-di-jiang-ji.is-yin-cang .jiang-ji-dong,
+.cao-di-jiang-ji.is-zan-ting .jiang-ji-dong {
   animation-play-state: paused;
 }
 
 @keyframes jiang-ji-xing-guang {
   from {
-    opacity: 0.34;
+    opacity: 0.42;
   }
   to {
-    opacity: 0.62;
+    opacity: 0.82;
+  }
+}
+
+@keyframes jiang-ji-xing-shuo {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+@keyframes jiang-ji-liu-xing-luo {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(24deg) scaleX(0.4);
+  }
+  2% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+    transform: translate3d(36px, 16px, 0) rotate(24deg) scaleX(1);
+  }
+  12% {
+    opacity: 0.9;
+    transform: translate3d(320px, 142px, 0) rotate(24deg) scaleX(1);
+  }
+  16% {
+    opacity: 0;
+    transform: translate3d(430px, 191px, 0) rotate(24deg) scaleX(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(430px, 191px, 0) rotate(24deg) scaleX(0.5);
   }
 }
 
@@ -1010,16 +1462,18 @@ onBeforeUnmount(() => {
   from {
     transform: scale(1);
     box-shadow:
-      0 0 28px rgba(253, 246, 227, 0.38),
-      0 0 90px rgba(210, 190, 255, 0.24),
-      0 0 180px rgba(168, 140, 255, 0.14);
+      0 0 0 1px rgba(255, 255, 255, 0.18),
+      0 0 28px rgba(255, 214, 236, 0.45),
+      0 0 90px rgba(242, 108, 167, 0.28),
+      0 0 180px rgba(79, 124, 255, 0.22);
   }
   to {
     transform: scale(1.04);
     box-shadow:
-      0 0 36px rgba(253, 246, 227, 0.52),
-      0 0 110px rgba(210, 190, 255, 0.34),
-      0 0 210px rgba(168, 140, 255, 0.22);
+      0 0 0 1px rgba(255, 255, 255, 0.24),
+      0 0 38px rgba(255, 214, 236, 0.62),
+      0 0 112px rgba(242, 108, 167, 0.42),
+      0 0 210px rgba(79, 124, 255, 0.34);
   }
 }
 
@@ -1032,12 +1486,96 @@ onBeforeUnmount(() => {
   }
 }
 
+@keyframes jiang-ji-ri-guang-hu-xi {
+  from {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes jiang-ji-yun-piao {
+  from {
+    transform: translate3d(-4%, 0, 0);
+  }
+  to {
+    transform: translate3d(4%, 0, 0);
+  }
+}
+
+@keyframes jiang-ji-fu-guang-piao {
+  from {
+    opacity: 0.28;
+    transform: translate3d(0, 14px, 0) scale(0.85);
+  }
+  to {
+    opacity: 0.62;
+    transform: translate3d(18px, -46px, 0) scale(1.15);
+  }
+}
+
+@keyframes jiang-ji-hua-ban-piao {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.68;
+    transform: translate3d(7vw, 42vh, 0) rotate(170deg);
+  }
+  88% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-4vw, 92vh, 0) rotate(330deg);
+  }
+}
+
 @keyframes jiang-ji-di-ping-hu-xi {
   from {
     transform: translateX(-1.2%);
   }
   to {
     transform: translateX(1.2%);
+  }
+}
+
+@keyframes jiang-ji-wu-qi-piao {
+  from {
+    opacity: 0.55;
+    transform: translate3d(0, 2%, 0);
+  }
+  to {
+    opacity: 0.9;
+    transform: translate3d(0, -2%, 0);
+  }
+}
+
+@media (max-width: 767px) {
+  .jiang-ji-liu-xing {
+    display: none;
+  }
+
+  .jiang-ji-fu-guang--si,
+  .jiang-ji-fu-guang--wu,
+  .jiang-ji-fu-guang--liu {
+    display: none;
+  }
+
+  .jiang-ji-yun-ceng--san,
+  .cao-di-jiang-ji.is-light .jiang-ji-yun-ceng--san {
+    display: none;
+  }
+
+  .jiang-ji-ji-guang {
+    filter: blur(56px);
   }
 }
 
@@ -1050,11 +1588,8 @@ onBeforeUnmount(() => {
     transition: none;
   }
 
-  .jiang-ji-xing-kong,
-  .jiang-ji-yue-liang,
-  .jiang-ji-ji-guang,
-  .jiang-ji-di-ping {
-    animation: none;
+  .jiang-ji-dong {
+    animation: none !important;
   }
 }
 </style>

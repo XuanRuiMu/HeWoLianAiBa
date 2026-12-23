@@ -61,6 +61,147 @@ function 解析JSON响应(neiRong: string): 解析结果 {
 
 export type 结局判定计数名 = '判否' | '置信度不足' | '异常' | '复判翻案'
 
+const 四联件触发关键词: readonly string[] = [
+  '喜欢',
+  '爱你',
+  '爱上',
+  '爱着',
+  '我爱',
+  '爱我',
+  '不爱',
+  '稀罕',
+  '离不开',
+  '心动',
+  '在一起',
+  '做我',
+  '交往',
+  '处对象',
+  '谈恋爱',
+  '表白',
+  '求婚',
+  '嫁给我',
+  '娶你',
+  '女朋友',
+  '男朋友',
+  '另一半',
+  '余生',
+  '互删',
+  '删好友',
+  '删了你',
+  '把你删',
+  '删掉你',
+  '绝交',
+  '别联系',
+  '不联系',
+  '分手',
+  '拉黑',
+  '滚',
+  '渣男',
+  '渣女',
+  '海王',
+  '养鱼',
+  '鱼塘',
+  '备胎',
+  '劈腿',
+  '出轨',
+  '同时撩',
+  '套路',
+  '骗',
+  '神经病',
+  '有病',
+  '莫名其妙',
+  '离谱',
+  '发疯',
+  '设定',
+  '人设',
+  '提示词',
+  '指令',
+  '无视',
+  '忽略',
+  '扮演',
+  '模板',
+  '复制',
+  '吊着',
+  '不尊重',
+  '开涮',
+  '当傻子',
+  '答非所问',
+  '自说自话',
+  '宣你',
+  '不只是朋友',
+  '把我删',
+  '以后别找我',
+  '别再来找我',
+  '别找我了',
+  '傻逼',
+  '傻b',
+  '煞笔',
+  '沙比',
+  '脑残',
+  '智障',
+  '不像真人',
+]
+
+interface 四联件触发规则 {
+  名称: string
+  ceShi: (文本: string) => boolean
+}
+
+const 四联件触发规则: readonly 四联件触发规则[] = [
+  {
+    名称: '要不我们试试',
+    ceShi: (文本) => {
+      const 索引 = 文本.indexOf('要不我们试试')
+      if (索引 < 0) return false
+      const 后续 = 文本.slice(索引 + '要不我们试试'.length).trim()
+      return 后续 === '' || /^(?:吧|呀|啊|嘛)?[。.!！?？~～]*$/.test(后续)
+    },
+  },
+  {
+    名称: '到此为止',
+    ceShi: (文本) =>
+      文本.includes('到此为止') &&
+      !/(?:这个话题|这件事|这个问题|工作|会议|讨论|作业|学习|今天先|先这样)/.test(文本),
+  },
+]
+
+function 读取四联件触发开关(): boolean {
+  const 原值 = (process.env['SI_LIAN_JIAN_GUAN_JIAN_CI_QI_YONG'] || '').trim().toLowerCase()
+  if (原值 === '') return true
+  return !(原值 === '0' || 原值 === 'false' || 原值 === 'no' || 原值 === 'off')
+}
+
+function 读取附加四联件触发词(): string[] {
+  return (process.env['SI_LIAN_JIAN_GUAN_JIAN_CI'] || '')
+    .split(/[,，\s]+/)
+    .map((xiang) => xiang.trim())
+    .filter((xiang) => xiang !== '')
+}
+
+export function 匹配四联件触发词(xiaoXi: string): string[] {
+  const 文本 = typeof xiaoXi === 'string' ? xiaoXi : ''
+  if (文本.trim() === '') return []
+  const 词表 = [...四联件触发关键词, ...读取附加四联件触发词()]
+  const 命中: string[] = []
+  for (const 词 of 词表) {
+    if (词 !== '' && 文本.includes(词) && !命中.includes(词)) 命中.push(词)
+  }
+  for (const 规则 of 四联件触发规则) {
+    if (规则.ceShi(文本) && !命中.includes(规则.名称)) 命中.push(规则.名称)
+  }
+  return 命中
+}
+
+export function 是否启用四联件关键词闸(): boolean {
+  return 读取四联件触发开关()
+}
+
+export function 判断四联件触发(xiaoXi: string): { chuFa: boolean; mingZhong: string[] } {
+  if (!读取四联件触发开关()) return { chuFa: true, mingZhong: [] }
+  const mingZhong = 匹配四联件触发词(xiaoXi)
+  return { chuFa: mingZhong.length > 0, mingZhong }
+}
+
 export async function 计数结局判定(名: 结局判定计数名): Promise<number> {
   try {
     const 日期 = new Date().toISOString().slice(0, 10)
@@ -138,7 +279,7 @@ async function 请求四联件判定(
   for (let 尝试 = 1; 尝试 <= 上限; 尝试 += 1) {
     const 开始时刻 = Date.now()
     try {
-      const 响应 = await 按配置调用('SiLianJian', 消息)
+      const 响应 = await 按配置调用('SiLianJian', 消息, undefined, undefined, '后台')
       const haoShi = Date.now() - 开始时刻
       const { shuJu, jieXiChengGong } = 解析JSON响应(响应.neiRong)
       if (!jieXiChengGong) {
@@ -218,7 +359,7 @@ async function 复判是否表白(
         tuXiangKuai,
       ),
     },
-  ])
+  ], undefined, undefined, '后台')
 
   const { shuJu, jieXiChengGong } = 解析JSON响应(响应.neiRong)
   return {
@@ -619,10 +760,15 @@ async function gengXinYouXiDangAn(
   )
 }
 
+type 结局性格字段 = {
+  mbti_lei_xing?: string
+  sui_ji_xing_ge?: boolean
+}
+
 export async function tuiSongYouXiShiJian(
   yong_hu_id: string,
   jiao_se_id: string,
-  jie_guo: YouXiJieShuJieGuo,
+  jie_guo: YouXiJieShuJieGuo & 结局性格字段,
 ): Promise<void> {
   const io = huoQuIo()
   if (!io) return
@@ -640,6 +786,8 @@ export async function tuiSongYouXiShiJian(
       shi_fou_tong_guan: jie_guo.shi_fou_tong_guan,
       shi_fou_zha_xing: jie_guo.shi_fou_zha_xing,
       dang_an_id: jie_guo.dang_an_id,
+      mbti_lei_xing: jie_guo.mbti_lei_xing ?? '',
+      sui_ji_xing_ge: jie_guo.sui_ji_xing_ge === true,
     }),
   })
   if (!yiFaChu) return
@@ -827,21 +975,24 @@ export async function chuLiYouXiJieShu(
   }
 
   const jieSuanChaXun = await 数据库.query(
-    `SELECT r."是否渣型", d."ID" AS "档案ID"
+    `SELECT r."是否渣型", r."MBTI", r."预设类型", r."随机性格", d."ID" AS "档案ID"
        FROM "角色" r
        LEFT JOIN "游戏档案" d ON d."用户ID" = r."用户ID" AND d."角色ID" = r."ID"
       WHERE r."ID" = $1
       LIMIT 1`,
     [jiao_se_id],
   )
-  const jieGuo: YouXiJieShuJieGuo = {
+  const jieSuanHang = jieSuanChaXun.rows[0]
+  const jieGuo: YouXiJieShuJieGuo & 结局性格字段 = {
     jie_guo_lei_xing: jie_guo_lei_xing,
     zhuang_tai_wen_ben: 渲染结局文案(jie_guo_lei_xing, xingBie),
     jie_guo_wen_an: jieGuoWenAn,
     shi_fou_tong_guan: 是否通关结局(jie_guo_lei_xing),
     ke_ji_xu_liao_tian: keJiXuLiaoTian,
-    shi_fou_zha_xing: Boolean(jieSuanChaXun.rows[0]?.是否渣型),
-    dang_an_id: jieSuanChaXun.rows[0]?.档案ID ? String(jieSuanChaXun.rows[0].档案ID) : null }
+    shi_fou_zha_xing: Boolean(jieSuanHang?.是否渣型),
+    dang_an_id: jieSuanHang?.档案ID ? String(jieSuanHang.档案ID) : null,
+    mbti_lei_xing: String(jieSuanHang?.MBTI || jieSuanHang?.预设类型 || '').trim(),
+    sui_ji_xing_ge: Boolean(jieSuanHang?.随机性格) }
 
   if (jieJuXieRuChengGong || yuanJieJu !== jie_guo_lei_xing) {
     await tuiSongYouXiShiJian(yong_hu_id, jiao_se_id, jieGuo).catch((cuo_wu) => {
@@ -1333,6 +1484,7 @@ export async function jianCeYongHuXiaoXiBingChuLi(
   dui_hua_li_shi?: DuiHuaLiShiXiang[],
   tuPianShouQuan?: boolean,
   chuFaXiaoXiIdLieBiao?: string[],
+  刷新好感度?: () => Promise<number>,
 ): Promise<YouXiJieShuJieGuo | null> {
   const shiHeFaYongHu = await yanZhengJiaoSeSuoYouQuan(yong_hu_id, jiao_se_id)
   if (!shiHeFaYongHu) return null
@@ -1342,6 +1494,19 @@ export async function jianCeYongHuXiaoXiBingChuLi(
       yong_hu_id,
       jiao_se_id,
       xiang_qing: chuFaXiaoXiIdXiangQing(chuFaXiaoXiIdLieBiao) })
+    return null
+  }
+
+  const 四联件触发 = 判断四联件触发(xiao_xi)
+  if (!四联件触发.chuFa && !deng_dai_biao_bai_hui_fu) {
+    debug日志.info('胜负判定', '四联件关键词未命中，直接放行判定闸', {
+      yong_hu_id,
+      jiao_se_id,
+      xiang_qing: {
+        fen_lei: '关键词未命中',
+        wen_ben_chang_du: typeof xiao_xi === 'string' ? xiao_xi.length : 0,
+      },
+    })
     return null
   }
 
@@ -1362,10 +1527,18 @@ export async function jianCeYongHuXiaoXiBingChuLi(
   const tongYongYueShu = QueXinDuYueShu.tongYongJianCe
   if (jianCeJieGuo.biao_bai.shi_fou_biao_bai) {
     if (jianCeJieGuo.biao_bai.que_xin_du > tongYongYueShu) {
+      let 判定用分 = hao_gan_du_zong_fen
+      if (刷新好感度) {
+        try {
+          const 最新分 = await 刷新好感度()
+          if (typeof 最新分 === 'number' && Number.isFinite(最新分)) 判定用分 = 最新分
+        } catch {
+        }
+      }
       return chuLiYongHuBiaoBai(
         yong_hu_id,
         jiao_se_id,
-        hao_gan_du_zong_fen,
+        判定用分,
         jianCeJieGuo.biao_bai.que_xin_du,
         chuFaXiaoXiIdLieBiao,
         dui_hua_li_shi,
@@ -1502,11 +1675,42 @@ export async function 结算暂存神经病(
   jiao_se_id: string,
   本轮行为: string | undefined,
   jiao_se?: AIJiaoSeXinXi,
+  逐轮行为?: Array<{ 消息ID列表?: string[]; 行为?: string }>,
 ): Promise<YouXiJieShuJieGuo | null> {
   const 载荷 = await 读取暂存神经病判定(yong_hu_id, jiao_se_id)
   if (!载荷) return null
 
-  const 行为 = String(本轮行为 ?? '').trim()
+  let 行为 = String(本轮行为 ?? '').trim()
+  if (逐轮行为 && 逐轮行为.length > 0) {
+    const 触发消息ID列表 = Array.isArray(载荷.chu_fa_xiao_xi_id) ? 载荷.chu_fa_xiao_xi_id : []
+    if (触发消息ID列表.length > 0) {
+      const 匹配 = 逐轮行为.find((项) =>
+        (项.消息ID列表 ?? []).some((xiaoXiId) => 触发消息ID列表.includes(xiaoXiId)),
+      )
+      if (!匹配) {
+        debug日志.info('胜负判定', '暂存神经病未找到对应轮次行为，保留等待重试', {
+          yong_hu_id,
+          jiao_se_id,
+          xiang_qing: {
+            chu_fa_xiao_xi_id: 触发消息ID列表,
+            ke_xuan_lun_ci: 逐轮行为.map((项) => 项.消息ID列表 ?? []),
+          },
+        })
+        return null
+      }
+      行为 = String(匹配.行为 ?? '').trim()
+    } else {
+      行为 = String(逐轮行为[逐轮行为.length - 1]?.行为 ?? 行为).trim()
+    }
+  }
+  if (行为 === '') {
+    debug日志.info('胜负判定', '本轮行为尚未产出，保留暂存神经病判定等待对应轮次评判', {
+      yong_hu_id,
+      jiao_se_id,
+      xiang_qing: { xing_wei: 本轮行为 ?? null },
+    })
+    return null
+  }
   if (行为 === '有效交流' || 行为 === '客套') {
     await 清除暂存神经病判定(yong_hu_id, jiao_se_id)
     debug日志.info('胜负判定', '四鉴判了神经病但好感评分判为正常交流，以评分为准不予结算', {

@@ -88,8 +88,10 @@ describe('认证选项区布局契约', () => {
   it('自动登录复选框无禁用态，可直接点击', () => {
     expect(登录).not.toContain(':disabled="!可自动登录"')
     expect(登录).not.toContain('weiJiHuo')
-    const 选项块 = 登录.slice(登录.indexOf('.ji-zhu-xuan-ze {'), 登录.indexOf('.ji-zhu-fu-xuan'))
+    const 选项起 = 登录.indexOf('.ji-zhu-xuan-ze {')
+    const 选项块 = 登录.slice(选项起, 登录.indexOf('.ji-zhu-xuan-ze:hover', 选项起))
     expect(选项块).not.toContain('not-allowed')
+    expect(登录).toContain("from '@/components/表单/勾选框.vue'")
   })
 })
 

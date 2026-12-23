@@ -171,6 +171,7 @@ export async function jiLuZhangHaoWeiGui(canShu: {
       jie_shou_zhe_id: 用户ID,
       biao_ti: huoQuFanYi('tongZhi', 'zhangHaoShouXianBiaoTi'),
       nei_rong: fengJinTongZhiZhengWen(ciShu, jiBie, jieFengShiJian),
+      lei_xing: 'zhangHaoAnQuan',
     })
   } catch {
   }
@@ -215,6 +216,7 @@ export async function shenHeShenSu(
       jie_shou_zhe_id: muBiaoId,
       biao_ti: huoQuFanYi('tongZhi', 'shenSuJieGuoBiaoTi'),
       nei_rong: huoQuFanYi('tongZhi', 'shenSuTongGuoZhengWen'),
+      lei_xing: 'zhangHaoAnQuan',
     }).catch(() => {})
   } else {
     await 数据库.query(
@@ -225,6 +227,7 @@ export async function shenHeShenSu(
       jie_shou_zhe_id: muBiaoId,
       biao_ti: huoQuFanYi('tongZhi', 'shenSuJieGuoBiaoTi'),
       nei_rong: huoQuFanYi('tongZhi', 'shenSuBoHuiZhengWen'),
+      lei_xing: 'zhangHaoAnQuan',
     }).catch(() => {})
   }
   await jiLuShenJiRiZhi({
@@ -251,6 +254,7 @@ export async function jieChuZhangHaoFengJin(
     jie_shou_zhe_id: muBiaoId,
     biao_ti: huoQuFanYi('tongZhi', 'zhangHaoHuiFuBiaoTi'),
     nei_rong: huoQuFanYi('tongZhi', 'zhangHaoHuiFuZhengWen'),
+    lei_xing: 'zhangHaoAnQuan',
   }).catch(() => {})
   await jiLuShenJiRiZhi({
     yong_hu_id: guanLiYuanId,

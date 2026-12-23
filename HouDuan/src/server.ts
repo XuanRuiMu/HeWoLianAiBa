@@ -27,6 +27,7 @@ import yongHuSheZhiLuYou from './routes/用户设置'
 import biaoQingLuYou from './routes/我的表情包'
 import ziLiaoLuYou from './routes/资料'
 import yiJianFanKuiLuYou from './routes/意见反馈'
+import qunLiaoLuYou from './routes/群聊'
 import { chengGongXiangYing, shiBaiXiangYing } from './utils/xiangying'
 import { 全YuZhanCuoWuChuLi } from './middleware/错误处理'
 import { 依赖闸门中间件 } from './middleware/依赖闸门'
@@ -45,6 +46,7 @@ import { renZhengSocketZhongJianJian } from './socket/认证'
 import { 初始化聊天Socket } from './socket/聊天'
 import { startRetryConsumer } from './services/重试消费者'
 import { chuShiHuaTongZhiSocket } from './socket/通知'
+import { 初始化群聊Socket } from './socket/群聊'
 import { chuShiHuaDuoSheSocket } from './socket/夺舍'
 import { sheZhiIo } from './socket/io'
 import { chuShiHuaOTel } from './utils/OTel'
@@ -223,6 +225,7 @@ yingYong.use('/api/用户设置', yongHuSheZhiLuYou)
 yingYong.use('/api/表情', biaoQingLuYou)
 yingYong.use('/api/资料', ziLiaoLuYou)
 yingYong.use('/api/反馈', yiJianFanKuiLuYou)
+yingYong.use('/api/群聊', qunLiaoLuYou)
 
 yingYong.use((_qingQiu, xiangYing) => {
   try {
@@ -250,6 +253,7 @@ io.use(renZhengSocketZhongJianJian)
 sheZhiIo(io)
 初始化聊天Socket(io)
 chuShiHuaTongZhiSocket(io)
+初始化群聊Socket(io)
 chuShiHuaDuoSheSocket(io)
 startRetryConsumer()
 

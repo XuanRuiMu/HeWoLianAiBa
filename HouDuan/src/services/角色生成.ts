@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto'
+import { createHash, randomInt } from 'node:crypto'
 import { 数据库 } from '../数据库'
 import { redis } from '../redis'
 import { 用户缓存键前缀 as 键前缀 } from '../config/用户缓存键'
@@ -87,6 +87,7 @@ const RenSheBaiMingDanZiDuan: ReadonlySet<string> = new Set([
   'jia_ting_bei_jing', 'qing_gan_jing_li',
   'shi_fou_zha_xing', 'shi_jie_xin_xi', 'sui_ji_xing_ge',
   'ba_da_mo_kuai', 'xi_tong_ti_shi', 'voice_id',
+  'qian_ming', 'qian_ming_gong_kai',
 ])
 
 const KeHuDuanJinZiDuan: readonly string[] = [
@@ -199,6 +200,8 @@ const WanJiaKeJianXingGuiLei: Record<keyof ShengChengJiaoSeJieGuo, boolean> = {
   hao_gan_du_zong_fen: false,
   voice_id: true,
   yao_kai_kou: true,
+  qian_ming: true,
+  qian_ming_gong_kai: true,
 }
 
 function anYinCangZiDuanTouYing<T extends object>(jiaoSe: T, yinCang: readonly (keyof ShengChengJiaoSeJieGuo)[]): T {
@@ -440,6 +443,8 @@ export interface ShengChengJiaoSeJieGuo {
   voice_id?: string
   yao_kai_kou?: boolean
   gong_kai_bian_hao?: string
+  qian_ming?: string | null
+  qian_ming_gong_kai?: boolean
 }
 
 function suiJiShu(min: number, max: number): number {
@@ -632,6 +637,97 @@ function huoQuGuanXiJieDuan(haoGanDu: number): string {
   return GuiFanGuanXiJieDuanMing(haoGanDu)
 }
 
+const AiQianMingWuRenShe: ReadonlySet<MBTILeiXing> = new Set(['ISTJ', 'ESTJ', 'ISTP', 'INTJ'])
+const AiQianMingYinCangRenShe: ReadonlySet<MBTILeiXing> = new Set(['INFJ', 'INTP', 'ISFP', 'ENTJ'])
+const AiQianMingHouXuan: Record<MBTILeiXing, readonly string[]> = {
+  ISFJ: ['把日子过成你喜欢的样子。', '慢慢来，我一直在。', '认真生活，认真喜欢你。', '今天也要好好吃饭。'],
+  INFP: ['把心事写进风里。', '世界很吵，我想听你说。', '愿所有温柔都有回音。', '在无人处，悄悄发光。'],
+  ENFP: ['今天也要元气满满！', '想去的地方，现在就出发～', '保持热爱，奔赴山海。', '快乐是件很简单的事 ✧'],
+  ENTP: ['凡事都有另一面。', '先问为什么，再问怎么做。', '想法很多，欢迎来辩。', '认真你就输了，但我很认真。'],
+  ESFP: ['人生苦短，及时行乐！', '哪里热闹，哪里就有我～', '把每一天都过成节日。', '开心最重要，其他再说 ✨'],
+  ESFJ: ['照顾好身边的人，就是我的浪漫。', '记得按时吃饭，早点休息。', '热热闹闹，才是生活。', '你开心，我就开心。'],
+  ESTP: ['少说多做，直接开干。', '机会来了，就抓住它！', '活在当下，别想太多。', '敢想敢做，才不辜负。'],
+  ENFJ: ['愿我们都能成为更好的人。', '别怕，我陪你一起走。', '把光带给身边的人。', '相信温柔的力量。'],
+  INFJ: ['懂我的人，不必解释。', '把答案留给时间。', '安静地热爱，认真地生活。', '心里有海，眼里有光。'],
+  INTP: ['想清楚了再说。', '好奇心是最好的老师。', '世界是个待解的谜题。', '保持思考，保持怀疑。'],
+  ISFP: ['慢慢走，沿途都是风景。', '把喜欢的事做到极致。', '不慌不忙，自在生长。', '用眼睛收藏这个世界。'],
+  ENTJ: ['目标明确，步履不停。', '把时间花在值得的事上。', '要么不做，要么做到最好。', '向前看，别回头。'],
+  ISTJ: [],
+  ESTJ: [],
+  ISTP: [],
+  INTJ: [],
+}
+
+export interface AiQianMingShuJu {
+  mbti_lei_xing?: string | null
+  ming_zi?: string | null
+  wei_xin_ming?: string | null
+  xing_ge?: string | null
+}
+
+export interface AiQianMingJieGuo {
+  qianMing: string | null
+  qianMingGongKai: boolean
+}
+
+export function shengChengAiQianMing(jiaoSe: AiQianMingShuJu): AiQianMingJieGuo {
+  const mbti =
+    typeof jiaoSe.mbti_lei_xing === 'string' && mbtiLieBiao.includes(jiaoSe.mbti_lei_xing as MBTILeiXing)
+      ? (jiaoSe.mbti_lei_xing as MBTILeiXing)
+      : null
+  if (!mbti || AiQianMingWuRenShe.has(mbti)) return { qianMing: null, qianMingGongKai: true }
+  const houXuan = AiQianMingHouXuan[mbti]
+  const zhongZi = [jiaoSe.ming_zi ?? '', jiaoSe.wei_xin_ming ?? '', mbti, jiaoSe.xing_ge ?? ''].join('|')
+  const zhaiYao = createHash('md5').update(zhongZi).digest()
+  const qianMing = houXuan[zhaiYao[0] % houXuan.length]
+  return { qianMing, qianMingGongKai: !AiQianMingYinCangRenShe.has(mbti) }
+}
+
+function queDingJiaoSeQianMing(jiaoSe: ShengChengJiaoSeJieGuo): AiQianMingJieGuo {
+  const yiYou = typeof jiaoSe.qian_ming === 'string' || jiaoSe.qian_ming === null
+  if (yiYou && typeof jiaoSe.qian_ming_gong_kai === 'boolean') {
+    return { qianMing: jiaoSe.qian_ming ?? null, qianMingGongKai: jiaoSe.qian_ming_gong_kai }
+  }
+  const shengCheng = shengChengAiQianMing({
+    mbti_lei_xing: jiaoSe.mbti_lei_xing,
+    ming_zi: jiaoSe.ming_zi,
+    wei_xin_ming: jiaoSe.wei_xin_ming,
+    xing_ge: jiaoSe.xing_ge,
+  })
+  jiaoSe.qian_ming = shengCheng.qianMing
+  jiaoSe.qian_ming_gong_kai = shengCheng.qianMingGongKai
+  return shengCheng
+}
+
+export async function duQuAiQianMingXinXi(jiaoSeId: string): Promise<AiQianMingJieGuo | null> {
+  const jieGuo = await 数据库.query(
+    'SELECT "签名", "签名公开" FROM "AI资料卡" WHERE "角色ID" = $1 LIMIT 1',
+    [jiaoSeId],
+  )
+  if (!jieGuo.rows.length) return null
+  const hang = jieGuo.rows[0] as Record<string, unknown>
+  const qianMing = typeof hang['签名'] === 'string' && hang['签名'] ? hang['签名'] : null
+  return { qianMing, qianMingGongKai: hang['签名公开'] !== false }
+}
+
+export async function queBaoAiZiLiao(
+  jiaoSeId: string,
+  jiaoSe: AiQianMingShuJu,
+): Promise<AiQianMingJieGuo> {
+  const yiYou = await duQuAiQianMingXinXi(jiaoSeId)
+  if (yiYou) return yiYou
+  const shengCheng = shengChengAiQianMing(jiaoSe)
+  try {
+    await 数据库.query(
+      `INSERT INTO "AI资料卡" ("角色ID", "签名", "签名公开") VALUES ($1, $2, $3) ON CONFLICT ("角色ID") DO NOTHING`,
+      [jiaoSeId, shengCheng.qianMing, shengCheng.qianMingGongKai],
+    )
+  } catch {
+    return shengCheng
+  }
+  return shengCheng
+}
+
 export function shengChengJiaoSe(canShu: ShengChengJiaoSeCanShu): ShengChengJiaoSeJieGuo {
   const mbti = huoQuMbti(canShu.mbti_lei_xing, canShu.xin_mu_zhong_de_ta?.tong_yong_ti_shi_ci)
   const xingBie = huoQuXingBie(canShu.xing_bie, canShu.mu_biao_xing_bie)
@@ -702,6 +798,12 @@ export function shengChengJiaoSe(canShu: ShengChengJiaoSeCanShu): ShengChengJiao
   const weiXinMing = heBing.wei_xin_ming ? qingXiRenSheWenBen(heBing.wei_xin_ming) : huoQuWeiXinMing(xingBie)
   const touXiang = ''
   const haoGanDuZongFen = shengChengHaoGanDuZongFen(mbti, shiFouZhaXing)
+  const qianMingJieGuo = shengChengAiQianMing({
+    mbti_lei_xing: mbti,
+    ming_zi: mingZi,
+    wei_xin_ming: weiXinMing,
+    xing_ge: xingGe,
+  })
 
   const xueSheng = shiXueShengShenFen(shenFenJieGuo.leiXing)
   const shenFenMiaoShu = xueSheng && nianJi
@@ -755,6 +857,8 @@ export function shengChengJiaoSe(canShu: ShengChengJiaoSeCanShu): ShengChengJiao
     ba_da_mo_kuai: baDaMoKuai,
     hao_gan_du_zong_fen: haoGanDuZongFen,
     voice_id: 获取默认音色(mbti, xingBie),
+    qian_ming: qianMingJieGuo.qianMing,
+    qian_ming_gong_kai: qianMingJieGuo.qianMingGongKai,
   }
 
   if (shiFouZhaXing) {
@@ -887,6 +991,12 @@ export async function baoCunJiaoSe(
   jiaoSeId = jiaoSeIdNei
   jiaoSe.id = jiaoSeIdNei
   jiaoSe.gong_kai_bian_hao = String(chaRuJiaoSe.rows[0]['公开编号'] || '').trim() || jiaoSeIdNei
+
+  const qianMingXinXi = queDingJiaoSeQianMing(jiaoSe)
+  await zhiXing.query(
+    `INSERT INTO "AI资料卡" ("角色ID", "签名", "签名公开") VALUES ($1, $2, $3) ON CONFLICT ("角色ID") DO NOTHING`,
+    [jiaoSeIdNei, qianMingXinXi.qianMing, qianMingXinXi.qianMingGongKai],
+  )
 
   const chuShiSiWei = shengChengHaoGanDuSiWei(jiaoSe.mbti_lei_xing, jiaoSe.hao_gan_du_zong_fen)
   await zhiXing.query(

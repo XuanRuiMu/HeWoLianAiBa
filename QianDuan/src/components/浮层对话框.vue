@@ -1,43 +1,56 @@
 <template>
-  <Teleport to="body">
-    <Transition name="fu-ceng">
-      <div
-        v-if="xianShi"
-        class="fu-ceng-zhe-zhao"
-        @click.self="dianJiZheZhaoGuanBi && faChu('guan-bi')"
-        @keydown="chuLiJianPan"
-      >
-        <div
-          ref="kuang"
-          class="fu-ceng-kuang"
-          :class="'fu-ceng-kuang--' + kuan"
-          role="dialog"
-          aria-modal="true"
-          :aria-labelledby="biaoTiBiaoShi"
-          :aria-describedby="miaoShu ? miaoShuBiaoShi : undefined"
-          tabindex="-1"
+  <DialogRoot :open="xianShi" @update:open="chuLiKaiGuan">
+    <DialogPortal>
+      <DialogOverlay as-child :transition="zheZhaoGuoDu" :exit-transition="zheZhaoGuoDu">
+        <div class="fu-ceng-zhe-zhao" @click.self="dianJiZheZhao"></div>
+      </DialogOverlay>
+      <div class="fu-ceng-dingwei">
+        <DialogContent
+          as-child
+          :transition="neiRongGuoDu"
+          :exit-transition="neiRongGuoDu"
+          v-bind="miaoShu ? {} : { 'aria-describedby': '' }"
+          @open-auto-focus="chuLiZiDongJuJiao"
+          @pointer-down-outside="zuZhiWaiBuGuanBi"
         >
-          <div class="fu-ceng-tou">
-            <h3 :id="biaoTiBiaoShi" class="fu-ceng-biao-ti">{{ biaoTi }}</h3>
-            <button type="button" class="fu-ceng-guan-bi" :aria-label="guanBiWenAn" @click="faChu('guan-bi')">
-              ×
-            </button>
+          <div
+            ref="kuang"
+            class="fu-ceng-kuang"
+            :class="'fu-ceng-kuang--' + kuan"
+            role="dialog"
+            aria-modal="true"
+            tabindex="-1"
+          >
+            <div class="fu-ceng-tou">
+              <DialogTitle as="h3" class="fu-ceng-biao-ti">{{ biaoTi }}</DialogTitle>
+              <button type="button" class="fu-ceng-guan-bi" :aria-label="guanBiWenAn" @click="faChu('guan-bi')">
+                ×
+              </button>
+            </div>
+            <DialogDescription v-if="miaoShu" class="fu-ceng-miao-shu">{{ miaoShu }}</DialogDescription>
+            <div v-if="$slots.default" class="fu-ceng-nei-rong">
+              <slot />
+            </div>
+            <div v-if="$slots.jiaoBu" class="fu-ceng-jiao-bu">
+              <slot name="jiaoBu" />
+            </div>
           </div>
-          <p v-if="miaoShu" :id="miaoShuBiaoShi" class="fu-ceng-miao-shu">{{ miaoShu }}</p>
-          <div v-if="$slots.default" class="fu-ceng-nei-rong">
-            <slot />
-          </div>
-          <div v-if="$slots.jiaoBu" class="fu-ceng-jiao-bu">
-            <slot name="jiaoBu" />
-          </div>
-        </div>
+        </DialogContent>
       </div>
-    </Transition>
-  </Teleport>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { ref } from 'vue'
+import {
+  DialogContent,
+  DialogDescription,
+  DialogOverlay,
+  DialogPortal,
+  DialogRoot,
+  DialogTitle,
+} from '@animate-ui/vue/primitives/reka-ui'
 import { huoQuFanYi } from '@/config/翻译表'
 
 const props = withDefaults(
@@ -61,80 +74,26 @@ const faChu = defineEmits<{
 
 const kuang = ref<HTMLElement | null>(null)
 const guanBiWenAn = huoQuFanYi('tongYong', 'guanBi')
-const biaoTiBiaoShi = 'fu-ceng-' + Math.random().toString(36).slice(2, 9)
-const miaoShuBiaoShi = biaoTiBiaoShi + '-miao-shu'
-let xianQianJiaoDian: HTMLElement | null = null
-let xianQianYiChu: string | null = null
 
-function quKeJuJiao(): HTMLElement[] {
-  if (!kuang.value) return []
-  return Array.from(
-    kuang.value.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
-  )
+const zheZhaoGuoDu = { duration: 0.26, ease: [0.4, 0, 0.2, 1] as [number, number, number, number] }
+const neiRongGuoDu = { duration: 0.26, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }
+
+function chuLiKaiGuan(kai: boolean): void {
+  if (!kai) faChu('guan-bi')
 }
 
-function jinRu(): void {
-  xianQianJiaoDian = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  xianQianYiChu = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
-  void nextTick(() => {
-    kuang.value?.focus({ preventScroll: true })
-  })
+function dianJiZheZhao(): void {
+  if (props.dianJiZheZhaoGuanBi) faChu('guan-bi')
 }
 
-function liKai(): void {
-  document.body.style.overflow = xianQianYiChu || ''
-  xianQianYiChu = null
-  xianQianJiaoDian?.focus()
-  xianQianJiaoDian = null
+function chuLiZiDongJuJiao(shiJian: Event): void {
+  shiJian.preventDefault()
+  kuang.value?.focus({ preventScroll: true })
 }
 
-function chuLiJianPan(shiJian: KeyboardEvent): void {
-  if (shiJian.key === 'Escape') {
-    shiJian.preventDefault()
-    shiJian.stopPropagation()
-    faChu('guan-bi')
-    return
-  }
-  if (shiJian.key !== 'Tab') return
-  const lieBiao = quKeJuJiao()
-  if (lieBiao.length === 0) {
-    shiJian.preventDefault()
-    kuang.value?.focus()
-    return
-  }
-  const shou = lieBiao[0]
-  const wei = lieBiao[lieBiao.length - 1]
-  if (!(document.activeElement instanceof HTMLElement) || !kuang.value?.contains(document.activeElement)) {
-    shiJian.preventDefault()
-    shou.focus()
-    return
-  }
-  if (shiJian.shiftKey && document.activeElement === shou) {
-    shiJian.preventDefault()
-    wei.focus()
-    return
-  }
-  if (!shiJian.shiftKey && document.activeElement === wei) {
-    shiJian.preventDefault()
-    shou.focus()
-  }
+function zuZhiWaiBuGuanBi(shiJian: Event): void {
+  shiJian.preventDefault()
 }
-
-watch(
-  () => props.xianShi,
-  (zhi, jiuZhi) => {
-    if (zhi) jinRu()
-    else if (jiuZhi) liKai()
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(() => {
-  document.body.style.overflow = xianQianYiChu || ''
-})
 </script>
 
 <style scoped>
@@ -142,11 +101,19 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: var(--ceng-xieyi);
+  background: var(--zhezhao-beijing);
+  pointer-events: auto;
+}
+
+.fu-ceng-dingwei {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ceng-xieyi);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--jiange-zhong);
-  background: var(--zhezhao-beijing);
+  pointer-events: none;
 }
 
 .fu-ceng-kuang {
@@ -162,6 +129,7 @@ onBeforeUnmount(() => {
   background: var(--tanchuang-beijing);
   box-shadow: var(--tanchuang-yinying);
   color: var(--wenben-zhuse);
+  pointer-events: auto;
 }
 
 .fu-ceng-kuang--zhong {
@@ -232,32 +200,4 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   padding-top: var(--jiange-4);
 }
-
-.fu-ceng-enter-active,
-.fu-ceng-leave-active {
-  transition: opacity var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
-}
-
-.fu-ceng-enter-from,
-.fu-ceng-leave-to {
-  opacity: 0;
-}
-
-.fu-ceng-enter-from .fu-ceng-kuang,
-.fu-ceng-leave-to .fu-ceng-kuang {
-  transform: translateY(var(--jiange-xiao));
-}
-
-.fu-ceng-kuang {
-  transition: transform var(--moshi-kapian-dong-xiao) var(--quxian-tan-chu);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fu-ceng-enter-active,
-  .fu-ceng-leave-active,
-  .fu-ceng-kuang {
-    transition: none;
-  }
-}
 </style>
-

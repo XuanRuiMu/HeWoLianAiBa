@@ -1,7 +1,16 @@
 <template>
-  <div class="xiaoxi-xiangmu" :class="[shiBenRen ? 'yonghu-xiaoxi' : 'jiaose-xiaoxi', leiMing]">
+  <div class="xiaoxi-xiangmu" :class="[shiBenRen ? 'yonghu-xiaoxi' : 'jiaose-xiaoxi', leiMing]" @mousedown="chuLiHangAnXia">
     <div v-if="xianShiTouXiang" class="xiaoxi-wei">
-      <TouXiang :tou-xiang="touXiang" :mo-ren-zi="moRenZi" :shen-fen="shenFen" />
+      <button
+        v-if="keDianJiTouXiang"
+        type="button"
+        class="xiaoxi-touxiang-anniu"
+        :aria-label="chaKanZiLiaoWenAn"
+        @click.stop="emit('dianJiTouXiang')"
+      >
+        <TouXiang :tou-xiang="touXiang" :mo-ren-zi="moRenZi" :shen-fen="shenFen" />
+      </button>
+      <TouXiang v-else :tou-xiang="touXiang" :mo-ren-zi="moRenZi" :shen-fen="shenFen" />
       <slot name="tou-xiang-jiao" />
     </div>
     <div v-if="cheHuiWenBen" class="chehui-tishi">
@@ -78,6 +87,7 @@ withDefaults(
     faSongTiShi?: string | null
     cheHuiWenBen?: string
     keChongBian?: boolean
+    keDianJiTouXiang?: boolean
   }>(),
   {
     shiBenRen: false,
@@ -93,14 +103,31 @@ withDefaults(
     faSongTiShi: null,
     cheHuiWenBen: '',
     keChongBian: false,
+    keDianJiTouXiang: false,
   },
 )
 
 const chongBianWenBen = huoQuFanYi('liaoTian', 'chongXinBianJi')
+const chaKanZiLiaoWenAn = huoQuFanYi('ziLiao', 'chaKanZiLiao')
+
+const KE_XUAN_WEN_BEN_QU = '.qipao-waike'
+const KE_BIAN_JI_KONG_JIAN = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+
+function chuLiHangAnXia(shiJian: MouseEvent): void {
+  if (shiJian.button !== 0) return
+  const xuanQu = typeof window === 'undefined' ? null : window.getSelection()
+  if (!xuanQu || xuanQu.rangeCount === 0 || xuanQu.isCollapsed) return
+  const muBiao = shiJian.target
+  if (!(muBiao instanceof Element)) return
+  if (muBiao.closest(KE_XUAN_WEN_BEN_QU)) return
+  if (muBiao.closest(KE_BIAN_JI_KONG_JIAN)) return
+  xuanQu.removeAllRanges()
+}
 
 const emit = defineEmits<{
   (e: 'chongXinFaSong'): void
   (e: 'chongXinBianJi'): void
+  (e: 'dianJiTouXiang'): void
 }>()
 </script>
 
@@ -157,6 +184,26 @@ const emit = defineEmits<{
 
 .yonghu-xiaoxi .xiaoxi-wei {
   margin-left: var(--jiange-10);
+}
+
+.xiaoxi-touxiang-anniu {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.xiaoxi-touxiang-anniu:focus-visible {
+  outline: 2px solid var(--zhuse);
+  outline-offset: -2px;
 }
 
 .jiaose-xiaoxi .xiaoxi-wei {

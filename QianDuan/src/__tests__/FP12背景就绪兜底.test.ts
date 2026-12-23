@@ -31,7 +31,7 @@ describe('FP12 草地背景就绪竞态修复', () => {
     )
     expect(根).toContain('.cao-di-jiang-ji {')
     expect(根).toContain(
-      'background: linear-gradient(180deg, #050814 0%, #0b1028 34%, #191036 66%, #221040 100%)',
+      'background: linear-gradient(180deg, #070b1f 0%, #101a3d 34%, #2b2459 62%, #5a3a73 84%, #8a4a76 100%)',
     )
     expect(根).toMatch(
       /\.app-rongqi\.shi-jian-pan \{[\s\S]*?background: linear-gradient\(180deg, #050814/,

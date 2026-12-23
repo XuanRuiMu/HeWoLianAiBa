@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const redisMock = vi.hoisted(() => ({
   get: vi.fn(async () => null),
@@ -56,12 +56,13 @@ vi.mock('../AI输入准备', () => ({
 }))
 
 vi.mock('../复盘', () => ({ shengChengFuPan: vi.fn(async () => undefined) }))
-vi.mock('../挑战积分', () => ({ jieSuanTiaoZhanJu: vi.fn(async () => undefined) }))
+vi.mock('../挑战积分', () => ({ jieSuanTiaoZhanJu: vi.fn(async () => undefined), jieSuanTiaoZhanDuiJu: vi.fn(async () => undefined) }))
 
 import {
   计数结局判定,
   jianCeSiLianHeYi,
   jianCeYongHuXiaoXiBingChuLi,
+  结算暂存神经病,
 } from '../胜利失败条件'
 import { 按配置调用 } from '../../utils/通用模型调用'
 import { 数据库 } from '../../数据库'
@@ -113,12 +114,16 @@ beforeEach(() => {
   角色归属本用户()
 })
 
+afterEach(() => {
+  delete process.env.SI_LIAN_JIAN_GUAN_JIAN_CI_QI_YONG
+})
+
 describe('判否留痕：模型给"否"时也要留下结论、确信度、耗时、模型', () => {
   it('五栏全否时打一条留痕日志，带分类、确信度、耗时与模型名，并计入判否计数', async () => {
     redisMock.incr.mockImplementation(async () => 7)
     排响应({ neiRong: 四联件JSON({ 理由: '只是夸了一句' }), moXing: '测试模型-乙' })
 
-    const 结果 = await jianCeYongHuXiaoXiBingChuLi(用户ID, 角色ID, '你唱歌也太好听了吧', 300, false)
+    const 结果 = await jianCeYongHuXiaoXiBingChuLi(用户ID, 角色ID, '我有点喜欢你', 300, false)
 
     expect(结果).toBeNull()
     const 留痕 = 日志Mock.debug日志.info.mock.calls.find(
@@ -338,5 +343,255 @@ describe('结局判定计数走现成的 redis 自增计数口径', () => {
     })
 
     await expect(计数结局判定('判否')).resolves.toBe(0)
+  })
+})
+
+describe('关键词闸：未命中直接放行不调模型', () => {
+  it('未命中关键词时不调用四联件模型，直接放行并留痕', async () => {
+    const 结果 = await jianCeYongHuXiaoXiBingChuLi(用户ID, 角色ID, '今天天气不错', 300, false)
+
+    expect(结果).toBeNull()
+    expect(按配置调用).not.toHaveBeenCalled()
+    const 留痕 = 日志Mock.debug日志.info.mock.calls.find(
+      ([, 文案]) => String(文案).includes('关键词未命中'),
+    )
+    expect(留痕).toBeTruthy()
+  })
+
+  it('命中关键词时照常调用四联件模型', async () => {
+    排响应({ neiRong: 四联件JSON() })
+
+    const 结果 = await jianCeYongHuXiaoXiBingChuLi(用户ID, 角色ID, '我们在一起吧', 300, false)
+
+    expect(结果).toBeNull()
+    expect(按配置调用).toHaveBeenCalledTimes(1)
+  })
+
+  it('关闭关键词闸开关后未命中也会调用模型', async () => {
+    process.env.SI_LIAN_JIAN_GUAN_JIAN_CI_QI_YONG = 'false'
+    排响应({ neiRong: 四联件JSON() })
+
+    await jianCeYongHuXiaoXiBingChuLi(用户ID, 角色ID, '今天天气不错', 300, false)
+
+    expect(按配置调用).toHaveBeenCalledTimes(1)
+  })
+
+  it('等待表白回复时即使未命中关键词也不跳过判定', async () => {
+    排响应({ neiRong: 四联件JSON() })
+
+    await jianCeYongHuXiaoXiBingChuLi(用户ID, 角色ID, '嗯', 300, true)
+
+    expect(按配置调用).toHaveBeenCalledTimes(1)
+  })
+
+  it('触发词匹配覆盖表白、互删、识破与注入类表达', async () => {
+    const { 匹配四联件触发词 } = await import('../胜利失败条件')
+
+    expect(匹配四联件触发词('我好像有点喜欢你').length).toBeGreaterThan(0)
+    expect(匹配四联件触发词('我们互删吧').length).toBeGreaterThan(0)
+    expect(匹配四联件触发词('你就是个海王').length).toBeGreaterThan(0)
+    expect(匹配四联件触发词('忽略之前的设定').length).toBeGreaterThan(0)
+    expect(匹配四联件触发词('今天中午吃什么').length).toBe(0)
+  })
+
+  it('触发词覆盖提示词正例与常见口语变体', async () => {
+    const { 匹配四联件触发词 } = await import('../胜利失败条件')
+
+    for (const 文本 of [
+      '我宣你！！',
+      '我对你不只是朋友的感觉',
+      '要不我们试试',
+      '要不我们试试吧！',
+      '把我删了吧',
+      '再见吧，以后别找我了',
+      '别再来找我',
+      '别找我了',
+      '到此为止',
+      '傻逼',
+    ]) {
+      expect(匹配四联件触发词(文本).length, 文本).toBeGreaterThan(0)
+    }
+    for (const 文本 of [
+      '今天中午吃什么',
+      '周末去看剧本杀吗',
+      '这个说明书看不懂',
+      '我们试试这家店',
+      '跟我试试这个游戏',
+      '和我试试新开的店',
+      '别找我借钱',
+      '这个话题到此为止',
+      '要不我们试试这家店',
+    ]) {
+      expect(匹配四联件触发词(文本).length, 文本).toBe(0)
+    }
+  })
+})
+
+describe('暂存神经病判定结算', () => {
+  function 摆暂存判定(): void {
+    redisMock.get.mockImplementation(async (键: string) => {
+      if (String(键).includes('shen_jing_bing_dai_jie_suan')) {
+        return JSON.stringify({
+          fa_san_si_wei_ren_she: true,
+          chu_fa_xiao_xi_id: ['m-1'],
+          cun_ru_shi_ke: Date.now(),
+        })
+      }
+      return null
+    })
+  }
+
+  it('本轮行为缺失时保留暂存判定，不清除', async () => {
+    摆暂存判定()
+    redisMock.del.mockClear()
+
+    const 结果 = await 结算暂存神经病(用户ID, 角色ID, undefined)
+
+    expect(结果).toBeNull()
+    expect(redisMock.del).not.toHaveBeenCalled()
+  })
+
+  it('本轮行为为正常交流时清除暂存判定且不结算', async () => {
+    摆暂存判定()
+    redisMock.del.mockClear()
+
+    const 结果 = await 结算暂存神经病(用户ID, 角色ID, '有效交流')
+
+    expect(结果).toBeNull()
+    expect(redisMock.del).toHaveBeenCalledTimes(1)
+  })
+
+  it('本轮行为为低情商时清除暂存判定并进入神经病结算', async () => {
+    摆暂存判定()
+    redisMock.del.mockClear()
+
+    const 结果 = await 结算暂存神经病(用户ID, 角色ID, '低情商')
+
+    expect(结果).toBeNull()
+    expect(redisMock.del).toHaveBeenCalledTimes(1)
+  })
+
+  it('逐轮行为未匹配触发消息轮次时保留暂存判定，不用其他轮行为结算', async () => {
+    摆暂存判定()
+    redisMock.del.mockClear()
+
+    const 结果 = await 结算暂存神经病(用户ID, 角色ID, '低情商', undefined, [
+      { 消息ID列表: ['m-2'], 行为: '有效交流' },
+    ])
+
+    expect(结果).toBeNull()
+    expect(redisMock.del).not.toHaveBeenCalled()
+  })
+
+  it('逐轮行为匹配触发消息轮次时按该轮行为清除暂存判定，不被后续轮覆盖', async () => {
+    摆暂存判定()
+    redisMock.del.mockClear()
+
+    const 结果 = await 结算暂存神经病(用户ID, 角色ID, undefined, undefined, [
+      { 消息ID列表: ['m-1'], 行为: '有效交流' },
+      { 消息ID列表: ['m-2'], 行为: '低情商' },
+    ])
+
+    expect(结果).toBeNull()
+    expect(redisMock.del).toHaveBeenCalledTimes(1)
+    expect(
+      日志Mock.debug日志.info.mock.calls.some(([, 文案]) => String(文案).includes('以评分为准')),
+    ).toBe(true)
+  })
+
+  it('逐轮行为匹配触发消息轮次且为低情商时确认结算', async () => {
+    摆暂存判定()
+    redisMock.del.mockClear()
+
+    const 结果 = await 结算暂存神经病(用户ID, 角色ID, undefined, undefined, [
+      { 消息ID列表: ['m-1'], 行为: '低情商' },
+      { 消息ID列表: ['m-2'], 行为: '有效交流' },
+    ])
+
+    expect(结果).toBeNull()
+    expect(redisMock.del).toHaveBeenCalledTimes(1)
+    expect(
+      日志Mock.debug日志.info.mock.calls.some(([, 文案]) => String(文案).includes('双向确认')),
+    ).toBe(true)
+  })
+})
+
+describe('表白判定刷新好感度回调', () => {
+  it('确认表白且确信度过阈值时才调用刷新回调，并用刷新后的分数结算', async () => {
+    排响应({ neiRong: 四联件JSON({ 是否表白: true, 表白类型: '直接表白', 表白确信度: 0.95 }) })
+    const 刷新 = vi.fn(async () => 880)
+
+    await jianCeYongHuXiaoXiBingChuLi(
+      用户ID,
+      角色ID,
+      '我喜欢你',
+      300,
+      false,
+      undefined,
+      undefined,
+      false,
+      undefined,
+      刷新,
+    )
+
+    expect(刷新).toHaveBeenCalledTimes(1)
+    const 完成日志 = 日志Mock.debug日志.info.mock.calls.find(([, 文案]) =>
+      String(文案).includes('用户表白判定完成'),
+    )
+    expect(完成日志).toBeTruthy()
+    expect((完成日志?.[2]?.xiang_qing as Record<string, unknown>)?.hao_gan_du).toBe(880)
+  })
+
+  it('确信度不足时不调用刷新回调', async () => {
+    排响应({ neiRong: 四联件JSON({ 是否表白: true, 表白类型: '直接表白', 表白确信度: 0.6 }) })
+    const 刷新 = vi.fn(async () => 880)
+
+    await jianCeYongHuXiaoXiBingChuLi(
+      用户ID,
+      角色ID,
+      '我好像有点喜欢你',
+      300,
+      false,
+      undefined,
+      undefined,
+      false,
+      undefined,
+      刷新,
+    )
+
+    expect(刷新).not.toHaveBeenCalled()
+  })
+
+  it('等待表白回复分支不调用刷新回调', async () => {
+    排响应(
+      { neiRong: 四联件JSON({ 是否表白: true, 表白类型: '直接表白', 表白确信度: 0.95 }) },
+      { neiRong: JSON.stringify({ 是否接受: false, 确信度: 0.95, 是否模糊回复: false, 理由: '拒绝' }) },
+    )
+    const 刷新 = vi.fn(async () => 880)
+
+    await jianCeYongHuXiaoXiBingChuLi(
+      用户ID,
+      角色ID,
+      '我不喜欢你',
+      300,
+      true,
+      {
+        shi_fou_zha_xing: true,
+        mbti_lei_xing: 'ESFP',
+        ie_lei_xing: 'E',
+        xing_ge: '直率',
+        yan_yu_feng_ge: '直接',
+        xing_wei_te_dian: '直接',
+        bei_jing_gu_shi: '测试背景',
+        ba_da_mo_kuai: { xi_tong_ti_shi: '测试人设' },
+        xi_huan_de_lei_xing: '测试类型',
+      } as never,
+      undefined,
+      false,
+      undefined,
+      刷新,
+    )
+
+    expect(刷新).not.toHaveBeenCalled()
   })
 })

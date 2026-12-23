@@ -18,7 +18,8 @@ import {
   huoQuHaoGanDuLeiJiBianHua,
 } from '@/api/聊天'
 import { huoQuFanYi, fanYi } from '@/config/翻译表'
-import { XiaoXiPeiZhi } from '@/config/消息配置'
+import { DuoMeiTiPeiZhi, XiaoXiPeiZhi } from '@/config/消息配置'
+import { shiShiPinXiaoXi } from '@/utils/多模态'
 import { queDingMiDengJian } from '@/utils/发件箱'
 import {
   jiLuWeiSongDaZuoFei,
@@ -88,6 +89,8 @@ export interface JieSuanZhuangTai {
   zha_xing: boolean
   dang_an_id: string | null
   ke_ji_xu_liao_tian: boolean
+  mbti_lei_xing: string
+  sui_ji_xing_ge: boolean
 }
 
 export function congJieJuShiJian(shiJian: {
@@ -99,6 +102,8 @@ export function congJieJuShiJian(shiJian: {
   shi_fou_tong_guan?: boolean
   shi_fou_zha_xing?: boolean
   dang_an_id?: string | null
+  mbti_lei_xing?: string
+  sui_ji_xing_ge?: boolean
 }): JieSuanZhuangTai {
   return {
     角色ID: shiJian.角色ID ?? '',
@@ -108,6 +113,8 @@ export function congJieJuShiJian(shiJian: {
     zha_xing: shiJian.shi_fou_zha_xing === true,
     dang_an_id: shiJian.dang_an_id ?? null,
     ke_ji_xu_liao_tian: shiJian.ke_ji_xu_liao_tian === true,
+    mbti_lei_xing: (shiJian.mbti_lei_xing ?? '').trim(),
+    sui_ji_xing_ge: shiJian.sui_ji_xing_ge === true,
   }
 }
 
@@ -121,7 +128,10 @@ export function congDangAnZhuangTai(
     shi_fou_zha_xing: boolean
     dang_an_id: string | null
     ke_ji_xu_liao_tian: boolean
+    mbti_lei_xing?: string
+    sui_ji_xing_ge?: boolean
   },
+  jiaoSe?: { mbti_lei_xing?: string | null; sui_ji_xing_ge?: boolean } | null,
 ): JieSuanZhuangTai | null {
   if (!zhuangTai.you_xi_yi_jie_shu) return null
   return {
@@ -132,6 +142,12 @@ export function congDangAnZhuangTai(
     zha_xing: zhuangTai.shi_fou_zha_xing,
     dang_an_id: zhuangTai.dang_an_id,
     ke_ji_xu_liao_tian: zhuangTai.ke_ji_xu_liao_tian,
+    mbti_lei_xing:
+      String(zhuangTai.mbti_lei_xing ?? '').trim() || String(jiaoSe?.mbti_lei_xing ?? '').trim(),
+    sui_ji_xing_ge:
+      typeof zhuangTai.sui_ji_xing_ge === 'boolean'
+        ? zhuangTai.sui_ji_xing_ge
+        : jiaoSe?.sui_ji_xing_ge === true,
   }
 }
 
@@ -259,6 +275,9 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
   const yiDuBuHuiZhuangTai = ref(false)
   const cuoWuXinXi = ref<string | null>(null)
   const wenJianShengChengZhong = ref(false)
+  const shengTuShengChengZhong = ref(false)
+  const shiPinShengChengZhong = ref(false)
+  let shiPinChaoShiDingShi: ReturnType<typeof setTimeout> | null = null
   const weiJiGanYu = ref<{ yuanZhuReXian: string; ganYuTiShi: string; chaoShiTiXingMiao: number } | null>(null)
   let weiJiChaoShiQi: ReturnType<typeof setTimeout> | null = null
 
@@ -772,12 +791,20 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
           return true
         }
         lieBiao.splice(zhanWeiSuoYin, 1, xiaoXi)
+        biaoJiShiPinDaoDa(xiaoXi)
         return true
       }
     }
     if (lieBiao.some((m) => m.id === xiaoXi.id)) return false
     lieBiao.push(xiaoXi)
+    biaoJiShiPinDaoDa(xiaoXi)
     return true
+  }
+
+  function biaoJiShiPinDaoDa(xiaoXi: 消息): void {
+    if (shiPinShengChengZhong.value && xiaoXi.fa_song_zhe_lei_xing === 'jiaose' && shiShiPinXiaoXi(xiaoXi)) {
+      qingChuShiPinShengChengZhuangTai()
+    }
   }
 
   async function zengLaZuiXinXiaoXi(huiHuaId: string, yuanYin: string): Promise<void> {
@@ -932,6 +959,26 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
       补全旧内心消息()
     })
 
+    xieYiLianJie.on('视频生成失败', (shuJu: { 角色ID?: string; ti_shi?: string }) => {
+      if (!shuJu || shuJu.角色ID !== dangQianHuiHuaId.value) return
+      const tiShi =
+        typeof shuJu.ti_shi === 'string' && shuJu.ti_shi.trim()
+          ? shuJu.ti_shi.trim()
+          : huoQuFanYi('duoMeiTi', 'shiPinShengChengShiBai')
+      qingChuShiPinShengChengZhuangTai()
+      sheZhiCuoWu(tiShi)
+      jiaRuXiaoXi({
+        id: shengChengBenDiId('xitong'),
+        hui_hua_id: dangQianHuiHuaId.value || '',
+        fa_song_zhe_id: '',
+        fa_song_zhe_lei_xing: 'xitong',
+        nei_rong: tiShi,
+        lei_xing: 'xitong',
+        shi_jian_chuo: Date.now(),
+        yi_du: true,
+      })
+    })
+
     xieYiLianJie.on(
       'AI状态',
       (shuJu: {
@@ -958,6 +1005,8 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
         shi_fou_tong_guan?: boolean
         shi_fou_zha_xing?: boolean
         dang_an_id?: string | null
+        mbti_lei_xing?: string
+        sui_ji_xing_ge?: boolean
       }) => {
         const 结算 = congJieJuShiJian(shuJu)
         if (shuJu.角色ID && shuJu.角色ID !== dangQianHuiHuaId.value) {
@@ -1081,6 +1130,13 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     lianJieZhong.value = false
   }
 
+  function liKaiLiaoTian(huiHuaId: string) {
+    if (!huiHuaId || socketHuiHuaId.value !== huiHuaId) return
+    const xieYiLianJie = socketLianJie.value
+    if (xieYiLianJie?.connected) xieYiLianJie.emit('离开聊天', huiHuaId)
+    socketHuiHuaId.value = null
+  }
+
   const yuZaiHuiHuaId = ref<string | null>(null)
   let yuZaiShiJian = 0
   const YuZaiYouXiaoHaoMiao = 30000
@@ -1186,7 +1242,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
           youXiYiJieShu.value = dang_an_zhuang_tai.you_xi_yi_jie_shu
           keJiXuLiaoTian.value = dang_an_zhuang_tai.ke_ji_xu_liao_tian
           const 重建 = dang_an_zhuang_tai.you_xi_yi_jie_shu
-            ? congDangAnZhuangTai(huiHuaId, dang_an_zhuang_tai)
+            ? congDangAnZhuangTai(huiHuaId, dang_an_zhuang_tai, jiao_se)
             : null
           const 待用 = daiYongJieSuan?.角色ID === huiHuaId ? daiYongJieSuan : null
           const 结算 = 待用 ?? 重建
@@ -1746,23 +1802,40 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     }
   }
 
-  async function qingQiuShengTu(tiShiCi: string): Promise<消息 | null> {
+  async function qingQiuShengTu(
+    tiShiCi: string,
+    canKao?: { meiTiId?: string; wenJian?: File | Blob },
+  ): Promise<消息 | null> {
     if (!dangQianHuiHuaId.value) return null
     const qingXiHou = tiShiCi.trim().slice(0, 200)
     if (!qingXiHou) {
-      sheZhiCuoWu(huoQuFanYi('liaoTian', 'xiaoXiNeiRongWeiKong'))
+      sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'shengTuMiaoShuWeiKong'))
+      return null
+    }
+    if (shengTuShengChengZhong.value) {
+      sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'shengTuShengChengZhong'))
       return null
     }
     qingChuCuoWu()
+    shengTuShengChengZhong.value = true
     try {
+      let canKaoMeiTiId = canKao?.meiTiId || ''
+      if (!canKaoMeiTiId && canKao?.wenJian) {
+        const shangChuan = await shangChuanMeiTi(dangQianHuiHuaId.value, canKao.wenJian, 'tupian')
+        canKaoMeiTiId = shangChuan.mediaId
+      }
       const { qingQiuShengTu: shengTuApi } = await import('@/api/聊天')
-      const xiaoXi = await shengTuApi(dangQianHuiHuaId.value, qingXiHou)
+      const xiaoXi = await shengTuApi(dangQianHuiHuaId.value, qingXiHou, canKaoMeiTiId || undefined)
       jiaRuXiaoXi(xiaoXi)
       return xiaoXi
     } catch (cuoWu: unknown) {
-      const tiShi = 归一前台错误(cuoWu).yingXiang
+      const guiYi = 归一前台错误(cuoWu)
+      const houTaiWenAn = guiYi.houTaiBaoFeng?.message?.trim()
+      const tiShi = houTaiWenAn && /^[\u4e00-\u9fa5]/.test(houTaiWenAn) ? houTaiWenAn : guiYi.yingXiang
       sheZhiCuoWu(tiShi)
       return null
+    } finally {
+      shengTuShengChengZhong.value = false
     }
   }
 
@@ -1791,23 +1864,59 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     }
   }
 
-  async function qingQiuShengChengShiPin(tiShiCi: string): Promise<消息 | null> {
-    if (!dangQianHuiHuaId.value) return null
-    const qingXiHou = tiShiCi.trim().slice(0, 200)
-    if (!qingXiHou) {
-      sheZhiCuoWu(huoQuFanYi('liaoTian', 'xiaoXiNeiRongWeiKong'))
-      return null
+  function qingChuShiPinShengChengZhuangTai(): void {
+    if (shiPinChaoShiDingShi) {
+      clearTimeout(shiPinChaoShiDingShi)
+      shiPinChaoShiDingShi = null
+    }
+    shiPinShengChengZhong.value = false
+  }
+
+  function duQuFuWuQiTiShi(cuoWu: unknown): string | null {
+    const xiangYingShuJu = (cuoWu as { response?: { data?: { ti_shi?: unknown } } })?.response?.data
+    const zhi = xiangYingShuJu?.ti_shi
+    if (typeof zhi !== 'string') return null
+    const wenBen = zhi.trim()
+    if (wenBen === '' || wenBen.length > 200) return null
+    if (!/[\u4e00-\u9fff]/.test(wenBen)) return null
+    return wenBen
+  }
+
+  async function shengChengShiPin(canShu: {
+    tiShiCi: string
+    shiChang?: number
+    biLi?: string
+  }): Promise<boolean> {
+    if (!dangQianHuiHuaId.value) return false
+    if (shiPinShengChengZhong.value) {
+      sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'shiPinShengChengZhong'))
+      return false
+    }
+    const tiShiCi = canShu.tiShiCi.trim().slice(0, DuoMeiTiPeiZhi.shiPinTiShiCiZuiDaZiFu)
+    if (!tiShiCi) {
+      sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'shiPinTiShiCiWeiKong'))
+      return false
     }
     qingChuCuoWu()
+    shiPinShengChengZhong.value = true
     try {
       const { qingQiuShengChengShiPin: shengShiPinApi } = await import('@/api/聊天')
-      const xiaoXi = await shengShiPinApi(dangQianHuiHuaId.value, qingXiHou)
-      jiaRuXiaoXi(xiaoXi)
-      return xiaoXi
+      await shengShiPinApi(dangQianHuiHuaId.value, {
+        prompt: tiShiCi,
+        duration: canShu.shiChang ?? DuoMeiTiPeiZhi.shiPinMoRenMiao,
+        ratio: canShu.biLi ?? '16:9',
+      })
+      if (shiPinChaoShiDingShi) clearTimeout(shiPinChaoShiDingShi)
+      shiPinChaoShiDingShi = setTimeout(() => {
+        if (!shiPinShengChengZhong.value) return
+        qingChuShiPinShengChengZhuangTai()
+        sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'shiPinShengChengChaoShi'))
+      }, DuoMeiTiPeiZhi.shiPinShengChengChaoShiHaoMiao)
+      return true
     } catch (cuoWu: unknown) {
-      const tiShi = 归一前台错误(cuoWu).yingXiang
-      sheZhiCuoWu(tiShi)
-      return null
+      qingChuShiPinShengChengZhuangTai()
+      sheZhiCuoWu(duQuFuWuQiTiShi(cuoWu) ?? 归一前台错误(cuoWu).yingXiang)
+      return false
     }
   }
 
@@ -1952,6 +2061,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     keJiXuLiaoTian.value = false
     yiDuBuHuiZhuangTai.value = false
     cuoWuXinXi.value = null
+    qingChuShiPinShengChengZhuangTai()
     yeMa.value = 1
     zongShu.value = 0
     haiYouGengDuo.value = false
@@ -2010,6 +2120,7 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     lianJieSocket,
     queBaoJianKongDingYue,
     duanKaiSocket,
+    liKaiLiaoTian,
     jiaZaiXiaoXi,
     biaoJiYuZai,
     jiaZaiGengDuoXiaoXi,
@@ -2018,9 +2129,11 @@ export const 使用聊天仓库 = defineStore('聊天', () => {
     faSongMeiTiXiaoXi,
     faSongTuWenXiaoXi,
     qingQiuShengTu,
+    shengTuShengChengZhong,
     shengChengWenJian,
     wenJianShengChengZhong,
-    qingQiuShengChengShiPin,
+    shengChengShiPin,
+    shiPinShengChengZhong,
     cheHuiXiaoXi,
     jieShouXiaoXiCheHuiTuiSong,
     buFaFuWuQiCheHui,

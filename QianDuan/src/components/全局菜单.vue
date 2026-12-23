@@ -179,7 +179,7 @@
           v-if="元素可见('tongZhi')"
           data-ding-lan-yuan="tongZhi"
           class="tongzhi-anniu dian-ji-qu-44"
-          :aria-label="huoQuFanYi('caidan', 'tongZhi')"
+          :aria-label="tongZhiAnNiuBiaoQian"
           @click="jinRuTongZhi"
         >
           <span class="tongzhi-tubiao" aria-hidden="true">
@@ -843,6 +843,11 @@ const xianShiDuiFangShuRu = computed(
 const duiFangShuRuWenAn = computed(() => huoQuFanYi('liaoTian', 'duiFangZhengZaiShuRu'))
 
 const xianShiTongZhiShu = computed(() => weiDuFengDing(通知仓库.weiDuShu))
+const tongZhiAnNiuBiaoQian = computed(() =>
+  通知仓库.weiDuShu > 0
+    ? huoQuFanYi('tongZhi', 'weiDuHongDian').replace('{shu}', xianShiTongZhiShu.value)
+    : huoQuFanYi('caidan', 'tongZhi'),
+)
 
 const zhutiAnNiuBiaoTi = computed(() => {
   return 主题仓库.dangQianZhuti === 浅色值

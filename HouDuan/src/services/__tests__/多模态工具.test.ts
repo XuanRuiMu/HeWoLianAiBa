@@ -209,6 +209,7 @@ describe('ASR / TTS：免费通道为主，失败即明确失败', () => {
   })
 
   it('TTS 免费通道未配置时直接失败并给出中文提示', async () => {
+    vi.stubEnv('TTS_TI_GONG_FANG', 'siliconflow')
     vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', '')
     const diaoYong = vi.fn()
     vi.stubGlobal('fetch', diaoYong)
@@ -232,6 +233,7 @@ describe('ASR / TTS：免费通道为主，失败即明确失败', () => {
   })
 
   it('TTS 免费通道失败时不再外发兜底请求，且不泄露密钥', async () => {
+    vi.stubEnv('TTS_TI_GONG_FANG', 'siliconflow')
     vi.stubEnv('GUI_JI_LIU_DONG_API_MI_YAO', 'sk-测试-密钥-123')
     vi.stubEnv('GUI_JI_LIU_DONG_JI_CHU_URL', 'https://sf.test/v1')
     const diaoYong = vi.fn<(shuRu: unknown, canShu?: unknown) => Promise<Response>>(async () => new Response('upstream error', { status: 500 }))

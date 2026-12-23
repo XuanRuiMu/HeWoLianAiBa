@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { mount } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import 结算层 from '@/components/结算层.vue'
 import type { JieSuanZhuangTai } from '@/stores/聊天'
@@ -25,11 +25,16 @@ function youXiShiJian(fuGai: Record<string, unknown> = {}) {
     shi_fou_tong_guan: false,
     shi_fou_zha_xing: false,
     dang_an_id: 'dang-an-1',
+    mbti_lei_xing: 'ENFP',
+    sui_ji_xing_ge: false,
     ...fuGai,
   }
 }
 
-async function 造仓库(zhuangTai: Record<string, unknown> | null = null) {
+async function 造仓库(
+  zhuangTai: Record<string, unknown> | null = null,
+  jiaoSe: Record<string, unknown> | null = null,
+) {
   const 监听 = new Map<string, (shuJu: unknown) => void>()
   const 连接次数 = { zhi: 0 }
   vi.resetModules()
@@ -61,7 +66,7 @@ async function 造仓库(zhuangTai: Record<string, unknown> | null = null) {
     huoQuFuWuQiShiJianChuo: vi.fn(),
     biaoJiYiDu: vi.fn(async () => undefined),
     huoQuJiaoSeXiangQing: vi.fn(async () => ({
-      jiao_se: null,
+      jiao_se: jiaoSe,
       dang_an_zhuang_tai: zhuangTai,
     })),
     huoQuHaoGanDuLeiJiBianHua: vi.fn(async () => ({
@@ -219,6 +224,14 @@ describe('刷新后重建', () => {
     expect(乙.仓库.quanJuJieSuan).not.toBeNull()
   })
 
+  it('刷新重建时对象性格从同响应角色资料补齐', async () => {
+    const { 仓库 } = await 造仓库(已结束档案, { mbti_lei_xing: 'INFP', sui_ji_xing_ge: true })
+    仓库.lianJieQuanJuSocket()
+    await 仓库.jiaZaiXiaoXi(当前会话)
+    expect(仓库.quanJuJieSuan?.mbti_lei_xing).toBe('INFP')
+    expect(仓库.quanJuJieSuan?.sui_ji_xing_ge).toBe(true)
+  })
+
   it('确认过的结局刷新重建后不再弹', async () => {
     const 先 = await 造仓库(已结束档案)
     先.仓库.lianJieQuanJuSocket()
@@ -235,7 +248,7 @@ describe('刷新后重建', () => {
 })
 
 describe('结算层挂在应用根', () => {
-  it('结算层没有墨迹层，背景由半透明黑遮罩压暗当前页面', () => {
+  it('结算层没有墨迹层，背景由主题遮罩压暗当前页面', () => {
     const 层 = 读源('components/结算层.vue')
     expect(层).not.toContain('jiesuan-mo')
     expect(层).not.toContain('--jiesuan-mo-jing')
@@ -243,7 +256,7 @@ describe('结算层挂在应用根', () => {
     expect(层).not.toContain('已铺墨')
     expect(层).not.toContain('墨径')
     expect(层).toContain('class="jiesuan-zhezhao"')
-    expect(层).toMatch(/\.jiesuan-zhezhao \{[^}]*background: rgba\(0, 0, 0, 0\.66\)/)
+    expect(层).toMatch(/\.jiesuan-zhezhao \{[^}]*background: var\(--zhezhao-beijing\)/)
     expect(层, '遮罩不许加模糊，性能与观感都不需要').not.toContain('backdrop-filter')
     expect(层).not.toContain('blur(')
   })
@@ -279,7 +292,7 @@ describe('结算层挂在应用根', () => {
   })
 })
 
-describe('压暗遮罩与减少动效', () => {
+describe('压暗遮罩、Dialog 壳与减少动效', () => {
   const 结算: JieSuanZhuangTai = {
     角色ID: 当前会话,
     jie_guo_lei_xing: 'shi_bai_fang_qi_tiao_zhan',
@@ -288,48 +301,81 @@ describe('压暗遮罩与减少动效', () => {
     zha_xing: false,
     dang_an_id: 'dang-an-1',
     ke_jixu_liao_tian: false,
+    mbti_lei_xing: 'ENFP',
+    sui_ji_xing_ge: false,
   }
 
-  const 挂 = (boDongHua: boolean) =>
-    mount(结算层, {
-      props: { jieSuan: 结算, boDongHua },
-      global: { stubs: { teleport: true } },
+  let 壳: VueWrapper | null = null
+  const 挂 = (boDongHua: boolean, 数据: JieSuanZhuangTai = 结算) => {
+    壳 = mount(结算层, {
+      props: { jieSuan: 数据, boDongHua },
+      attachTo: document.body,
     })
+    return 壳
+  }
 
-  it('DOM 里只剩遮罩与卡片，遮罩淡入 260ms，层上不再注入墨径变量', async () => {
-    const 壳 = 挂(false)
-    await nextTick()
-    expect(壳.find('.jiesuan-mo').exists()).toBe(false)
-    expect(壳.findAll('.jiesuan-mo-dian')).toHaveLength(0)
-    expect(壳.find('.jiesuan-zhezhao').exists()).toBe(true)
-    expect(壳.get('.jiesuan-ceng').attributes('style'), '结算层不再写内联样式').toBeUndefined()
-    const 层 = 读源('components/结算层.vue')
-    expect(层).toMatch(/animation: jiesuan-zhezhao-ru var\(--dongxiao-man\) var\(--quxian-biao-zhun\)/)
-    expect(读源('styles/动画令牌.css')).toContain('--dongxiao-man: 260ms')
-    expect(层).toContain('const 压暗毫秒 = 260')
-    壳.unmount()
+  afterEach(() => {
+    if (壳) {
+      壳.unmount()
+      壳 = null
+    }
+    document.body.innerHTML = ''
+    document.body.style.overflow = ''
   })
 
-  it('确认后先播离场过渡再卸载，时长走 260ms 令牌', async () => {
+  it('DOM 里只有遮罩与卡片，遮罩走主题令牌且无模糊，层上不再注入墨径变量', async () => {
+    挂(false)
+    await nextTick()
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-testid="jie-suan-tan-chuang"]')).toBeTruthy()
+    })
+    expect(document.querySelector('.jiesuan-mo')).toBeNull()
+    expect(document.querySelectorAll('.jiesuan-mo-dian')).toHaveLength(0)
+    expect(document.querySelector('.jiesuan-zhezhao')).toBeTruthy()
     const 层 = 读源('components/结算层.vue')
-    expect(层).toContain('<Transition name="jiesuan-li-chang"')
-    expect(层).toContain('@after-leave="离场收尾"')
-    const 段 = 层.split('.jiesuan-li-chang-leave-active {')[1]?.split('}')[0] ?? ''
-    expect(段).toContain('transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun)')
+    expect(层).toContain('background: var(--zhezhao-beijing)')
+    expect(层).not.toContain('backdrop-filter')
+    expect(层).not.toContain('blur(')
     expect(读源('styles/动画令牌.css')).toContain('--dongxiao-man: 260ms')
-    expect(层).toContain('.jiesuan-li-chang-leave-to {')
+    expect(层).toMatch(/const 过渡时长秒 = 0\.26/)
+  })
+
+  it('关闭后先播退场过渡再卸载，过渡走 260ms 档位', async () => {
+    const 层 = 读源('components/结算层.vue')
+    expect(层).toContain('DialogRoot')
+    expect(层).toContain('DialogOverlay')
+    expect(层).toContain('DialogContent')
+    expect(层).toMatch(/duration:\s*过渡时长秒/)
+    expect(层).toMatch(/exit-transition/)
+    expect(读源('styles/动画令牌.css')).toContain('--dongxiao-man: 260ms')
+    const 包 = 挂(false)
+    await nextTick()
+    await vi.waitFor(
+      () => {
+        const 节点 = document.querySelector('[data-testid="jie-suan-tan-chuang"]') as HTMLElement | null
+        expect(节点, '等待弹窗入场').toBeTruthy()
+        expect(节点?.style.opacity, '入场落定后再关闭').toBe('1')
+      },
+      { timeout: 2500 },
+    )
+    await 包.setProps({ jieSuan: null })
+    await vi.waitFor(
+      () => {
+        expect(document.querySelector('[data-testid="jie-suan-tan-chuang"]')).toBeNull()
+      },
+      { timeout: 2500 },
+    )
   })
 
   it('弹窗出现即把焦点交给主按钮，键盘用户不必先 Tab 进层', async () => {
-    const 壳 = mount(结算层, {
-      props: { jieSuan: 结算, boDongHua: false },
-      global: { stubs: { teleport: true } },
-      attachTo: document.body,
-    })
+    挂(false)
     await nextTick()
-    await nextTick()
-    expect(document.activeElement?.getAttribute('data-testid')).toBe('jie-suan-qu-fupan')
-    壳.unmount()
+    await vi.waitFor(
+      () => {
+        expect(document.activeElement?.getAttribute('data-testid')).toBe('jie-suan-qu-fupan')
+      },
+      { timeout: 2500 },
+    )
   })
 
   it('减少动效偏好下不延迟弹窗，卡片随遮罩一起出现', async () => {
@@ -345,31 +391,25 @@ describe('压暗遮罩与减少动效', () => {
       dispatchEvent: () => false,
     })) as unknown as typeof window.matchMedia
     try {
-      const 壳 = 挂(true)
+      挂(true)
       await nextTick()
-      expect(壳.get('.jiesuan-ceng').classes()).not.toContain('jiesuan-ceng--pu')
-      expect(壳.find('[data-testid="jie-suan-tan-chuang"]').exists()).toBe(true)
-      壳.unmount()
+      expect(document.querySelector('[data-testid="jie-suan-tan-chuang"]')).toBeTruthy()
     } finally {
+      if (壳) {
+        壳.unmount()
+        壳 = null
+      }
+      document.body.innerHTML = ''
       window.matchMedia = 原
     }
   })
 
-  it('遮罩淡入到约 60% 时弹窗才进场，不再等遮罩盖严', async () => {
+  it('同一次结局只播一次动画：boDongHua 为假时立即出现', async () => {
     const 源 = 读源('components/结算层.vue')
-    expect(源).toContain('const 弹窗进场毫秒 = Math.round(压暗毫秒 * 0.6)')
-    vi.useFakeTimers()
-    try {
-      const 壳 = 挂(true)
-      await nextTick()
-      expect(壳.find('[data-testid="jie-suan-tan-chuang"]').exists()).toBe(false)
-      await vi.advanceTimersByTimeAsync(100)
-      expect(壳.find('[data-testid="jie-suan-tan-chuang"]').exists()).toBe(false)
-      await vi.advanceTimersByTimeAsync(60)
-      expect(壳.find('[data-testid="jie-suan-tan-chuang"]').exists()).toBe(true)
-      壳.unmount()
-    } finally {
-      vi.useRealTimers()
-    }
+    expect(源).toContain('boDongHua')
+    expect(源).toContain('jianShaoDongXiaoGuo()')
+    挂(false)
+    await nextTick()
+    expect(document.querySelector('[data-testid="jie-suan-tan-chuang"]')).toBeTruthy()
   })
 })

@@ -470,12 +470,12 @@ describe('FP04 录音条按落点元素判定取消与转文字', () => {
   })
 })
 
-describe('FP04 AI禁发语音前端兜底与父页接线', () => {
-  it('聊天页对角色语音消息降级为文本，不再渲染可播放语音气泡', () => {
-    expect(聊天页源).toContain("function shiJinYongYuYin(xiaoXi: 消息): boolean")
-    expect(聊天页源).toContain("xiaoXi.lei_xing === 'yuYin' && shiJinYongYuYin(xiaoXi)")
-    expect(聊天页源).toContain("huoQuFanYi('liaoTian', 'aiYuYinFallback')")
-    expect(huoQuFanYi('liaoTian', 'aiYuYinFallback')).toBeTruthy()
+describe('FP04 语音气泡接线与父页接线', () => {
+  it('聊天页对角色语音消息复用语音气泡渲染，不再降级为文本', () => {
+    expect(聊天页源).not.toContain('shiJinYongYuYin')
+    expect(聊天页源).toContain("xiaoXi.lei_xing === 'yuYin'")
+    expect(聊天页源).toContain('<YuYinQiPao')
+    expect(聊天页源).toContain(':shi-ben-ren="xiaoXi.fa_song_zhe_lei_xing === \'yonghu\'"')
   })
 
   it('聊天页实现上传转写后把文字填进输入框，不落语音气泡也不自动发送', () => {

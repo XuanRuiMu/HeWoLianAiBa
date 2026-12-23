@@ -103,7 +103,8 @@ describe('注册成功后凭据只在内存流转', () => {
       .find((单) => 单.find('#zhuce-shoujihao').exists())
     expect(表单, '注册表单未渲染').toBeTruthy()
     const 注册表单 = 表单 as DOMWrapper<Element>
-    await 注册表单.find('input[type="checkbox"]').setValue(true)
+    await 注册表单.find('button[role="checkbox"]').trigger('click')
+    await nextTick()
     const 提交钮 = 注册表单.find('button[type="submit"]')
     expect(提交钮.attributes('disabled'), '全部字段合法后注册按钮应可点击').toBeUndefined()
     await 注册表单.trigger('submit')

@@ -13,6 +13,33 @@ import { redis } from '../redis'
 import { huoQuIo } from './io'
 import { 按身份同步管理房间 } from './管理通道'
 
+const DangQianAiHuiHuaQianZhui = 'dang_qian_ai_hui_hua:'
+const DangQianAiHuiHuaYouXiaoMiao = 3600
+
+export async function jiLuDangQianAiHuiHua(yong_hu_id: string, jiao_se_id: string): Promise<void> {
+  try {
+    await redis.set(
+      `${DangQianAiHuiHuaQianZhui}${yong_hu_id}`,
+      jiao_se_id,
+      'EX',
+      DangQianAiHuiHuaYouXiaoMiao,
+    )
+  } catch {
+  }
+}
+
+export async function qingChuDangQianAiHuiHua(yong_hu_id: string, jiao_se_id?: string): Promise<void> {
+  try {
+    const jian = `${DangQianAiHuiHuaQianZhui}${yong_hu_id}`
+    if (jiao_se_id) {
+      const dangQian = await redis.get(jian)
+      if (dangQian && dangQian !== jiao_se_id) return
+    }
+    await redis.del(jian)
+  } catch {
+  }
+}
+
 interface TiaoDuQiJiLu {
   角色ID: string
   调度器: AI回复调度器
@@ -252,6 +279,7 @@ export function 初始化聊天Socket(io: Server): void {
           if (jiuJiLu.归属Socket.size === 0) {
             shanChuJiaoSeJiLuRuGuo(jiuJiLu, jiuJian)
             void shiFangTiaoDuQiSuo(用户ID, jiuJiLu.角色ID, BenJinChengBianHao)
+            void qingChuDangQianAiHuiHua(用户ID, jiuJiLu.角色ID)
           }
         }
 
@@ -262,6 +290,7 @@ export function 初始化聊天Socket(io: Server): void {
         }
         jiLu.归属Socket.add(socket.id)
         socketTiaoDuQiMap.set(socket.id, jiLu)
+        await jiLuDangQianAiHuiHua(用户ID, 角色ID字符串)
         jiLuSocketShiJian('加入聊天', 用户ID, { jiao_se_id: 角色ID字符串, socket_id: socket.id })
       } catch (cuoWu) {
         debug日志.error('聊天Socket', '加入聊天处理失败', {
@@ -271,16 +300,34 @@ export function 初始化聊天Socket(io: Server): void {
       }
     })
 
+    socket.on('离开聊天', async (jiaoSeId?: unknown) => {
+      const jiLu = socketTiaoDuQiMap.get(socket.id)
+      if (!jiLu) return
+      const chuanRu = typeof jiaoSeId === 'string' ? jiaoSeId.trim() : ''
+      if (chuanRu) {
+        const guiYi = await guiYiHuaJiaoSeBiaoShi(chuanRu)
+        if (!guiYi || guiYi !== jiLu.角色ID) return
+      }
+      if (socketTiaoDuQiMap.get(socket.id) !== jiLu) return
+      jiLu.归属Socket.delete(socket.id)
+      if (jiLu.归属Socket.size === 0) {
+        void qingChuDangQianAiHuiHua(用户ID, jiLu.角色ID)
+      }
+    })
+
     socket.on('disconnect', () => {
       const jiLu = socketTiaoDuQiMap.get(socket.id)
       socketTiaoDuQiMap.delete(socket.id)
       if (jiLu) {
         jiLu.归属Socket.delete(socket.id)
         const jian = 生成角色TiaoDuQiJian(用户ID, jiLu.角色ID)
-        if (jiLu.归属Socket.size === 0 && jiaoSeTiaoDuQiMap.get(jian) === jiLu) {
-          shanChuJiaoSeJiLuRuGuo(jiLu, jian)
-          void shiFangTiaoDuQiSuo(用户ID, jiLu.角色ID, BenJinChengBianHao)
-          void guangBoTiaoDuQiBianGeng(用户ID, jiLu.角色ID, 'shi_fang')
+        if (jiLu.归属Socket.size === 0) {
+          void qingChuDangQianAiHuiHua(用户ID, jiLu.角色ID)
+          if (jiaoSeTiaoDuQiMap.get(jian) === jiLu) {
+            shanChuJiaoSeJiLuRuGuo(jiLu, jian)
+            void shiFangTiaoDuQiSuo(用户ID, jiLu.角色ID, BenJinChengBianHao)
+            void guangBoTiaoDuQiBianGeng(用户ID, jiLu.角色ID, 'shi_fang')
+          }
         }
       }
       jiLuSocketShiJian('Socket断开', 用户ID, { socket_id: socket.id })

@@ -115,16 +115,22 @@ afterAll(async () => {
 })
 
 describe.skipIf(跳过真库用例)('媒体回收在真实 PostgreSQL 上可执行', () => {
-  it('四路引用扫描不报类型错误，好友消息内容块算引用', async () => {
+  it('引用扫描不报类型错误，好友消息与群消息内容块算引用，群头像算引用', async () => {
     const sha删 = 新SHA()
     const sha消息块 = 新SHA()
     const sha好友块 = 新SHA()
     const sha表情 = 新SHA()
+    const sha群消息 = 新SHA()
+    const sha群头像 = 新SHA()
+    const sha群无引用 = 新SHA()
     const sha无引用 = 新SHA()
     const 媒体删 = await 建媒体(用户A, sha删)
     const 媒体消息块 = await 建媒体(用户A, sha消息块)
     const 媒体好友块 = await 建媒体(用户B, sha好友块)
     const 媒体表情 = await 建媒体(用户A, sha表情)
+    const 媒体群消息 = await 建媒体(用户A, sha群消息)
+    const 媒体群头像 = await 建媒体(用户A, sha群头像)
+    const 媒体群无引用 = await 建媒体(用户A, sha群无引用)
     const 媒体无引用 = await 建媒体(用户A, sha无引用)
 
     const 客户端 = await 数据库.connect()
@@ -144,13 +150,38 @@ describe.skipIf(跳过真库用例)('媒体回收在真实 PostgreSQL 上可执�
         `INSERT INTO "用户表情" ("用户ID", "媒体ID", "短名", "排序") VALUES ($1, $2, 'zhenku', 0)`,
         [用户A, 媒体表情],
       )
+      const 群ID = crypto.randomUUID()
+      const 群号 = String(Date.now()).slice(-9)
+      await 客户端.query(
+        `INSERT INTO "群" ("ID", "群号", "名称", "群主ID", "头像") VALUES ($1, $2, '真库测试群', $3, $4)`,
+        [群ID, 群号, 用户A, `/api/媒体/${sha群头像}`],
+      )
+      await 客户端.query(
+        `INSERT INTO "群成员" ("群ID", "成员类型", "用户ID", "角色", "加入方式") VALUES ($1, '用户', $2, '群主', '创建')`,
+        [群ID, 用户A],
+      )
+      await 客户端.query(
+        `INSERT INTO "群消息" ("群ID", "发送者类型", "发送者用户ID", "内容", "类型", "媒体ID") VALUES ($1, '用户', $2, '', 'yuYin', $3)`,
+        [群ID, 用户A, 媒体群消息],
+      )
 
-      const 结果 = await huiShouWuYinYongMeiTi(客户端, [媒体删, 媒体消息块, 媒体好友块, 媒体表情, 媒体无引用])
+      const 结果 = await huiShouWuYinYongMeiTi(客户端, [
+        媒体删,
+        媒体消息块,
+        媒体好友块,
+        媒体表情,
+        媒体群消息,
+        媒体群头像,
+        媒体群无引用,
+        媒体无引用,
+      ])
 
-      expect(结果.shan_chu_hang_shu).toBe(2)
-      expect([...结果.dai_qing_wen_jian].sort()).toEqual([sha删, sha无引用].sort())
-      expect(await 事务内媒体行数(客户端, [媒体删, 媒体无引用])).toBe(0)
-      expect(await 事务内媒体行数(客户端, [媒体消息块, 媒体好友块, 媒体表情])).toBe(3)
+      expect(结果.shan_chu_hang_shu).toBe(3)
+      expect([...结果.dai_qing_wen_jian].sort()).toEqual([sha删, sha无引用, sha群无引用].sort())
+      expect(await 事务内媒体行数(客户端, [媒体删, 媒体无引用, 媒体群无引用])).toBe(0)
+      expect(
+        await 事务内媒体行数(客户端, [媒体消息块, 媒体好友块, 媒体表情, 媒体群消息, 媒体群头像]),
+      ).toBe(5)
     } finally {
       await 客户端.query('ROLLBACK').catch(() => undefined)
       客户端.release()
@@ -161,7 +192,7 @@ describe.skipIf(跳过真库用例)('媒体回收在真实 PostgreSQL 上可执�
       await 数据库.query(`DELETE FROM "用户表情" WHERE "用户ID" = $1`, [用户A])
       await 数据库.query(`DELETE FROM "消息" WHERE "用户ID" = $1`, [用户A])
       await 数据库.query(`DELETE FROM "媒体文件" WHERE "ID" = ANY($1::uuid[])`, [
-        [媒体删, 媒体消息块, 媒体好友块, 媒体表情, 媒体无引用],
+        [媒体删, 媒体消息块, 媒体好友块, 媒体表情, 媒体群消息, 媒体群头像, 媒体群无引用, 媒体无引用],
       ])
     }
   })

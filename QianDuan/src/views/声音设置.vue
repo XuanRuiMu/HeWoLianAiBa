@@ -27,14 +27,11 @@
 
         <div class="sheng-yin-kong-zhi-hang">
           <label class="sheng-yin-gen-sui">
-            <input
-              class="sheng-yin-kai-guan"
-              type="checkbox"
-              role="switch"
-              :checked="shiGenSuiXiTong(tongDao.zhi)"
-              :aria-label="huoQuFanYi('sheZhi', 'genSuiXiTongShengYin')"
+            <KaiGuan
+              :模型值="shiGenSuiXiTong(tongDao.zhi)"
+              :标签="huoQuFanYi('sheZhi', 'genSuiXiTongShengYin')"
               :data-testid="`sheng-yin-gen-sui-${tongDao.zhi}`"
-              @change="(shiJian) => qieHuanGenSui(tongDao.zhi, shiJian)"
+              @更新:模型值="(kai) => qieHuanGenSui(tongDao.zhi, kai)"
             />
             <span class="sheng-yin-gen-sui-wen">{{ huoQuFanYi('sheZhi', 'genSuiXiTongShengYin') }}</span>
           </label>
@@ -75,6 +72,7 @@ import {
 } from '@/config/消息配置'
 import RequestError from '@/components/请求错误.vue'
 import HuaGan from '@/components/表单/滑杆.vue'
+import KaiGuan from '@/components/表单/开关.vue'
 import { 归一前台错误, type QianTaiCuoWu } from '@/utils/前台错误'
 
 const ShengYinTongDaoJian: Record<ShengYinTongDao, FanYiZiJian<'sheZhi'>> = {
@@ -148,10 +146,8 @@ function sheZhiYinLiang(tongDao: ShengYinTongDao, zhi: number): void {
   baoCunBingYingYong()
 }
 
-function qieHuanGenSui(tongDao: ShengYinTongDao, shiJian: Event): void {
-  const yuanSu = shiJian.target as HTMLInputElement | null
-  if (!yuanSu) return
-  tongDaoPeiZhi[tongDao] = yuanSu.checked ? null : yinLiangZhi(tongDao)
+function qieHuanGenSui(tongDao: ShengYinTongDao, kai: boolean): void {
+  tongDaoPeiZhi[tongDao] = kai ? null : yinLiangZhi(tongDao)
   qingCuoWu()
   baoCunBingYingYong()
 }
@@ -214,12 +210,6 @@ defineExpose({ tongDaoPeiZhi, sheZhiYinLiang, qieHuanGenSui, yinLiangZhi, duShuW
   --sheng-yin-jin: #f0c86a;
   --sheng-yin-huan-yuan: 999px;
   --sheng-yin-ji-zhu-kou: 44px;
-  --sheng-yin-kai-guan-kuan: 44px;
-  --sheng-yin-kai-guan-gao: 24px;
-  --sheng-yin-kai-guan-qiu: 18px;
-  --sheng-yin-kai-guan-ji: 1px;
-  --sheng-yin-kai-guan-di: rgba(255, 255, 255, 0.16);
-  --sheng-yin-kai-guan-kai-di: #d9a441;
   position: relative;
   isolation: isolate;
   flex: none;
@@ -239,8 +229,6 @@ defineExpose({ tongDaoPeiZhi, sheZhiYinLiang, qieHuanGenSui, yinLiangZhi, duShuW
   --sheng-yin-ka-mian: rgba(255, 255, 255, 0.94);
   --sheng-yin-ka-bian: rgba(20, 22, 26, 0.12);
   --sheng-yin-jin: #6f4a06;
-  --sheng-yin-kai-guan-di: rgba(20, 22, 26, 0.18);
-  --sheng-yin-kai-guan-kai-di: #c08a1c;
 }
 
 .sheng-yin-zhe-zhao {
@@ -314,50 +302,8 @@ defineExpose({ tongDaoPeiZhi, sheZhiYinLiang, qieHuanGenSui, yinLiangZhi, duShuW
   cursor: pointer;
 }
 
-.sheng-yin-kai-guan {
-  flex: none;
-  position: relative;
-  width: var(--sheng-yin-kai-guan-kuan);
-  height: var(--sheng-yin-kai-guan-gao);
-  margin: 0;
-  padding: 0;
-  appearance: none;
-  -webkit-appearance: none;
-  border-radius: var(--sheng-yin-huan-yuan);
-  background: var(--sheng-yin-kai-guan-di);
-  border: 1px solid var(--sheng-yin-ka-bian);
-  cursor: pointer;
-  transition: background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun), border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
-}
-
-.sheng-yin-kai-guan::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: var(--sheng-yin-kai-guan-ji);
-  width: var(--sheng-yin-kai-guan-qiu);
-  height: var(--sheng-yin-kai-guan-qiu);
-  border-radius: 50%;
-  background: var(--sheng-yin-wen-ben);
-  transform: translate(0, -50%);
-  transition: transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
-}
-
-.sheng-yin-kai-guan:checked {
-  background: var(--sheng-yin-kai-guan-kai-di);
-  border-color: var(--sheng-yin-kai-guan-kai-di);
-}
-
-.sheng-yin-kai-guan:checked::after {
-  transform: translate(
-    calc(var(--sheng-yin-kai-guan-kuan) - var(--sheng-yin-kai-guan-qiu) - var(--sheng-yin-kai-guan-ji) * 4),
-    -50%
-  );
-}
-
-.sheng-yin-kai-guan:focus-visible {
-  outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
-  outline-offset: var(--jujiao-huan-pian-yi);
+.sheng-yin-gen-sui :deep(.kaiguan) {
+  border-color: var(--sheng-yin-ka-bian);
 }
 
 .sheng-yin-gen-sui-wen {

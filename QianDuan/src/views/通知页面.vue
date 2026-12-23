@@ -8,18 +8,48 @@
             {{ huoQuFanYi('tongZhi', 'weiDuJiaoChi').replace('{shu}', jiaoChiShu) }}
           </span>
         </div>
-        <button
-          v-if="通知仓库.weiDuShu > 0"
-          class="quanbu-anniu"
-          :disabled="caoZuoZhong"
-          @click="biaoJiQuanBuYiDu"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 6L9 17l-5-5" />
-          </svg>
-          {{ huoQuFanYi('tongZhi', 'quanBuYiDu') }}
-        </button>
+        <div class="tongzhi-dingbu-cao">
+          <button
+            class="shezhi-anniu"
+            type="button"
+            data-testid="tongzhi-she-zhi"
+            @click="daKaiSheZhi"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+            </svg>
+            {{ huoQuFanYi('tongZhi', 'tongZhiSheZhi') }}
+          </button>
+          <button
+            v-if="通知仓库.weiDuShu > 0"
+            class="quanbu-anniu"
+            :disabled="caoZuoZhong"
+            @click="biaoJiQuanBuYiDu"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+            {{ huoQuFanYi('tongZhi', 'quanBuYiDu') }}
+          </button>
+        </div>
       </header>
+
+      <div class="leixing-shai" role="tablist" :aria-label="huoQuFanYi('tongZhi', 'quanBu')">
+        <button
+          v-for="xiang in leiXingXuanXiang"
+          :key="xiang.zhi || 'quanBu'"
+          type="button"
+          class="leixing-chip"
+          :class="{ 'leixing-chip--xuan': dangQianLeiXing === xiang.zhi }"
+          :data-testid="`leixing-chip-${xiang.zhi || 'quanBu'}`"
+          role="tab"
+          :aria-selected="dangQianLeiXing === xiang.zhi"
+          @click="qieHuanLeiXing(xiang.zhi)"
+        >
+          {{ xiang.wenZi }}
+        </button>
+      </div>
 
       <ZhuangTaiJuZhongKe v-if="qianTaiCuoWu" class="tongzhi-cuowu-ke">
         <RequestError
@@ -30,12 +60,12 @@
       </ZhuangTaiJuZhongKe>
 
       <div
-        v-else-if="通知仓库.tongZhiLieBiao.length === 0 && qianTaiZhuangTai === 'loading'"
+        v-else-if="xianShiLieBiao.length === 0 && qianTaiZhuangTai === 'loading'"
         class="tongzhi-dengdai"
         aria-hidden="true"
       />
 
-      <div v-else-if="通知仓库.tongZhiLieBiao.length === 0" class="tongzhi-kong">
+      <div v-else-if="xianShiLieBiao.length === 0" class="tongzhi-kong">
         <span class="kong-tubiao" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
@@ -46,65 +76,316 @@
         <p class="kong-fuwen">{{ huoQuFanYi('tongZhi', 'xinXiTiShi') }}</p>
       </div>
 
-      <TransitionGroup v-else name="liebiao-guodu" tag="div" class="tongzhi-liebiao">
-        <article
-          v-for="tongZhi in 通知仓库.tongZhiLieBiao"
-          :key="tongZhi.id"
-          class="tongzhi-xiang"
-          :class="{ weidu: !tongZhi.yi_du }"
-          :data-testid="`tongzhi-xiang-${tongZhi.id}`"
-          :role="tongZhi.yi_du ? undefined : 'button'"
-          :tabindex="tongZhi.yi_du ? undefined : 0"
-          @click="biaoJiYiDu(tongZhi.id)"
-          @keydown.enter.prevent="biaoJiYiDu(tongZhi.id)"
-          @keydown.space.prevent="biaoJiYiDu(tongZhi.id)"
+      <div v-else class="tongzhi-fenzu-liebiao">
+        <section
+          v-for="zu in fenZuLieBiao"
+          :key="zu.lei_xing"
+          class="tongzhi-fenzu"
+          :data-leixing="zu.lei_xing"
         >
-          <span v-if="!tongZhi.yi_du" class="weidu-yuandian" aria-hidden="true" />
-          <div class="tongzhi-xiang-shen">
-            <div class="tongzhi-xiang-dingbu">
-              <span class="tongzhi-xiang-biaoti">{{ tongZhi.biao_ti }}</span>
-              <span class="tongzhi-shijian">{{ geShiHuaShiJian(tongZhi.chuang_jian_shi_jian) }}</span>
-            </div>
-            <p class="tongzhi-neirong">
-              {{ tongZhi.nei_rong }}
-            </p>
-            <div v-if="!tongZhi.yi_du" class="tongzhi-xiang-cao">
-              <button
-                class="yidu-anniu"
-                type="button"
-                :aria-label="`${huoQuFanYi('tongZhi', 'biaoWeiYiDu')}：${tongZhi.biao_ti}`"
-                @click.stop="biaoJiYiDu(tongZhi.id)"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 6L9 17l-5-5" />
-                </svg>
-                {{ huoQuFanYi('tongZhi', 'biaoWeiYiDu') }}
-              </button>
-            </div>
-          </div>
-        </article>
-      </TransitionGroup>
+          <h2 class="fenzu-biaoti">{{ leiXingWenBen(zu.lei_xing) }}</h2>
+          <TransitionGroup name="liebiao-guodu" tag="div" class="tongzhi-liebiao">
+            <article
+              v-for="tongZhi in zu.lie_biao"
+              :key="tongZhi.id"
+              class="tongzhi-xiang"
+              :class="{ weidu: !tongZhi.yi_du }"
+              :data-testid="`tongzhi-xiang-${tongZhi.id}`"
+              :role="tongZhi.yi_du ? undefined : 'button'"
+              :tabindex="tongZhi.yi_du ? undefined : 0"
+              @click="dianJiTongZhi(tongZhi)"
+              @keydown.enter.prevent="dianJiTongZhi(tongZhi)"
+              @keydown.space.prevent="dianJiTongZhi(tongZhi)"
+            >
+              <span v-if="!tongZhi.yi_du" class="weidu-yuandian" aria-hidden="true" />
+              <div class="tongzhi-xiang-shen">
+                <div class="tongzhi-xiang-dingbu">
+                  <span class="tongzhi-xiang-biaoti">{{ tongZhi.biao_ti }}</span>
+                  <span class="tongzhi-shijian">{{ geShiHuaShiJian(tongZhi.chuang_jian_shi_jian) }}</span>
+                </div>
+                <div class="tongzhi-leixing-hang">
+                  <span class="tongzhi-leixing-biaoqian">{{ leiXingWenBen(tongZhi.lei_xing) }}</span>
+                </div>
+                <p class="tongzhi-neirong">
+                  {{ tongZhi.nei_rong }}
+                </p>
+                <div v-if="!tongZhi.yi_du" class="tongzhi-xiang-cao">
+                  <button
+                    class="yidu-anniu"
+                    type="button"
+                    :aria-label="`${huoQuFanYi('tongZhi', 'biaoWeiYiDu')}：${tongZhi.biao_ti}`"
+                    @click.stop="biaoJiYiDu(tongZhi.id)"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 6L9 17l-5-5" />
+                    </svg>
+                    {{ huoQuFanYi('tongZhi', 'biaoWeiYiDu') }}
+                  </button>
+                </div>
+              </div>
+            </article>
+          </TransitionGroup>
+        </section>
+      </div>
     </div>
+
+    <Teleport to="body">
+      <Transition name="tongzhi-xiangqing">
+        <div
+          v-if="xiangQingTongZhi"
+          class="tongzhi-xiangqing-fuceng"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="huoQuFanYi('tongZhi', 'xiangQing')"
+          @click.self="guanBiXiangQing"
+        >
+          <div class="tongzhi-xiangqing-ka">
+            <header class="tongzhi-xiangqing-dingbu">
+              <h2 class="tongzhi-xiangqing-biaoti">{{ xiangQingTongZhi.biao_ti }}</h2>
+              <button
+                class="tongzhi-xiangqing-guanbi"
+                type="button"
+                :aria-label="huoQuFanYi('tongZhi', 'guanBi')"
+                @click="guanBiXiangQing"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M7 7l10 10M17 7L7 17" />
+                </svg>
+              </button>
+            </header>
+            <div class="tongzhi-xiangqing-yuanxinxi">
+              <span class="tongzhi-leixing-biaoqian">{{ leiXingWenBen(xiangQingTongZhi.lei_xing) }}</span>
+              <span class="tongzhi-shijian">{{ geShiHuaShiJian(xiangQingTongZhi.chuang_jian_shi_jian) }}</span>
+            </div>
+            <p class="tongzhi-xiangqing-neirong">
+              {{ xiangQingTongZhi.nei_rong || huoQuFanYi('tongZhi', 'zanWuXiangQing') }}
+            </p>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <Teleport to="body">
+      <Transition name="tongzhi-shezhi">
+        <div
+          v-if="sheZhiXianShi"
+          class="tongzhi-shezhi-fuceng"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="huoQuFanYi('tongZhi', 'tongZhiSheZhi')"
+          @click.self="guanBiSheZhi"
+        >
+          <div class="tongzhi-shezhi-ka">
+            <header class="tongzhi-shezhi-dingbu">
+              <h2 class="tongzhi-shezhi-biaoti">{{ huoQuFanYi('tongZhi', 'tongZhiSheZhi') }}</h2>
+              <button
+                class="tongzhi-shezhi-guanbi"
+                type="button"
+                :aria-label="huoQuFanYi('tongZhi', 'guanBi')"
+                @click="guanBiSheZhi"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M7 7l10 10M17 7L7 17" />
+                </svg>
+              </button>
+            </header>
+            <p class="tongzhi-shezhi-shuoming">{{ huoQuFanYi('tongZhi', 'sheZhiShuoMing') }}</p>
+            <p v-if="caoZuoTiShi" class="tongzhi-shezhi-tishi" role="status">{{ caoZuoTiShi }}</p>
+            <section class="shezhi-fenqu">
+              <h3 class="shezhi-fenqu-biaoti">{{ huoQuFanYi('tongZhi', 'aiJiaoSe') }}</h3>
+              <p v-if="pianHaoDuiXiang.ai.length === 0" class="shezhi-kong">
+                {{ huoQuFanYi('tongZhi', 'zanWuSheZhiDuiXiang') }}
+              </p>
+              <div
+                v-for="duiXiang in pianHaoDuiXiang.ai"
+                :key="duiXiang.id"
+                class="shezhi-duixiang"
+                :data-testid="`shezhi-ai-${duiXiang.id}`"
+              >
+                <span class="shezhi-duixiang-ming">{{ duiXiang.ming_cheng }}</span>
+                <div class="shezhi-zhuangtai-zu" role="group" :aria-label="duiXiang.ming_cheng">
+                  <AnNiu
+                    v-for="zhuangTaiXiang in zhuangTaiXuanXiang"
+                    :key="zhuangTaiXiang.zhi"
+                    :层级="dangQianZhuangTai('ai', duiXiang.id) === zhuangTaiXiang.zhi ? '主' : '弱'"
+                    尺寸="紧凑"
+                    class="shezhi-zhuangtai-an"
+                    :class="{ 'shezhi-zhuangtai--xuan': dangQianZhuangTai('ai', duiXiang.id) === zhuangTaiXiang.zhi }"
+                    :data-testid="`shezhi-ai-${duiXiang.id}-${zhuangTaiXiang.zhi}`"
+                    :aria-pressed="dangQianZhuangTai('ai', duiXiang.id) === zhuangTaiXiang.zhi"
+                    :disabled="pianHaoBaoCunZhong"
+                    @click="sheZhiDuiXiang('ai', duiXiang.id, zhuangTaiXiang.zhi)"
+                  >
+                    {{ zhuangTaiXiang.wenZi }}
+                  </AnNiu>
+                </div>
+              </div>
+            </section>
+            <section class="shezhi-fenqu">
+              <h3 class="shezhi-fenqu-biaoti">{{ huoQuFanYi('tongZhi', 'haoYou') }}</h3>
+              <p v-if="pianHaoDuiXiang.hao_you.length === 0" class="shezhi-kong">
+                {{ huoQuFanYi('tongZhi', 'zanWuSheZhiDuiXiang') }}
+              </p>
+              <div
+                v-for="duiXiang in pianHaoDuiXiang.hao_you"
+                :key="duiXiang.id"
+                class="shezhi-duixiang"
+                :data-testid="`shezhi-haoYou-${duiXiang.id}`"
+              >
+                <span class="shezhi-duixiang-ming">{{ duiXiang.ming_cheng }}</span>
+                <div class="shezhi-zhuangtai-zu" role="group" :aria-label="duiXiang.ming_cheng">
+                  <AnNiu
+                    v-for="zhuangTaiXiang in zhuangTaiXuanXiang"
+                    :key="zhuangTaiXiang.zhi"
+                    :层级="dangQianZhuangTai('haoYou', duiXiang.id) === zhuangTaiXiang.zhi ? '主' : '弱'"
+                    尺寸="紧凑"
+                    class="shezhi-zhuangtai-an"
+                    :class="{ 'shezhi-zhuangtai--xuan': dangQianZhuangTai('haoYou', duiXiang.id) === zhuangTaiXiang.zhi }"
+                    :data-testid="`shezhi-haoYou-${duiXiang.id}-${zhuangTaiXiang.zhi}`"
+                    :aria-pressed="dangQianZhuangTai('haoYou', duiXiang.id) === zhuangTaiXiang.zhi"
+                    :disabled="pianHaoBaoCunZhong"
+                    @click="sheZhiDuiXiang('haoYou', duiXiang.id, zhuangTaiXiang.zhi)"
+                  >
+                    {{ zhuangTaiXiang.wenZi }}
+                  </AnNiu>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { 使用通知仓库 } from '@/stores/通知'
+import { 使用反馈仓库 } from '@/stores/反馈'
 import { huoQuFanYi } from '@/config/翻译表'
 import { weiDuFengDing } from '@/utils/未读封顶'
+import AnNiu from '@/components/按钮.vue'
 import RequestError from '@/components/请求错误.vue'
 import ZhuangTaiJuZhongKe from '@/components/状态居中壳.vue'
 import { use前台错误 } from '@/composables/use前台错误'
 import { use页面就绪 } from '@/composables/use页面就绪'
+import type {
+  TongZhiDuiXiangLeiXing,
+  TongZhiLeiXing,
+  TongZhiPianHaoZhuangTai,
+  TongZhiXiang,
+} from '@/api/通知'
 
 const 通知仓库 = 使用通知仓库()
+const router = useRouter()
 const caoZuoZhong = ref(false)
+const sheZhiXianShi = ref(false)
+const pianHaoBaoCunZhong = ref(false)
+const caoZuoTiShi = ref('')
+const xiangQingTongZhi = ref<TongZhiXiang | null>(null)
 const { cuoWu: qianTaiCuoWu, zhuangTai: qianTaiZhuangTai, yunXing, chongShi } = use前台错误()
 const 页根 = ref<HTMLElement | null>(null)
 const { 首屏就绪 } = use页面就绪(() => 页根.value)
 
+const leiXingShunXu: TongZhiLeiXing[] = [
+  'haoYouShenQing',
+  'haoYouShenQingJieGuo',
+  'xiTongGongGao',
+  'zhangHaoAnQuan',
+  'fanKuiJieGuo',
+  'qunYaoQing',
+  'qunTiJi',
+  'qunGongGao',
+  'qunShenQing',
+  'qunShenQingJieGuo',
+  'qunBeiYiChu',
+  'qunJieSan',
+  'qunZhuanRang',
+  'qunTuiQun',
+  'haoYouXiaoXi',
+  'aiXiaoXi',
+  'qunXiaoXi',
+]
+
+const leiXingWenZiBiao: Record<TongZhiLeiXing, string> = {
+  haoYouShenQing: 'leiXingHaoYouShenQing',
+  haoYouShenQingJieGuo: 'leiXingHaoYouShenQingJieGuo',
+  xiTongGongGao: 'leiXingXiTongGongGao',
+  zhangHaoAnQuan: 'leiXingZhangHaoAnQuan',
+  fanKuiJieGuo: 'leiXingFanKuiJieGuo',
+  qunYaoQing: 'leiXingQunYaoQing',
+  qunTiJi: 'leiXingQunTiJi',
+  qunGongGao: 'leiXingQunGongGao',
+  qunShenQing: 'leiXingQunShenQing',
+  qunShenQingJieGuo: 'leiXingQunShenQingJieGuo',
+  qunBeiYiChu: 'leiXingQunBeiYiChu',
+  qunJieSan: 'leiXingQunJieSan',
+  qunZhuanRang: 'leiXingQunZhuanRang',
+  qunTuiQun: 'leiXingQunTuiQun',
+  haoYouXiaoXi: 'leiXingHaoYouXiaoXi',
+  aiXiaoXi: 'leiXingAiXiaoXi',
+  qunXiaoXi: 'leiXingQunXiaoXi',
+}
+
+const zhuangTaiXuanXiang: Array<{ zhi: TongZhiPianHaoZhuangTai; wenZi: string }> = [
+  { zhi: 'genSui', wenZi: huoQuFanYi('tongZhi', 'genSuiMoRen') },
+  { zhi: 'qiangZhiKai', wenZi: huoQuFanYi('tongZhi', 'qiangZhiKai') },
+  { zhi: 'qiangZhiGuan', wenZi: huoQuFanYi('tongZhi', 'qiangZhiGuan') },
+]
+
 const jiaoChiShu = computed(() => weiDuFengDing(通知仓库.weiDuShu))
+const dangQianLeiXing = computed(() => 通知仓库.dangQianLeiXing ?? '')
+const xianShiLieBiao = computed<TongZhiXiang[]>(() => 通知仓库.tongZhiLieBiao ?? [])
+const pianHaoLieBiao = computed(() => 通知仓库.pianHaoLieBiao ?? [])
+const pianHaoDuiXiang = computed(
+  () => 通知仓库.pianHaoDuiXiang ?? { ai: [], hao_you: [], qun: [] },
+)
+
+const leiXingXuanXiang = computed(() => [
+  { zhi: '', wenZi: huoQuFanYi('tongZhi', 'quanBu') },
+  ...leiXingShunXu.map((zhi) => ({
+    zhi,
+    wenZi: huoQuFanYi('tongZhi', leiXingWenZiBiao[zhi] as never),
+  })),
+])
+
+const fenZuLieBiao = computed(() => {
+  const zuMap = new Map<string, TongZhiXiang[]>()
+  for (const tongZhi of xianShiLieBiao.value) {
+    const leiXing =
+      tongZhi.lei_xing && tongZhi.lei_xing in leiXingWenZiBiao
+        ? tongZhi.lei_xing
+        : 'xiTongGongGao'
+    const yiCun = zuMap.get(leiXing)
+    if (yiCun) yiCun.push(tongZhi)
+    else zuMap.set(leiXing, [tongZhi])
+  }
+  return [...zuMap.entries()].map(([lei_xing, lie_biao]) => ({ lei_xing, lie_biao }))
+})
+
+function leiXingWenBen(leiXing?: string): string {
+  const jian =
+    leiXing && leiXing in leiXingWenZiBiao
+      ? leiXingWenZiBiao[leiXing as TongZhiLeiXing]
+      : 'leiXingXiTongGongGao'
+  return huoQuFanYi('tongZhi', jian as never)
+}
+
+function shiQunLeiXing(leiXing?: string): boolean {
+  return (
+    leiXing === 'qunYaoQing' ||
+    leiXing === 'qunTiJi' ||
+    leiXing === 'qunXiaoXi' ||
+    leiXing === 'qunGongGao' ||
+    leiXing === 'qunShenQing' ||
+    leiXing === 'qunShenQingJieGuo' ||
+    leiXing === 'qunBeiYiChu' ||
+    leiXing === 'qunJieSan' ||
+    leiXing === 'qunZhuanRang' ||
+    leiXing === 'qunTuiQun'
+  )
+}
 
 function geShiHuaShiJian(shiJian: string) {
   const riQi = new Date(shiJian)
@@ -122,6 +403,18 @@ async function jiaZaiTongZhi() {
   await yunXing(() => 通知仓库.jiaZaiTongZhi(), { chongShi: jiaZaiTongZhi })
 }
 
+async function qieHuanLeiXing(leiXing: string) {
+  if (typeof 通知仓库.qieHuanLeiXing === 'function') {
+    await yunXing(() => 通知仓库.qieHuanLeiXing(leiXing), {
+      chongShi: () => qieHuanLeiXing(leiXing),
+    })
+    return
+  }
+  await yunXing(() => 通知仓库.jiaZaiTongZhi(leiXing || undefined), {
+    chongShi: () => qieHuanLeiXing(leiXing),
+  })
+}
+
 async function biaoJiYiDu(tongZhiId: string) {
   await yunXing(() => 通知仓库.biaoJiYiDu(tongZhiId), {
     xianShiJiaZai: false,
@@ -136,6 +429,117 @@ async function biaoJiQuanBuYiDu() {
     chongShi: biaoJiQuanBuYiDu,
   })
   caoZuoZhong.value = false
+}
+
+function tiaoZhuanTongZhi(tongZhi: TongZhiXiang) {
+  const leiXing = tongZhi.lei_xing ?? 'xiTongGongGao'
+  if (leiXing === 'haoYouShenQing' || leiXing === 'haoYouShenQingJieGuo') {
+    void router?.push({ path: '/hao-you', query: { mianban: 'shenQing' } })
+    return
+  }
+  if (leiXing === 'fanKuiJieGuo') {
+    try {
+      const fanKuiCangKu = 使用反馈仓库()
+      fanKuiCangKu.daKaiFanKui('woDe')
+    } catch {
+      void router?.push('/tong-zhi')
+    }
+    return
+  }
+  if (leiXing === 'zhangHaoAnQuan') {
+    void router?.push('/zhang-hao-an-quan')
+    return
+  }
+  if (leiXing === 'haoYouXiaoXi') {
+    if (tongZhi.mu_biao_id) {
+      void router?.push(`/hao-you/${encodeURIComponent(tongZhi.mu_biao_id)}`)
+    } else {
+      xiangQingTongZhi.value = tongZhi
+    }
+    return
+  }
+  if (leiXing === 'aiXiaoXi') {
+    if (tongZhi.mu_biao_id) {
+      void router?.push(`/chat/${encodeURIComponent(tongZhi.mu_biao_id)}`)
+    } else {
+      xiangQingTongZhi.value = tongZhi
+    }
+    return
+  }
+  if (shiQunLeiXing(leiXing)) {
+    if (leiXing === 'qunBeiYiChu' || leiXing === 'qunJieSan') {
+      xiangQingTongZhi.value = tongZhi
+      return
+    }
+    const qunLuYou = router?.getRoutes?.().find((lu) => lu.path.startsWith('/qun/'))
+    if (qunLuYou && tongZhi.mu_biao_id) {
+      const muBiao = encodeURIComponent(tongZhi.mu_biao_id)
+      if (leiXing === 'qunShenQing') {
+        void router?.push(`/qun/${muBiao}/zi-liao`)
+      } else {
+        void router?.push(`/qun/${muBiao}`)
+      }
+      return
+    }
+    xiangQingTongZhi.value = tongZhi
+    return
+  }
+  xiangQingTongZhi.value = tongZhi
+}
+
+async function dianJiTongZhi(tongZhi: TongZhiXiang) {
+  if (!tongZhi.yi_du) {
+    await yunXing(() => 通知仓库.biaoJiYiDu(tongZhi.id), {
+      xianShiJiaZai: false,
+      chongShi: () => biaoJiYiDu(tongZhi.id),
+    })
+  }
+  tiaoZhuanTongZhi(tongZhi)
+}
+
+function guanBiXiangQing() {
+  xiangQingTongZhi.value = null
+}
+
+function dangQianZhuangTai(
+  leiXing: TongZhiDuiXiangLeiXing,
+  duiXiangId: string,
+): TongZhiPianHaoZhuangTai {
+  return (
+    pianHaoLieBiao.value.find(
+      (xiang) => xiang.dui_xiang_lei_xing === leiXing && xiang.dui_xiang_id === duiXiangId,
+    )?.zhuang_tai ?? 'genSui'
+  )
+}
+
+async function daKaiSheZhi() {
+  sheZhiXianShi.value = true
+  caoZuoTiShi.value = ''
+  if (typeof 通知仓库.jiaZaiPianHao === 'function') await 通知仓库.jiaZaiPianHao()
+}
+
+function guanBiSheZhi() {
+  sheZhiXianShi.value = false
+}
+
+async function sheZhiDuiXiang(
+  leiXing: TongZhiDuiXiangLeiXing,
+  duiXiangId: string,
+  zhuangTai: TongZhiPianHaoZhuangTai,
+) {
+  if (pianHaoBaoCunZhong.value) return
+  pianHaoBaoCunZhong.value = true
+  caoZuoTiShi.value = ''
+  try {
+    if (typeof 通知仓库.sheZhiPianHao === 'function') {
+      await 通知仓库.sheZhiPianHao(leiXing, duiXiangId, zhuangTai)
+      caoZuoTiShi.value = huoQuFanYi('tongZhi', 'sheZhiBaoCunChengGong')
+    }
+  } catch {
+    caoZuoTiShi.value = huoQuFanYi('tongZhi', 'sheZhiBaoCunShiBai')
+  } finally {
+    pianHaoBaoCunZhong.value = false
+  }
 }
 
 onMounted(async () => {
@@ -227,6 +631,13 @@ onMounted(async () => {
   min-width: 0;
 }
 
+.tongzhi-dingbu-cao {
+  display: flex;
+  align-items: center;
+  gap: var(--jiange-xiao);
+  flex-wrap: wrap;
+}
+
 .tongzhi-biaoti {
   font-size: 22px;
   font-weight: 700;
@@ -252,6 +663,7 @@ onMounted(async () => {
   border-color: color-mix(in srgb, var(--yanse-biaobai) 24%, transparent);
 }
 
+.shezhi-anniu,
 .quanbu-anniu {
   display: inline-flex;
   align-items: center;
@@ -266,11 +678,13 @@ onMounted(async () => {
   transition: background var(--dongxiao-biaozhun) ease, opacity var(--dongxiao-biaozhun) ease;
 }
 
+.shezhi-anniu svg,
 .quanbu-anniu svg {
   width: 14px;
   height: 14px;
 }
 
+.shezhi-anniu:hover:not(:disabled),
 .quanbu-anniu:hover:not(:disabled) {
   filter: brightness(1.08);
 }
@@ -278,6 +692,45 @@ onMounted(async () => {
 .quanbu-anniu:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.leixing-shai {
+  display: flex;
+  align-items: center;
+  gap: var(--jiange-6);
+  margin-bottom: var(--jiange-zhong);
+  overflow-x: auto;
+  padding-bottom: var(--jiange-2);
+  scrollbar-width: none;
+}
+
+.leixing-shai::-webkit-scrollbar {
+  display: none;
+}
+
+.leixing-chip {
+  flex-shrink: 0;
+  padding: var(--jiange-6) var(--jiange-12);
+  border-radius: 999px;
+  border: 1px solid var(--tongzhi-mian-biankuang);
+  background: var(--tongzhi-xiang-mian);
+  color: var(--wenben-ciuse);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease,
+    border-color var(--dongxiao-biaozhun) ease;
+}
+
+.leixing-chip:hover {
+  color: var(--wenben-zhuse);
+}
+
+.leixing-chip--xuan {
+  background: color-mix(in srgb, var(--yanse-biaobai) 18%, transparent);
+  border-color: color-mix(in srgb, var(--yanse-biaobai) 40%, transparent);
+  color: var(--wenben-zhuse);
 }
 
 .tongzhi-kong {
@@ -320,6 +773,27 @@ onMounted(async () => {
   font-size: 13px;
   color: var(--tongzhi-kong-fuwen);
   margin: 0;
+}
+
+.tongzhi-fenzu-liebiao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-zhong);
+}
+
+.tongzhi-fenzu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-xiao);
+}
+
+.fenzu-biaoti {
+  margin: 0;
+  padding-left: var(--jiange-2);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--wenben-ciuse);
+  letter-spacing: 0.04em;
 }
 
 .tongzhi-liebiao {
@@ -389,6 +863,26 @@ onMounted(async () => {
   word-break: break-word;
 }
 
+.tongzhi-leixing-hang {
+  display: flex;
+  align-items: center;
+  gap: var(--jiange-6);
+  margin-bottom: var(--jiange-xiao);
+}
+
+.tongzhi-leixing-biaoqian {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--jiange-2) var(--jiange-xiao);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yanse-biaobai) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--yanse-biaobai) 24%, transparent);
+  color: var(--wenben-ciuse);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
 .tongzhi-shijian {
   flex-shrink: 0;
   color: var(--wenben-ciuse);
@@ -446,6 +940,174 @@ onMounted(async () => {
   height: 13px;
 }
 
+.tongzhi-xiangqing-fuceng,
+.tongzhi-shezhi-fuceng {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--jiange-zhong);
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.tongzhi-xiangqing-ka,
+.tongzhi-shezhi-ka {
+  width: 100%;
+  max-width: 480px;
+  max-height: 82vh;
+  overflow-y: auto;
+  padding: var(--jiange-zhong);
+  border-radius: var(--yuanjiao-da);
+  background: var(--tongzhi-xiang-mian);
+  border: 1px solid var(--tongzhi-mian-biankuang);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36);
+}
+
+.tongzhi-shezhi-ka {
+  max-width: 560px;
+}
+
+.tongzhi-xiangqing-dingbu,
+.tongzhi-shezhi-dingbu {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--jiange-12);
+  margin-bottom: var(--jiange-xiao);
+}
+
+.tongzhi-xiangqing-biaoti,
+.tongzhi-shezhi-biaoti {
+  margin: 0;
+  color: var(--wenben-zhuse);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.tongzhi-xiangqing-guanbi,
+.tongzhi-shezhi-guanbi {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--tongzhi-mian-biankuang);
+  background: transparent;
+  color: var(--wenben-ciuse);
+}
+
+.tongzhi-xiangqing-guanbi svg,
+.tongzhi-shezhi-guanbi svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tongzhi-xiangqing-yuanxinxi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jiange-12);
+  margin-bottom: var(--jiange-zhong);
+}
+
+.tongzhi-xiangqing-neirong {
+  margin: 0;
+  color: var(--wenben-zhuse);
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tongzhi-xiangqing-fuzhu {
+  margin: var(--jiange-12) 0 0;
+  color: var(--wenben-ciuse);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tongzhi-shezhi-shuoming {
+  margin: 0 0 var(--jiange-12);
+  color: var(--wenben-ciuse);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.tongzhi-shezhi-tishi {
+  margin: 0 0 var(--jiange-12);
+  color: var(--tongzhi-fen-wenben);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.shezhi-fenqu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-xiao);
+  margin-bottom: var(--jiange-zhong);
+}
+
+.shezhi-fenqu-biaoti {
+  margin: 0;
+  color: var(--wenben-zhuse);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.shezhi-kong {
+  margin: 0;
+  color: var(--wenben-ciuse);
+  font-size: 12px;
+}
+
+.shezhi-duixiang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jiange-12);
+  padding: var(--jiange-xiao) var(--jiange-12);
+  border-radius: var(--yuanjiao-zhong);
+  background: var(--tongzhi-xiang-xuanfu-mian);
+  border: 1px solid var(--tongzhi-mian-biankuang);
+  flex-wrap: wrap;
+}
+
+.shezhi-duixiang-ming {
+  min-width: 0;
+  color: var(--wenben-zhuse);
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shezhi-zhuangtai-zu {
+  display: flex;
+  align-items: center;
+  gap: var(--jiange-4);
+  flex-wrap: wrap;
+}
+
+.shezhi-zhuangtai-an {
+  min-height: 32px;
+  padding: var(--jiange-4) var(--jiange-xiao);
+  font-size: 12px;
+}
+
+.shezhi-zhuangtai--xuan {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--yanse-biaobai) 30%, transparent);
+}
+
 .liebiao-guodu-enter-active {
   transition: all var(--dongxiao-te-man) var(--quxian-biao-zhun);
 }
@@ -468,6 +1130,20 @@ onMounted(async () => {
   transition: transform var(--dongxiao-te-man) var(--quxian-biao-zhun);
 }
 
+.tongzhi-xiangqing-enter-active,
+.tongzhi-xiangqing-leave-active,
+.tongzhi-shezhi-enter-active,
+.tongzhi-shezhi-leave-active {
+  transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
+}
+
+.tongzhi-xiangqing-enter-from,
+.tongzhi-xiangqing-leave-to,
+.tongzhi-shezhi-enter-from,
+.tongzhi-shezhi-leave-to {
+  opacity: 0;
+}
+
 @media (max-width: 480px) {
   .tongzhi-yemian {
     padding: var(--jiange-zhong);
@@ -481,7 +1157,9 @@ onMounted(async () => {
 @media (prefers-reduced-motion: reduce) {
   .tongzhi-xiang,
   .tongzhi-xiang:hover,
+  .shezhi-anniu,
   .quanbu-anniu,
+  .leixing-chip,
   .yidu-anniu,
   .yidu-anniu:hover {
     transition: none;
@@ -490,7 +1168,11 @@ onMounted(async () => {
 
   .liebiao-guodu-enter-active,
   .liebiao-guodu-leave-active,
-  .liebiao-guodu-move {
+  .liebiao-guodu-move,
+  .tongzhi-xiangqing-enter-active,
+  .tongzhi-xiangqing-leave-active,
+  .tongzhi-shezhi-enter-active,
+  .tongzhi-shezhi-leave-active {
     transition: none;
   }
 }

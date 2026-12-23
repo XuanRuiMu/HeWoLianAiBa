@@ -1051,7 +1051,7 @@ watch(
   (zhi, jiuZhi) => {
     if (zhi && !jiuZhi) {
       if (chengGongBianHao.value) chongZhiBiaoDan()
-      dangQianBiaoQianYe.value = 'tiJiao'
+      dangQianBiaoQianYe.value = 反馈仓库.daiKaiBiaoQianYe ?? 'tiJiao'
       xuanZeMianBan.value = 'wu'
       cheHuiQueRenId.value = null
       caoZuoCuoWu.value = null

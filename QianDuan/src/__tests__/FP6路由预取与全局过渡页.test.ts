@@ -4,10 +4,9 @@ import { resolve } from 'node:path'
 import type { RouteLocationNormalized } from 'vue-router'
 import {
   GuoDuDanChuHaoMiao,
-  GuoDuGaiYanShangXianHaoMiao,
+  GuoDuHuXiZhouQiHaoMiao,
   GuoDuJiuXuYingDouDiHaoMiao,
   GuoDuPuMoHaoMiao,
-  GuoDuPuMoYaSuHaoMiao,
   GuoDuYuQuShangXianHaoMiao,
   anJingHua,
   cunYuQuJiaoJie,
@@ -55,26 +54,28 @@ afterEach(() => {
 })
 
 describe('FP-6 时长常量：全部集中在预取模块，旧时长一个不留', () => {
-  it('铺墨 520、加速上限 150、盖严上限 600、淡出 320、就绪硬兜底 10000', () => {
+  it('铺墨 520、淡出 320、呼吸周期 6000、预取上限 2500、就绪硬兜底 10000', () => {
     expect(GuoDuPuMoHaoMiao).toBe(520)
-    expect(GuoDuPuMoYaSuHaoMiao).toBe(150)
-    expect(GuoDuGaiYanShangXianHaoMiao).toBe(600)
     expect(GuoDuDanChuHaoMiao).toBe(320)
+    expect(GuoDuHuXiZhouQiHaoMiao).toBe(6000)
     expect(GuoDuYuQuShangXianHaoMiao).toBe(2500)
     expect(GuoDuJiuXuYingDouDiHaoMiao).toBe(10000)
     expect(GuoDuYuQuShangXianHaoMiao).toBeLessThan(GuoDuJiuXuYingDouDiHaoMiao)
-    expect(GuoDuPuMoYaSuHaoMiao).toBeLessThan(GuoDuPuMoHaoMiao)
-    expect(GuoDuPuMoHaoMiao).toBeLessThanOrEqual(GuoDuGaiYanShangXianHaoMiao)
-    expect(GuoDuGaiYanShangXianHaoMiao).toBeLessThan(GuoDuJiuXuYingDouDiHaoMiao)
+    expect(GuoDuPuMoHaoMiao).toBeLessThan(GuoDuHuXiZhouQiHaoMiao)
+    expect(GuoDuHuXiZhouQiHaoMiao).toBeLessThan(GuoDuJiuXuYingDouDiHaoMiao)
   })
 
-  it('预取模块里没有裸的超时常量，也没有旧的入场最短停留/退场尾', () => {
+  it('预取模块里没有裸的超时常量，也没有旧的入场最短停留/退场尾/压缩铺墨', () => {
     const 预取 = 读源('router/预取.ts')
     expect(预取).not.toContain('GuoDuRuChangZuiDuanHaoMiao')
     expect(预取).not.toContain('GuoDuTuiChangHaoMiao')
     expect(预取).not.toContain('GuoDuTuiChangShouWeiHaoMiao')
     expect(预取).not.toContain('GuoDuChaoShiHaoMiao')
     expect(预取).not.toContain('GuoDuChaoShiTuiChangHaoMiao')
+    expect(预取).not.toContain('GuoDuPuMoYaSuHaoMiao')
+    expect(预取).not.toContain('GuoDuGaiYanShangXianHaoMiao')
+    expect(预取).not.toContain('压缩铺墨')
+    expect(预取).not.toContain('等待盖严')
     expect(预取, '文案解析随超时文案层一起删掉').not.toContain('jieXiGuoDuWenAn')
     expect(预取, '入场进度快照属于旧进度驱动').not.toContain('记入场进度')
   })
@@ -88,9 +89,9 @@ describe('FP-6 时长常量：全部集中在预取模块，旧时长一个不�
   })
 })
 
-describe('FP-6 路由导航时序：开启批次 → 盖严 → 预取 → 放行 → 就绪 → 淡出', () => {
-  it('预取任务在盖严之后才启动，完成前不放行，没就绪不淡出', async () => {
-    const 记 = { 起点: Date.now(), 预取开始: 0, 预取结束: 0 }
+describe('FP-6 路由导航时序：开启批次 → 预取 → 放行 → 就绪 → 淡出', () => {
+  it('预取任务点击当帧就启动，预取完成即放行，没就绪不淡出，就绪当帧淡出', async () => {
+    const 记 = { 起点: Date.now(), 预取开始: -1, 预取结束: 0 }
     const peiZhi: YuJiaZaiPeiZhi = {
       renWu: [
         async () => {
@@ -101,17 +102,19 @@ describe('FP-6 路由导航时序：开启批次 → 盖严 → 预取 → 放�
       ],
     }
     const 运行 = kaiShiLuYouYuQu(peiZhi, 假路由('guoWangZhanJi'))
-    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao - 1)
-    expect(记.预取开始, '墨还没盖严就跑了预取').toBe(0)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(记.预取开始, '预取必须在点击当帧启动').toBe(记.起点)
     expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
-    await vi.advanceTimersByTimeAsync(1)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
-    expect(记.预取开始 - 记.起点).toBeGreaterThanOrEqual(GuoDuPuMoHaoMiao)
     await vi.advanceTimersByTimeAsync(200)
     await 运行
     expect(记.预取结束).toBeGreaterThan(记.预取开始)
-    expect(guoDuZhuangTai.value.jieDuan, '预取完成不代表就绪').toBe('yiGaiYan')
+    expect(guoDuZhuangTai.value.jieDuan, '预取完成不代表就绪').toBe('puMo')
     expect(guoDuZhuangTai.value.danChuQiDian).toBe(0)
+    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao - 200)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
+    shangBaoJiuXu(guoDuZhuangTai.value.banBen)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
   })
 
   it('单任务失败按了结：上报错误但不拦截导航', async () => {
@@ -390,17 +393,18 @@ describe('FP-6 运行时限额：预取 2.5s 放行，就绪仍 10s 兜底', () 
     void 运行.then(() => {
       已放行 = true
     })
-    await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao + 50)
-    expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
     await vi.advanceTimersByTimeAsync(GuoDuYuQuShangXianHaoMiao - 100)
     expect(已放行, '预取未到上限不许放行').toBe(false)
+    expect(guoDuZhuangTai.value.jieDuan, '铺墨 520ms 后进入呼吸').toBe('yiGaiYan')
     await vi.advanceTimersByTimeAsync(200)
     expect(已放行, '预取到 2.5s 就必须放行切页').toBe(true)
     expect(guoDuZhuangTai.value.jieDuan, '放行不等于就绪，墨层仍要盖着').toBe('yiGaiYan')
-    await vi.advanceTimersByTimeAsync(GuoDuJiuXuYingDouDiHaoMiao - GuoDuYuQuShangXianHaoMiao - 200)
-    expect(guoDuZhuangTai.value.jieDuan, '自盖严起未满 10s 不许淡出').toBe('yiGaiYan')
+    const 当前 = GuoDuYuQuShangXianHaoMiao + 100
+    const 兜底剩余 = GuoDuPuMoHaoMiao + GuoDuJiuXuYingDouDiHaoMiao - 当前
+    await vi.advanceTimersByTimeAsync(兜底剩余 - 300)
+    expect(guoDuZhuangTai.value.jieDuan, '自呼吸起未满 10s 不许淡出').toBe('yiGaiYan')
     await vi.advanceTimersByTimeAsync(300)
-    expect(guoDuZhuangTai.value.jieDuan, '就绪仍走自盖严起 10 秒兜底').toBe('danChu')
+    expect(guoDuZhuangTai.value.jieDuan, '就绪仍走自呼吸起 10 秒兜底').toBe('danChu')
     挂死.duiXian('wan')
   })
 })
@@ -460,7 +464,7 @@ describe('FP-6 运行时回归：预取超时按批隔离、淡出按过渡结�
     expect(guoDuZhuangTai.value.jieDuan, '过渡结束当帧收尾，不必等 320+80ms 定时器').toBe('guanBi')
   })
 
-  it('过渡层把收尾挂在 transitionend 上，淡出期交还点击，墨点周期取自常量', () => {
+  it('过渡层把收尾挂在 transitionend 上，淡出期交还点击，呼吸周期取自常量且无白色单点', () => {
     const 载入 = 读源('components/页面过渡载入.vue')
     const 预取 = 读源('router/预取.ts')
     expect(载入).toContain('@transitionend="接收过渡结束"')
@@ -468,8 +472,10 @@ describe('FP-6 运行时回归：预取超时按批隔离、淡出按过渡结�
     expect(载入).toContain('结束淡出(状.value.banBen)')
     expect(预取).toContain('export function 结束淡出(')
     expect(载入).toMatch(/\.guodu-danchu \{[^}]*pointer-events: none/)
-    expect(载入).toContain('GuoDuMoDianZhouQiHaoMiao')
-    expect(载入).toContain('var(--guodu-modian-zhouqi)')
-    expect(载入).not.toContain('guodu-modian-hu-xi 1.2s')
+    expect(预取).toContain('GuoDuHuXiZhouQiHaoMiao = 6000')
+    expect(载入).not.toContain('guodu-modian')
+    expect(载入).not.toContain('--guodu-modian-zhouqi')
+    expect(载入).toContain('取呼吸相位')
+    expect(载入).toContain('冻结()')
   })
 })

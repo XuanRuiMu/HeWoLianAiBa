@@ -5,12 +5,9 @@ import { chuFaCuoWuShangBao } from '@/utils/错误上报'
 import { 免全局过渡 } from './过渡策略'
 
 export const GuoDuPuMoHaoMiao = 520
-export const GuoDuPuMoYaSuHaoMiao = 150
-export const GuoDuGaiYanShangXianHaoMiao = 600
 export const GuoDuDanChuHaoMiao = 320
 export const GuoDuDanChuShouWeiHaoMiao = 80
-export const GuoDuMoDianYanChiHaoMiao = 400
-export const GuoDuMoDianZhouQiHaoMiao = 1200
+export const GuoDuHuXiZhouQiHaoMiao = 6000
 export const GuoDuJiuXuYingDouDiHaoMiao = 10000
 export const GuoDuZiTiShangXianHaoMiao = 1500
 export const GuoDuTuPianShangXianHaoMiao = 2500
@@ -18,7 +15,6 @@ export const GuoDuXinJieDianShangXianHaoMiao = 4000
 export const GuoDuYuQuShangXianHaoMiao = 2500
 
 type YuQuRenWu = (to: RouteLocationNormalized) => unknown
-
 
 export interface YuJiaZaiPeiZhi {
   renWu: YuQuRenWu[]
@@ -31,13 +27,13 @@ export interface GuoDuZhuangTai {
   jieDuan: GuoDuJieDuan
   banBen: number
   puMoQiDian: number
-  puMoJinRu: number
   puMoShiChang: number
   gaiYanQiDian: number
   danChuQiDian: number
   danChuShiChang: number
+  danChuJinDu: number
+  danChuHuXi: number
   jiuXu: boolean
-  moDian: boolean
 }
 
 type 定时器 = ReturnType<typeof setTimeout>
@@ -49,12 +45,9 @@ let 路由批 = 0
 let 放行批 = -1
 
 let 铺墨定时: 定时器 | null = null
-let 盖严上限定时: 定时器 | null = null
 let 淡出定时: 定时器 | null = null
-let 墨点定时: 定时器 | null = null
 let 兜底定时: 定时器 | null = null
 const 预取超时定时表 = new Map<number, 定时器>()
-const 盖严等待者: Array<() => void> = []
 const 就绪等待者: Array<() => void> = []
 const 放行等待者: Array<() => void> = []
 
@@ -65,23 +58,23 @@ function 关闭态(): GuoDuZhuangTai {
     jieDuan: 'guanBi',
     banBen: guoDuBanBen,
     puMoQiDian: 0,
-    puMoJinRu: 0,
     puMoShiChang: 0,
     gaiYanQiDian: 0,
     danChuQiDian: 0,
     danChuShiChang: 0,
+    danChuJinDu: 0,
+    danChuHuXi: -1,
     jiuXu: false,
-    moDian: false,
   }
 }
 
 export const guoDuZhuangTai = shallowRef<GuoDuZhuangTai>(关闭态())
 
 export function 取铺墨进度(状: GuoDuZhuangTai = guoDuZhuangTai.value, 现在 = Date.now()): number {
-  if (状.jieDuan === 'yiGaiYan' || 状.jieDuan === 'danChu') return 1
+  if (状.jieDuan === 'danChu') return 夹(状.danChuJinDu)
+  if (状.jieDuan === 'yiGaiYan') return 1
   if (状.jieDuan !== 'puMo' || !(状.puMoShiChang > 0)) return 0
-  const 段 = 夹((现在 - 状.puMoQiDian) / 状.puMoShiChang)
-  return 夹(状.puMoJinRu + (1 - 状.puMoJinRu) * 段)
+  return 夹((现在 - 状.puMoQiDian) / 状.puMoShiChang)
 }
 
 export function 取淡出进度(
@@ -90,6 +83,16 @@ export function 取淡出进度(
 ): number | null {
   if (状.jieDuan !== 'danChu' || !(状.danChuShiChang > 0)) return null
   return 夹((现在 - 状.danChuQiDian) / 状.danChuShiChang)
+}
+
+export function 取呼吸相位(
+  状: GuoDuZhuangTai = guoDuZhuangTai.value,
+  现在 = Date.now(),
+): number {
+  if (状.jieDuan === 'danChu') return 状.danChuHuXi
+  if (状.jieDuan !== 'yiGaiYan' || !(状.gaiYanQiDian > 0)) return -1
+  const 经过 = Math.max(0, 现在 - 状.gaiYanQiDian)
+  return (经过 % GuoDuHuXiZhouQiHaoMiao) / GuoDuHuXiZhouQiHaoMiao
 }
 
 export function 取过渡批起点(): number {
@@ -120,9 +123,7 @@ function 清定时(句柄: 定时器 | null): null {
 
 function 清全部定时(): void {
   铺墨定时 = 清定时(铺墨定时)
-  盖严上限定时 = 清定时(盖严上限定时)
   淡出定时 = 清定时(淡出定时)
-  墨点定时 = 清定时(墨点定时)
   兜底定时 = 清定时(兜底定时)
   清预取超时(0)
 }
@@ -146,25 +147,15 @@ function 安排铺墨结束(banBen: number): void {
   const 剩余 = Math.max(0, 状.puMoQiDian + 状.puMoShiChang - Date.now())
   铺墨定时 = setTimeout(() => {
     铺墨定时 = null
-    进入盖严(banBen)
+    进入呼吸(banBen)
   }, 剩余)
 }
 
-function 进入盖严(banBen: number): void {
+function 进入呼吸(banBen: number): void {
   const 状 = guoDuZhuangTai.value
   if (状.banBen !== banBen || 状.jieDuan !== 'puMo') return
   铺墨定时 = 清定时(铺墨定时)
-  盖严上限定时 = 清定时(盖严上限定时)
   guoDuZhuangTai.value = { ...状, jieDuan: 'yiGaiYan', gaiYanQiDian: Date.now() }
-  唤醒(盖严等待者)
-  const 当 = guoDuZhuangTai.value
-  if (当.jiuXu) return
-  墨点定时 = setTimeout(() => {
-    墨点定时 = null
-    const 此刻 = guoDuZhuangTai.value
-    if (此刻.banBen !== banBen || 此刻.jieDuan !== 'yiGaiYan' || 此刻.jiuXu) return
-    guoDuZhuangTai.value = { ...此刻, moDian: true }
-  }, GuoDuMoDianYanChiHaoMiao)
   兜底定时 = setTimeout(() => {
     兜底定时 = null
     兜底就绪(banBen)
@@ -177,34 +168,6 @@ function 兜底就绪(banBen: number): void {
   记过渡警告('目标页就绪超过硬兜底，按了结放行')
   上报了结('guoDuJiuXuYingDouDi')
   shangBaoJiuXu(banBen)
-}
-
-function 压缩铺墨(banBen: number): void {
-  const 状 = guoDuZhuangTai.value
-  if (状.jieDuan !== 'puMo') return
-  const 现在 = Date.now()
-  const 进 = 取铺墨进度(状, 现在)
-  if (进 >= 1) {
-    进入盖严(banBen)
-    return
-  }
-  const 剩余 = Math.max(0, 状.puMoQiDian + 状.puMoShiChang - 现在)
-  const 新长 = Math.max(1, Math.min(剩余, GuoDuPuMoYaSuHaoMiao))
-  guoDuZhuangTai.value = { ...状, puMoJinRu: 进, puMoQiDian: 现在, puMoShiChang: 新长 }
-  安排铺墨结束(banBen)
-}
-
-function 等待盖严(banBen: number): Promise<void> {
-  const 状 = guoDuZhuangTai.value
-  if (状.banBen !== banBen || 状.jieDuan !== 'puMo') return Promise.resolve()
-  return new Promise<void>((jieJue) => {
-    盖严等待者.push(jieJue)
-    盖严上限定时 = 清定时(盖严上限定时)
-    盖严上限定时 = setTimeout(() => {
-      盖严上限定时 = null
-      进入盖严(banBen)
-    }, Math.max(0, 状.puMoQiDian + GuoDuGaiYanShangXianHaoMiao - Date.now()))
-  })
 }
 
 function 等待放行(banBen: number): Promise<void> {
@@ -234,32 +197,45 @@ export function shangBaoJiuXu(banBen: number): void {
   const 状 = guoDuZhuangTai.value
   if (状.banBen !== banBen || 状.jieDuan === 'guanBi' || 状.jiuXu) return
   guoDuZhuangTai.value = { ...状, jiuXu: true }
-  墨点定时 = 清定时(墨点定时)
   兜底定时 = 清定时(兜底定时)
   唤醒(就绪等待者)
-  if (状.jieDuan === 'puMo') 压缩铺墨(banBen)
 }
 
-async function 等待就绪并淡出(banBen: number): Promise<void> {
-  await 等待盖严(banBen)
-  await 等待放行(banBen)
-  await 等待就绪(banBen)
+function 进入淡出(banBen: number): void {
   const 状 = guoDuZhuangTai.value
-  if (状.banBen !== banBen || 状.jieDuan !== 'yiGaiYan') return
-  const 起点 = Date.now()
+  if (状.banBen !== banBen || 状.jieDuan === 'guanBi' || 状.jieDuan === 'danChu') return
+  const 现在 = Date.now()
+  let 冻结进度 = 1
+  let 呼吸相位 = -1
+  if (状.jieDuan === 'puMo') {
+    冻结进度 = 取铺墨进度(状, 现在)
+    if (冻结进度 >= 1) {
+      冻结进度 = 1
+      呼吸相位 = 0
+    }
+  } else {
+    呼吸相位 = 取呼吸相位(状, 现在)
+  }
   铺墨定时 = 清定时(铺墨定时)
-  墨点定时 = 清定时(墨点定时)
   兜底定时 = 清定时(兜底定时)
   guoDuZhuangTai.value = {
     ...状,
     jieDuan: 'danChu',
-    danChuQiDian: 起点,
+    danChuQiDian: 现在,
     danChuShiChang: GuoDuDanChuHaoMiao,
+    danChuJinDu: 冻结进度,
+    danChuHuXi: 呼吸相位,
   }
   淡出定时 = setTimeout(() => {
     淡出定时 = null
     jieShuGuoDu(banBen)
   }, GuoDuDanChuHaoMiao + GuoDuDanChuShouWeiHaoMiao)
+}
+
+async function 等待就绪并淡出(banBen: number): Promise<void> {
+  await 等待放行(banBen)
+  await 等待就绪(banBen)
+  进入淡出(banBen)
 }
 
 export function 结束淡出(banBen: number): void {
@@ -281,13 +257,13 @@ function 开启过渡(铺墨毫秒: number): number {
     jieDuan: 'puMo',
     banBen,
     puMoQiDian: 本批起点时刻,
-    puMoJinRu: 0,
     puMoShiChang: Math.max(1, 铺墨毫秒),
     gaiYanQiDian: 0,
     danChuQiDian: 0,
     danChuShiChang: 0,
+    danChuJinDu: 0,
+    danChuHuXi: -1,
     jiuXu: false,
-    moDian: false,
   }
   安排铺墨结束(banBen)
   void 等待就绪并淡出(banBen)
@@ -301,7 +277,6 @@ export function jieShuGuoDu(banBen: number): void {
   路由批 = 0
   放行批 = -1
   guoDuZhuangTai.value = 关闭态()
-  唤醒(盖严等待者)
   唤醒(就绪等待者)
   唤醒(放行等待者)
 }
@@ -371,10 +346,6 @@ export async function kaiShiLuYouYuQu(
   const 本批 = luYouPiCi
   const banBen = 开启过渡(GuoDuPuMoHaoMiao)
   路由批 = banBen
-  await 等待盖严(banBen)
-  if (本批 !== luYouPiCi) return
-  const 当 = guoDuZhuangTai.value
-  if (当.banBen !== banBen || 当.jieDuan === 'guanBi') return
   const 任务 = peiZhi.renWu.map((renWu) => 发起任务(renWu, to))
   if (peiZhi.zuJian) 任务.push(发起任务(peiZhi.zuJian, to))
   if (任务.length) {
@@ -413,7 +384,6 @@ export async function 覆盖(jiuXu?: Promise<unknown>): Promise<number> {
       .catch(() => undefined)
       .then(() => shangBaoJiuXu(banBen))
   }
-  await 等待盖严(banBen)
   return banBen
 }
 
@@ -429,7 +399,6 @@ export function zhongZhiYuQu(): void {
   路由批 = 0
   放行批 = -1
   guoDuZhuangTai.value = 关闭态()
-  唤醒(盖严等待者)
   唤醒(就绪等待者)
   唤醒(放行等待者)
 }

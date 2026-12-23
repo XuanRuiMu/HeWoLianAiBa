@@ -12,14 +12,14 @@ const 开关页 = 读('components/表单/开关.vue')
 describe('需求17/18：唯一开关组件', () => {
   it('role=switch、aria-checked 跟随模型值、变更向上发 更新:模型值', async () => {
     const 包 = mount(KaiGuan, { props: { 模型值: false, 标签: '图片与多媒体授权' } })
-    const 元素 = 包.get('input')
+    const 元素 = 包.get('button[role="switch"]')
     expect(元素.attributes('role')).toBe('switch')
     expect(元素.attributes('aria-checked')).toBe('false')
     expect(元素.attributes('aria-label')).toBe('图片与多媒体授权')
 
     await 包.setProps({ 模型值: true })
-    expect(包.get('input').attributes('aria-checked')).toBe('true')
-    expect((包.get('input').element as HTMLInputElement).checked).toBe(true)
+    expect(包.get('button[role="switch"]').attributes('aria-checked')).toBe('true')
+    expect(包.get('button[role="switch"]').attributes('data-state')).toBe('checked')
 
     const 新值 = 包.emitted('更新:模型值')
     expect(新值).toBeUndefined()
@@ -28,16 +28,15 @@ describe('需求17/18：唯一开关组件', () => {
 
   it('用户拨动时按控件实际状态回传布尔值', async () => {
     const 包 = mount(KaiGuan, { props: { 模型值: false } })
-    const 元素 = 包.get('input')
-    ;(元素.element as HTMLInputElement).checked = true
-    await 元素.trigger('change')
+    const 元素 = 包.get('button[role="switch"]')
+    await 元素.trigger('click')
     expect(包.emitted('更新:模型值')).toEqual([[true]])
     包.unmount()
   })
 
   it('禁用时控件带 disabled，且组件自带 reduced-motion 收口', () => {
     const 包 = mount(KaiGuan, { props: { 模型值: true, 禁用: true } })
-    expect(包.get('input').attributes('disabled')).toBeDefined()
+    expect(包.get('button[role="switch"]').attributes('disabled')).toBeDefined()
     包.unmount()
     expect(开关页).toContain('@media (prefers-reduced-motion: reduce)')
     expect(开关页).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)

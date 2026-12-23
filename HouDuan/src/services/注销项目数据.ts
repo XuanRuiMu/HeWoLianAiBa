@@ -11,6 +11,32 @@ const 项目库删行清单: ReadonlyArray<{ 表名: string; 语句: string }> =
   },
   { 表名: '承诺兑现', 语句: `DELETE FROM "承诺兑现" WHERE "用户ID" = $1` },
   { 表名: '主动关怀排期', 语句: `DELETE FROM "主动关怀排期" WHERE "用户ID" = $1` },
+  {
+    表名: '群消息',
+    语句: `DELETE FROM "群消息" WHERE "发送者用户ID" = $1 OR "群ID" IN (SELECT "ID" FROM "群" WHERE "群主ID" = $1)`,
+  },
+  { 表名: '群公告确认', 语句: `DELETE FROM "群公告确认" WHERE "用户ID" = $1` },
+  { 表名: '群公告', 语句: `DELETE FROM "群公告" WHERE "发布者ID" = $1` },
+  { 表名: '群加入申请', 语句: `DELETE FROM "群加入申请" WHERE "申请者ID" = $1 OR "邀请人ID" = $1` },
+  { 表名: '群黑名单', 语句: `DELETE FROM "群黑名单" WHERE "用户ID" = $1 OR "操作者ID" = $1` },
+  {
+    表名: '群AI设置',
+    语句: `DELETE FROM "群AI设置" WHERE "角色ID" IN (SELECT "ID" FROM "角色" WHERE "用户ID" = $1)`,
+  },
+  {
+    表名: '群AI调用计数',
+    语句: `DELETE FROM "群AI调用计数" WHERE "群ID" IN (SELECT "ID" FROM "群" WHERE "群主ID" = $1)`,
+  },
+  {
+    表名: '群面对面口令',
+    语句: `DELETE FROM "群面对面口令" WHERE "创建者ID" = $1 OR "群ID" IN (SELECT "ID" FROM "群" WHERE "群主ID" = $1)`,
+  },
+  {
+    表名: '群成员',
+    语句: `DELETE FROM "群成员" WHERE "用户ID" = $1 OR "角色归属用户ID" = $1 OR "邀请人ID" = $1`,
+  },
+  { 表名: '群', 语句: `DELETE FROM "群" WHERE "群主ID" = $1` },
+  { 表名: '通知偏好', 语句: `DELETE FROM "通知偏好" WHERE "用户ID" = $1` },
   { 表名: '角色', 语句: `DELETE FROM "角色" WHERE "用户ID" = $1` },
   { 表名: '消息', 语句: `DELETE FROM "消息" WHERE "用户ID" = $1` },
   { 表名: '好友消息', 语句: `DELETE FROM "好友消息" WHERE "发送者ID" = $1 OR "接收者ID" = $1` },

@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { huoQuDuoMoTaiPeiZhi, huoQuDuoMoTaiQianDuanShiTu, huoQuWanShiPinMiYao } from '../多模态配置'
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
+describe('视频生成配置默认值与护栏', () => {
+  it('默认走百炼 Wan 3.0 480P：5 秒、轮询 6 秒、总超时 5 分钟、每日 3 条、主动触发默认关闭', () => {
+    const peiZhi = huoQuDuoMoTaiPeiZhi()
+    expect(peiZhi.shiPinShengChengFangShi).toBe('wan')
+    expect(peiZhi.wanShiPinQiYong).toBe(true)
+    expect(peiZhi.wanShiPinJiChuUrl).toBe('https://dashscope.aliyuncs.com/api/v1')
+    expect(peiZhi.wanShiPinMoXing).toBe('wan3.0-video')
+    expect(peiZhi.wanShiPinFenBianLv).toBe('480P')
+    expect(peiZhi.wanShiPinZuiDaMiao).toBe(6)
+    expect(peiZhi.wanShiPinMoRenMiao).toBe(5)
+    expect(peiZhi.wanShiPinLunXunJianGeHaoMiao).toBeGreaterThanOrEqual(5000)
+    expect(peiZhi.wanShiPinLunXunJianGeHaoMiao).toBeLessThanOrEqual(10000)
+    expect(peiZhi.wanShiPinZongChaoShiHaoMiao).toBe(300000)
+    expect(peiZhi.shiPinMeiRiShangXian).toBe(3)
+    expect(peiZhi.zhuDongShengShiPinGaiLv).toBe(0)
+    expect(peiZhi.zhuDongShengShiPinRiShangXian).toBe(1)
+  })
+
+  it('环境变量可切换硅基回退、调上限与主动概率，越界值被夹紧', () => {
+    vi.stubEnv('SHI_PIN_SHENG_CHENG_FANG_SHI', 'guiji')
+    vi.stubEnv('SHI_PIN_MEI_RI_SHANG_XIAN', '5')
+    vi.stubEnv('ZHU_DONG_SHENG_SHI_PIN_GAI_LV', '0.05')
+    vi.stubEnv('ZHU_DONG_SHENG_SHI_PIN_RI_SHANG_XIAN', '2')
+    vi.stubEnv('WAN_SHI_PIN_LUN_XUN_JIAN_GE_HAO_MIAO', '99999')
+    vi.stubEnv('WAN_SHI_PIN_ZONG_CHAO_SHI_HAO_MIAO', '10')
+    vi.stubEnv('WAN_SHI_PIN_ZUI_DA_MIAO', '99')
+    vi.stubEnv('WAN_SHI_PIN_MO_REN_MIAO', '99')
+    vi.stubEnv('WAN_SHI_PIN_FEN_BIAN_LV', '720p')
+    const peiZhi = huoQuDuoMoTaiPeiZhi()
+    expect(peiZhi.shiPinShengChengFangShi).toBe('guiji')
+    expect(peiZhi.shiPinMeiRiShangXian).toBe(5)
+    expect(peiZhi.zhuDongShengShiPinGaiLv).toBeCloseTo(0.05)
+    expect(peiZhi.zhuDongShengShiPinRiShangXian).toBe(2)
+    expect(peiZhi.wanShiPinLunXunJianGeHaoMiao).toBe(10000)
+    expect(peiZhi.wanShiPinZongChaoShiHaoMiao).toBe(30000)
+    expect(peiZhi.wanShiPinZuiDaMiao).toBe(6)
+    expect(peiZhi.wanShiPinMoRenMiao).toBe(6)
+    expect(peiZhi.wanShiPinFenBianLv).toBe('720P')
+  })
+
+  it('百炼密钥优先 WAN_SHI_PIN_API_MI_YAO，缺省回落到 YIN_PIN_LI_JIE_API_MI_YAO', () => {
+    vi.stubEnv('WAN_SHI_PIN_API_MI_YAO', '')
+    vi.stubEnv('YIN_PIN_LI_JIE_API_MI_YAO', 'bailian-key')
+    expect(huoQuWanShiPinMiYao()).toBe('bailian-key')
+    vi.stubEnv('WAN_SHI_PIN_API_MI_YAO', 'wan-key')
+    expect(huoQuWanShiPinMiYao()).toBe('wan-key')
+  })
+
+  it('前端视图按当前通道判断视频生成是否可用', () => {
+    vi.stubEnv('SHI_PIN_SHENG_CHENG_FANG_SHI', 'wan')
+    vi.stubEnv('WAN_SHI_PIN_QI_YONG', 'true')
+    vi.stubEnv('WAN_SHI_PIN_API_MI_YAO', '')
+    vi.stubEnv('YIN_PIN_LI_JIE_API_MI_YAO', 'bailian-key')
+    expect(huoQuDuoMoTaiQianDuanShiTu().shiPinShengChengQiYong).toBe(true)
+    vi.stubEnv('WAN_SHI_PIN_QI_YONG', 'false')
+    expect(huoQuDuoMoTaiQianDuanShiTu().shiPinShengChengQiYong).toBe(false)
+    vi.stubEnv('SHI_PIN_SHENG_CHENG_FANG_SHI', 'guiji')
+    vi.stubEnv('SHI_PIN_SHENG_CHENG_QI_YONG', 'true')
+    vi.stubEnv('SHI_PIN_SHENG_CHENG_API_MI_YAO', 'guiji-key')
+    vi.stubEnv('SHI_PIN_SHENG_CHENG_MO_XING', 'MiniMaxAI/MiniMax-H3')
+    expect(huoQuDuoMoTaiQianDuanShiTu().shiPinShengChengQiYong).toBe(true)
+  })
+})

@@ -13,6 +13,8 @@ const 读源 = (相对: string): string =>
 const 接入页面 = [
   'views/好友列表.vue',
   'views/好友聊天.vue',
+  'views/群聊会话.vue',
+  'views/群资料页.vue',
   'views/挑战主页.vue',
   'views/挑战积分榜.vue',
   'views/通知页面.vue',
@@ -22,6 +24,8 @@ const 接入页面 = [
   'views/载入聊天.vue',
   'views/添加微信.vue',
   'views/过往战绩.vue',
+  'views/个人信息页.vue',
+  'views/对象信息页.vue',
 ] as const
 
 const 静态页面 = [
@@ -38,6 +42,8 @@ const 首屏数据锚点: ReadonlyArray<readonly [string, string]> = [
   ['views/好友列表.vue', 'await haoYouCangKu.chuShiHua()'],
   ['views/好友列表.vue', 'await 概览任务'],
   ['views/好友聊天.vue', 'await shuaXin(true)'],
+  ['views/群聊会话.vue', 'await 首屏加载()'],
+  ['views/群资料页.vue', 'await 首屏加载()'],
   ['views/挑战主页.vue', 'await jiaZaiBangDan()'],
   ['views/挑战积分榜.vue', 'await jiaZaiPaiHang()'],
   ['views/通知页面.vue', 'await jiaZaiTongZhi()'],

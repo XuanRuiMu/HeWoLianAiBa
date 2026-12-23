@@ -105,6 +105,8 @@
                 shiFaSongShiBai(xiaoXi)
               "
               :fa-song-ti-shi="huoQuFaSongZhuangTaiTiShi(xiaoXi)"
+              :ke-dian-ji-tou-xiang="!xiaoXi.yi_che_hui && !shiXiTongXiaoXi(xiaoXi)"
+              @dian-ji-tou-xiang="dianJiXiaoXiTouXiang(xiaoXi)"
               @chong-xin-bian-ji="chuLiChongXinBianJi(xiaoXi)"
               @chong-xin-fa-song="chongShiFaSongXiaoXi(xiaoXi)"
               @contextmenu.prevent="fuPanMoShi ? null : daKaiCaiDan(xiaoXi, $event)"
@@ -132,13 +134,6 @@
                   @dian-ji="daKaiTuPianYuLan(xiaoXi, $event)"
                   @cuo-wu="shuaXinMeiTiURL(xiaoXi, $event)"
                 />
-              </template>
-              <template v-else-if="xiaoXi.lei_xing === 'yuYin' && shiJinYongYuYin(xiaoXi)">
-                <QiPaoRongQi :shi-ben-ren="false">
-                  <WenBenNeiLian
-                    :nei-rong="huoQuZhuanWenZi(xiaoXi) || xiaoXi.nei_rong || huoQuFanYi('liaoTian', 'aiYuYinFallback')"
-                  />
-                </QiPaoRongQi>
               </template>
               <template v-else-if="xiaoXi.lei_xing === 'yuYin'">
                 <YuYinQiPao
@@ -417,6 +412,9 @@
       <div v-if="biaoQingCaoZuoTiShi" class="shuru-fu-zhu" role="status">
         <span class="biaoqing-tishi">{{ biaoQingCaoZuoTiShi }}</span>
       </div>
+      <div v-if="聊天仓库.shiPinShengChengZhong" class="shuru-fu-zhu" role="status">
+        <span class="shipin-shengcheng-tishi">{{ huoQuFanYi('duoMeiTi', 'shiPinShengChengZhongTiShi') }}</span>
+      </div>
       <QieHuanMianBan :dang-qian="mianBanDangQian" :dan-du-dong-hua="true" @gao-bian="chuLiMianBanGaoBian">
         <template #yi>
           <BiaoQingMianBan
@@ -432,9 +430,15 @@
           <GengDuoMianBan
             :zhan-kai="!fuPanMoShi && gengDuoMianBanZhanKai"
             :sheng-cheng-zhong="聊天仓库.wenJianShengChengZhong"
+            :shi-pin-sheng-cheng-zhong="聊天仓库.shiPinShengChengZhong"
+            :ke-sheng-tu="true"
+            :sheng-tu-zhong="聊天仓库.shengTuShengChengZhong"
+            :can-kao-tu-lie-biao="keYongCanKaoTuLieBiao"
             @dian-ji-xiang-ce="daKaiXiangCe"
             @dian-ji-wen-jian="daKaiWenJianXuanZe"
             @sheng-cheng-wen-jian="chuLiShengChengWenJian"
+            @sheng-cheng-shi-pin="chuLiShengChengShiPin"
+            @sheng-cheng-tu="chuLiShengChengTu"
           />
         </template>
       </QieHuanMianBan>
@@ -637,6 +641,7 @@ const dangQianShiJian = ref(Date.now())
 let cheHuiFanZhuanDingShiQi: ReturnType<typeof setTimeout> | null = null
 const CheHuiFanZhuanHuanChongHaoMiao = 1000
 let yiTongGuoMountedChuShiHua = false
+let benYeHuiHuaId = ''
 
 function jiSuanXiaYiCheHuiDaoQiShiKe(): number | null {
   const lieBiao = Array.isArray(聊天仓库.xiaoXiLieBiao) ? 聊天仓库.xiaoXiLieBiao : []
@@ -1056,10 +1061,6 @@ function shiXiTongXiaoXi(xiaoXi: 消息): boolean {
   return xiaoXi.lei_xing === 'xitong' || xiaoXi.fa_song_zhe_lei_xing === 'xitong'
 }
 
-function shiJinYongYuYin(xiaoXi: 消息): boolean {
-  return xiaoXi.lei_xing === 'yuYin' && xiaoXi.fa_song_zhe_lei_xing === 'jiaose'
-}
-
 function huoQuXiaoXiShenFen(xiaoXi: 消息): 'jiaose' | 'yonghu' {
   return xiaoXi.fa_song_zhe_lei_xing === 'yonghu' ? 'yonghu' : 'jiaose'
 }
@@ -1068,6 +1069,16 @@ function huoQuXiaoXiTouXiang(xiaoXi: 消息): string | null {
   return xiaoXi.fa_song_zhe_lei_xing === 'yonghu'
     ? (用户仓库.dangQianYongHu?.tou_xiang ?? null)
     : (聊天仓库.jiaoSeXinXi?.tou_xiang ?? null)
+}
+
+function dianJiXiaoXiTouXiang(xiaoXi: 消息): void {
+  if (xiaoXi.fa_song_zhe_lei_xing === 'yonghu') {
+    void router.push('/ge-ren-xin-xi')
+    return
+  }
+  const jiaoSeId = 聊天仓库.jiaoSeXinXi?.id || String(route.params.huiHuaId || '')
+  if (!jiaoSeId) return
+  void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(jiaoSeId)}`)
 }
 
 function qiPaoWaiKeLeiMing(xiaoXi: 消息): string | undefined {
@@ -1124,6 +1135,33 @@ const quanBuTuPianDiZhi = computed<string[]>(() => {
     }
   }
   return diZhi
+})
+
+const keYongCanKaoTuLieBiao = computed<Array<{ meiTiId: string; meiTiUrl: string }>>(() => {
+  const lieBiao = Array.isArray(聊天仓库.xiaoXiLieBiao) ? 聊天仓库.xiaoXiLieBiao : []
+  const jieGuo: Array<{ meiTiId: string; meiTiUrl: string }> = []
+  const yiJian = new Set<string>()
+  for (let i = lieBiao.length - 1; i >= 0 && jieGuo.length < 6; i--) {
+    const xiaoXi = lieBiao[i]
+    if (!xiaoXi || xiaoXi.yi_che_hui || xiaoXi.lei_xing === 'neiXinHuoDong' || shiXiTongXiaoXi(xiaoXi))
+      continue
+    for (const kuai of huoQuXianShiKuai(xiaoXi)) {
+      if (kuai.lei_xing !== 'tupian' || !kuai.mei_ti_id || !kuai.mei_ti_url) continue
+      if (yiJian.has(kuai.mei_ti_id)) continue
+      yiJian.add(kuai.mei_ti_id)
+      jieGuo.push({ meiTiId: kuai.mei_ti_id, meiTiUrl: kuai.mei_ti_url })
+      if (jieGuo.length >= 6) break
+    }
+    if (jieGuo.length >= 6) break
+    if (!shiXuYaoKuaiXuanRan(xiaoXi) && TuPianYuLanLeiXing.has(xiaoXi.lei_xing) && xiaoXi.mei_ti_id) {
+      const meiTiURL = huoQuXiaoXiMeiTiURL(xiaoXi)
+      if (meiTiURL && !yiJian.has(xiaoXi.mei_ti_id)) {
+        yiJian.add(xiaoXi.mei_ti_id)
+        jieGuo.push({ meiTiId: xiaoXi.mei_ti_id, meiTiUrl: meiTiURL })
+      }
+    }
+  }
+  return jieGuo
 })
 
 function daKaiTuPianYuLan(xiaoXi?: 消息 | null, kuaiDiZhi?: string | null) {
@@ -1215,6 +1253,31 @@ async function chuLiShengChengWenJian(neiRong: { geShi: string; xuQiu: string })
   const xuQiu = neiRong.xuQiu || shuRuNeiRong.value.trim()
   guanBiGengDuoMianBan()
   await 聊天仓库.shengChengWenJian(geShi, xuQiu)
+}
+
+async function chuLiShengChengShiPin(neiRong: { tiShiCi: string; shiChang: number; biLi: string }) {
+  const tiShiCi = neiRong.tiShiCi || shuRuNeiRong.value.trim()
+  await 聊天仓库.shengChengShiPin({ tiShiCi, shiChang: neiRong.shiChang, biLi: neiRong.biLi })
+}
+
+async function chuLiShengChengTu(neiRong: {
+  tiShiCi: string
+  canKaoMeiTiId?: string
+  canKaoWenJian?: File
+}) {
+  const tiShiCi = (neiRong.tiShiCi || '').trim()
+  if (!tiShiCi) {
+    聊天仓库.sheZhiCuoWu(huoQuFanYi('duoMeiTi', 'shengTuMiaoShuWeiKong'))
+    return
+  }
+  const jieGuo = await 聊天仓库.qingQiuShengTu(tiShiCi, {
+    meiTiId: neiRong.canKaoMeiTiId,
+    wenJian: neiRong.canKaoWenJian,
+  })
+  if (jieGuo) {
+    guanBiGengDuoMianBan()
+    gunDongDaoDiBu()
+  }
 }
 
 function jiaruDaiFaTuPian(wenJian: File | Blob): void {
@@ -1564,6 +1627,7 @@ async function jinRuFuPan(huiHuaId: string, dangAnId: string): Promise<void> {
 async function chuShiHuaLiaoTian() {
   const huiHuaId = route.params.huiHuaId as string
   if (!huiHuaId) return
+  benYeHuiHuaId = huiHuaId
   const queryFuPan = route.query.fuPan
   const queryDangAnId = route.query.dangAnId
   if (queryFuPan === '1' && typeof queryDangAnId === 'string' && queryDangAnId) {
@@ -1630,6 +1694,7 @@ onDeactivated(() => {
   qingLiUIMianBan()
   zhongZhiFuPanDengDai()
   聊天仓库.qingKongJieSuan()
+  聊天仓库.liKaiLiaoTian(benYeHuiHuaId)
 })
 
 onBeforeUnmount(() => {

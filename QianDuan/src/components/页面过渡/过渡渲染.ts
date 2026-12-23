@@ -4,11 +4,12 @@ import { 取图片URL, 笔刷过渡路径 } from '@/config/图片资源'
 
 interface 配色方案 {
   带: string
+  光: string
 }
 
 const 配色表: Record<'深' | '浅', 配色方案> = {
-  深: { 带: '#0a0a0c' },
-  浅: { 带: '#B8741A' },
+  深: { 带: '#0a0a0c', 光: '#d9d7e2' },
+  浅: { 带: '#B8741A', 光: '#f6e9c8' },
 }
 
 export function 取配色(浅色: boolean): 配色方案 {
@@ -25,6 +26,7 @@ const 盖满占比下限 = 0.52
 const 盖满占比上限 = 0.57
 export const 素材盖满占比 = 0.53
 const 归零阈 = 0.001
+export const 呼吸最大半径比 = 0.25
 
 const 夹 = (值: number): number => Math.min(1, Math.max(0, 值))
 
@@ -70,6 +72,42 @@ export function 取铺墨速率(视频秒: number, 铺墨毫秒: number): number
   return Math.min(速率上限倍数, 盖满秒 / 铺墨秒)
 }
 
+export interface 呼吸形态 {
+  半径比: number
+  强度: number
+}
+
+const 呼吸关键帧: ReadonlyArray<{ 相位: number; 半径比: number; 强度: number }> = [
+  { 相位: 0 / 6, 半径比: 0, 强度: 0 },
+  { 相位: 1 / 6, 半径比: 0.14, 强度: 0.28 },
+  { 相位: 2 / 6, 半径比: 0.58, 强度: 0.34 },
+  { 相位: 3 / 6, 半径比: 1, 强度: 0.62 },
+  { 相位: 4 / 6, 半径比: 0.58, 强度: 0.34 },
+  { 相位: 5 / 6, 半径比: 0.14, 强度: 0.28 },
+  { 相位: 6 / 6, 半径比: 0, 强度: 0 },
+]
+
+export function 取呼吸形态(相位: number): 呼吸形态 {
+  const 归一 = Number.isFinite(相位) ? ((相位 % 1) + 1) % 1 : 0
+  const 段数 = 呼吸关键帧.length - 1
+  const 位 = 归一 * 段数
+  const 序 = Math.min(段数 - 1, Math.floor(位))
+  const 内 = 位 - 序
+  const 滑 = 内 * 内 * (3 - 2 * 内)
+  const 前 = 呼吸关键帧[序]
+  const 后 = 呼吸关键帧[序 + 1]
+  return {
+    半径比: 前.半径比 + (后.半径比 - 前.半径比) * 滑,
+    强度: 前.强度 + (后.强度 - 前.强度) * 滑,
+  }
+}
+
+export function 取呼吸半径(宽: number, 高: number): number {
+  const 短边 = Math.min(宽, 高)
+  if (!Number.isFinite(短边) || 短边 <= 0) return 0
+  return 短边 * 呼吸最大半径比
+}
+
 const 顶点着色 =
   'attribute vec2 aPos; varying vec2 vUv; void main(){ vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }'
 
@@ -81,20 +119,44 @@ const 片元着色 =
   ` float a = 1.0 - smoothstep(${遮罩软起}, ${遮罩软止}, l);` +
   ' gl_FragColor = vec4(uInk * a, a); }'
 
+const 呼吸片元着色 =
+  'precision mediump float; varying vec2 vUv; uniform vec3 uInk; uniform vec3 uLight;' +
+  ' uniform float uAspect; uniform float uRadius; uniform float uStrength;' +
+  ' void main(){ vec2 p = (vUv - vec2(0.5)) * vec2(uAspect, 1.0);' +
+  ' float d = length(p) / max(uRadius, 0.0001);' +
+  ' float g = smoothstep(1.0, 0.0, d); g = g * g * (3.0 - 2.0 * g);' +
+  ' vec3 c = mix(uInk, uLight, clamp(g * uStrength, 0.0, 1.0));' +
+  ' gl_FragColor = vec4(c, 1.0); }'
+
 interface 着色器 {
   上下文: WebGLRenderingContext
+  缓冲: WebGLBuffer
   程序: WebGLProgram
+  主槽: number
   贴图: WebGLTexture
   源位: WebGLUniformLocation | null
   框位: WebGLUniformLocation | null
   墨位: WebGLUniformLocation | null
+  呼吸程序: WebGLProgram | null
+  呼槽: number
+  呼墨位: WebGLUniformLocation | null
+  呼光位: WebGLUniformLocation | null
+  呼横比位: WebGLUniformLocation | null
+  呼径位: WebGLUniformLocation | null
+  呼强位: WebGLUniformLocation | null
 }
 
 export interface 渲染器 {
   设尺寸(宽: number, 高: number, 比: number): void
   起播(铺墨时长毫秒: number): void
-  加速铺墨(剩余毫秒: number, 已覆盖: number): void
-  画(铺墨进度: number, 配色: 配色方案, banBen: number, 盖严: boolean): void
+  冻结(): void
+  画(
+    铺墨进度: number,
+    配色: 配色方案,
+    banBen: number,
+    呼吸相位: number,
+    冻结: boolean,
+  ): void
   释放(): void
 }
 
@@ -160,22 +222,25 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
       gl!.compileShader(片)
       return gl!.getShaderParameter(片, gl!.COMPILE_STATUS) ? 片 : null
     }
-    const 顶片 = 编译(gl.VERTEX_SHADER, 顶点着色)
-    const 元片 = 编译(gl.FRAGMENT_SHADER, 片元着色)
-    if (!顶片 || !元片) return null
-    const 程序 = gl.createProgram()
+    const 链 = (片源: string): WebGLProgram | null => {
+      const 顶片 = 编译(gl!.VERTEX_SHADER, 顶点着色)
+      const 元片 = 编译(gl!.FRAGMENT_SHADER, 片源)
+      if (!顶片 || !元片) return null
+      const 程序 = gl!.createProgram()
+      if (!程序) return null
+      gl!.attachShader(程序, 顶片)
+      gl!.attachShader(程序, 元片)
+      gl!.linkProgram(程序)
+      if (!gl!.getProgramParameter(程序, gl!.LINK_STATUS)) return null
+      return 程序
+    }
+    const 程序 = 链(片元着色)
     if (!程序) return null
-    gl.attachShader(程序, 顶片)
-    gl.attachShader(程序, 元片)
-    gl.linkProgram(程序)
-    if (!gl.getProgramParameter(程序, gl.LINK_STATUS)) return null
-    gl.useProgram(程序)
+    const 呼吸程序 = 链(呼吸片元着色)
     const 缓冲 = gl.createBuffer()
+    if (!缓冲) return null
     gl.bindBuffer(gl.ARRAY_BUFFER, 缓冲)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    const 槽 = gl.getAttribLocation(程序, 'aPos')
-    gl.enableVertexAttribArray(槽)
-    gl.vertexAttribPointer(槽, 2, gl.FLOAT, false, 0, 0)
     const 贴图 = gl.createTexture()!
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, 贴图)
@@ -185,11 +250,20 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
     return {
       上下文: gl,
+      缓冲,
       程序,
+      主槽: gl.getAttribLocation(程序, 'aPos'),
       贴图,
       源位: gl.getUniformLocation(程序, 'uSrc'),
       框位: gl.getUniformLocation(程序, 'uBox'),
       墨位: gl.getUniformLocation(程序, 'uInk'),
+      呼吸程序,
+      呼槽: 呼吸程序 ? gl.getAttribLocation(呼吸程序, 'aPos') : -1,
+      呼墨位: 呼吸程序 ? gl.getUniformLocation(呼吸程序, 'uInk') : null,
+      呼光位: 呼吸程序 ? gl.getUniformLocation(呼吸程序, 'uLight') : null,
+      呼横比位: 呼吸程序 ? gl.getUniformLocation(呼吸程序, 'uAspect') : null,
+      呼径位: 呼吸程序 ? gl.getUniformLocation(呼吸程序, 'uRadius') : null,
+      呼强位: 呼吸程序 ? gl.getUniformLocation(呼吸程序, 'uStrength') : null,
     }
   }
 
@@ -212,6 +286,10 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     if (视频.currentTime < 盖满秒) return
     视频.pause()
     视频.currentTime = 盖满秒
+  }
+
+  function 冻住(): void {
+    if (视频 && !视频.paused) 视频.pause()
   }
 
   function 起播(铺墨时长毫秒: number): void {
@@ -249,19 +327,6 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     视频.currentTime = 0
   }
 
-  function 加速铺墨(剩余毫秒: number, 已覆盖: number): void {
-    if (!视频) return
-    const 盖满秒 = 取盖满秒(视频.duration)
-    if (盖满秒 === null) return
-    const 进 = 夹(已覆盖)
-    const 剩余秒 = Math.max(0.001, 剩余毫秒 / 1000)
-    视频.pause()
-    视频.currentTime = 盖满秒 * 进
-    视频.playbackRate = Math.min(速率上限倍数, Math.max(1, (盖满秒 * (1 - 进)) / 剩余秒))
-    const 起 = 视频.play()
-    if (起 && typeof 起.catch === 'function') 起.catch(() => undefined)
-  }
-
   function 清空(): void {
     if (着色) {
       着色.上下文.clearColor(0, 0, 0, 0)
@@ -271,6 +336,10 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     if (!平笔) return
     平笔.setTransform(1, 0, 0, 1, 0, 0)
     平笔.clearRect(0, 0, 画布.width, 画布.height)
+  }
+
+  function 色串(色: [number, number, number], 透明: number): string {
+    return `rgba(${Math.round(色[0] * 255)}, ${Math.round(色[1] * 255)}, ${Math.round(色[2] * 255)}, ${透明})`
   }
 
   function 填实(墨: [number, number, number]): void {
@@ -285,7 +354,64 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     平笔.setTransform(1, 0, 0, 1, 0, 0)
     平笔.globalAlpha = 1
     平笔.clearRect(0, 0, 画布.width, 画布.height)
-    平笔.fillStyle = `rgba(${Math.round(墨[0] * 255)}, ${Math.round(墨[1] * 255)}, ${Math.round(墨[2] * 255)}, 1)`
+    平笔.fillStyle = 色串(墨, 1)
+    平笔.fillRect(0, 0, 画布.width, 画布.height)
+  }
+
+  function 画呼吸(
+    墨: [number, number, number],
+    光: [number, number, number],
+    半径: number,
+    强度: number,
+  ): void {
+    if (半径 <= 0.5 || 强度 <= 0) {
+      填实(墨)
+      return
+    }
+    if (着色) {
+      const {
+        上下文: gl,
+        缓冲,
+        呼吸程序,
+        呼槽,
+        呼墨位,
+        呼光位,
+        呼横比位,
+        呼径位,
+        呼强位,
+      } = 着色
+      if (!呼吸程序) {
+        填实(墨)
+        return
+      }
+      gl.viewport(0, 0, 画布.width, 画布.height)
+      gl.useProgram(呼吸程序)
+      gl.bindBuffer(gl.ARRAY_BUFFER, 缓冲)
+      gl.enableVertexAttribArray(呼槽)
+      gl.vertexAttribPointer(呼槽, 2, gl.FLOAT, false, 0, 0)
+      gl.uniform3f(呼墨位, 墨[0], 墨[1], 墨[2])
+      gl.uniform3f(呼光位, 光[0], 光[1], 光[2])
+      gl.uniform1f(呼横比位, 宽 / Math.max(1, 高))
+      gl.uniform1f(呼径位, 半径 / Math.max(1, 高))
+      gl.uniform1f(呼强位, 强度)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      return
+    }
+    if (!平笔) return
+    const 缩放 = 画布.width / Math.max(1, 宽)
+    平笔.setTransform(1, 0, 0, 1, 0, 0)
+    平笔.globalAlpha = 1
+    平笔.clearRect(0, 0, 画布.width, 画布.height)
+    平笔.fillStyle = 色串(墨, 1)
+    平笔.fillRect(0, 0, 画布.width, 画布.height)
+    const 心横 = 画布.width / 2
+    const 心纵 = 画布.height / 2
+    const 径 = 半径 * 缩放
+    const 渐变 = 平笔.createRadialGradient(心横, 心纵, 0, 心横, 心纵, 径)
+    渐变.addColorStop(0, 色串(光, 强度))
+    渐变.addColorStop(0.5, 色串(光, 强度 * 0.55))
+    渐变.addColorStop(1, 色串(光, 0))
+    平笔.fillStyle = 渐变
     平笔.fillRect(0, 0, 画布.width, 画布.height)
   }
 
@@ -299,11 +425,16 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
       return
     }
     if (着色) {
-      const { 上下文: gl, 贴图, 源位, 框位, 墨位 } = 着色
+      const { 上下文: gl, 缓冲, 程序, 主槽, 贴图, 源位, 框位, 墨位 } = 着色
       const [左, 顶, 右, 底] = 取采样区(宽, 高, 视频.videoWidth, 视频.videoHeight)
       gl.viewport(0, 0, 画布.width, 画布.height)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
+      gl.useProgram(程序)
+      gl.bindBuffer(gl.ARRAY_BUFFER, 缓冲)
+      gl.enableVertexAttribArray(主槽)
+      gl.vertexAttribPointer(主槽, 2, gl.FLOAT, false, 0, 0)
+      gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, 贴图)
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, 视频)
@@ -354,13 +485,22 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     铺墨进度: number,
     配色: 配色方案,
     banBen: number,
-    盖严: boolean,
+    呼吸相位: number,
+    冻结: boolean,
   ): void {
     if (!宽 || !高) return
     if (banBen !== 当前批) 当前批 = banBen
     const 墨 = 拆色(配色.带)
+    const 光 = 拆色(配色.光)
+    if (冻结) 冻住()
+    if (呼吸相位 >= 0) {
+      冻住()
+      const 形态 = 取呼吸形态(呼吸相位)
+      画呼吸(墨, 光, 取呼吸半径(宽, 高) * 形态.半径比, 形态.强度)
+      return
+    }
     const 进 = 夹(铺墨进度)
-    if (盖严 || 进 >= 1) {
+    if (进 >= 1) {
       填实(墨)
       return
     }
@@ -382,6 +522,8 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     if (着色) {
       着色.上下文.deleteTexture(着色.贴图)
       着色.上下文.deleteProgram(着色.程序)
+      if (着色.呼吸程序) 着色.上下文.deleteProgram(着色.呼吸程序)
+      着色.上下文.deleteBuffer(着色.缓冲)
       着色 = null
     }
     平笔 = null
@@ -398,5 +540,5 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
   }
   设尺寸(宽, 高, 1)
 
-  return { 设尺寸, 起播, 加速铺墨, 画, 释放 }
+  return { 设尺寸, 起播, 冻结: 冻住, 画, 释放 }
 }

@@ -26,9 +26,36 @@
             function quTiYan() {
                 try { return window.__experience; } catch (e) { return null; }
             }
+            function guanBiBoWenShenDu(rm) {
+                if (!rm || !rm.material) return false;
+                try {
+                    if (rm.material.depthWrite !== false) rm.material.depthWrite = false;
+                    if (rm.material.depthTest !== false) rm.material.depthTest = false;
+                } catch (eShenDu) { return false; }
+                return true;
+            }
+            function quTaaXianJing() {
+                var tiYan = quTiYan();
+                var yinQing = tiYan && tiYan.engine;
+                if (!yinQing || typeof yinQing.getPostProcessing !== 'function') return null;
+                try {
+                    var houQi = yinQing.getPostProcessing();
+                    if (!houQi || typeof houQi.getTAAPass !== 'function') return null;
+                    return houQi.getTAAPass() || null;
+                } catch (eHouQi) { return null; }
+            }
+            function chongZhiTaaLiShi() {
+                var xianJing = quTaaXianJing();
+                if (!xianJing) return false;
+                try { xianJing.needsHistoryReset = true; } catch (eLiShi) { return false; }
+                return true;
+            }
             function quRevealMesh() {
                 var tiYan = quTiYan();
-                try { return tiYan && tiYan.revealMesh; } catch (e) { return null; }
+                var rm = null;
+                try { rm = tiYan && tiYan.revealMesh; } catch (e) { return null; }
+                guanBiBoWenShenDu(rm);
+                return rm;
             }
             function quShuiCaiXiaoGuo() {
                 try {
@@ -96,11 +123,13 @@
             function xianShiBoWen(keJian) {
                 var rm = quRevealMesh();
                 if (!rm || !rm.mesh) return false;
+                guanBiBoWenShenDu(rm);
                 try { if (rm.tween && typeof rm.tween.kill === 'function') rm.tween.kill(); } catch (e) {}
                 try { rm.mesh.visible = !!keJian; } catch (e) {}
                 try { if (rm.material) rm.material.visible = !!keJian; } catch (e) {}
                 if (keJian) {
                     try { rm.setProgress(0); } catch (e) {}
+                    chongZhiTaaLiShi();
                 }
                 return true;
             }
@@ -148,6 +177,7 @@
                 yiBoFang = true;
                 qingLiDingShiQi();
                 sheZhiZuiZhong();
+                chongZhiTaaLiShi();
                 jiLu('wanCheng-' + (yuanYin || 'weiZhi'));
                 if (diaoShi) console.info('[草地背景] 揭示完成', yuanYin || '');
                 try {

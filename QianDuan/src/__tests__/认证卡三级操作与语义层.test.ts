@@ -18,6 +18,8 @@ function 取样式块(源码: string, 名: string): string {
 
 const 登录块 = 取样式块(登录, '登录内容.vue')
 const 找回块 = 取样式块(找回, '找回密码.vue')
+const 勾选框源 = 读('components/表单/勾选框.vue')
+const 勾选框块 = 取样式块(勾选框源, '勾选框.vue')
 
 function 取块(块: string, 选择器: string): string {
   const 归一 = 块.replace(/\r\n/g, '\n')
@@ -229,7 +231,8 @@ describe('触控热区与键盘可达', () => {
     const 显隐热区 = 取块(登录块, '.mima-qiehuan::before {')
     expect(取值(显隐热区, 'width')).toBe('var(--shuru-anniu-re-ku)')
     expect(取值(显隐热区, 'height')).toBe('var(--shuru-anniu-re-ku)')
-    const 协议热区 = 取块(登录块, '.xieyi-fuxuan::before {')
+    expect(登录).toContain("from '@/components/表单/勾选框.vue'")
+    const 协议热区 = 取块(勾选框块, '.gou-xuan-kuang::before {')
     expect(取值(协议热区, 'width')).toBe('var(--shuru-anniu-re-ku)')
     expect(取值(协议热区, 'height')).toBe('var(--shuru-anniu-re-ku)')
   })
@@ -242,7 +245,6 @@ describe('触控热区与键盘可达', () => {
       '.yanzhengma-anniu',
       '.mima-qiehuan',
       '.xieyi-lianjie',
-      '.ji-zhu-fu-xuan',
     ]
     for (const 选择器 of 登录选择器) {
       expect(登录块, 选择器 + ' 缺 focus-visible').toContain(选择器 + ':focus-visible')
@@ -250,7 +252,10 @@ describe('触控热区与键盘可达', () => {
     for (const 选择器 of ['.zhaohui-shang-yi-bu', '.zhaohui-fan-hui', '.anniu-zhuyao', '.yanzhengma-anniu', '.mima-qiehuan']) {
       expect(找回块, 选择器 + ' 缺 focus-visible').toContain(选择器 + ':focus-visible')
     }
-    expect(登录块).toContain('.ji-zhu-fu-xuan:focus-visible + .ji-zhu-wen-ben::before')
+    expect(勾选框块).toContain('.gou-xuan-kuang:focus-visible')
+    expect(取值(取块(勾选框块, '.gou-xuan-kuang:focus-visible {'), 'outline')).toBe(
+      'var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse)',
+    )
   })
 })
 
@@ -370,6 +375,9 @@ describe('动效只做状态确认', () => {
       expect(降级).toContain('.anniu-zhuyao')
     }
     expect(登录块).toContain(':deep(.fudong-biaoqian),')
-    expect(登录块).toContain('.ji-zhu-wen-ben::after')
+    expect(登录块).toContain('.ji-zhu-xuan-ze')
+    const 降级动效起 = 勾选框块.indexOf('@media (prefers-reduced-motion: reduce)')
+    expect(降级动效起).toBeGreaterThan(-1)
+    expect(勾选框块.slice(降级动效起)).toContain('transition: none')
   })
 })

@@ -2,7 +2,7 @@
   <section class="guodu-zhanshi">
     <header class="zhanshi-tou">
       <h1 class="zhanshi-biaoti">过渡页独立展示</h1>
-      <p class="zhanshi-shuoming">独立观察页：不参与跳转，观察墨层四步状态机与就绪握手</p>
+      <p class="zhanshi-shuoming">独立观察页：不参与跳转，观察铺墨、呼吸渐变、淡出与就绪握手</p>
     </header>
 
     <div class="zhanshi-kongzhi">
@@ -13,6 +13,7 @@
         就绪延迟
         <select v-model.number="就绪延迟秒" class="zhanshi-xuanze">
           <option :value="0">0秒（缓存命中）</option>
+          <option :value="0.1">0.1秒（半截墨迹）</option>
           <option :value="1">1秒</option>
           <option :value="3">3秒</option>
           <option :value="8">8秒</option>
@@ -39,8 +40,8 @@
         <dd class="dushu-zhi">{{ 状.jiuXu ? '已上报' : '等待中' }}</dd>
       </div>
       <div class="dushu-xiang">
-        <dt class="dushu-jian">呼吸墨点</dt>
-        <dd class="dushu-zhi">{{ 状.moDian ? '显示中' : '未显示' }}</dd>
+        <dt class="dushu-jian">呼吸相位</dt>
+        <dd class="dushu-zhi">{{ huXiXiangWeiWenBen }}</dd>
       </div>
       <div class="dushu-xiang">
         <dt class="dushu-jian">铺墨时长</dt>
@@ -56,7 +57,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { guoDuZhuangTai, 覆盖, 就绪 } from '@/router/预取'
+import { guoDuZhuangTai, 覆盖, 就绪, 取呼吸相位, 取铺墨进度, 取淡出进度 } from '@/router/预取'
 
 const 状 = guoDuZhuangTai
 const 就绪延迟秒 = ref(3)
@@ -71,25 +72,26 @@ const jieDuanWenBen = computed(() => {
   void 心跳.value
   const 段 = 状.value.jieDuan
   if (段 === 'puMo') return '铺墨'
-  if (段 === 'yiGaiYan') return '已盖严'
+  if (段 === 'yiGaiYan') return '呼吸渐变'
   if (段 === 'danChu') return '淡出'
   return '关闭'
 })
 
 const puMoJinDuWenBen = computed(() => {
   void 心跳.value
-  const 段 = 状.value
-  if (段.jieDuan === 'yiGaiYan' || 段.jieDuan === 'danChu') return '1.000'
-  if (段.jieDuan !== 'puMo' || !(段.puMoShiChang > 0)) return '0.000'
-  const 比 = Math.min(1, Math.max(0, (Date.now() - 段.puMoQiDian) / 段.puMoShiChang))
-  return Math.min(1, Math.max(0, 段.puMoJinRu + (1 - 段.puMoJinRu) * 比)).toFixed(3)
+  return 取铺墨进度(状.value, Date.now()).toFixed(3)
 })
 
 const danChuJinDuWenBen = computed(() => {
   void 心跳.value
-  const 段 = 状.value
-  if (段.jieDuan !== 'danChu' || !(段.danChuShiChang > 0)) return '0.000'
-  return Math.min(1, Math.max(0, (Date.now() - 段.danChuQiDian) / 段.danChuShiChang)).toFixed(3)
+  const 进 = 取淡出进度(状.value, Date.now())
+  return 进 === null ? '0.000' : 进.toFixed(3)
+})
+
+const huXiXiangWeiWenBen = computed(() => {
+  void 心跳.value
+  const 相 = 取呼吸相位(状.value, Date.now())
+  return 相 < 0 ? '—' : 相.toFixed(3)
 })
 
 function 清延迟(): void {
@@ -175,6 +177,7 @@ onBeforeUnmount(() => {
   color: inherit;
   font-size: var(--ziti-zhong);
   cursor: pointer;
+  transition: background-color var(--dongxiao-kuai) var(--quxian-ruan);
 }
 
 .zhanshi-huakua {

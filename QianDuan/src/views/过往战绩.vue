@@ -6,6 +6,30 @@
         'tuo-zhuai-zhong': tuoZhuaiZhong,
       }"
     >
+      <header class="zhanji-dingbu">
+        <button
+          v-if="zongWeiDu > 0"
+          class="zhanji-hongdian"
+          type="button"
+          :aria-label="huoQuFanYi('tongZhi', 'weiDuHongDian').replace('{shu}', String(weiDuFengDing(zongWeiDu)))"
+          @click="jinRuTongZhi"
+        >
+          <span class="zhanji-hongdian-dian" aria-hidden="true" />
+          <span class="zhanji-hongdian-shu">{{ weiDuFengDing(zongWeiDu) }}</span>
+        </button>
+        <span v-else class="zhanji-dingbu-zhanwei" aria-hidden="true" />
+        <AnNiu
+          class="zhanji-qingli-anniu"
+          层级="次"
+          尺寸="紧凑"
+          :禁用="zongWeiDu === 0 || qingLiZhong"
+          :加载中="qingLiZhong"
+          @click="qingLiSuoYouWeiDu"
+        >
+          {{ qingLiZhong ? huoQuFanYi('tongZhi', 'qingLiZhong') : huoQuFanYi('tongZhi', 'qingLiSuoYouWeiDu') }}
+        </AnNiu>
+      </header>
+      <p v-if="qingLiTiShi" class="zhanji-qingli-tishi" role="status">{{ qingLiTiShi }}</p>
       <ZhanJiFenLeiGuanLi
         v-if="zhanKu.fenLeiKeYong"
         :fen-lei-lie-biao="zhanKu.fenLeiLieBiao"
@@ -406,6 +430,11 @@ import TongYongXiaLa from '@/components/通用菜单.vue'
 import { track } from '@/utils/埋点'
 import { 使用战绩仓库, type ZhanJiCunKuanJieGuo } from '@/stores/战绩'
 import { 使用用户设置仓库 } from '@/stores/用户设置'
+import { 使用通知仓库 } from '@/stores/通知'
+import { 使用好友仓库 } from '@/stores/好友'
+import { 使用群聊仓库 } from '@/stores/群聊'
+import { weiDuFengDing } from '@/utils/未读封顶'
+import AnNiu from '@/components/按钮.vue'
 import {
   shengChengZhanBaoHaiBao,
   huoQuZhanBaoWenAn,
@@ -425,6 +454,46 @@ const FenLeiMeiYeTiaoShu = 50
 const router = useRouter()
 const zhanKu = 使用战绩仓库()
 const sheZhiCangKu = 使用用户设置仓库()
+const 通知仓库 = 使用通知仓库()
+const 好友仓库 = 使用好友仓库()
+const 群聊仓库 = 使用群聊仓库()
+const qingLiZhong = ref(false)
+const qingLiTiShi = ref('')
+const zongWeiDu = computed(() => {
+  const haoYouTongZhiWeiDu = 通知仓库.weiDuFenLei?.haoYouXiaoXi ?? 0
+  const qunTongZhiWeiDu = (通知仓库.weiDuFenLei?.qunTiJi ?? 0) + (通知仓库.weiDuFenLei?.qunXiaoXi ?? 0)
+  const tongZhiWeiDu = Math.max(0, (通知仓库.weiDuShu ?? 0) - haoYouTongZhiWeiDu - qunTongZhiWeiDu)
+  return tongZhiWeiDu + (好友仓库.weiDuZongShu ?? 0) + (群聊仓库.zongWeiDuShu ?? 0)
+})
+
+function jinRuTongZhi(): void {
+  void router.push('/tong-zhi')
+}
+
+async function qingLiSuoYouWeiDu(): Promise<void> {
+  if (qingLiZhong.value) return
+  qingLiZhong.value = true
+  qingLiTiShi.value = ''
+  const haoYouTongZhiWeiDu = 通知仓库.weiDuFenLei?.haoYouXiaoXi ?? 0
+  const qunTongZhiWeiDu = (通知仓库.weiDuFenLei?.qunTiJi ?? 0) + (通知仓库.weiDuFenLei?.qunXiaoXi ?? 0)
+  try {
+    const [tongZhiShu, haoYouShu, qunShu] = await Promise.all([
+      通知仓库.qingLiSuoYouWeiDu?.() ?? 0,
+      好友仓库.qingLiSuoYouWeiDu?.() ?? 0,
+      群聊仓库.qingLiSuoYouWeiDu?.() ?? 0,
+    ])
+    const 去重通知数 = Math.max(
+      0,
+      (tongZhiShu ?? 0) - Math.min(tongZhiShu ?? 0, haoYouTongZhiWeiDu + qunTongZhiWeiDu),
+    )
+    const zongShu = 去重通知数 + (haoYouShu ?? 0) + (qunShu ?? 0)
+    qingLiTiShi.value = huoQuFanYi('tongZhi', 'qingLiWanCheng').replace('{shu}', String(zongShu))
+  } catch {
+    qingLiTiShi.value = huoQuFanYi('tongZhi', 'qingLiShiBai')
+  } finally {
+    qingLiZhong.value = false
+  }
+}
 const xuanZhongIds = ref<Set<string>>(new Set())
 const zuiHouDianJiSuoYin = ref<number | null>(null)
 const paiXuWeiDu = ref<PaiXuWeiDu>('shouDong')
@@ -1345,6 +1414,12 @@ async function yidongJiLu(recordId: string, fangXiang: -1 | 1): Promise<void> {
 
 onMounted(async () => {
   if (zhanKu.fenLeiZhuangTai === 'weiKaiShi' && !zhanKu.jiaZaiZhong) await zhanKu.jiaZai()
+  if (typeof 通知仓库.shuaXinTongZhiBiao === 'function') 通知仓库.shuaXinTongZhiBiao()
+  if (typeof 好友仓库.shuaXinWeiDu === 'function') void 好友仓库.shuaXinWeiDu()
+  if (typeof 群聊仓库.chuShiHua === 'function') {
+    if (群聊仓库.yiChuShiHua) void 群聊仓库.shuaXinQunLieBiao().catch(() => undefined)
+    else void 群聊仓库.chuShiHua().catch(() => undefined)
+  }
   await 首屏就绪()
 })
 
@@ -1404,6 +1479,79 @@ defineExpose({
 
 .zhanji-liebiao::-webkit-scrollbar-track {
   background: transparent;
+}
+
+.zhanji-dingbu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jiange-xiao);
+  flex-wrap: wrap;
+}
+
+.zhanji-dingbu-zhanwei {
+  display: inline-block;
+  width: 1px;
+  height: 1px;
+}
+
+.zhanji-hongdian {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jiange-4);
+  min-height: 32px;
+  padding: var(--jiange-4) var(--jiange-xiao);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 77, 109, 0.42);
+  background: rgba(255, 77, 109, 0.16);
+  color: #ff8fac;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  transition: background var(--dongxiao-biaozhun) ease, transform var(--dongxiao-biaozhun) ease;
+}
+
+.zhanji-hongdian:hover {
+  background: rgba(255, 77, 109, 0.26);
+  transform: translateY(-1px);
+}
+
+.zhanji-hongdian-dian {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ff4d6d;
+  box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.2);
+}
+
+:root[data-theme='light'] .zhanji-hongdian {
+  border-color: var(--fen-600);
+  background: var(--fen-100);
+  color: var(--fen-800);
+}
+
+:root[data-theme='light'] .zhanji-hongdian:hover {
+  border-color: var(--fen-700);
+  background: var(--fen-100);
+}
+
+:root[data-theme='light'] .zhanji-hongdian-dian {
+  background: var(--fen-700);
+  box-shadow: 0 0 0 3px var(--fen-100);
+}
+
+.zhanji-qingli-anniu {
+  min-height: 32px;
+  padding: var(--jiange-4) var(--jiange-xiao);
+  font-size: 12px;
+}
+
+.zhanji-qingli-tishi {
+  margin: 0;
+  color: var(--wenben-ciuse);
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .zhanji-yemian .zhanji-cuo-wu-ke {

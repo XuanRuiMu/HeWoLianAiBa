@@ -7,6 +7,15 @@ import {
 import type { XiaoXiKuai, XiaoXiKuaiChuCan } from '@/types/类型定义'
 import type { WaiGuanChuCan, WaiGuanShuJu } from '@/config/外观自定义'
 
+export type JiaHaoYouFangShi = 'wu_xu_yan_zheng' | 'yan_zheng_xiao_xi' | 'wen_ti_yan_zheng'
+
+export type HaoYouShenQingJieGuoMa = 'yi_fa_song' | 'zi_dong_tong_guo' | 'da_an_cuo_wu' | 'dai_ren_gong'
+
+export interface HaoYouShenQingJieGuo {
+  jie_guo: HaoYouShenQingJieGuoMa
+  sheng_yu_chong_shi_ci_shu?: number
+}
+
 export interface HaoYouSouSuoXiang {
   id: string
   yong_hu_ming: string | null
@@ -15,6 +24,9 @@ export interface HaoYouSouSuoXiang {
   qian_ming: string | null
   shou_ji_hao: string
   shi_hao_you: boolean
+  gong_kai_bian_hao?: string | null
+  jia_hao_you_fang_shi?: JiaHaoYouFangShi
+  yan_zheng_wen_ti?: string
 }
 
 export interface HaoYouShenQingXiang {
@@ -25,6 +37,23 @@ export interface HaoYouShenQingXiang {
   ni_cheng: string | null
   tou_xiang: string | null
   chuang_jian_shi_jian: string
+  yan_zheng_xiao_xi?: string
+  yan_zheng_fang_shi?: JiaHaoYouFangShi
+  yan_zheng_zhuang_tai?: string
+}
+
+export interface HeiMingDanXiang {
+  id: string
+  yong_hu_ming: string | null
+  ni_cheng: string | null
+  tou_xiang: string | null
+  chuang_jian_shi_jian: string
+}
+
+export interface JuBaoCanShu {
+  beiJuBaoZheId: string
+  yuanYin: string
+  buChongShuoMing?: string
 }
 
 export interface HaoYouXiang {
@@ -33,6 +62,34 @@ export interface HaoYouXiang {
   ni_cheng: string | null
   tou_xiang: string | null
   qian_ming: string | null
+  wei_du_shu?: number
+}
+
+export interface HaoYouXiaoXiTuiSong {
+  id: string
+  fa_song_zhe_id: string
+  jie_shou_zhe_id: string
+  nei_rong: string
+  lei_xing: string
+  shi_jian_chuo: number
+  fa_song_zhe_lei_xing?: 'yonghu' | 'duifang'
+  mei_ti_id?: string | null
+  mei_ti_url?: string | null
+  mei_ti_lei_bie?: string | null
+  mei_ti_yuan_shi_wen_jian_ming?: string | null
+  mei_ti_da_xiao_zi_jie?: number | null
+  mei_ti_shi_chang_hao_miao?: number | null
+  mei_ti_kuan?: number | null
+  mei_ti_gao?: number | null
+  nei_rong_kuai?: XiaoXiKuaiChuCan[] | null
+  bei_yong_xiao_xi_id?: string | null
+  yi_du?: boolean
+  yi_che_hui?: boolean
+}
+
+export interface HaoYouWeiDuZongLan {
+  zong_shu: number
+  lie_biao: Array<{ hao_you_id: string; wei_du_shu: number }>
 }
 
 export interface HaoYouXiaoXi {
@@ -72,6 +129,11 @@ interface YongHuSheZhi {
   gong_kai_zhang_hao: boolean
   gong_kai_shou_ji_hao: boolean
   gong_kai_you_xiang: boolean
+  ke_bei_sou_suo?: boolean
+  jia_hao_you_fang_shi?: JiaHaoYouFangShi
+  yan_zheng_wen_ti?: string
+  yan_zheng_da_an?: string
+  gong_kai_bian_hao?: string
   bang_ding_you_xiang: string
   wai_guan?: WaiGuanChuCan | null
   dui_xiang_jiao_se_id?: string | null
@@ -85,8 +147,24 @@ export async function souSuoHaoYou(guanJianZi: string): Promise<HaoYouSouSuoXian
   return xiangYing.data.shu_ju.lie_biao || []
 }
 
-export async function faSongHaoYouShenQing(jieShouZheId: string): Promise<void> {
-  await http.post('/好友/申请', { jieShouZheId })
+export async function faSongHaoYouShenQing(
+  jieShouZheId: string,
+  canShu?: { yanZhengXiaoXi?: string; yanZhengDaAn?: string },
+): Promise<HaoYouShenQingJieGuo> {
+  const ti: Record<string, unknown> = { jieShouZheId }
+  if (canShu?.yanZhengXiaoXi !== undefined) ti.yanZhengXiaoXi = canShu.yanZhengXiaoXi
+  if (canShu?.yanZhengDaAn !== undefined) ti.yanZhengDaAn = canShu.yanZhengDaAn
+  const xiangYing = await http.post<{
+    cheng_gong: boolean
+    shu_ju: { cheng_gong?: boolean; jie_guo?: HaoYouShenQingJieGuoMa; sheng_yu_chong_shi_ci_shu?: number }
+  }>('/好友/申请', ti)
+  const shuJu = xiangYing.data?.shu_ju || {}
+  return {
+    jie_guo: shuJu.jie_guo || 'yi_fa_song',
+    ...(typeof shuJu.sheng_yu_chong_shi_ci_shu === 'number'
+      ? { sheng_yu_chong_shi_ci_shu: shuJu.sheng_yu_chong_shi_ci_shu }
+      : {}),
+  }
 }
 
 export async function huoQuShouDaoShenQing(): Promise<HaoYouShenQingXiang[]> {
@@ -112,8 +190,43 @@ export async function huoQuHaoYouLieBiao(): Promise<HaoYouXiang[]> {
   return xiangYing.data.shu_ju.lie_biao || []
 }
 
+export async function huoQuHaoYouWeiDu(): Promise<HaoYouWeiDuZongLan> {
+  const xiangYing = await http.get<{ cheng_gong: boolean; shu_ju: HaoYouWeiDuZongLan }>('/好友/未读')
+  return xiangYing.data.shu_ju
+}
+
+export async function biaoJiHaoYouQuanBuYiDu(): Promise<{ yi_du_shu: number }> {
+  const xiangYing = await http.put<{ cheng_gong: boolean; shu_ju: { yi_du_shu: number } }>('/好友/消息/全部已读')
+  return xiangYing.data.shu_ju
+}
+
 export async function shanChuHaoYou(haoYouId: string): Promise<void> {
   await http.delete(`/好友/${haoYouId}`)
+}
+
+export async function huoQuHeiMingDan(): Promise<HeiMingDanXiang[]> {
+  const xiangYing = await http.get<{ cheng_gong: boolean; shu_ju: { lie_biao: HeiMingDanXiang[] } }>('/好友/黑名单')
+  return xiangYing.data.shu_ju.lie_biao || []
+}
+
+export async function laHeiYongHu(yongHuId: string): Promise<{ jie_chu_hao_you: boolean }> {
+  const xiangYing = await http.post<{
+    cheng_gong: boolean
+    shu_ju: { cheng_gong?: boolean; jie_chu_hao_you?: boolean }
+  }>('/好友/黑名单', { yongHuId })
+  return { jie_chu_hao_you: xiangYing.data?.shu_ju?.jie_chu_hao_you === true }
+}
+
+export async function yiChuHeiMingDan(yongHuId: string): Promise<void> {
+  await http.delete(`/好友/黑名单/${yongHuId}`)
+}
+
+export async function juBaoYongHu(canShu: JuBaoCanShu): Promise<{ ju_bao_id: string }> {
+  const xiangYing = await http.post<{ cheng_gong: boolean; shu_ju: { ju_bao_id: string } }>(
+    '/资料/举报',
+    canShu,
+  )
+  return { ju_bao_id: xiangYing.data?.shu_ju?.ju_bao_id || '' }
 }
 
 interface HaoYouXiaoXiYe {
@@ -267,7 +380,15 @@ export async function shangChuanDuiXiangTouXiang(wenJian: Blob): Promise<{
   return xiangYing.data.shu_ju
 }
 
-export async function baoCunYinSiSheZhi(canShu: { gongKaiZhangHao?: boolean; gongKaiShouJiHao?: boolean; gongKaiYouXiang?: boolean }): Promise<void> {
+export async function baoCunYinSiSheZhi(canShu: {
+  gongKaiZhangHao?: boolean
+  gongKaiShouJiHao?: boolean
+  gongKaiYouXiang?: boolean
+  keBeiSouSuo?: boolean
+  jiaHaoYouFangShi?: JiaHaoYouFangShi
+  yanZhengWenTi?: string
+  yanZhengDaAn?: string
+}): Promise<void> {
   await http.put('/用户设置/隐私', canShu)
 }
 

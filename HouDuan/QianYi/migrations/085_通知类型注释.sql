@@ -1,0 +1,1 @@
+COMMENT ON COLUMN "通知"."类型" IS '通知类型：haoYouShenQing/haoYouShenQingJieGuo/xiTongGongGao/zhangHaoAnQuan/fanKuiJieGuo/qunYaoQing/qunTiJi/haoYouXiaoXi/aiXiaoXi/qunXiaoXi/qunGongGao/qunShenQing/qunShenQingJieGuo/qunBeiYiChu/qunJieSan/qunZhuanRang/qunTuiQun';

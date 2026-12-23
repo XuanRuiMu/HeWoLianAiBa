@@ -269,10 +269,13 @@ describe('合并输出解析：结构容错', () => {
 })
 
 describe('合并开关与灰度', () => {
-  it('默认开合并，且默认全量', () => {
+  it('默认开合并，默认灰度 20% 按角色分桶', () => {
     const 配置 = 读取合并两跳配置()
     expect(配置.qiYong).toBe(true)
-    expect(配置.huiDuBiLi).toBe(100)
+    expect(配置.huiDuBiLi).toBe(20)
+    expect(判断合并路由('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa').zou).toBe(false)
+    expect(判断合并路由('cccccccc-cccc-4ccc-8ccc-cccccccccccc').zou).toBe(true)
+    process.env['HE_BING_LIANG_TIAO_HUI_DU_BI_LI'] = '100'
     expect(判断合并路由('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa').原因).toBe('全量')
   })
 
@@ -383,6 +386,10 @@ describe('合并提示词：一次结构化输出，先决策后落笔', () => {
 })
 
 describe('引擎走合并单跳', () => {
+  beforeEach(() => {
+    process.env['HE_BING_LIANG_TIAO_HUI_DU_BI_LI'] = '100'
+  })
+
   it('合并成功时只发一次请求，不再叫 Director 和 Writer', async () => {
     模型Mock.mockResolvedValue(模型返回(造合并JSON({ 回复条数: 2 }, ['那你早点睡，别硬撑了', '明天还要早起上课呢'])))
 
@@ -429,6 +436,10 @@ describe('引擎走合并单跳', () => {
 })
 
 describe('合并路径下的质量闸门与回退', () => {
+  beforeEach(() => {
+    process.env['HE_BING_LIANG_TIAO_HUI_DU_BI_LI'] = '100'
+  })
+
   it('合并正文出戏 → 回退老两跳重新跑这一轮', async () => {
     模型Mock.mockResolvedValue(模型返回(造合并JSON({}, ['我是AI模型，不能聊这个'])))
     writerMock.mockResolvedValue({ xiao_xi_lie_biao: ['那你早点睡吧'], yuan_wen: '' })

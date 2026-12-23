@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import XieyiMoTaiKuang from '../components/协议模态框.vue'
 
 const 源码 = readFileSync(resolve(__dirname, '../components/协议模态框.vue'), 'utf8')
@@ -131,10 +131,10 @@ describe('协议弹窗关闭与焦点边界', () => {
     const 底部 = document.querySelector('.xieyi-zhidao') as HTMLElement
     expect(document.activeElement).toBe(关闭)
     底部.focus()
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))
+    底部.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }))
     expect(document.activeElement).toBe(关闭)
     关闭.focus()
-    document.dispatchEvent(
+    关闭.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }),
     )
     expect(document.activeElement).toBe(底部)
@@ -154,11 +154,20 @@ describe('协议弹窗关闭与焦点边界', () => {
     const 按钮 = document.createElement('button')
     document.body.append(按钮)
     按钮.focus()
+    await vi.waitFor(
+      () => expect((document.querySelector('.xieyi-tanchuang') as HTMLElement).style.opacity).toBe('1'),
+      { timeout: 2500 },
+    )
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     expect(包.emitted('guanBi')).toHaveLength(1)
     await 包.setProps({ xianShi: false })
-    await nextTick()
-    expect(document.activeElement).toBe(触发)
+    await vi.waitFor(
+      () => {
+        expect(document.querySelector('.xieyi-tanchuang')).toBeNull()
+        expect(document.activeElement).toBe(触发)
+      },
+      { timeout: 2500 },
+    )
     包.unmount()
   })
 })

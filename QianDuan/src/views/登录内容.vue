@@ -163,41 +163,26 @@
 
               <div class="ji-zhu-xuan-xiang">
                 <div class="ji-zhu-hang-1">
-                  <label class="ji-zhu-xuan-ze">
-                    <input
-                      :checked="jiZhuZhangHao"
-                      type="checkbox"
-                      class="ji-zhu-fu-xuan"
-                      @change="bd.gengXinJiZhuZhangHao(($event.target as HTMLInputElement).checked)"
-                    />
-                    <span class="ji-zhu-wen-ben" :class="{ 'yi-gou-xuan': jiZhuZhangHao }">{{
-                      huoQuFanYi('renZheng', 'jiZhuZhangHao')
-                    }}</span>
-                  </label>
-                  <label class="ji-zhu-xuan-ze">
-                    <input
-                      :checked="jiZhuMiMa"
-                      type="checkbox"
-                      class="ji-zhu-fu-xuan"
-                      @change="bd.gengXinJiZhuMiMa(($event.target as HTMLInputElement).checked)"
-                    />
-                    <span class="ji-zhu-wen-ben" :class="{ 'yi-gou-xuan': jiZhuMiMa }">{{
-                      huoQuFanYi('renZheng', 'jiZhuMiMa')
-                    }}</span>
-                  </label>
+                  <GouXuanKuang
+                    class="ji-zhu-xuan-ze"
+                    :模型值="jiZhuZhangHao"
+                    :文案="huoQuFanYi('renZheng', 'jiZhuZhangHao')"
+                    @update:模型值="bd.gengXinJiZhuZhangHao($event)"
+                  />
+                  <GouXuanKuang
+                    class="ji-zhu-xuan-ze"
+                    :模型值="jiZhuMiMa"
+                    :文案="huoQuFanYi('renZheng', 'jiZhuMiMa')"
+                    @update:模型值="bd.gengXinJiZhuMiMa($event)"
+                  />
                 </div>
                 <div class="ji-zhu-hang-2">
-                  <label class="ji-zhu-xuan-ze">
-                    <input
-                      :checked="ziDongDengLu"
-                      type="checkbox"
-                      class="ji-zhu-fu-xuan"
-                      @change="bd.gengXinZiDongDengLu(($event.target as HTMLInputElement).checked)"
-                    />
-                    <span class="ji-zhu-wen-ben" :class="{ 'yi-gou-xuan': ziDongDengLu }">{{
-                      huoQuFanYi('renZheng', 'ziDongDengLu')
-                    }}</span>
-                  </label>
+                  <GouXuanKuang
+                    class="ji-zhu-xuan-ze"
+                    :模型值="ziDongDengLu"
+                    :文案="huoQuFanYi('renZheng', 'ziDongDengLu')"
+                    @update:模型值="bd.gengXinZiDongDengLu($event)"
+                  />
                   <RouterLink
                     type="button"
                     class="wangji-mima-lianjie"
@@ -398,13 +383,11 @@
               </div>
 
               <div class="xieyi-gouxuan">
-                <label class="xieyi-fuxuan">
-                  <input
-                    v-model="tongYiXieYi"
-                    type="checkbox"
-                    :class="xieYiGouXuanSeLei"
-                  />
-                </label>
+                <GouXuanKuang
+                  class="xieyi-fuxuan"
+                  v-model:模型值="tongYiXieYi"
+                  :标签="xieYiFuXuanBiaoQian"
+                />
                 <span class="xieyi-wenben"
                   >{{ huoQuFanYi('renZheng', 'yiYueDu')
                   }}<a class="xieyi-lianjie" @click.prevent="daKaiXieYi('yongHuXieYi')">{{
@@ -656,6 +639,7 @@ import { use前台错误 } from '@/composables/use前台错误'
 import { yanZhengMiMa } from '@/utils/输入验证'
 import ChuShengRiQiXuanZeQi from '@/components/认证/出生日期选择器.vue'
 import RenJiYanZheng from '@/components/认证/人机测试.vue'
+import GouXuanKuang from '@/components/表单/勾选框.vue'
 
 const emit = defineEmits<{
   (e: 'dengLuChengGong'): void
@@ -805,14 +789,16 @@ function daKaiXieYi(leiXing: 'yongHuXieYi' | 'yinSiZhengCe') {
   xieYiXianShi.value = true
 }
 
-const xieYiGouXuanCiShu = ref(tongYiXieYi.value ? 1 : 0)
-const xieYiGouXuanSeLei = computed(() =>
-  xieYiGouXuanCiShu.value % 2 === 0 ? 'xieyi-fuxuan-fen' : 'xieyi-fuxuan-lan',
+const xieYiFuXuanBiaoQian = computed(
+  () =>
+    huoQuFanYi('renZheng', 'yiYueDu') +
+    huoQuFanYi('renZheng', 'yongHuXieYi') +
+    huoQuFanYi('renZheng', 'he') +
+    huoQuFanYi('renZheng', 'yinSiZhengCe'),
 )
 
 watch(tongYiXieYi, (val) => {
   bd.tongYiXieYi = val
-  if (val) xieYiGouXuanCiShu.value += 1
 })
 
 const shouJiHaoJuJiao = ref(false)
@@ -2607,56 +2593,10 @@ async function zhiXingZhuCe() {
   color: var(--ka-zhu-wen);
 }
 
-.ji-zhu-fu-xuan {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  margin: 0;
-}
-
-.ji-zhu-wen-ben {
+.ji-zhu-xuan-ze :deep(.gou-xuan-wen-an) {
+  color: inherit;
+  font-size: var(--ziti-xiao);
   line-height: 1;
-  position: relative;
-  padding-left: calc(var(--jiange-zhong) + var(--jiange-6));
-}
-
-.ji-zhu-wen-ben::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: var(--gou-xuan-chi-cun);
-  height: var(--gou-xuan-chi-cun);
-  border: 1px solid var(--ka-jin);
-  border-radius: var(--jiange-4);
-  background: transparent;
-  transition:
-    background-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun),
-    border-color var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
-}
-
-.ji-zhu-wen-ben.yi-gou-xuan::before {
-  background: var(--ka-jin);
-  border-color: var(--ka-jin-shen);
-}
-
-.ji-zhu-wen-ben.yi-gou-xuan::after {
-  content: '';
-  position: absolute;
-  left: calc(var(--gou-xuan-chi-cun) / 2);
-  top: 50%;
-  width: 4px;
-  height: 8px;
-  border: solid var(--ka-mo);
-  border-width: 0 2px 2px 0;
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
-.ji-zhu-fu-xuan:focus-visible + .ji-zhu-wen-ben::before {
-  outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
-  outline-offset: var(--jujiao-huan-pian-yi);
 }
 
 .yanzhengma-anniu {
@@ -2709,36 +2649,7 @@ async function zhiXingZhuCe() {
 }
 
 .xieyi-fuxuan {
-  position: relative;
-  cursor: pointer;
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.xieyi-fuxuan::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: var(--shuru-anniu-re-ku);
-  height: var(--shuru-anniu-re-ku);
-  transform: translate(-50%, -50%);
-}
-
-.xieyi-fuxuan input[type='checkbox'] {
-  width: var(--gou-xuan-chi-cun);
-  height: var(--gou-xuan-chi-cun);
-  cursor: pointer;
-}
-
-.xieyi-fuxuan input[type='checkbox'].xieyi-fuxuan-lan {
-  accent-color: var(--xingbie-nan-xuan-biankuang);
-}
-
-.xieyi-fuxuan input[type='checkbox'].xieyi-fuxuan-fen {
-  accent-color: var(--xingbie-nv-xuan-biankuang);
 }
 
 .xieyi-wenben {
@@ -2839,8 +2750,6 @@ async function zhiXingZhuCe() {
   .mima-qiehuan,
   .wangji-mima-lianjie,
   .ji-zhu-xuan-ze,
-  .ji-zhu-wen-ben::before,
-  .ji-zhu-wen-ben::after,
   .xieyi-lianjie {
     transition: none !important;
   }

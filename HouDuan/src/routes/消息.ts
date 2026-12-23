@@ -2,7 +2,7 @@ import { Router } from 'express'
 import type { NextFunction, Response } from 'express'
 import Busboy from 'busboy'
 import { huoQuFanYi } from '../config/translations'
-import { 发出角色事件 } from '../socket/事件出口'
+import { 发出角色事件, 发出角色事件即发 } from '../socket/事件出口'
 import { chengGongXiangYing, shiBaiXiangYing } from '../utils/xiangying'
 import { debug日志 } from '../utils/debug日志'
 import { huoQuTeZhengKaiGuan } from './功能开关'
@@ -12,6 +12,7 @@ import {
   取消息列表,
   创建用户消息,
   撤回用户消息,
+  撤回角色消息,
   作废未送达用户消息,
   huoQuCheHuiYuanWen,
   标记所有维度,
@@ -28,7 +29,7 @@ import { 按短名查, 短名转UUID } from '../services/表情包库'
 import { tiQuBiaoQingBaoDuanMing } from '../services/表情包标记'
 import { panDingMeiTiShenHeChuCan } from '../services/媒体审核出参'
 import { ShenHeFuWuBuKeYongJian, guiYiHuaShangChuanShiChang, shiHeFaLeiBie, shiHeFaXiaoXiLeiXing } from '../config/媒体配置'
-import { shenHeNeiRongAnQuan, jianCeWeiJiXinHao } from '../services/安全审核'
+import { shenHeNeiRongAnQuan, jianChaBenDiCiKuAnQuan, jianCeWeiJiXinHao } from '../services/安全审核'
 import { peiZhi } from '../config'
 import { jiLuShenJiRiZhi } from '../services/审计日志'
 import { 获取IP, 记录违规 } from '../services/IP封禁'
@@ -52,7 +53,10 @@ import {
   保存角色XiaoXi,
 } from '../services/AI输入准备'
 import { 生成文件消息 } from '../services/文件生成'
-import { cheHuiHuoZuoFeiJiaoSeTiaoDuQi, luoKuChuFaJiaoSeTiaoDuQi } from '../socket/聊天'
+import { 生成玩家图片消息 } from '../services/玩家生图'
+import { tiJiaoShiPinShengCheng } from '../services/视频生成'
+import { luoKuChuFaJiaoSeTiaoDuQi } from '../socket/聊天'
+import { 作废活跃回合, 取出回合角色消息ID } from '../services/AI回复调度器'
 import { huoQuIo } from '../socket/io'
 import { 管理监控房间名 } from '../socket/管理通道'
 import { jiLuSiKao } from '../services/思考记录'
@@ -67,8 +71,163 @@ import { gouJianShiPinKeDuWenBen } from '../services/视频多模态'
 import { guanLiGaoWeiMenKong } from '../middleware/管理员'
 import { 取角色所有者 } from '../services/消息'
 import { 执行落库后副作用 } from '../utils/落库后副作用'
+import { shengChengXiTongTiShiId } from '../utils/消息身份'
 
 const luYou = Router()
+
+type 安全审核结果 = Awaited<ReturnType<typeof shenHeNeiRongAnQuan>>
+
+async function 记录内容违规处置(
+  yongHuId: string,
+  ip: string,
+  anQuanJieGuo: 安全审核结果,
+): Promise<{ 已封禁: boolean }> {
+  await jiLuZhangHaoWeiGui({
+    用户ID: yongHuId,
+    ip,
+    yuanYin: anQuanJieGuo.li_you || anQuanJieGuo.lei_xing || '内容违规',
+    leiXing: 'AI聊天',
+  })
+  const jiLuJieGuo = await 记录违规(
+    ip,
+    '内容违规',
+    anQuanJieGuo.yan_zhong_cheng_du === 'yan_zhong'
+      ? '严重'
+      : anQuanJieGuo.yan_zhong_cheng_du === 'zhong_deng'
+        ? '中等'
+        : '轻微',
+  )
+  return { 已封禁: jiLuJieGuo.已封禁 }
+}
+
+async function 撤回本轮已产生角色消息(
+  yongHuId: string,
+  jiaoSeId: string,
+  yongHuXiaoXiId: string,
+): Promise<void> {
+  try {
+    const 登记结果 = 取出回合角色消息ID(yongHuId, jiaoSeId, yongHuXiaoXiId)
+    if (登记结果.已登记) {
+      for (const xiaoXiId of 登记结果.角色消息ID列表) {
+        await 撤回角色消息({ yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, xiao_xi_id: xiaoXiId }).catch(() => undefined)
+      }
+      return
+    }
+    const 边界结果 = await 数据库.query(
+      `SELECT w."创建时间" AS "违规时间",
+              (
+                SELECT MIN(m."创建时间")
+                FROM "消息" m
+                WHERE m."用户ID" = $1 AND m."角色ID" = $2
+                  AND m."发送者" = 'yonghu'
+                  AND m."创建时间" > w."创建时间"
+                  AND EXISTS (
+                    SELECT 1 FROM "消息" r
+                    WHERE r."用户ID" = $1 AND r."角色ID" = $2
+                      AND r."发送者" = 'jiaose'
+                      AND r."创建时间" > w."创建时间"
+                      AND r."创建时间" < m."创建时间"
+                  )
+              ) AS "上界时间"
+       FROM "消息" w
+       WHERE w."ID" = $3 AND w."用户ID" = $1 AND w."角色ID" = $2
+       LIMIT 1`,
+      [yongHuId, jiaoSeId, yongHuXiaoXiId],
+    )
+    const 边界行 = 边界结果.rows[0] as { 违规时间?: unknown; 上界时间?: unknown } | undefined
+    if (!边界行 || !边界行.违规时间) {
+      debug日志.warn('消息接口', '撤回本轮角色消息未找到违规用户消息时间', {
+        xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, xiao_xi_id: yongHuXiaoXiId },
+      })
+      return
+    }
+    const 违规时间 = 边界行.违规时间
+    const 上界时间 = 边界行.上界时间 ?? null
+    const jieGuo = await 数据库.query(
+      `SELECT "ID" FROM "消息"
+       WHERE "用户ID" = $1 AND "角色ID" = $2 AND "发送者" = 'jiaose' AND "已撤回" = false
+         AND "创建时间" >= $3::timestamptz
+         AND ($4::timestamptz IS NULL OR "创建时间" < $4::timestamptz)
+       ORDER BY "创建时间" ASC`,
+      [yongHuId, jiaoSeId, 违规时间, 上界时间],
+    )
+    for (const hang of jieGuo.rows as Array<{ ID?: unknown; id?: unknown }>) {
+      const xiaoXiId = String(hang.ID ?? hang.id ?? '').trim()
+      if (xiaoXiId === '') continue
+      await 撤回角色消息({ yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, xiao_xi_id: xiaoXiId }).catch(() => undefined)
+    }
+  } catch (cuoWu) {
+    debug日志.warn('消息接口', '撤回本轮角色消息查询失败', {
+      xiang_qing: { yong_hu_id: yongHuId, jiao_se_id: jiaoSeId, cuo_wu: String(cuoWu).slice(0, 200) },
+    })
+  }
+}
+
+function 推送安全拦截提示(yongHuId: string, jiaoSeId: string, wenAn: string): void {
+  const io = huoQuIo()
+  if (!io) return
+  发出角色事件即发({
+    io,
+    房间: yongHuId,
+    事件名: '角色回复',
+    角色ID: jiaoSeId,
+    构造载荷: (gongKaiBianHao) => ({
+      角色ID: gongKaiBianHao,
+      消息列表: [{
+        id: shengChengXiTongTiShiId(),
+        hui_hua_id: gongKaiBianHao,
+        fa_song_zhe_id: 'system',
+        fa_song_zhe_lei_xing: 'xitong',
+        nei_rong: wenAn,
+        lei_xing: 'xitong_ti_shi',
+        shi_jian_chuo: Date.now(),
+        yi_du: false,
+      }],
+    }),
+  })
+}
+
+async function 执行并行安全审核并处置(参数: {
+  yongHuId: string
+  jiaoSeId: string
+  ip: string
+  shenHeWenBen: string
+  xiaoXiId: string
+}): Promise<void> {
+  const anQuanJieGuo = await shenHeNeiRongAnQuan(参数.shenHeWenBen)
+  if (!anQuanJieGuo.wei_gui || anQuanJieGuo.lei_xing === ShenHeFuWuBuKeYongJian) return
+  debug日志.warn('消息接口', '并行安全审核命中违规，作废本轮并撤回消息', {
+    xiang_qing: {
+      yong_hu_id: 参数.yongHuId,
+      jiao_se_id: 参数.jiaoSeId,
+      xiao_xi_id: 参数.xiaoXiId,
+      lei_xing: anQuanJieGuo.lei_xing ?? '',
+    },
+  })
+  await 作废活跃回合(参数.yongHuId, 参数.jiaoSeId, 参数.xiaoXiId, { 包含合并成员: true, 清理待批量: true })
+  await 撤回用户消息({
+    yong_hu_id: 参数.yongHuId,
+    jiao_se_id: 参数.jiaoSeId,
+    xiao_xi_id: 参数.xiaoXiId,
+  }).catch((cuoWu) => {
+    debug日志.warn('消息接口', '并行安全审核命中后撤回用户消息失败', {
+      xiang_qing: { xiao_xi_id: 参数.xiaoXiId, cuo_wu: String(cuoWu).slice(0, 200) },
+    })
+    return { cheng_gong: false }
+  })
+  await 撤回本轮已产生角色消息(参数.yongHuId, 参数.jiaoSeId, 参数.xiaoXiId)
+  const 处置 = await 记录内容违规处置(参数.yongHuId, 参数.ip, anQuanJieGuo).catch((cuoWu) => {
+    debug日志.error('消息接口', '并行安全审核违规记录失败', {
+      xiang_qing: { yong_hu_id: 参数.yongHuId, cuo_wu: String(cuoWu).slice(0, 200) },
+    })
+    return { 已封禁: false }
+  })
+  推送安全拦截提示(
+    参数.yongHuId,
+    参数.jiaoSeId,
+    处置.已封禁 ? huoQuFanYi('anQuan', 'zhangHaoYiBeiFengJin') : huoQuFanYi('anQuan', 'xiaoXiNeiRongWeiGui'),
+  )
+}
 
 function huoQuZiFuChuan(qingQiuTi: Record<string, unknown>, jian: string, tianChongJian?: string): string {
   const zhi = qingQiuTi[jian]
@@ -469,24 +628,10 @@ luYou.post(
             chao_shi_ti_xing_miao: peiZhi.weiJiGanYu.chaoShiTiXingMiao,
           })
         }
-        const anQuanJieGuo = await shenHeNeiRongAnQuan(shenHeWenBen)
-        if (anQuanJieGuo.wei_gui && anQuanJieGuo.lei_xing !== ShenHeFuWuBuKeYongJian) {
-          await jiLuZhangHaoWeiGui({
-            用户ID: yongHu.用户ID,
-            ip: 获取IP(qingQiu),
-            yuanYin: anQuanJieGuo.li_you || anQuanJieGuo.lei_xing || '内容违规',
-            leiXing: 'AI聊天',
-          })
-          const jiLuJieGuo = await 记录违规(
-            获取IP(qingQiu),
-            '内容违规',
-            anQuanJieGuo.yan_zhong_cheng_du === 'yan_zhong'
-              ? '严重'
-              : anQuanJieGuo.yan_zhong_cheng_du === 'zhong_deng'
-                ? '中等'
-                : '轻微',
-          )
-          if (jiLuJieGuo.已封禁) {
+        const benDiJieGuo = await jianChaBenDiCiKuAnQuan(shenHeWenBen)
+        if (benDiJieGuo && benDiJieGuo.wei_gui) {
+          const 处置 = await 记录内容违规处置(yongHu.用户ID, 获取IP(qingQiu), benDiJieGuo)
+          if (处置.已封禁) {
             return shiBaiXiangYing(xiangYing, 403, huoQuFanYi('anQuan', 'ipYiBeiFengJin'))
           }
           return shiBaiXiangYing(xiangYing, 403, huoQuFanYi('anQuan', 'xiaoXiNeiRongWeiGui'))
@@ -574,6 +719,19 @@ luYou.post(
           },
           { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId },
         )
+        if (shenHeWenBen.trim()) {
+          执行落库后副作用(
+            '并行安全审核',
+            () => 执行并行安全审核并处置({
+              yongHuId: yongHu.用户ID,
+              jiaoSeId,
+              ip: 获取IP(qingQiu),
+              shenHeWenBen,
+              xiaoXiId: luoKuXiaoXi.id,
+            }),
+            { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId },
+          )
+        }
       }
       return chengGongXiangYing(
         xiangYing,
@@ -618,7 +776,7 @@ luYou.put(
       }
       执行落库后副作用(
         '撤回后定向作废该回合',
-        () => cheHuiHuoZuoFeiJiaoSeTiaoDuQi(yongHu.用户ID, jiaoSeId, xiaoXiId),
+        () => 作废活跃回合(yongHu.用户ID, jiaoSeId, xiaoXiId),
         { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId },
       )
       推送用户撤回留痕(yongHu.用户ID, jiaoSeId, xiaoXiId)
@@ -672,7 +830,7 @@ luYou.post(
       if (jieGuo.xing_shu > 0 && jieGuo.xiao_xi_id) {
         执行落库后副作用(
           '作废未送达后定向作废该回合',
-          () => cheHuiHuoZuoFeiJiaoSeTiaoDuQi(yongHu.用户ID, jiaoSeId, String(jieGuo.xiao_xi_id)),
+          () => 作废活跃回合(yongHu.用户ID, jiaoSeId, String(jieGuo.xiao_xi_id)),
           { yong_hu_id: yongHu.用户ID, jiao_se_id: jiaoSeId },
         )
       }
@@ -1128,7 +1286,46 @@ luYou.post(
     if (!yongHu) {
       return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
     }
-    return shiBaiXiangYing(xiangYing, 403, huoQuFanYi('liaoTian', 'shengTuGaiYouAIDaiFa'))
+    const jiaoSeId = await guiYiHuaJiaoSeBiaoShi(qingQiu.params.huiHuaId)
+    if (!jiaoSeId) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'queShaoCanShu'))
+    }
+    const qingQiuTi = (qingQiu.body || {}) as Record<string, unknown>
+    const tiShiCi = typeof qingQiuTi['tiShiCi'] === 'string'
+      ? qingQiuTi['tiShiCi']
+      : typeof qingQiuTi['ti_shi_ci'] === 'string'
+        ? qingQiuTi['ti_shi_ci']
+        : ''
+    const canKaoMeiTiId = typeof qingQiuTi['canKaoMeiTiId'] === 'string'
+      ? qingQiuTi['canKaoMeiTiId']
+      : typeof qingQiuTi['can_kao_mei_ti_id'] === 'string'
+        ? qingQiuTi['can_kao_mei_ti_id']
+        : typeof qingQiuTi['canKaoTuMeiTiId'] === 'string'
+          ? qingQiuTi['canKaoTuMeiTiId']
+          : ''
+    try {
+      const jieGuo = await 生成玩家图片消息({
+        yong_hu_id: yongHu.用户ID,
+        jiao_se_id: jiaoSeId,
+        ti_shi_ci: tiShiCi,
+        can_kao_mei_ti_id: canKaoMeiTiId,
+      })
+      if (!jieGuo.cheng_gong || !jieGuo.xiao_xi) {
+        return shiBaiXiangYing(
+          xiangYing,
+          jieGuo.zhuang_tai_ma || 400,
+          jieGuo.ti_shi || huoQuFanYi('liaoTian', 'shengTuShiBai'),
+          jieGuo.cuo_wu_ma,
+        )
+      }
+      const duiWaiHuiHuaId = await huoQuJiaoSeBianHao(jiaoSeId)
+      return chengGongXiangYing(xiangYing, {
+        ...转对外消息(jieGuo.xiao_xi, jiaoSeId, duiWaiHuiHuaId),
+      })
+    } catch (cuoWu) {
+      debug日志.error('消息接口', '生图失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('liaoTian', 'shengTuShiBai'))
+    }
   },
 )
 
@@ -1140,7 +1337,50 @@ luYou.post(
     if (!yongHu) {
       return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
     }
-    return shiBaiXiangYing(xiangYing, 403, huoQuFanYi('liaoTian', 'shiPinZanBuZhiChi'))
+    const jiaoSeId = await guiYiHuaJiaoSeBiaoShi(qingQiu.params.huiHuaId)
+    if (!jiaoSeId) {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'queShaoCanShu'))
+    }
+    const qingQiuTi = (qingQiu.body || {}) as Record<string, unknown>
+    const tiShiCi =
+      [qingQiuTi['prompt'], qingQiuTi['tiShiCi'], qingQiuTi['ti_shi_ci']].find(
+        (xiang) => typeof xiang === 'string',
+      ) ?? ''
+    const shiChang = qingQiuTi['duration'] ?? qingQiuTi['shiChang'] ?? qingQiuTi['shi_chang_miao']
+    const biLi =
+      [qingQiuTi['ratio'], qingQiuTi['biLi'], qingQiuTi['bi_li']].find(
+        (xiang) => typeof xiang === 'string',
+      ) ?? ''
+    try {
+      const suoYou = await 取角色所有者(jiaoSeId)
+      if (!suoYou || suoYou.yong_hu_id !== yongHu.用户ID) {
+        return shiBaiXiangYing(xiangYing, 403, huoQuFanYi('liaoTian', 'wuQuanXian'))
+      }
+      const jieGuo = await tiJiaoShiPinShengCheng({
+        yong_hu_id: yongHu.用户ID,
+        jiao_se_id: jiaoSeId,
+        ti_shi_ci: String(tiShiCi),
+        shi_chang_miao: typeof shiChang === 'number' || typeof shiChang === 'string' ? shiChang : null,
+        bi_li: String(biLi),
+        lai_yuan: 'wanjia',
+      })
+      if (!jieGuo.cheng_gong) {
+        return shiBaiXiangYing(
+          xiangYing,
+          jieGuo.zhuang_tai_ma || 400,
+          jieGuo.ti_shi || huoQuFanYi('liaoTian', 'shiPinShengChengShiBai'),
+          jieGuo.cuo_wu_ma,
+        )
+      }
+      xiangYing.status(202)
+      return chengGongXiangYing(xiangYing, {
+        task_id: jieGuo.task_id,
+        zhuang_tai: jieGuo.zhuang_tai || 'PENDING',
+      })
+    } catch (cuoWu) {
+      debug日志.error('消息接口', '生成视频失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+      return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('liaoTian', 'shiPinShengChengShiBai'))
+    }
   },
 )
 

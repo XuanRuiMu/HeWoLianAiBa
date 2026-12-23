@@ -132,10 +132,6 @@ const 账本: { 键: string; 理由: string }[] = [
     理由: '消息骨架屏闪烁循环，加载态装饰',
   },
   {
-    键: 'components/结算层.vue :: animation: jiesuan-ka-ru 0.28s var(--quxian-tan-chu) both',
-    理由: '结算卡片入场，归 U6',
-  },
-  {
     键: '根组件.vue :: transition: opacity 0.8s ease',
     理由: '首页落日背景一次性淡入，场景级编排；根组件归 U16（本单元写集外）',
   },
@@ -186,10 +182,6 @@ const 账本: { 键: string; 理由: string }[] = [
   {
     键: 'styles/设计令牌.css :: --guodu-danchu: 320ms',
     理由: 'U1 过渡淡出时长，与 router/预取.ts 的 GuoDuDanChuHaoMiao 钉等（动画时长令牌收敛.test.ts 已校验）',
-  },
-  {
-    键: 'styles/设计令牌.css :: --guodu-modian-zhouqi: 1200ms',
-    理由: 'D4 呼吸墨点周期，与 router/预取.ts 的 GuoDuMoDianZhouQiHaoMiao 钉等',
   },
   {
     键: 'styles/设计令牌.css :: --shuru-gao-liang-shi-chang: 840ms',

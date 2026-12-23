@@ -437,6 +437,27 @@ SELECT 1
         )
      OR EXISTS (
           SELECT 1
+            FROM "群消息" gm
+            JOIN "群成员" cm
+              ON cm."群ID" = gm."群ID"
+             AND cm."用户ID" = $2
+             AND cm."成员类型" = '用户'
+             AND cm."状态" = '在群'
+           WHERE gm."媒体ID" = mf."ID"
+             AND gm."撤回" = FALSE
+        )
+     OR EXISTS (
+          SELECT 1
+            FROM "群" q
+            JOIN "群成员" cm
+              ON cm."群ID" = q."ID"
+             AND cm."用户ID" = $2
+             AND cm."成员类型" = '用户'
+             AND cm."状态" = '在群'
+           WHERE q."头像" = '/api/媒体/' || mf."SHA256"
+        )
+     OR EXISTS (
+          SELECT 1
             FROM "用户" yh
            WHERE yh."头像" = '/api/媒体/' || mf."SHA256"
         )
@@ -504,6 +525,13 @@ export async function huiShouWuYinYongMeiTi(
      UNION
      SELECT DISTINCT "媒体ID"::text AS "ID" FROM "用户表情" WHERE "媒体ID" = ANY($1::uuid[])
      UNION
+     SELECT DISTINCT "媒体ID"::text AS "ID" FROM "群消息" WHERE "媒体ID" = ANY($1::uuid[])
+     UNION
+     SELECT DISTINCT mf2."ID"::text AS "ID"
+       FROM "媒体文件" mf2
+       JOIN "群" q ON q."头像" = '/api/媒体/' || mf2."SHA256"
+      WHERE mf2."ID" = ANY($1::uuid[])
+     UNION
      SELECT DISTINCT kuai->>'mei_ti_id' AS "ID"
        FROM "消息" m
        CROSS JOIN LATERAL jsonb_array_elements(
@@ -515,6 +543,13 @@ export async function huiShouWuYinYongMeiTi(
        FROM "好友消息" hm
        CROSS JOIN LATERAL jsonb_array_elements(
          CASE WHEN jsonb_typeof(hm."内容块") = 'array' THEN hm."内容块" ELSE '[]'::jsonb END
+       ) kuai
+      WHERE kuai->>'mei_ti_id' = ANY($1::text[])
+     UNION
+     SELECT DISTINCT kuai->>'mei_ti_id' AS "ID"
+       FROM "群消息" gm
+       CROSS JOIN LATERAL jsonb_array_elements(
+         CASE WHEN jsonb_typeof(gm."内容块") = 'array' THEN gm."内容块" ELSE '[]'::jsonb END
        ) kuai
       WHERE kuai->>'mei_ti_id' = ANY($1::text[])`,
     [youXiao],

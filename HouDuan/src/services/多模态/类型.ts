@@ -43,4 +43,9 @@ export interface TTSJieGuo {
   mime: string
   shiChangHaoMiao: number | null
   ti_shi?: string
+  laiYuan?: string
+  moXing?: string
+  yinSe?: string
+  ziFuShu?: number
+  huiTui?: boolean
 }

@@ -16,8 +16,11 @@ import {
   panDuanKeJian,
   chaXunShiHaoYou,
   duQuQianMingKeJianXinXi,
+  duQuSheJiaoYinSi,
+  shiYiFangLaHei,
   type KeJianXing,
 } from '../services/可见性'
+import { jiLuShenJiRiZhi } from '../services/审计日志'
 import { shenHeNeiRongAnQuan } from '../services/安全审核'
 import {
   liuShiBaoCunMeiTi,
@@ -34,12 +37,16 @@ import {
 } from '../services/账号封禁'
 import { 获取IP } from '../services/IP封禁'
 import { QiPaoAiMoRen, QiPaoYuSheXuanXiang, QiPaoZiJiMoRen } from '../config/气泡主题'
+import { guiYiHuaJiaoSeBiaoShi, shengChengAiBianHao, shiHeFaJiaoSeBianHao } from '../services/公开编号'
+import { queBaoAiZiLiao } from '../services/角色生成'
 
 const luYou = Router()
 
 const QiPaoYuShe = new Set<string>(QiPaoYuSheXuanXiang as readonly string[])
 
 const QianMingZuiDaZiFu = 500
+const JuBaoYuanYinLieBiao = ['zha_pian', 'yan_han', 'se_qing', 'guang_gao', 'wei_xian', 'qi_ta'] as const
+const JuBaoBuChongShuoMingZuiDaZiFu = 500
 const BaiMingDanZuiDaRenShu = 200
 const TouXiangZuiDaZiJie = 2 * 1024 * 1024
 const TouXiangMimeBaiMingDan = new Set(['image/jpeg', 'image/png', 'image/webp'])
@@ -267,6 +274,8 @@ luYou.get('/名片/:userId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, x
     const hang = jiChu.rows[0] as Record<string, unknown>
     const shiZiJi = muBiaoId === yongHu.用户ID
     const shiHaoYou = shiZiJi ? true : await chaXunShiHaoYou(yongHu.用户ID, muBiaoId)
+    const shiLaHei = shiZiJi ? false : await shiYiFangLaHei(yongHu.用户ID, muBiaoId)
+    const sheJiao = await duQuSheJiaoYinSi(muBiaoId)
     const xinXi = await duQuQianMingKeJianXinXi(muBiaoId)
     let qianMing: string | null = null
     if (xinXi && xinXi.qianMing) {
@@ -289,11 +298,73 @@ luYou.get('/名片/:userId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, x
       qian_ming: qianMing,
       shi_hao_you: shiHaoYou,
       shi_zi_ji: shiZiJi,
+      shi_la_hei: shiLaHei,
+      jia_hao_you_fang_shi: sheJiao.jiaHaoYouFangShi,
+      yan_zheng_wen_ti: sheJiao.jiaHaoYouFangShi === 'wen_ti_yan_zheng' ? sheJiao.yanZhengWenTi : '',
       qi_pao_zi_ji: await duQuDuiFangQiPao(muBiaoId, '气泡自己', QiPaoZiJiMoRen),
       qi_pao_ai: await duQuDuiFangQiPao(muBiaoId, '气泡AI', QiPaoAiMoRen),
     })
   } catch (cuoWu) {
     debug日志.error('资料接口', '查询名片失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+  }
+})
+
+luYou.get('/对象/:jiaoSeId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+  const yongHu = qingQiu.yong_hu
+  if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+  const yuanShi = String(qingQiu.params.jiaoSeId || '').trim()
+  if (!yanZhengUUID(yuanShi) && !shiHeFaJiaoSeBianHao(yuanShi)) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  }
+  const jiaoSeId = await guiYiHuaJiaoSeBiaoShi(yuanShi)
+  if (!jiaoSeId) {
+    return shiBaiXiangYing(xiangYing, 200, huoQuFanYi('ziLiao', 'mingPianBuCunZai'), 'WEI_ZHAO_DAO')
+  }
+  try {
+    const jieGuo = await 数据库.query(
+      `SELECT "ID", "用户ID", "名字", "头像", "性别", "年龄", "外貌", "性格", "爱好", "家庭背景", "情感经历", "言语风格", "MBTI", "预设类型", "标签", "公开编号", "微信昵称" FROM "角色" WHERE "ID" = $1 AND "删除时间" IS NULL LIMIT 1`,
+      [jiaoSeId],
+    )
+    if (!jieGuo.rows.length) {
+      return shiBaiXiangYing(xiangYing, 200, huoQuFanYi('ziLiao', 'mingPianBuCunZai'), 'WEI_ZHAO_DAO')
+    }
+    const hang = jieGuo.rows[0] as Record<string, unknown>
+    const shiZiJi = String(hang['用户ID']) === yongHu.用户ID
+    const mingZi = String(hang['名字'] || '')
+    const xingGe = String(hang['性格'] || '')
+    const mbti = String(hang['MBTI'] || hang['预设类型'] || '').trim()
+    const qianMingXinXi = await queBaoAiZiLiao(jiaoSeId, {
+      mbti_lei_xing: mbti,
+      ming_zi: mingZi,
+      wei_xin_ming: String(hang['微信昵称'] || mingZi),
+      xing_ge: xingGe,
+    })
+    const qianMing = qianMingXinXi.qianMingGongKai || shiZiJi ? qianMingXinXi.qianMing : null
+    const nianLing = Number(hang['年龄'])
+    return chengGongXiangYing(xiangYing, {
+      lei_xing: 'ai',
+      bian_hao: shengChengAiBianHao(jiaoSeId, { mingZi, mbti, xingGe }),
+      ming_zi: mingZi,
+      tou_xiang: qianMingTouXiangChuCan(hang['头像'], yongHu.用户ID),
+      xing_bie: String(hang['性别'] || '') || null,
+      nian_ling: Number.isFinite(nianLing) ? nianLing : null,
+      mbti: mbti || null,
+      biao_qian: Array.isArray(hang['标签']) ? hang['标签'] : [],
+      qian_ming: qianMing,
+      qian_ming_gong_kai: qianMingXinXi.qianMingGongKai,
+      shi_zi_ji: shiZiJi,
+      geng_duo_zi_liao: {
+        wai_mao: String(hang['外貌'] || ''),
+        xing_ge: xingGe,
+        xi_hao: Array.isArray(hang['爱好']) ? hang['爱好'] : [],
+        jia_ting_bei_jing: String(hang['家庭背景'] || ''),
+        qing_gan_jing_li: String(hang['情感经历'] || ''),
+        yan_yu_feng_ge: String(hang['言语风格'] || ''),
+      },
+    })
+  } catch (cuoWu) {
+    debug日志.error('资料接口', '查询对象资料失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
     return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
   }
 })
@@ -332,6 +403,67 @@ luYou.post('/申诉', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
     return chengGongXiangYing(xiangYing, { cheng_gong: true }, huoQuFanYi('ziLiao', 'shenSuYiTiJiao'))
   } catch (cuoWu) {
     debug日志.error('资料接口', '提交申诉失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+  }
+})
+
+luYou.post('/举报', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+  const yongHu = qingQiu.yong_hu
+  if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+  const qingQiuTi = qingQiu.body as Record<string, unknown>
+  const beiJuBaoZheId = quZiFuChuan(qingQiuTi, 'beiJuBaoZheId', 'bei_ju_bao_zhe_id', 'yongHuId', 'yong_hu_id')
+  if (!yanZhengUUID(beiJuBaoZheId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  if (beiJuBaoZheId === yongHu.用户ID) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  const yuanYin = quZiFuChuan(qingQiuTi, 'yuanYin', 'yuan_yin')
+  if (!(JuBaoYuanYinLieBiao as readonly string[]).includes(yuanYin)) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  }
+  const buChongShuoMing = 清洗玩家文本(quZiFuChuan(qingQiuTi, 'buChongShuoMing', 'bu_chong_shuo_ming')).trim()
+  if (Array.from(buChongShuoMing).length > JuBaoBuChongShuoMingZuiDaZiFu) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  }
+  const guanLianLeiXing = quZiFuChuan(qingQiuTi, 'guanLianLeiXing', 'guan_lian_lei_xing') || 'yong_hu'
+  const guanLianId = quZiFuChuan(qingQiuTi, 'guanLianId', 'guan_lian_id') || beiJuBaoZheId
+  try {
+    const muBiao = await 数据库.query(`SELECT "ID" FROM "用户" WHERE "ID" = $1 LIMIT 1`, [beiJuBaoZheId])
+    if (!muBiao.rows.length) return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('tongYong', 'ziYuanBuCunZai'))
+    const yiYou = await 数据库.query(
+      `SELECT "ID" FROM "举报记录" WHERE "举报者ID" = $1 AND "被举报者ID" = $2 AND "状态" = 'dai_chu_li' LIMIT 1`,
+      [yongHu.用户ID, beiJuBaoZheId],
+    )
+    if (yiYou.rows.length) {
+      return chengGongXiangYing(xiangYing, { ju_bao_id: String(yiYou.rows[0]['ID']), qu_chong: true })
+    }
+    const chaRu = await 数据库.query(
+      `INSERT INTO "举报记录" ("举报者ID", "被举报者ID", "原因分类", "补充说明", "关联类型", "关联ID")
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING "ID", "创建时间"`,
+      [yongHu.用户ID, beiJuBaoZheId, yuanYin, buChongShuoMing, guanLianLeiXing, guanLianId],
+    )
+    const juBaoId = String(chaRu.rows[0]?.['ID'] || '')
+    try {
+      await jiLuShenJiRiZhi({
+        yong_hu_id: yongHu.用户ID,
+        ip: 获取IP(qingQiu),
+        shi_jian_lei_xing: '提交举报',
+        xiang_qing: {
+          ju_bao_id: juBaoId,
+          bei_ju_bao_zhe_id: beiJuBaoZheId,
+          yuan_yin: yuanYin,
+          bu_chong_shuo_ming: buChongShuoMing,
+          guan_lian_lei_xing: guanLianLeiXing,
+          guan_lian_id: guanLianId,
+        },
+        lei_xing: '举报',
+      })
+    } catch (riZhiCuoWu) {
+      debug日志.error('资料接口', '记录举报审计日志失败', { xiang_qing: { cuo_wu: String(riZhiCuoWu) } })
+    }
+    return chengGongXiangYing(xiangYing, {
+      ju_bao_id: juBaoId,
+      chuang_jian_shi_jian: chaRu.rows[0]?.['创建时间'] ?? null,
+    })
+  } catch (cuoWu) {
+    debug日志.error('资料接口', '提交举报失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
     return shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
   }
 })

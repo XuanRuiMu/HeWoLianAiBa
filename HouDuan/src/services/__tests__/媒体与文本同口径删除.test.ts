@@ -236,7 +236,7 @@ describe('作废未送达：媒体与文本同口径', () => {
 })
 
 describe('媒体回收 SQL 与真实库类型对齐', () => {
-  it('四路 ID 全部按 text 对齐，好友消息内容块也在扫描范围内', async () => {
+  it('媒体ID 与内容块分支全部按 text 对齐，好友消息与群消息内容块都在扫描范围内', async () => {
     const 状态: 库状态 = {
       消息: [造行({ 媒体ID: 媒体A })],
       媒体: [{ ID: 媒体A, SHA256: ShaA }],
@@ -250,11 +250,15 @@ describe('媒体回收 SQL 与真实库类型对齐', () => {
     const 回收语句 = 语句记录.find((wenBen) => wenBen.includes('SELECT DISTINCT "媒体ID"'))
     expect(回收语句).toBeTruthy()
     const 语句 = String(回收语句)
-    expect(语句.match(/"媒体ID"::text AS "ID"/g) ?? []).toHaveLength(3)
+    expect(语句.match(/"媒体ID"::text AS "ID"/g) ?? []).toHaveLength(4)
     expect(语句).not.toMatch(/(?<!::text) AS "ID" FROM "消息"/)
+    expect(语句).not.toMatch(/(?<!::text) AS "ID" FROM "群消息"/)
     expect(语句).toContain('FROM "好友消息" hm')
+    expect(语句).toContain('FROM "群消息" WHERE "媒体ID"')
+    expect(语句).toContain('FROM "群消息" gm')
+    expect(语句).toContain('JOIN "群" q ON q."头像"')
     expect(语句).toContain('jsonb_array_elements(')
-    expect((语句.match(/kuai->>'mei_ti_id' = ANY\(\$1::text\[\]\)/g) ?? [])).toHaveLength(2)
+    expect((语句.match(/kuai->>'mei_ti_id' = ANY\(\$1::text\[\]\)/g) ?? [])).toHaveLength(3)
   })
 })
 

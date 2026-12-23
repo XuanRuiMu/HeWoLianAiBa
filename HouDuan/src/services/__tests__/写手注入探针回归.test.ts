@@ -134,8 +134,7 @@ describe('提示词配比：人设段压过规则段', () => {
   it('不再把写死的真人原句表拼进提示词', () => {
     const 空检索 = { 命中: false, 条目: [], 被注入攻击拦截: false }
     const 提示 = gouJianWriterPrompt(造输入(), undefined, 空检索, false)
-    const 原句 = require('../../config/风格示例表.json') as { shiLi: Array<{ tiao: string[] }> }
-    const 全部原句 = 原句.shiLi.flatMap((组) => 组.tiao)
+    const 全部原句 = ['干嘛无语啊', '每天都这么多好吃的', '搽防晒油就好啦！', '为了爱情可以奋不顾身加油', '一直都超级乖哈哈！']
     const 泄漏 = 全部原句.filter((ju) => ju.length >= 4 && 提示.includes(ju))
     expect(泄漏).toEqual([])
     expect(提示).not.toContain('开头两个字请从这几个里挑')

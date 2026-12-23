@@ -3,16 +3,12 @@
     v-show="状.jieDuan !== 'guanBi'"
     class="guodu-fugai"
     :class="{ 'guodu-danchu': 淡出中 }"
-    :style="{
-      '--guodu-danchu': `${GuoDuDanChuHaoMiao}ms`,
-      '--guodu-modian-zhouqi': `${GuoDuMoDianZhouQiHaoMiao}ms`,
-    }"
+    :style="{ '--guodu-danchu': `${GuoDuDanChuHaoMiao}ms` }"
     role="status"
     aria-live="polite"
     @transitionend="接收过渡结束"
   >
     <canvas ref="画布" class="guodu-huabu"></canvas>
-    <span v-if="状.moDian" class="guodu-modian" aria-hidden="true"></span>
     <span class="guodu-pingmuwai">{{ 屏外文案 }}</span>
   </div>
 </template>
@@ -24,13 +20,13 @@ import { useRouter } from 'vue-router'
 import {
   GuoDuDanChuHaoMiao,
   GuoDuJiuXuYingDouDiHaoMiao,
-  GuoDuMoDianZhouQiHaoMiao,
   GuoDuTuPianShangXianHaoMiao,
   GuoDuXinJieDianShangXianHaoMiao,
   GuoDuZiTiShangXianHaoMiao,
   dengDaiHaoMiao,
   guoDuZhuangTai,
   shangBaoJiuXu,
+  取呼吸相位,
   取铺墨进度,
   取路由过渡批,
   取过渡批起点,
@@ -52,7 +48,6 @@ const 路由 = useRouter()
 let 渲染: 渲染器 | null = null
 let 绑定画布: HTMLCanvasElement | null = null
 let 已起播批 = -1
-let 已铺墨段 = ''
 let 帧: number | null = null
 
 function 取容器(): HTMLElement | null {
@@ -95,20 +90,16 @@ function 准备渲染(): void {
 function 绘制(): void {
   const 当: GuoDuZhuangTai = 状.value
   if (当.jieDuan === 'guanBi' || !渲染) return
-  const 段 = `${当.puMoQiDian}:${当.puMoShiChang}`
   if (当.banBen !== 已起播批) {
     已起播批 = 当.banBen
-    已铺墨段 = 段
-    渲染.起播(当.puMoShiChang)
-  } else if (段 !== 已铺墨段) {
-    已铺墨段 = 段
-    渲染.加速铺墨(Math.max(0, 当.puMoQiDian + 当.puMoShiChang - Date.now()), 取铺墨进度(当))
+    if (当.jieDuan === 'puMo') 渲染.起播(当.puMoShiChang)
   }
   渲染.画(
     取铺墨进度(当),
     取配色(主题仓库.dangQianZhuti === 浅色值),
     当.banBen,
-    当.jieDuan === 'danChu' || 当.jieDuan === 'yiGaiYan',
+    取呼吸相位(当),
+    当.jieDuan === 'danChu',
   )
 }
 
@@ -248,6 +239,14 @@ const 清afterEach = 路由.afterEach((to, from) => {
 })
 
 watch(
+  () => 状.value.jieDuan,
+  (段) => {
+    if (段 === 'danChu' || 段 === 'yiGaiYan') 渲染?.冻结()
+  },
+  { flush: 'sync' },
+)
+
+watch(
   状,
   async (新) => {
     if (新.jieDuan === 'guanBi') {
@@ -288,13 +287,13 @@ onBeforeUnmount(() => {
   pointer-events: auto;
   background: transparent;
   opacity: 1;
-  transition: opacity var(--guodu-danchu) linear;
   will-change: opacity;
 }
 
 .guodu-danchu {
   opacity: 0;
   pointer-events: none;
+  transition: opacity var(--guodu-danchu) linear;
 }
 
 .guodu-huabu {
@@ -303,19 +302,6 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.guodu-modian {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: rgba(244, 241, 255, 0.92);
-  box-shadow: 0 0 12px rgba(244, 241, 255, 0.35);
-  animation: guodu-modian-hu-xi var(--guodu-modian-zhouqi) var(--quxian-ruan) infinite;
 }
 
 .guodu-pingmuwai {
@@ -327,19 +313,9 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-@keyframes guodu-modian-hu-xi {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) scale(0.8);
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.2);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .guodu-modian {
-    animation: none;
+  .guodu-danchu {
+    transition: none;
   }
 }
 </style>

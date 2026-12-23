@@ -17,6 +17,7 @@ export interface PingPanJieGuoYuXiShu {
   lianXuWeiDaBiao: number
   pingJunShuaiJianHou: number
   xiuFuPanDing?: XiuFuPanDingMing
+  逐轮行为?: Array<{ 行为?: 行为键 }>
 }
 
 export type XiuFuPanDingMing = 'chengLi' | 'fuYan' | 'wuGuan'
@@ -216,11 +217,12 @@ export async function pingPanHaoGanDuBianHuaNei(
   huiHuaJian?: string,
   用户ID?: string,
   jiaoSeId?: string,
+  jinZhiXiuFuPanDing = false,
 ): Promise<PingPanJieGuoYuXiShu> {
   try {
     const { 阶段, 系数 } = await 取关系状态(用户ID, jiaoSeId)
     const 实际阶段 = 取阶段(undefined, shangXiaWen) === '冷淡' && !shangXiaWen?.haoGanDu阶段 ? 阶段 : 取阶段(undefined, shangXiaWen)
-    const xiuFuPanDingShangXiaWen = await quXiuFuPanDingShangXiaWen(用户ID, jiaoSeId)
+    const xiuFuPanDingShangXiaWen = jinZhiXiuFuPanDing ? undefined : await quXiuFuPanDingShangXiaWen(用户ID, jiaoSeId)
     const jinQiYuHuiFu = await 取近期对话(用户ID, jiaoSeId, jiaoSeMing, yongHuXiaoXi)
 
     const xiangYing = await 按配置调用('HaoGanDuPingPan', [
@@ -256,7 +258,7 @@ export async function pingPanHaoGanDuBianHuaNei(
     return {
       jieGuo: 最终,
       ...系数,
-      xiuFuPanDing: jieXiXiuFuPanDing(shuJu, xiuFuPanDingShangXiaWen !== undefined),
+      xiuFuPanDing: jinZhiXiuFuPanDing ? undefined : jieXiXiuFuPanDing(shuJu, xiuFuPanDingShangXiaWen !== undefined),
     }
   } catch (cuoWu) {
     debug日志.error('好感度评判', '好感度评判失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
@@ -273,18 +275,28 @@ export async function pingPanHaoGanDuPiLiangNei(
   huiHuaJian?: string,
   用户ID?: string,
   jiaoSeId?: string,
+  jinZhiXiuFuPanDing = false,
 ): Promise<PingPanJieGuoYuXiShu> {
   if (jiaoSeHuiFuLieBiao.length === 0) {
     return { jieGuo: { ...空结果 }, ...空系数 }
   }
   if (jiaoSeHuiFuLieBiao.length === 1) {
-    return pingPanHaoGanDuBianHuaNei(yongHuXiaoXi, jiaoSeHuiFuLieBiao[0], jiaoSeMing, shangXiaWen, huiHuaJian, 用户ID, jiaoSeId)
+    return pingPanHaoGanDuBianHuaNei(
+      yongHuXiaoXi,
+      jiaoSeHuiFuLieBiao[0],
+      jiaoSeMing,
+      shangXiaWen,
+      huiHuaJian,
+      用户ID,
+      jiaoSeId,
+      jinZhiXiuFuPanDing,
+    )
   }
 
   try {
     const { 阶段, 系数 } = await 取关系状态(用户ID, jiaoSeId)
     const 实际阶段 = 取阶段(undefined, shangXiaWen) === '冷淡' && !shangXiaWen?.haoGanDu阶段 ? 阶段 : 取阶段(undefined, shangXiaWen)
-    const xiuFuPanDingShangXiaWen = await quXiuFuPanDingShangXiaWen(用户ID, jiaoSeId)
+    const xiuFuPanDingShangXiaWen = jinZhiXiuFuPanDing ? undefined : await quXiuFuPanDingShangXiaWen(用户ID, jiaoSeId)
     const jinQiYuHuiFu = await 取近期对话(用户ID, jiaoSeId, jiaoSeMing, yongHuXiaoXi)
 
     const huiFuDuanLuo = jiaoSeHuiFuLieBiao.map((huiFu, xuHao) => `${xuHao + 1}. ${huiFu}`).join('\n')
@@ -328,11 +340,188 @@ export async function pingPanHaoGanDuPiLiangNei(
     return {
       jieGuo: 最终,
       ...系数,
-      xiuFuPanDing: jieXiXiuFuPanDing(shuJu, xiuFuPanDingShangXiaWen !== undefined),
+      xiuFuPanDing: jinZhiXiuFuPanDing ? undefined : jieXiXiuFuPanDing(shuJu, xiuFuPanDingShangXiaWen !== undefined),
     }
   } catch (cuoWu) {
     debug日志.error('好感度评判', '好感度批量评判失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
     void paiRuZhongShiDuiLie({ leiXing: 'HaoGanDuPingPan', yuanYin: 'pi_liang_diao_yong_yi_chang' })
+    return { jieGuo: { ...空结果, li_you: 'unknown' }, ...空系数 }
+  }
+}
+
+export interface 好感度批量轮次 {
+  用户消息: string
+  角色回复: string[]
+  消息ID列表?: string[]
+}
+
+function 取逐轮评判数组(shuJu: Record<string, unknown>): Record<string, unknown>[] | null {
+  const 候选 = shuJu['逐轮'] ?? shuJu['轮次'] ?? shuJu['rounds']
+  if (!Array.isArray(候选)) return null
+  const 结果: Record<string, unknown>[] = []
+  for (const 项 of 候选) {
+    if (项 && typeof 项 === 'object' && !Array.isArray(项)) 结果.push(项 as Record<string, unknown>)
+    else 结果.push({})
+  }
+  return 结果.length > 0 ? 结果 : null
+}
+
+function 合并逐轮评判(逐轮: HaoGanDuPingPanJieGuo[], 总理由: string): HaoGanDuPingPanJieGuo {
+  const 聚合 = 逐轮.reduce(
+    (he, 项) => ({
+      xin_ren_du_bian_hua: he.xin_ren_du_bian_hua + 项.xin_ren_du_bian_hua,
+      qin_mi_du_bian_hua: he.qin_mi_du_bian_hua + 项.qin_mi_du_bian_hua,
+      qu_wei_du_bian_hua: he.qu_wei_du_bian_hua + 项.qu_wei_du_bian_hua,
+      guan_huai_du_bian_hua: he.guan_huai_du_bian_hua + 项.guan_huai_du_bian_hua,
+    }),
+    { xin_ren_du_bian_hua: 0, qin_mi_du_bian_hua: 0, qu_wei_du_bian_hua: 0, guan_huai_du_bian_hua: 0 },
+  )
+  const 分理由 = 逐轮.map((项) => String(项.li_you ?? '').trim()).filter((项) => 项 !== '')
+  return {
+    ...聚合,
+    行为: 逐轮[逐轮.length - 1]?.行为,
+    li_you: 总理由.trim() || 分理由.join('；'),
+  }
+}
+
+export async function pingPanHaoGanDuLunCiPiLiang(
+  轮次列表: 好感度批量轮次[],
+  jiaoSeMing: string,
+  shangXiaWen?: 参数上下文,
+  huiHuaJian?: string,
+  用户ID?: string,
+  jiaoSeId?: string,
+  jinZhiXiuFuPanDing = false,
+): Promise<PingPanJieGuoYuXiShu> {
+  const 有效轮次 = (Array.isArray(轮次列表) ? 轮次列表 : []).filter(
+    (轮) =>
+      typeof 轮?.用户消息 === 'string' &&
+      轮.用户消息.trim() !== '' &&
+      Array.isArray(轮.角色回复) &&
+      轮.角色回复.length > 0,
+  )
+  if (有效轮次.length === 0) {
+    return { jieGuo: { ...空结果 }, ...空系数 }
+  }
+  if (有效轮次.length === 1) {
+    return pingPanHaoGanDuPiLiangNei(
+      有效轮次[0].用户消息,
+      有效轮次[0].角色回复,
+      jiaoSeMing,
+      shangXiaWen,
+      huiHuaJian,
+      用户ID,
+      jiaoSeId,
+      jinZhiXiuFuPanDing,
+    )
+  }
+
+  try {
+    const { 阶段, 系数 } = await 取关系状态(用户ID, jiaoSeId)
+    const 实际阶段 = 取阶段(undefined, shangXiaWen) === '冷淡' && !shangXiaWen?.haoGanDu阶段 ? 阶段 : 取阶段(undefined, shangXiaWen)
+    const jinQiYuHuiFu = await 取近期对话(用户ID, jiaoSeId, jiaoSeMing, 有效轮次[0].用户消息)
+    const 用户段 = 有效轮次.map((轮, xuHao) => `第${xuHao + 1}轮 用户：${轮.用户消息}`).join('\n')
+    const 回复段 = 有效轮次
+      .map((轮, xuHao) => `第${xuHao + 1}轮 ${jiaoSeMing}：${轮.角色回复.join(' / ')}`)
+      .join('\n')
+    const 逐轮格式示例 = 有效轮次
+      .map((_, xuHao) => `    { "轮次": ${xuHao + 1}, "行为": "有效交流", "信任度变化": 0, "亲密度变化": 0, "趣味度变化": 0, "关怀度变化": 0, "理由": "..." }`)
+      .join(',\n')
+    const xiangYing = await 按配置调用('HaoGanDuPingPan', [
+      { jiaoSe: 'system', neiRong: '根据连续几轮对话逐轮判断好感变化，只输出 JSON。' },
+      {
+        jiaoSe: 'user',
+        neiRong: [
+          gouJianHaoGanDuPingPanPrompt(
+            用户段,
+            回复段,
+            jiaoSeMing,
+            shangXiaWen,
+            undefined,
+            jinQiYuHuiFu,
+            实际阶段,
+          ),
+          '',
+          `补充说明：上面是连续 ${有效轮次.length} 轮对话。请逐轮分别判断，每一轮都要单独给出自己的「行为」与四项变化，不要合并成一份。`,
+          '输出 JSON 格式：',
+          '{',
+          '  "逐轮": [',
+          逐轮格式示例,
+          '  ],',
+          '  "理由": "总体理由"',
+          '}',
+          `必须输出 ${有效轮次.length} 个逐轮对象，顺序对应第1轮到第${有效轮次.length}轮。`,
+        ].join('\n'),
+      },
+    ], shangXiaWen, undefined, '后台')
+
+    const shuJu = jieXiJSON(xiangYing.neiRong)
+    const 逐轮原始 = 取逐轮评判数组(shuJu)
+    const 轮数 = 有效轮次.length
+    const 总理由 = String(shuJu['理由'] ?? shuJu['li_you'] ?? '')
+    let jieGuo: HaoGanDuPingPanJieGuo | null = null
+    let 逐轮行为: Array<{ 行为?: 行为键 }> | undefined
+    let 逐轮不足: Array<HaoGanDuPingPanJieGuo | null> | null = null
+    if (逐轮原始) {
+      const 逐轮解析 = 逐轮原始
+        .slice(0, 轮数)
+        .map((项) => 解析评判(项, 实际阶段, 系数.xiShu))
+      const 有效解析 = 逐轮解析.filter((项): 项 is HaoGanDuPingPanJieGuo => 项 !== null)
+      if (有效解析.length === 轮数) {
+        jieGuo = 合并逐轮评判(有效解析, 总理由)
+        逐轮行为 = 有效解析.map((项) => ({ 行为: 项.行为 }))
+      } else if (有效解析.length > 0) {
+        逐轮不足 = 逐轮解析
+        debug日志.warn('好感度评判', '多轮批量逐轮数量不足，按缺失轮兜底或退回单对象缩放', {
+          xiang_qing: { qi_wang_lun_shu: 轮数, jie_xi_lun_shu: 有效解析.length },
+        })
+      }
+    }
+    if (!jieGuo) {
+      const 单次 = 解析评判(shuJu, 实际阶段, 系数.xiShu)
+      if (单次) {
+        jieGuo = {
+          ...单次,
+          xin_ren_du_bian_hua: 单次.xin_ren_du_bian_hua * 轮数,
+          qin_mi_du_bian_hua: 单次.qin_mi_du_bian_hua * 轮数,
+          qu_wei_du_bian_hua: 单次.qu_wei_du_bian_hua * 轮数,
+          guan_huai_du_bian_hua: 单次.guan_huai_du_bian_hua * 轮数,
+        }
+        逐轮行为 = Array.from({ length: 轮数 }, () => ({ 行为: 单次.行为 }))
+      } else if (逐轮不足) {
+        const 最后有效 = [...逐轮不足]
+          .reverse()
+          .find((项): 项 is HaoGanDuPingPanJieGuo => 项 !== null)
+        if (最后有效) {
+          const 用于计分 = Array.from({ length: 轮数 }, (_, xuHao) => 逐轮不足[xuHao] ?? 最后有效)
+          jieGuo = 合并逐轮评判(用于计分, 总理由)
+          逐轮行为 = Array.from({ length: 轮数 }, (_, xuHao) => ({
+            行为: 逐轮不足[xuHao]?.行为,
+          }))
+        }
+      }
+    }
+    if (!jieGuo) {
+      debug日志.error('好感度评判', '好感度多轮批量评判解析失败，已标unknown不落分并入重试队列', {
+        xiang_qing: { yuan_wen_chang_du: xiangYing.neiRong.length, jie_duan: 实际阶段, lun_shu: 轮数 },
+      })
+      void paiRuZhongShiDuiLie({ leiXing: 'HaoGanDuPingPan', yuanYin: 'duo_lun_pi_liang_jie_xi_shi_bai' })
+      return { jieGuo: { ...空结果, li_you: 'unknown' }, ...系数 }
+    }
+
+    const 最终 = huiHuaJian && !(用户ID && jiaoSeId)
+      ? await yingYongHuiHuaBaoDi(huiHuaJian, jieGuo)
+      : jieGuo
+
+    return {
+      jieGuo: 最终,
+      ...系数,
+      xiuFuPanDing: undefined,
+      逐轮行为,
+    }
+  } catch (cuoWu) {
+    debug日志.error('好感度评判', '好感度多轮批量评判失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    void paiRuZhongShiDuiLie({ leiXing: 'HaoGanDuPingPan', yuanYin: 'duo_lun_pi_liang_diao_yong_yi_chang' })
     return { jieGuo: { ...空结果, li_you: 'unknown' }, ...空系数 }
   }
 }

@@ -245,7 +245,10 @@ luYou.get('/:sha256', async (qingQiu: Request, xiangYing: Response) => {
       return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('liaoTian', 'meiTiBuCunZai'))
     }
 
-    if (String(chaXun.rows[0].类别 || '') === 'wenjian') {
+    if (
+      String(chaXun.rows[0].类别 || '') === 'wenjian' &&
+      !String(chaXun.rows[0].MIME || '').toLowerCase().startsWith('video/')
+    ) {
       const anQuanWenJianMing = String(chaXun.rows[0].原始文件名 || 'download')
         .replace(/[\r\n"\\]/g, '_')
       const asciiWenJianMing = anQuanWenJianMing.replace(/[^\x20-\x7e]/g, '_')

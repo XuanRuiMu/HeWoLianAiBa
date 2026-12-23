@@ -1,153 +1,166 @@
 <template>
-  <Teleport to="body">
-    <Transition name="jiesuan-li-chang" @after-leave="离场收尾">
-    <div
-      v-if="当前结算"
-      class="jiesuan-ceng"
-      data-testid="jie-suan-ceng"
-    >
-      <div class="jiesuan-zhezhao" aria-hidden="true" />
-      <div
-        v-if="已展开"
-        class="jiesuan-ka"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="jiesuan-biaoti"
-        data-testid="jie-suan-tan-chuang"
-        @keydown.esc.stop.prevent
-        @keydown.tab="yaoZhuJiaoDian"
-      >
-        <p class="jiesuan-yin" :class="当前结算.tong_guan ? 'sheng' : 'bai'">
-          {{ 当前结算.tong_guan ? huoQuFanYi('liaoTian', 'jieSuanBiaoTiShengLi') : huoQuFanYi('liaoTian', 'jieSuanBiaoTiShiBai') }}
-        </p>
-        <h2 id="jiesuan-biaoti" class="jiesuan-biaoti">
-          {{ 当前结算.tong_guan ? huoQuFanYi('liaoTian', 'gongXiTongGuan') : huoQuFanYi('liaoTian', 'gongLueShiBai') }}
-        </h2>
-        <p class="jiesuan-wenan" data-testid="jie-suan-wen-an">{{ 当前结算.wen_an }}</p>
-        <div class="jiesuan-zha" data-testid="jie-suan-zha-xing">
-          <span class="jiesuan-zha-biaoqian">{{ huoQuFanYi('liaoTian', 'jieSuanZhaXingJieXiao') }}</span>
-          <span class="jiesuan-zha-zhi" :class="{ 'shi-zha': 当前结算.zha_xing }">
-            {{ 当前结算.zha_xing ? huoQuFanYi('liaoTian', 'jieSuanZhaXingShi') : huoQuFanYi('liaoTian', 'jieSuanZhaXingFei') }}
-          </span>
+  <DialogRoot :open="打开">
+    <DialogPortal>
+      <DialogOverlay as-child :transition="遮罩过渡" :exit-transition="遮罩退场过渡">
+        <div class="jiesuan-ceng" data-testid="jie-suan-ceng">
+          <div class="jiesuan-zhezhao" aria-hidden="true"></div>
         </div>
-        <div class="jiesuan-anniu-zu">
-          <button
-            ref="主按钮"
-            type="button"
-            class="jiesuan-anniu jiesuan-anniu--zhu"
-            data-testid="jie-suan-qu-fupan"
-            @click="faChu('qu-fu-pan')"
+      </DialogOverlay>
+      <div class="jiesuan-dingwei">
+        <DialogContent
+          as-child
+          :transition="内容过渡"
+          :exit-transition="内容退场过渡"
+          @escape-key-down.prevent
+          @pointer-down-outside.prevent
+          @interact-outside.prevent
+          @open-auto-focus="chuLiZiDongJuJiao"
+        >
+          <div
+            v-if="当前结算"
+            ref="卡"
+            class="jiesuan-ka"
+            :class="通关 ? 'jiesuan-ka--sheng' : 'jiesuan-ka--bai'"
+            data-testid="jie-suan-tan-chuang"
+            role="dialog"
+            aria-modal="true"
+            @keydown.esc.stop.prevent
           >
-            {{ huoQuFanYi('liaoTian', 'jieSuanQuFuPan') }}
-          </button>
-          <button
-            type="button"
-            class="jiesuan-anniu"
-            data-testid="jie-suan-qu-zhan-ji"
-            @click="faChu('qu-zhan-ji')"
-          >
-            {{ huoQuFanYi('liaoTian', 'chaKanZhanJi') }}
-          </button>
-          <button
-            type="button"
-            class="jiesuan-anniu"
-            data-testid="jie-suan-hui-shou-ye"
-            @click="faChu('hui-shou-ye')"
-          >
-            {{ huoQuFanYi('liaoTian', 'fanHuiShouYe') }}
-          </button>
-        </div>
+            <div class="jiesuan-ding-bu" aria-hidden="true"></div>
+            <div class="jiesuan-yi-shi">
+              <div class="jiesuan-huizhang" aria-hidden="true">
+                <span class="jiesuan-huizhang-xin">
+                  <svg v-if="通关" class="jiesuan-tubiao" viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 21.2 10.6 19.9C5.5 15.4 2.2 12.4 2.2 8.7 2.2 5.7 4.6 3.4 7.5 3.4c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1 2.9 0 5.3 2.3 5.3 5.3 0 3.7-3.3 6.7-8.4 11.2L12 21.2Z" />
+                  </svg>
+                  <svg v-else class="jiesuan-tubiao" viewBox="0 0 24 24" focusable="false">
+                    <path d="M11.2 21.1 10.6 19.9C5.5 15.4 2.2 12.4 2.2 8.7 2.2 5.7 4.6 3.4 7.5 3.4c1.4 0 2.8.6 3.9 1.6L9.7 8.4l2.3 2.2-1.7 2.3 1.9 2.3-1.5 2.2.5 3.7Z" />
+                    <path d="M12.8 21.1l.6-1.2c5.1-4.5 8.4-7.5 8.4-11.2 0-3-2.4-5.3-5.3-5.3-1.4 0-2.8.6-3.9 1.6l1.7 3.4-2.3 2.2 1.7 2.3-1.9 2.3 1.5 2.2-.5 3.7Z" />
+                  </svg>
+                </span>
+                <span class="jiesuan-xing jiesuan-xing--yi"></span>
+                <span class="jiesuan-xing jiesuan-xing--er"></span>
+                <span class="jiesuan-xing jiesuan-xing--san"></span>
+              </div>
+              <DialogTitle as="h2" class="jiesuan-sheng-fu" data-testid="jie-suan-sheng-fu">{{ 胜负文案 }}</DialogTitle>
+            </div>
+            <div class="jiesuan-fen-ge" aria-hidden="true">
+              <span class="jiesuan-fen-ge-ling"></span>
+            </div>
+            <div class="jiesuan-xin-xi">
+              <div class="jiesuan-xin-xi-ka" data-testid="jie-suan-dui-xiang-lei-xing">
+                <span class="jiesuan-xin-xi-biao-qian">{{ 对象类型标签 }}</span>
+                <span class="jiesuan-xin-xi-zhi">{{ 对象类型文案 }}</span>
+              </div>
+              <div class="jiesuan-xin-xi-ka" data-testid="jie-suan-dui-xiang-xing-ge">
+                <span class="jiesuan-xin-xi-biao-qian">{{ 对象性格标签 }}</span>
+                <span class="jiesuan-xin-xi-zhi">{{ 对象性格文案 }}</span>
+              </div>
+            </div>
+            <div class="jiesuan-yin-wen">
+              <DialogDescription as="p" class="jiesuan-wen-an" data-testid="jie-suan-wen-an">{{ 趣味文案 }}</DialogDescription>
+            </div>
+            <div class="jiesuan-anniu-zu">
+              <AnNiu 层级="主" 撑满 class="jiesuan-anniu" data-testid="jie-suan-qu-fupan" @click="faChu('qu-fu-pan')">
+                {{ 去复盘文案 }}
+              </AnNiu>
+              <AnNiu 层级="次" 撑满 class="jiesuan-anniu" data-testid="jie-suan-qu-zhan-ji" @click="faChu('qu-zhan-ji')">
+                {{ 查看战绩文案 }}
+              </AnNiu>
+              <AnNiu 层级="弱" 撑满 class="jiesuan-anniu" data-testid="jie-suan-hui-shou-ye" @click="faChu('hui-shou-ye')">
+                {{ 返回首页文案 }}
+              </AnNiu>
+            </div>
+          </div>
+        </DialogContent>
       </div>
-    </div>
-    </Transition>
-  </Teleport>
+    </DialogPortal>
+  </DialogRoot>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import {
+  DialogContent,
+  DialogDescription,
+  DialogOverlay,
+  DialogPortal,
+  DialogRoot,
+  DialogTitle,
+} from '@animate-ui/vue/primitives/reka-ui'
+import AnNiu from '@/components/按钮.vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 import type { JieSuanZhuangTai } from '@/stores/聊天'
 
 const props = defineProps<{ jieSuan: JieSuanZhuangTai | null; boDongHua: boolean }>()
-const 当前结算 = ref<JieSuanZhuangTai | null>(null)
 const 发出 = defineEmits<{
   (shiJian: 'qu-fu-pan' | 'qu-zhan-ji' | 'hui-shou-ye'): void
 }>()
 
-const 已展开 = ref(false)
-const 主按钮 = ref<HTMLButtonElement | null>(null)
-let 定时: ReturnType<typeof setTimeout> | null = null
+const 当前结算 = ref<JieSuanZhuangTai | null>(props.jieSuan)
+const 卡 = ref<HTMLElement | null>(null)
+const 打开 = computed(() => props.jieSuan !== null)
+const 通关 = computed(() => 当前结算.value?.tong_guan === true)
 
-const 压暗毫秒 = 260
-const 弹窗进场毫秒 = Math.round(压暗毫秒 * 0.6)
+const 过渡时长秒 = 0.26
+const 遮罩曲线: [number, number, number, number] = [0.4, 0, 0.2, 1]
+const 内容曲线: [number, number, number, number] = [0.16, 1, 0.3, 1]
+const 播入场 = computed(() => props.boDongHua && !jianShaoDongXiaoGuo())
+const 遮罩过渡 = computed(() => (播入场.value ? { duration: 过渡时长秒, ease: 遮罩曲线 } : { duration: 0 }))
+const 内容过渡 = computed(() => (播入场.value ? { duration: 过渡时长秒, ease: 内容曲线 } : { duration: 0 }))
+const 遮罩退场过渡 = computed(() => (jianShaoDongXiaoGuo() ? { duration: 0 } : { duration: 过渡时长秒, ease: 遮罩曲线 }))
+const 内容退场过渡 = computed(() => (jianShaoDongXiaoGuo() ? { duration: 0 } : { duration: 过渡时长秒, ease: 内容曲线 }))
 
-function 清理(): void {
-  if (定时 !== null) clearTimeout(定时)
-  定时 = null
+const 对象类型标签 = huoQuFanYi('liaoTian', 'jieSuanDuiXiangLeiXing')
+const 对象性格标签 = huoQuFanYi('liaoTian', 'jieSuanDuiXiangXingGe')
+const 去复盘文案 = huoQuFanYi('liaoTian', 'jieSuanQuFuPan')
+const 查看战绩文案 = huoQuFanYi('liaoTian', 'chaKanZhanJi')
+const 返回首页文案 = huoQuFanYi('liaoTian', 'fanHuiShouYe')
+
+const 胜负文案 = computed(() =>
+  通关.value ? huoQuFanYi('liaoTian', 'jieSuanShengLi') : huoQuFanYi('liaoTian', 'jieSuanShiBai'),
+)
+
+const 对象类型文案 = computed(() =>
+  当前结算.value?.zha_xing
+    ? huoQuFanYi('zhanJi', 'duiXiangLeiXingZha')
+    : huoQuFanYi('zhanJi', 'duiXiangLeiXingZhengChang'),
+)
+
+const 对象性格文案 = computed(() => {
+  const mbti = (当前结算.value?.mbti_lei_xing ?? '').trim()
+  const suiJi = 当前结算.value?.sui_ji_xing_ge === true
+  if (mbti) {
+    return suiJi ? huoQuFanYi('liaoTian', 'jieSuanXingGeSuiJi').replace('{xingGe}', mbti) : mbti
+  }
+  return suiJi ? huoQuFanYi('ziLiaoSheZhi', 'suiJi') : huoQuFanYi('liaoTian', 'jieSuanXingGeWeiZhi')
+})
+
+const 趣味文案 = computed(() => 当前结算.value?.wen_an ?? '')
+
+function juJiaoZhuAnNiu(): void {
+  卡.value?.querySelector<HTMLElement>('[data-testid="jie-suan-qu-fupan"]')?.focus({ preventScroll: true })
 }
 
-function 启幕(): void {
-  清理()
-  if (!props.boDongHua || jianShaoDongXiaoGuo()) {
-    已展开.value = true
-    void nextTick(() => 主按钮.value?.focus())
-    return
-  }
-  已展开.value = false
-  定时 = setTimeout(() => {
-    已展开.value = true
-    void nextTick(() => 主按钮.value?.focus())
-  }, 弹窗进场毫秒)
+function chuLiZiDongJuJiao(shiJian: Event): void {
+  shiJian.preventDefault()
+  juJiaoZhuAnNiu()
 }
 
 function faChu(shiJian: 'qu-fu-pan' | 'qu-zhan-ji' | 'hui-shou-ye'): void {
   发出(shiJian)
 }
 
-function yaoZhuJiaoDian(shiJian: KeyboardEvent): void {
-  const 卡 = (shiJian.currentTarget as HTMLElement | null) ?? null
-  if (!卡) return
-  const 按钮 = Array.from(卡.querySelectorAll<HTMLButtonElement>('button'))
-  if (按钮.length === 0) return
-  const 首 = 按钮[0]
-  const 末 = 按钮[按钮.length - 1]
-  if (shiJian.shiftKey && document.activeElement === 首) {
-    shiJian.preventDefault()
-    末.focus()
-    return
-  }
-  if (!shiJian.shiftKey && document.activeElement === 末) {
-    shiJian.preventDefault()
-    首.focus()
-  }
-}
-
-watch(
-  () => 已展开.value,
-  (kai) => {
-    if (kai) void nextTick(() => 主按钮.value?.focus())
-  },
-)
-
-function 离场收尾(): void {
-  清理()
-  已展开.value = false
-}
-
 watch(
   () => props.jieSuan,
   (jieSuan) => {
-    if (!jieSuan) {
-      当前结算.value = null
-      return
-    }
+    if (!jieSuan) return
     当前结算.value = jieSuan
-    启幕()
+    void nextTick(juJiaoZhuAnNiu)
   },
   { immediate: true },
 )
-onBeforeUnmount(清理)
 </script>
 
 <style scoped>
@@ -155,158 +168,309 @@ onBeforeUnmount(清理)
   position: fixed;
   inset: 0;
   z-index: var(--ceng-jiesuan);
-  display: grid;
-  place-items: center;
-  padding: var(--jiange-zhong);
-  overflow: hidden;
+  background-image: radial-gradient(circle at 50% 42%, var(--zhuse-guangyun), transparent 62%);
+  pointer-events: auto;
 }
 
 .jiesuan-zhezhao {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.66);
-  animation: jiesuan-zhezhao-ru var(--dongxiao-man) var(--quxian-biao-zhun) both;
+  background: var(--zhezhao-beijing);
 }
 
-@keyframes jiesuan-zhezhao-ru {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.jiesuan-dingwei {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ceng-jiesuan);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--anquan-quyu-shang) + var(--jiange-zhong)) var(--jiange-zhong) calc(var(--anquan-quyu-xia) + var(--jiange-zhong));
+  pointer-events: none;
 }
 
 .jiesuan-ka {
   position: relative;
-  width: min(88vw, 420px);
+  width: min(92vw, 440px);
   max-height: calc(100dvh - var(--jiange-da) * 2);
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  gap: var(--jiange-zhong);
-  padding: var(--jiange-da);
+  align-items: center;
+  gap: var(--jiange-12);
+  padding: calc(var(--jiange-da) + var(--jiange-6)) var(--jiange-da) var(--jiange-da);
   border: 1.5px solid var(--tanchuang-biankuang);
-  border-radius: var(--yuanjiao-da);
-  background: var(--tanchuang-beijing);
-  box-shadow: var(--tanchuang-yinying);
+  border-radius: calc(var(--yuanjiao-da) + var(--yuanjiao-xiao));
+  background: linear-gradient(168deg, var(--tanchuang-beijing), var(--zhuse-dan) 58%, var(--fuse-dan));
+  box-shadow: var(--tanchuang-yinying), 0 0 36px var(--zhuse-guangyun);
   color: var(--wenben-zhuse);
-  animation: jiesuan-ka-ru 0.28s var(--quxian-tan-chu) both;
+  pointer-events: auto;
 }
 
-@keyframes jiesuan-ka-ru {
+.jiesuan-ka--sheng {
+  box-shadow: var(--tanchuang-yinying), 0 0 36px var(--zhuse-guangyun), inset 0 0 0 1px var(--zhuse-dan);
+}
+
+.jiesuan-ka--bai {
+  box-shadow: var(--tanchuang-yinying), 0 0 36px var(--fuse-dan), inset 0 0 0 1px var(--fuse-dan);
+}
+
+.jiesuan-ding-bu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--jiange-4);
+  background: linear-gradient(90deg, var(--lan-500), var(--qiangdiao), var(--fen-500));
+}
+
+.jiesuan-yi-shi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jiange-10);
+  padding-top: var(--jiange-4);
+}
+
+.jiesuan-huizhang {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--jiange-da) * 3);
+  height: calc(var(--jiange-da) * 3);
+  border-radius: 50%;
+  background: linear-gradient(140deg, var(--lan-500), var(--qiangdiao), var(--fen-500));
+  box-shadow: 0 0 28px var(--zhuse-guangyun);
+  animation: jiesuan-huizhang-ru var(--dongxiao-man) var(--quxian-tan-chu) both;
+}
+
+.jiesuan-ka--sheng .jiesuan-huizhang {
+  background: linear-gradient(140deg, var(--zhuse-rou), var(--qiangdiao), var(--fuse));
+}
+
+.jiesuan-ka--bai .jiesuan-huizhang {
+  background: linear-gradient(140deg, var(--fuse-rou), var(--qiangdiao), var(--zhuse-rou));
+}
+
+.jiesuan-huizhang-xin {
+  display: grid;
+  place-items: center;
+  width: calc(100% - var(--jiange-6));
+  height: calc(100% - var(--jiange-6));
+  border-radius: 50%;
+  background: var(--beijing-kaopian);
+  color: var(--zhuse-rou);
+  box-shadow: inset 0 0 12px var(--zhuse-dan);
+}
+
+.jiesuan-ka--bai .jiesuan-huizhang-xin {
+  color: var(--fuse-rou);
+  box-shadow: inset 0 0 12px var(--fuse-dan);
+}
+
+.jiesuan-tubiao {
+  width: calc(var(--jiange-da) + var(--jiange-6));
+  height: calc(var(--jiange-da) + var(--jiange-6));
+}
+
+.jiesuan-xing {
+  position: absolute;
+  width: var(--jiange-4);
+  height: var(--jiange-4);
+  border-radius: 50%;
+  background: var(--qiangdiao);
+  box-shadow: 0 0 10px var(--zhuse-guangyun);
+  animation: jiesuan-xing-shuo calc(var(--dongxiao-te-man) * 6) ease-in-out infinite;
+}
+
+.jiesuan-xing--yi {
+  top: var(--jiange-2);
+  right: calc(var(--jiange-da) * -1);
+}
+
+.jiesuan-xing--er {
+  bottom: var(--jiange-4);
+  left: calc(var(--jiange-da) * -1);
+  animation-delay: calc(var(--dongxiao-te-man) * -2);
+}
+
+.jiesuan-xing--san {
+  top: calc(var(--jiange-da) * 1.5);
+  left: var(--jiange-2);
+  width: var(--jiange-2);
+  height: var(--jiange-2);
+  background: var(--fen-500);
+  animation-delay: calc(var(--dongxiao-te-man) * -4);
+}
+
+@keyframes jiesuan-huizhang-ru {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.97);
+    transform: scale(0.82);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: scale(1);
   }
 }
 
-.jiesuan-yin {
+@keyframes jiesuan-xing-shuo {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.jiesuan-sheng-fu {
   margin: 0;
-  font-size: var(--ziti-xiao);
-  letter-spacing: 0.16em;
-  color: var(--wenben-tishi);
+  font-size: calc(var(--ziti-da) * 1.5);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.2;
+  color: var(--zhuse-rou);
+  text-shadow: 0 0 18px var(--zhuse-guangyun);
 }
 
-.jiesuan-yin.sheng {
-  color: var(--chenggong-yanse);
+.jiesuan-ka--bai .jiesuan-sheng-fu {
+  color: var(--fuse-rou);
+  text-shadow: 0 0 18px var(--fuse-dan);
 }
 
-.jiesuan-yin.bai {
-  color: var(--wenben-tishi);
-}
-
-.jiesuan-biaoti {
-  margin: 0;
-  font-size: var(--ziti-da);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--tanchuang-biaoti);
-}
-
-.jiesuan-wenan {
-  margin: 0;
-  font-size: var(--ziti-zhong);
-  line-height: 1.7;
-  color: var(--wenben-ciuse);
-}
-
-.jiesuan-zha {
+.jiesuan-fen-ge {
   display: flex;
   align-items: center;
   gap: var(--jiange-xiao);
-  padding: var(--jiange-xiao) var(--jiange-zhong);
+  width: 100%;
+}
+
+.jiesuan-fen-ge::before,
+.jiesuan-fen-ge::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--zhuse-dan), var(--fuse-dan));
+}
+
+.jiesuan-fen-ge::after {
+  background: linear-gradient(90deg, var(--fuse-dan), var(--zhuse-dan), transparent);
+}
+
+.jiesuan-fen-ge-ling {
+  flex: none;
+  width: var(--jiange-6);
+  height: var(--jiange-6);
+  border-radius: var(--jiange-2);
+  background: linear-gradient(135deg, var(--lan-500), var(--fen-500));
+  transform: rotate(45deg);
+}
+
+.jiesuan-xin-xi {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jiange-12);
+  width: 100%;
+}
+
+.jiesuan-xin-xi-ka {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jiange-4);
+  padding: var(--jiange-12) var(--jiange-10);
+  border: 1px solid var(--biankuang-yanse);
   border-radius: var(--yuanjiao-zhong);
   background: var(--tanchuang-fanhui-beijing);
+  text-align: center;
 }
 
-.jiesuan-zha-biaoqian {
+.jiesuan-ka--sheng .jiesuan-xin-xi-ka {
+  border-color: var(--zhuse-dan);
+  background: linear-gradient(160deg, var(--zhuse-dan), var(--tanchuang-fanhui-beijing));
+}
+
+.jiesuan-ka--bai .jiesuan-xin-xi-ka {
+  border-color: var(--fuse-dan);
+  background: linear-gradient(160deg, var(--fuse-dan), var(--tanchuang-fanhui-beijing));
+}
+
+.jiesuan-xin-xi-biao-qian {
   font-size: var(--ziti-xiao);
-  color: var(--wenben-ciuse);
+  letter-spacing: 0.1em;
+  color: var(--wenben-tishi);
 }
 
-.jiesuan-zha-zhi {
-  font-weight: 600;
+.jiesuan-xin-xi-zhi {
+  font-size: var(--ziti-zhong);
+  font-weight: 700;
+  line-height: 1.35;
   color: var(--wenben-zhuse);
+  word-break: break-word;
 }
 
-.jiesuan-zha-zhi.shi-zha {
-  color: var(--cuowu-yanse);
+.jiesuan-yin-wen {
+  width: 100%;
+  padding: var(--jiange-12) var(--jiange-zhong);
+  border-left: 3px solid var(--zhuse);
+  border-radius: var(--yuanjiao-zhong);
+  background: linear-gradient(135deg, var(--zhuse-dan), var(--fuse-dan));
+}
+
+.jiesuan-ka--bai .jiesuan-yin-wen {
+  border-left-color: var(--fuse);
+}
+
+.jiesuan-wen-an {
+  margin: 0;
+  font-size: var(--ziti-zhong);
+  line-height: 1.75;
+  color: var(--wenben-zhuse);
+  text-align: center;
 }
 
 .jiesuan-anniu-zu {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--jiange-12);
+  flex-direction: column;
+  gap: var(--jiange-xiao);
+  width: 100%;
+  padding-top: var(--jiange-4);
 }
 
 .jiesuan-anniu {
-  flex: 1 1 30%;
-  min-height: 44px;
-  padding: 0 var(--jiange-zhong);
-  border-radius: var(--yuanjiao-zhong);
-  border: 1px solid var(--biankuang-yanse);
-  background: var(--tanchuang-fanhui-beijing);
-  color: var(--wenben-zhuse);
-  font-size: var(--ziti-zhong);
-  cursor: pointer;
-}
-
-.jiesuan-anniu--zhu {
-  background: var(--zhuse);
-  border-color: transparent;
-  color: var(--xiaoxi-yonghu-wenben);
-}
-
-.jiesuan-anniu:focus-visible {
-  outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
-  outline-offset: var(--jujiao-huan-pian-yi);
+  letter-spacing: 0.04em;
 }
 
 @media (max-width: 480px) {
-  .jiesuan-anniu {
-    flex: 1 1 100%;
+  .jiesuan-ka {
+    width: 100%;
+    gap: var(--jiange-10);
+    padding: calc(var(--jiange-da) + var(--jiange-4)) var(--jiange-zhong) var(--jiange-zhong);
   }
-}
 
-.jiesuan-ceng.jiesuan-li-chang-leave-active {
-  transition: opacity var(--dongxiao-man) var(--quxian-biao-zhun);
-}
+  .jiesuan-xin-xi {
+    gap: var(--jiange-xiao);
+  }
 
-.jiesuan-ceng.jiesuan-li-chang-leave-to {
-  opacity: 0;
+  .jiesuan-xin-xi-ka {
+    padding: var(--jiange-10) var(--jiange-xiao);
+  }
+
+  .jiesuan-sheng-fu {
+    font-size: calc(var(--ziti-da) * 1.35);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .jiesuan-zhezhao {
+  .jiesuan-huizhang {
     animation: none;
   }
 
-  .jiesuan-ka {
+  .jiesuan-xing {
     animation: none;
   }
 }

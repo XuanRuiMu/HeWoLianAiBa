@@ -81,10 +81,10 @@ describe('FP-01 设计令牌成对与取值', () => {
   })
 
   it('旧滚动条令牌 beijing/hover 有消费者故保留改造：字面值、明暗互异、不再近乎不可见', () => {
-    expect(quZhi('light', 'gundong-tiao-beijing')).toBe('rgba(110, 110, 110, 0.85)')
-    expect(quZhi('dark', 'gundong-tiao-beijing')).toBe('rgba(150, 150, 150, 0.9)')
-    expect(quZhi('light', 'gundong-tiao-hover')).toBe('rgba(80, 80, 80, 0.95)')
-    expect(quZhi('dark', 'gundong-tiao-hover')).toBe('rgba(180, 180, 180, 0.95)')
+    expect(quZhi('light', 'gundong-tiao-beijing')).toBe('rgba(50, 82, 232, 0.86)')
+    expect(quZhi('dark', 'gundong-tiao-beijing')).toBe('rgba(118, 176, 255, 0.88)')
+    expect(quZhi('light', 'gundong-tiao-hover')).toBe('rgba(222, 93, 130, 0.92)')
+    expect(quZhi('dark', 'gundong-tiao-hover')).toBe('rgba(242, 108, 167, 0.92)')
     expect(bianLiangCss).not.toMatch(/--gundong-tiao-beijing:\s*rgba\(255,\s*255,\s*255,\s*0\.1\)/)
     expect(bianLiangCss).not.toMatch(/--gundong-tiao-beijing:\s*rgba\(0,\s*0,\s*0,\s*0\.1\)/)
   })

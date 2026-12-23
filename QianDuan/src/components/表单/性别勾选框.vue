@@ -1,23 +1,23 @@
 <template>
-  <label class="xing-bie-gou-xuan" :class="`xing-bie-gou-xuan--${档}`">
-    <input
-      :id="标识 || undefined"
-      ref="输入元素"
-      type="checkbox"
-      :checked="模型值"
-      :disabled="禁用"
-      @change="处理变更"
-    />
-    <span class="xing-bie-gou-xuan-wen">{{ 文案 }}</span>
-  </label>
+  <GouXuanKuang
+    class="xing-bie-gou-xuan"
+    :class="`xing-bie-gou-xuan--${档}`"
+    :模型值="模型值"
+    :档="档 === 'nan' ? 'lan' : 'fen'"
+    :文案="文案"
+    :不确定="不确定"
+    :标识="标识"
+    :禁用="禁用"
+    @update:模型值="模型值 = $event"
+  />
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import GouXuanKuang from '@/components/表单/勾选框.vue'
 
 const 模型值 = defineModel<boolean>('模型值', { default: false })
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     档: 'nan' | 'nv'
     文案: string
@@ -31,27 +31,10 @@ const props = withDefaults(
     禁用: false,
   },
 )
-
-const 输入元素 = ref<HTMLInputElement | null>(null)
-
-function 处理变更(事件: Event): void {
-  const 目标 = 事件.target as HTMLInputElement | null
-  模型值.value = 目标 ? 目标.checked : false
-}
-
-function 同步不确定态(): void {
-  const 元素 = 输入元素.value
-  if (元素) 元素.indeterminate = props.不确定
-}
-
-onMounted(同步不确定态)
-watch(() => props.不确定, 同步不确定态)
 </script>
 
 <style scoped>
 .xing-bie-gou-xuan {
-  --xing-bie-gou-xuan-se: var(--xingbie-nan-xuan-biankuang);
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -62,24 +45,8 @@ watch(() => props.不确定, 同步不确定态)
   cursor: pointer;
 }
 
-.xing-bie-gou-xuan--nv {
-  --xing-bie-gou-xuan-se: var(--xingbie-nv-xuan-biankuang);
-}
-
-.xing-bie-gou-xuan input[type='checkbox'] {
-  flex: none;
-  width: var(--gou-xuan-chi-cun);
-  height: var(--gou-xuan-chi-cun);
-  accent-color: var(--xing-bie-gou-xuan-se);
-  cursor: pointer;
-}
-
-.xing-bie-gou-xuan input[type='checkbox']:disabled {
-  cursor: not-allowed;
-}
-
-.xing-bie-gou-xuan-wen {
-  font-size: var(--ziti-zhong);
+.xing-bie-gou-xuan :deep(.gou-xuan-wen-an) {
+  color: inherit;
   font-weight: 500;
 }
 </style>
