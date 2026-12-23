@@ -330,6 +330,28 @@ describe('通知仓库：清理未读、偏好与好友消息转发', () => {
     expect(仓库.weiDuFenLei).toEqual({ haoYouShenQing: 1 })
   })
 
+  it('首次加载成功后切换筛选失败回退当前类型，重试可再次请求并成功', async () => {
+    const 仓库 = 使用通知仓库()
+    await 仓库.jiaZaiTongZhi()
+    expect(仓库.dangQianLeiXing).toBe('')
+    expect(仓库.tongZhiLieBiao).toHaveLength(4)
+
+    接口桩.huoQuTongZhiLieBiao.mockRejectedValueOnce(new Error('500'))
+    await expect(仓库.qieHuanLeiXing('haoYouShenQing')).rejects.toThrow()
+    expect(仓库.dangQianLeiXing).toBe('')
+    expect(仓库.tongZhiLieBiao).toHaveLength(4)
+
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValueOnce({
+      lie_biao: [样例通知[0]],
+      wei_du_shu: 1,
+      wei_du_fen_lei: { haoYouShenQing: 1 },
+    })
+    await 仓库.qieHuanLeiXing('haoYouShenQing')
+    expect(仓库.dangQianLeiXing).toBe('haoYouShenQing')
+    expect(仓库.tongZhiLieBiao.map((x) => x.id)).toEqual(['n-1'])
+    expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, 'haoYouShenQing')
+  })
+
   it('通知新 按当前筛选过滤列表，但未读总数与分类计数照常累加', async () => {
     localStorage.setItem('令牌', 'abc')
     const 仓库 = 使用通知仓库()
@@ -550,6 +572,12 @@ describe('好友列表与好友聊天接入未读', () => {
     expect(好友聊天源码).toContain('biaoJiHaoYouYiDu')
     expect(好友聊天源码).toContain('gouJianHaoYouXiaoXi')
     expect(好友聊天源码).toContain('xiaoXiLieBiao.value =')
+  })
+
+  it('好友聊天标记已读成功后刷新全局通知徽标', () => {
+    expect(好友聊天源码).toContain("import { 使用通知仓库 } from '@/stores/通知'")
+    expect(好友聊天源码).toContain('const 通知仓库 = 使用通知仓库()')
+    expect(好友聊天源码.match(/通知仓库\.shuaXinTongZhiBiao\(\)/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
   })
 
   it('好友消息实时载荷转换：长文本不截断，媒体/内容块/引用字段完整保留', () => {

@@ -338,6 +338,25 @@ describe('仪式感结局卡：对象性格数据链路', () => {
     expect(优先?.sui_ji_xing_ge).toBe(false)
   })
 
+  it('刷新重建时角色资料 MBTI 为空串（无 MBTI 历史角色），结算态保持空串并显示未知', async () => {
+    const 档案 = {
+      jie_guo_lei_xing_yuan: 'sheng_li_ai_qing',
+      you_xi_yi_jie_shu: true,
+      shi_fou_tong_guan: true,
+      jie_guo_wen_an: '月老正在祝福你们俩……',
+      shi_fou_zha_xing: false,
+      dang_an_id: 'd1',
+      ke_ji_xu_liao_tian: true,
+    }
+    const 重建 = congDangAnZhuangTai('r1', 档案, { mbti_lei_xing: '', sui_ji_xing_ge: false })
+    expect(重建?.mbti_lei_xing).toBe('')
+    挂(重建, false)
+    await nextTick()
+    await 等弹窗()
+    expect(取文本('jie-suan-dui-xiang-xing-ge')).toContain('未知')
+    expect(取文本('jie-suan-dui-xiang-xing-ge')).not.toContain('INTJ')
+  })
+
   it('后端结算事件补选角色 MBTI/预设类型/随机性格并随事件下发，无需迁移', () => {
     expect(后端判定源).toContain('r."MBTI"')
     expect(后端判定源).toContain('r."预设类型"')

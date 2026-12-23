@@ -260,7 +260,7 @@ luYou.get('/', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Resp
       gong_kai_zhang_hao: 是否公开账号(sheZhi['公开账号']),
       gong_kai_shou_ji_hao: sheZhi['公开手机号'] === true,
       gong_kai_you_xiang: sheZhi['公开邮箱'] === true,
-      ke_bei_sou_suo: sheJiao.keBeiSouSuo,
+      ke_bei_sou_suo: 是否公开账号(sheZhi['公开账号']) ? sheJiao.keBeiSouSuo : false,
       jia_hao_you_fang_shi: sheJiao.jiaHaoYouFangShi,
       yan_zheng_wen_ti: sheJiao.yanZhengWenTi,
       yan_zheng_da_an: sheJiao.yanZhengDaAn,

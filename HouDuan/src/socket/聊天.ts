@@ -49,6 +49,7 @@ interface TiaoDuQiJiLu {
 
 const socketTiaoDuQiMap = new Map<string, TiaoDuQiJiLu>()
 const jiaoSeTiaoDuQiMap = new Map<string, TiaoDuQiJiLu>()
+const socketJiaRuDaiCi = new Map<string, number>()
 
 const TiaoDuQiSuoQianZhui = 'tiao_du_qi_suo:'
 const TiaoDuQiSuoMiao = 30000
@@ -290,6 +291,7 @@ export function 初始化聊天Socket(io: Server): void {
         }
         jiLu.归属Socket.add(socket.id)
         socketTiaoDuQiMap.set(socket.id, jiLu)
+        socketJiaRuDaiCi.set(socket.id, (socketJiaRuDaiCi.get(socket.id) ?? 0) + 1)
         await jiLuDangQianAiHuiHua(用户ID, 角色ID字符串)
         jiLuSocketShiJian('加入聊天', 用户ID, { jiao_se_id: 角色ID字符串, socket_id: socket.id })
       } catch (cuoWu) {
@@ -303,12 +305,14 @@ export function 初始化聊天Socket(io: Server): void {
     socket.on('离开聊天', async (jiaoSeId?: unknown) => {
       const jiLu = socketTiaoDuQiMap.get(socket.id)
       if (!jiLu) return
+      const daiCi = socketJiaRuDaiCi.get(socket.id) ?? 0
       const chuanRu = typeof jiaoSeId === 'string' ? jiaoSeId.trim() : ''
       if (chuanRu) {
         const guiYi = await guiYiHuaJiaoSeBiaoShi(chuanRu)
         if (!guiYi || guiYi !== jiLu.角色ID) return
       }
       if (socketTiaoDuQiMap.get(socket.id) !== jiLu) return
+      if ((socketJiaRuDaiCi.get(socket.id) ?? 0) !== daiCi) return
       jiLu.归属Socket.delete(socket.id)
       if (jiLu.归属Socket.size === 0) {
         void qingChuDangQianAiHuiHua(用户ID, jiLu.角色ID)
@@ -318,6 +322,7 @@ export function 初始化聊天Socket(io: Server): void {
     socket.on('disconnect', () => {
       const jiLu = socketTiaoDuQiMap.get(socket.id)
       socketTiaoDuQiMap.delete(socket.id)
+      socketJiaRuDaiCi.delete(socket.id)
       if (jiLu) {
         jiLu.归属Socket.delete(socket.id)
         const jian = 生成角色TiaoDuQiJian(用户ID, jiLu.角色ID)

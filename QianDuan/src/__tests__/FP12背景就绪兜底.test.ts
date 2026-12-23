@@ -36,6 +36,10 @@ describe('FP12 草地背景就绪竞态修复', () => {
     expect(根).toMatch(
       /\.app-rongqi\.shi-jian-pan \{[\s\S]*?background: linear-gradient\(180deg, #050814/,
     )
+    const 失败兜底块 = /\.cao-di-jia-zai-shi-bai \{[\s\S]*?\}/.exec(根)?.[0] ?? ''
+    expect(失败兜底块).toContain(
+      'background: linear-gradient(180deg, #070b1f 0%, #101a3d 34%, #2b2459 62%, #5a3a73 84%, #8a4a76 100%)',
+    )
   })
 
   it('父页只接受当前背景窗口消息，显示后不立即取消揭示', () => {

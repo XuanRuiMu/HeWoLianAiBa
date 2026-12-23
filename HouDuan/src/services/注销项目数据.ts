@@ -39,6 +39,10 @@ const 项目库删行清单: ReadonlyArray<{ 表名: string; 语句: string }> =
   { 表名: '通知偏好', 语句: `DELETE FROM "通知偏好" WHERE "用户ID" = $1` },
   { 表名: '角色', 语句: `DELETE FROM "角色" WHERE "用户ID" = $1` },
   { 表名: '消息', 语句: `DELETE FROM "消息" WHERE "用户ID" = $1` },
+  {
+    表名: '好友申请验证',
+    语句: `DELETE FROM "好友申请验证" WHERE "申请ID" IN (SELECT "ID" FROM "好友申请" WHERE "申请者ID" = $1 OR "接收者ID" = $1)`,
+  },
   { 表名: '好友消息', 语句: `DELETE FROM "好友消息" WHERE "发送者ID" = $1 OR "接收者ID" = $1` },
   { 表名: '通知', 语句: `DELETE FROM "通知" WHERE "发送者ID" = $1 OR "接收者ID" = $1` },
   { 表名: '用户表情', 语句: `DELETE FROM "用户表情" WHERE "用户ID" = $1` },

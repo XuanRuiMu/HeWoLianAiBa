@@ -411,7 +411,12 @@ function guanBiJiaHaoYou(): void {
 
 async function tiJiaoJiaHaoYou(): Promise<void> {
   if (jiaHaoYouFangShi.value === 'wen_ti_yan_zheng') {
-    await faSongShenQing({ yanZhengDaAn: yanZhengDaAn.value.trim() })
+    const daAn = yanZhengDaAn.value.trim()
+    if (!daAn) {
+      jiaHaoYouCuoWu.value = huoQuFanYi('sheZhi', 'yanZhengDaAnBiXu')
+      return
+    }
+    await faSongShenQing({ yanZhengDaAn: daAn })
     return
   }
   await faSongShenQing({ yanZhengXiaoXi: yanZhengXiaoXi.value.trim() })

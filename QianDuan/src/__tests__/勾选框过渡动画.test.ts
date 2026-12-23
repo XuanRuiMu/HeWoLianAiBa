@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
@@ -106,6 +106,29 @@ describe('勾选框 0.5s 过渡：源码契约', () => {
     expect(向导源).not.toContain('type="checkbox"')
     expect(向导源).not.toContain('<input')
     expect(取块(向导源, '.zhaNv-gouxuan {')).toContain('color: var(--ziliao-miaoshu-wenben)')
+  })
+
+  it('reduced-motion 下勾线过渡时长归零，常规下保持 0.5s', () => {
+    const 原 = window.matchMedia
+    try {
+      window.matchMedia = ((查询: string) => ({
+        matches: 查询.includes('prefers-reduced-motion'),
+        media: 查询,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      })) as unknown as typeof window.matchMedia
+      const 包 = mount(性别勾选框, { props: { 档: 'nan', 文案: '渣男变体', 模型值: false } })
+      const 指示 = 包.findComponent({ name: 'CheckboxIndicator' })
+      expect(指示.props('transition')).toEqual({ duration: 0 })
+      expect(指示.props('exitTransition')).toEqual({ duration: 0 })
+      包.unmount()
+    } finally {
+      window.matchMedia = 原
+    }
   })
 
   it('原语 0.5s 时长走令牌，底色边框与勾线同长，热区/焦点环/降级动效齐全', () => {
@@ -268,6 +291,44 @@ describe('登录内容：注册协议与记住选项运行时行为', () => {
     expect(仓库.jiZhuMiMa).toBe(false)
     expect(仓库.ziDongDengLu).toBe(false)
     for (const 项 of 选项们) expect(项.attributes('aria-checked')).toBe('false')
+  })
+
+  it('协议链接带 href 可聚焦，点击打开协议弹窗，关闭后焦点回到链接', async () => {
+    const 路由 = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<div />' } },
+        { path: '/login', name: 'dengLu', component: { template: '<div />' } },
+        { path: '/forgot-password', name: 'wangJiMiMa', component: { template: '<div />' } },
+      ],
+    })
+    await 路由.push('/login')
+    await 路由.isReady()
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    包 = mount(登录内容, { attachTo: document.body, global: { plugins: [pinia, 路由] } })
+    await flushPromises()
+    const 包装 = 包
+    const 链接们 = 包装.findAll('a.xieyi-lianjie')
+    expect(链接们).toHaveLength(2)
+    for (const 链接 of 链接们) expect(链接.attributes('href')).toBe('#')
+    const 用户协议 = 链接们[0]
+    ;(用户协议.element as HTMLElement).focus()
+    expect(document.activeElement).toBe(用户协议.element)
+    await 用户协议.trigger('click')
+    await vi.waitFor(
+      () => expect((document.querySelector('.xieyi-tanchuang') as HTMLElement).style.opacity).toBe('1'),
+      { timeout: 2500 },
+    )
+    expect(document.querySelector('.xieyi-guanbi')).not.toBeNull()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await vi.waitFor(
+      () => {
+        expect(document.querySelector('.xieyi-tanchuang')).toBeNull()
+        expect(document.activeElement).toBe(用户协议.element)
+      },
+      { timeout: 2500 },
+    )
   })
 
   it('登录页四枚勾选框的指示器都使用 0.5s 过渡', async () => {

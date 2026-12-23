@@ -264,7 +264,12 @@ luYou.get('/名片/:userId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, x
   const yongHu = qingQiu.yong_hu
   if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
   const muBiaoId = String(qingQiu.params.userId || '')
-  if (!yanZhengUUID(muBiaoId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  if (!yanZhengUUID(muBiaoId)) {
+    if (shiHeFaJiaoSeBianHao(muBiaoId)) {
+      return shiBaiXiangYing(xiangYing, 200, huoQuFanYi('ziLiao', 'mingPianBuCunZai'), 'WEI_ZHAO_DAO')
+    }
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  }
   try {
     const jiChu = await 数据库.query(
       `SELECT "ID", "用户名", "昵称", "头像" FROM "用户" WHERE "ID" = $1 LIMIT 1`,
@@ -341,14 +346,18 @@ luYou.get('/对象/:jiaoSeId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu,
       xing_ge: xingGe,
     })
     const qianMing = qianMingXinXi.qianMingGongKai || shiZiJi ? qianMingXinXi.qianMing : null
-    const nianLing = Number(hang['年龄'])
+    const nianLingYuan = hang['年龄']
+    const nianLing =
+      nianLingYuan === null || nianLingYuan === undefined || nianLingYuan === ''
+        ? null
+        : Number(nianLingYuan)
     return chengGongXiangYing(xiangYing, {
       lei_xing: 'ai',
       bian_hao: shengChengAiBianHao(jiaoSeId, { mingZi, mbti, xingGe }),
       ming_zi: mingZi,
       tou_xiang: qianMingTouXiangChuCan(hang['头像'], yongHu.用户ID),
       xing_bie: String(hang['性别'] || '') || null,
-      nian_ling: Number.isFinite(nianLing) ? nianLing : null,
+      nian_ling: nianLing !== null && Number.isFinite(nianLing) ? nianLing : null,
       mbti: mbti || null,
       biao_qian: Array.isArray(hang['标签']) ? hang['标签'] : [],
       qian_ming: qianMing,
@@ -422,8 +431,11 @@ luYou.post('/举报', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
   if (Array.from(buChongShuoMing).length > JuBaoBuChongShuoMingZuiDaZiFu) {
     return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   }
-  const guanLianLeiXing = quZiFuChuan(qingQiuTi, 'guanLianLeiXing', 'guan_lian_lei_xing') || 'yong_hu'
-  const guanLianId = quZiFuChuan(qingQiuTi, 'guanLianId', 'guan_lian_id') || beiJuBaoZheId
+  const guanLianLeiXing = 清洗玩家文本(quZiFuChuan(qingQiuTi, 'guanLianLeiXing', 'guan_lian_lei_xing')) || 'yong_hu'
+  const guanLianId = 清洗玩家文本(quZiFuChuan(qingQiuTi, 'guanLianId', 'guan_lian_id')) || beiJuBaoZheId
+  if (Array.from(guanLianLeiXing).length > 20 || Array.from(guanLianId).length > 64) {
+    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  }
   try {
     const muBiao = await 数据库.query(`SELECT "ID" FROM "用户" WHERE "ID" = $1 LIMIT 1`, [beiJuBaoZheId])
     if (!muBiao.rows.length) return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('tongYong', 'ziYuanBuCunZai'))

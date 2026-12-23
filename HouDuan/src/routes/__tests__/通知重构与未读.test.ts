@@ -515,6 +515,7 @@ import 好友路由 from '../好友'
 import { gengXinFanKuiZhuangTai } from '../../services/意见反馈'
 import { 发出角色事件即发 } from '../../socket/事件出口'
 import { 初始化聊天Socket } from '../../socket/聊天'
+import { guiYiHuaJiaoSeBiaoShi } from '../../services/公开编号'
 
 function 建应用(luYou: express.Router, qianZhui: string, dangQian用户 = 我) {
   const 应用 = express()
@@ -1074,6 +1075,36 @@ describe('socket 当前会话记录与账号安全类型', () => {
     乙.处理表.get('disconnect')?.()
     await new Promise((jie) => setTimeout(jie, 0))
     expect(标记.get(`dang_qian_ai_hui_hua:${我}`)).toBeUndefined()
+  })
+
+  it('离开聊天等待编号解析期间同角色重进，迟到的离开不摘除归属', async () => {
+    const 标记 = new Map<string, string>()
+    redis桩.get.mockImplementation(async (jian: string) => 标记.get(jian) ?? null)
+    redis桩.set.mockImplementation(async (jian: string, zhi: string) => {
+      标记.set(jian, zhi)
+      return 'OK'
+    })
+    redis桩.del.mockImplementation(async (jian: string) => (标记.delete(jian) ? 1 : 0))
+    const { io, 连接 } = 造假io()
+    初始化聊天Socket(io as never)
+    const 甲 = 造假socket(我)
+    连接(甲.socket)
+    await 甲.处理表.get('加入聊天')?.(角色A)
+    expect(标记.get(`dang_qian_ai_hui_hua:${我}`)).toBe(角色A)
+
+    let 放行离开!: (zhi: string) => void
+    const 离开等待 = new Promise<string>((jie) => {
+      放行离开 = jie
+    })
+    vi.mocked(guiYiHuaJiaoSeBiaoShi).mockImplementationOnce(() => 离开等待)
+    const 离开任务 = 甲.处理表.get('离开聊天')?.('JS0000000000000001')
+    await new Promise((jie) => setTimeout(jie, 0))
+    await 甲.处理表.get('加入聊天')?.(角色A)
+    expect(标记.get(`dang_qian_ai_hui_hua:${我}`)).toBe(角色A)
+    放行离开(角色A)
+    await 离开任务
+    await new Promise((jie) => setTimeout(jie, 0))
+    expect(标记.get(`dang_qian_ai_hui_hua:${我}`)).toBe(角色A)
   })
 
   it('账号封禁通知标记为账号安全类型', () => {

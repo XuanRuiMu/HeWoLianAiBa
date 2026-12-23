@@ -951,32 +951,10 @@ onBeforeUnmount(() => {
   color: rgba(255, 255, 255, 0.78);
   font-size: 14px;
   text-align: center;
-  background: linear-gradient(180deg, #050814 0%, #0b1028 34%, #191036 66%, #221040 100%);
+  background: linear-gradient(180deg, #070b1f 0%, #101a3d 34%, #2b2459 62%, #5a3a73 84%, #8a4a76 100%);
 }
 
 .cao-di-jiang-ji {
-  --jiang-ji-shuo-xing-zhouqi: calc(11s);
-  --jiang-ji-shuo-xing-yanchi: calc(-4s);
-  --jiang-ji-liu-xing-zhouqi: calc(14s);
-  --jiang-ji-liu-xing-yanchi: calc(6s);
-  --jiang-ji-ji-guang-san-zhouqi: calc(30s);
-  --jiang-ji-ji-guang-san-yanchi: calc(-11s);
-  --jiang-ji-fu-guang-zhouqi: calc(22s);
-  --jiang-ji-fu-guang-yanchi: calc(-6s);
-  --jiang-ji-fu-guang-yanchi-er: calc(-15s);
-  --jiang-ji-ri-guang-zhouqi: calc(16s);
-  --jiang-ji-ri-guang-yanchi: calc(-5s);
-  --jiang-ji-yun-yi-zhouqi: calc(52s);
-  --jiang-ji-yun-yi-yanchi: calc(-8s);
-  --jiang-ji-yun-er-zhouqi: calc(44s);
-  --jiang-ji-yun-er-yanchi: calc(-20s);
-  --jiang-ji-yun-san-zhouqi: calc(60s);
-  --jiang-ji-yun-san-yanchi: calc(-32s);
-  --jiang-ji-hua-ban-zhouqi: calc(24s);
-  --jiang-ji-hua-ban-yanchi: calc(-7s);
-  --jiang-ji-hua-ban-yanchi-er: calc(-16s);
-  --jiang-ji-wu-qi-zhouqi: calc(18s);
-  --jiang-ji-wu-qi-yanchi: calc(-6s);
   position: fixed;
   inset: 0;
   z-index: 0;

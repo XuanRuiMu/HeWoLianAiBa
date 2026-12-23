@@ -24,10 +24,6 @@ defineProps<{
 
 <style scoped>
 .zhu-ye-fenwei-zhao {
-  --fenwei-piao-zhouqi: calc(22s);
-  --fenwei-piao-yanchi: calc(-6s);
-  --fenwei-piao-yanchi-er: calc(-15s);
-  --fenwei-piao-yanchi-san: calc(-11s);
   position: fixed;
   inset: 0;
   z-index: 0;

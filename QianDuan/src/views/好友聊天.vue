@@ -297,6 +297,7 @@ import { huoQuFanYi } from '@/config/翻译表'
 import { 使用用户仓库 } from '@/stores/用户'
 import { 使用会话标题仓库 } from '@/stores/会话标题'
 import { 使用好友仓库, gouJianHaoYouXiaoXi } from '@/stores/好友'
+import { 使用通知仓库 } from '@/stores/通知'
 import { 使用用户设置仓库 } from '@/stores/用户设置'
 import { use页面就绪 } from '@/composables/use页面就绪'
 import {
@@ -391,6 +392,7 @@ const 用户仓库 = 使用用户仓库()
 const 设置仓库 = 使用用户设置仓库()
 const 会话标题 = 使用会话标题仓库()
 const 好友仓库 = 使用好友仓库()
+const 通知仓库 = 使用通知仓库()
 const haoYouId = String(route.params.haoYouId || '')
 const woDeId = 用户仓库.dangQianYongHu?.id || ''
 const xiaoXiLieBiao = ref<HaoYouXiaoXi[]>([])
@@ -551,6 +553,7 @@ async function shuaXin(shouCi = false): Promise<boolean> {
       }
       try {
         await biaoJiHaoYouYiDu(haoYouId)
+        通知仓库.shuaXinTongZhiBiao()
       } catch {
         /* 已读回执失败不打断消息展示 */
       }
@@ -579,7 +582,9 @@ watch(
     weiDuXinShu.value = 0
     好友仓库.qingChuHaoYouWeiDu(haoYouId)
     gunDongDaoDiBu()
-    void biaoJiHaoYouYiDu(haoYouId).catch(() => undefined)
+    void biaoJiHaoYouYiDu(haoYouId)
+      .then(() => 通知仓库.shuaXinTongZhiBiao())
+      .catch(() => undefined)
   },
 )
 

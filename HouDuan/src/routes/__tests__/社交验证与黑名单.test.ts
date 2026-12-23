@@ -82,6 +82,7 @@ function 初始状态(): 假库状态 {
 
 let 库: 假库状态 = 初始状态()
 let 当前用户 = 我
+let 模拟并发插入 = false
 
 function 规整(sql: unknown): string {
   return String(sql).replace(/\s+/g, ' ').trim()
@@ -225,6 +226,19 @@ function 处理查询(yuanSql: unknown, canShu: unknown[] = []): { rows: Record<
     return { rows: 命中 ? [{ ID: 命中.ID }] : [], rowCount: 命中 ? 1 : 0 }
   }
   if (sql.includes('INSERT INTO "好友申请" ("申请者ID", "接收者ID", "状态") VALUES ($1, $2, $3) RETURNING "ID"')) {
+    if (模拟并发插入) {
+      模拟并发插入 = false
+      const 并发 = { ID: 新ID(), 申请者ID: String(p[0]), 接收者ID: String(p[1]), 状态: 'rejected', 创建时间: new Date().toISOString(), 更新时间: new Date().toISOString() }
+      库.好友申请.push(并发)
+      const 错 = new Error('duplicate key value violates unique constraint') as Error & { code: string }
+      错.code = '23505'
+      throw 错
+    }
+    if (库.好友申请.some((a) => a.申请者ID === p[0] && a.接收者ID === p[1])) {
+      const 错 = new Error('duplicate key value violates unique constraint') as Error & { code: string }
+      错.code = '23505'
+      throw 错
+    }
     const 新 = { ID: 新ID(), 申请者ID: String(p[0]), 接收者ID: String(p[1]), 状态: String(p[2]), 创建时间: new Date().toISOString(), 更新时间: new Date().toISOString() }
     库.好友申请.push(新)
     return { rows: [{ ID: 新.ID }], rowCount: 1 }
@@ -273,7 +287,7 @@ function 处理查询(yuanSql: unknown, canShu: unknown[] = []): { rows: Record<
   }
   if (sql.includes('SELECT a."ID", a."接收者ID", a."状态", a."创建时间"')) {
     const 行 = 库.好友申请
-      .filter((a) => a.申请者ID === p[0] && a.状态 === 'pending' && 取验证(a.ID).验证状态 !== 'dai_yan_zheng')
+      .filter((a) => a.申请者ID === p[0] && a.状态 === 'pending')
       .map((a) => {
         const u = 找用户(a.接收者ID)
         const v = 取验证(a.ID)
@@ -480,6 +494,7 @@ vi.mock('../../services/好友媒体', () => ({
 import haoYouLuYou from '../好友'
 import ziLiaoLuYou from '../资料'
 import yongHuSheZhiLuYou from '../用户设置'
+import { 清理注销项目数据 } from '../../services/注销项目数据'
 
 function 建应用() {
   const 应用 = express()
@@ -511,6 +526,7 @@ function 设好友(a: string, b: string, 状态 = 'accepted'): string {
 beforeEach(() => {
   库 = 初始状态()
   当前用户 = 我
+  模拟并发插入 = false
   数据库桩.query.mockReset()
   数据库桩.connect.mockReset()
   通知桩.chuangJianTongZhi.mockClear()
@@ -611,6 +627,51 @@ describe('加好友验证三种模式', () => {
     const 收到 = await request(建应用()).get(路径('好友/申请/收到的'))
     expect(收到.body.shu_ju.lie_biao[0].yan_zheng_xiao_xi).toBe('我是我我')
     expect(收到.body.shu_ju.lie_biao[0].yan_zheng_fang_shi).toBe('yan_zheng_xiao_xi')
+  })
+
+  it('50 字昵称默认验证消息按码点截断到 50，申请返回 200', async () => {
+    找用户(我)!.昵称 = '字'.repeat(50)
+    const 响应 = await request(建应用()).post(路径('好友/申请')).send({ jieShouZheId: 对方 })
+    expect(响应.status).toBe(200)
+    expect(响应.body.shu_ju.jie_guo).toBe('yi_fa_song')
+    const 消息 = 取验证(库.好友申请[0].ID).验证消息
+    expect(Array.from(消息)).toHaveLength(50)
+    expect(消息).toBe(Array.from('我是' + '字'.repeat(50)).slice(0, 50).join(''))
+  })
+
+  it('验证消息清洗控制字符后落库，含 NUL 不报 500', async () => {
+    const 响应 = await request(建应用()).post(路径('好友/申请')).send({ jieShouZheId: 对方, yanZhengXiaoXi: '你好\u0000世界\u0007' })
+    expect(响应.status).toBe(200)
+    expect(响应.body.shu_ju.jie_guo).toBe('yi_fa_song')
+    const 消息 = 取验证(库.好友申请[0].ID).验证消息
+    expect(消息).toBe('你好世界')
+    expect(/[\u0000-\u0008\u000B-\u001F\u007F]/.test(消息)).toBe(false)
+  })
+
+  it('并发重复申请撞唯一约束（23505）后重查并更新，不返回 500', async () => {
+    模拟并发插入 = true
+    const 响应 = await request(建应用()).post(路径('好友/申请')).send({ jieShouZheId: 对方, yanZhengXiaoXi: '并发申请' })
+    expect(响应.status).toBe(200)
+    expect(响应.body.shu_ju.jie_guo).toBe('yi_fa_song')
+    expect(库.好友申请).toHaveLength(1)
+    expect(库.好友申请[0].状态).toBe('pending')
+    expect(取验证(库.好友申请[0].ID).验证消息).toBe('并发申请')
+  })
+
+  it('问题验证首次答错后发出的列表保留待重试项，收到的列表仍隐藏', async () => {
+    库.社交设置.set(对方, { 可被搜索: true, 加好友方式: 'wen_ti_yan_zheng', 验证问题: '我最喜欢的颜色？', 验证答案: '蓝色' })
+    await request(建应用()).post(路径('好友/申请')).send({ jieShouZheId: 对方, yanZhengDaAn: '红色' })
+    const 发出 = await request(建应用()).get(路径('好友/申请/发出的'))
+    expect(发出.status).toBe(200)
+    expect(发出.body.shu_ju.lie_biao).toHaveLength(1)
+    expect(发出.body.shu_ju.lie_biao[0]).toMatchObject({
+      jie_shou_zhe_id: 对方,
+      yan_zheng_fang_shi: 'wen_ti_yan_zheng',
+      yan_zheng_zhuang_tai: 'dai_yan_zheng',
+    })
+    当前用户 = 对方
+    const 收到 = await request(建应用()).get(路径('好友/申请/收到的'))
+    expect(收到.body.shu_ju.lie_biao).toEqual([])
   })
 
   it('验证消息选填并保存，超过 50 字返回 400 与专属错误码', async () => {
@@ -761,6 +822,14 @@ describe('隐私设置：可被搜索 + 加好友方式 + 验证问题与答案'
     expect(响应.body.shu_ju.gong_kai_bian_hao).toBe('YHAAAAAAAAAAAAAAAA')
   })
 
+  it('公开账号=false 且无隐私行时 GET 返回 ke_bei_sou_suo=false', async () => {
+    库.公开设置.set(我, { 公开账号: false, 公开手机号: false, 公开邮箱: false })
+    const 响应 = await request(建应用()).get(路径('用户设置'))
+    expect(响应.status).toBe(200)
+    expect(响应.body.shu_ju.gong_kai_zhang_hao).toBe(false)
+    expect(响应.body.shu_ju.ke_bei_sou_suo).toBe(false)
+  })
+
   it('PUT /隐私 保存新字段并校验：问题验证必填问题与答案、≤50 字、枚举合法', async () => {
     const 应用 = 建应用()
     const 缺题 = await request(应用).put(路径('用户设置/隐私')).send({ jiaHaoYouFangShi: 'wen_ti_yan_zheng' })
@@ -789,6 +858,25 @@ describe('隐私设置：可被搜索 + 加好友方式 + 验证问题与答案'
   })
 })
 
+describe('注销清账：好友申请验证', () => {
+  it('清理注销项目数据删除该用户相关好友申请验证行', async () => {
+    const 执行: Array<{ sql: string; canShu: unknown[] }> = []
+    const 客户端 = {
+      query: async (sql: unknown, canShu?: unknown[]) => {
+        const 文 = 规整(sql)
+        执行.push({ sql: 文, canShu: canShu ?? [] })
+        if (文.includes('to_regclass')) return { rows: [{ 存在: true }], rowCount: 1 }
+        return { rows: [], rowCount: 0 }
+      },
+    }
+    await 清理注销项目数据(客户端 as never, 我)
+    const 删验证 = 执行.find((项) => 项.sql.includes('DELETE FROM "好友申请验证"'))
+    expect(删验证).toBeDefined()
+    expect(删验证?.sql).toContain('SELECT "ID" FROM "好友申请" WHERE "申请者ID" = $1 OR "接收者ID" = $1')
+    expect(删验证?.canShu).toEqual([我])
+  })
+})
+
 describe('资料：名片扩展字段与举报 API', () => {
   it('名片返回拉黑状态、加好友方式与验证问题，id 仍为 UUID', async () => {
     库.社交设置.set(对方, { 可被搜索: true, 加好友方式: 'wen_ti_yan_zheng', 验证问题: '暗号？', 验证答案: '芝麻' })
@@ -800,6 +888,28 @@ describe('资料：名片扩展字段与举报 API', () => {
     expect(响应.body.shu_ju.jia_hao_you_fang_shi).toBe('wen_ti_yan_zheng')
     expect(响应.body.shu_ju.yan_zheng_wen_ti).toBe('暗号？')
     expect(JSON.stringify(响应.body)).not.toContain('芝麻')
+  })
+
+  it('名片：生成 AI 编号返回 200 WEI_ZHAO_DAO，其余非法非 UUID 仍 400', async () => {
+    const 生成编号 = await request(建应用()).get(路径('资料/名片/JS0123456789ABCDEF'))
+    expect(生成编号.status).toBe(200)
+    expect(生成编号.body.cheng_gong).toBe(false)
+    expect(生成编号.body.cuo_wu_ma).toBe('WEI_ZHAO_DAO')
+    const 非法 = await request(建应用()).get(路径('资料/名片/not-a-valid-id'))
+    expect(非法.status).toBe(400)
+  })
+
+  it('举报关联类型与关联 ID 清洗控制字符并校验码点长度，超长 400', async () => {
+    const 应用 = 建应用()
+    const 类型超长 = await request(应用).post(路径('资料/举报')).send({ beiJuBaoZheId: 对方, yuanYin: 'zha_pian', guanLianLeiXing: 'a'.repeat(21) })
+    expect(类型超长.status).toBe(400)
+    expect(类型超长.body.cuo_wu_ma).toBe('REQUEST_PARAMETER_INVALID')
+    const ID超长 = await request(应用).post(路径('资料/举报')).send({ beiJuBaoZheId: 对方, yuanYin: 'zha_pian', guanLianId: 'b'.repeat(65) })
+    expect(ID超长.status).toBe(400)
+    expect(库.举报记录).toHaveLength(0)
+    const 清洗 = await request(应用).post(路径('资料/举报')).send({ beiJuBaoZheId: 对方, yuanYin: 'zha_pian', guanLianLeiXing: 'yong\u0000_hu', guanLianId: 'id\u0007-1' })
+    expect(清洗.status).toBe(200)
+    expect(库.举报记录[0]).toMatchObject({ 关联类型: 'yong_hu', 关联ID: 'id-1' })
   })
 
   it('举报成功写举报记录与审计日志，重复 pending 去重', async () => {

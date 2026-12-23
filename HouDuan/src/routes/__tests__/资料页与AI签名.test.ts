@@ -437,6 +437,7 @@ import {
   shengChengAiQianMing,
   shengChengJiaoSe,
   baoCunJiaoSe,
+  anIdChaJiaoSeXiangQing,
 } from '../../services/角色生成'
 import {
   shengChengAiBianHao,
@@ -686,5 +687,34 @@ describe('GET /角色/详情/:jiaoSeId 所有者读取含 AI 签名与公开开�
     expect(响应.status).toBe(200)
     expect(响应.body.shu_ju.jiao_se.qian_ming).toBe('把心事写进风里。')
     expect(响应.body.shu_ju.jiao_se.qian_ming_gong_kai).toBe(true)
+  })
+})
+
+describe('无 MBTI 历史角色：刷新重建默认空串', () => {
+  it('anIdChaJiaoSeXiangQing 对 MBTI 与预设类型均 NULL 返回空串', async () => {
+    库.角色[0].MBTI = null as never
+    库.角色[0].预设类型 = null as never
+    const 详情 = await anIdChaJiaoSeXiangQing(角色甲)
+    expect(详情?.mbti_lei_xing).toBe('')
+    expect(详情?.yu_she_lei_xing).toBe('')
+  })
+
+  it('角色详情接口返回空串 mbti_lei_xing，与实时结算「未知」口径一致', async () => {
+    库.角色[0].MBTI = null as never
+    库.角色[0].预设类型 = null as never
+    库.AI资料卡.delete(角色甲)
+    const 响应 = await request(建应用()).get(路径(`角色/详情/${角色甲}`))
+    expect(响应.status).toBe(200)
+    expect(响应.body.shu_ju.jiao_se.mbti_lei_xing).toBe('')
+    expect(响应.body.shu_ju.jiao_se.qian_ming).toBeNull()
+  })
+})
+
+describe('GET /资料/对象/:jiaoSeId 年龄为空返回 null', () => {
+  it('年龄 NULL 时 nian_ling 为 null 而非 0', async () => {
+    库.角色[0].年龄 = null as never
+    const 响应 = await request(建应用()).get(路径(`资料/对象/${角色甲}`))
+    expect(响应.status).toBe(200)
+    expect(响应.body.shu_ju.nian_ling).toBeNull()
   })
 })

@@ -11,6 +11,7 @@ import type { RenZhengQingQiu } from '../middleware/认证'
 import { 数据库 } from '../数据库'
 import { huoQuIo } from '../socket/io'
 import { yanZhengUUID } from '../utils/验证'
+import { 清洗玩家文本 } from '../utils/控制字符'
 import { ShenHeFuWuBuKeYongJian, YunXuXiaoXiLeiXing, guiYiHuaShangChuanShiChang, shiHaoYouShangChuanLeiBie } from '../config/媒体配置'
 import { qianMingTouXiangChuCan } from '../services/媒体存储'
 import { liuShiBaoCunMeiTi, MeiTiCunChuCuoWu, shengChengQianMingURL } from '../services/媒体存储'
@@ -72,7 +73,8 @@ function shiFouDaAnZhengQue(tiGong: string, zhengQue: string): boolean {
 
 function moRenYanZhengXiaoXi(ming: string): string {
   const qing = ming.trim()
-  return qing ? `我是${qing}` : '我是'
+  const quan = Array.from(qing ? `我是${qing}` : '我是')
+  return quan.slice(0, YanZhengXiaoXiZuiDaZiFu).join('')
 }
 
 async function duQuYongHuMingCheng(yongHuId: string): Promise<string> {
@@ -108,12 +110,26 @@ async function xieRuShenQing(
       [shenQingId, 状态],
     )
   } else {
-    const chaRu = await 数据库.query(
-      `INSERT INTO "好友申请" ("申请者ID", "接收者ID", "状态") VALUES ($1, $2, $3) RETURNING "ID"`,
-      [shenQingZheId, jieShouZheId, 状态],
-    )
-    if (!chaRu.rows.length) return ''
-    shenQingId = String(chaRu.rows[0]['ID'])
+    try {
+      const chaRu = await 数据库.query(
+        `INSERT INTO "好友申请" ("申请者ID", "接收者ID", "状态") VALUES ($1, $2, $3) RETURNING "ID"`,
+        [shenQingZheId, jieShouZheId, 状态],
+      )
+      if (!chaRu.rows.length) return ''
+      shenQingId = String(chaRu.rows[0]['ID'])
+    } catch (cuoWu) {
+      if ((cuoWu as { code?: string }).code !== '23505') throw cuoWu
+      const chongCha = await 数据库.query(
+        `SELECT "ID" FROM "好友申请" WHERE "申请者ID" = $1 AND "接收者ID" = $2 LIMIT 1`,
+        [shenQingZheId, jieShouZheId],
+      )
+      if (!chongCha.rows.length) return ''
+      shenQingId = String(chongCha.rows[0]['ID'])
+      await 数据库.query(
+        `UPDATE "好友申请" SET "状态" = $2, "更新时间" = NOW() WHERE "ID" = $1`,
+        [shenQingId, 状态],
+      )
+    }
   }
   await 数据库.query(
     `INSERT INTO "好友申请验证" ("申请ID", "验证消息", "验证方式", "验证状态", "答错次数", "更新时间")
@@ -237,7 +253,7 @@ luYou.post('/申请', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
   const jieShouZheId = huoQuZiFuChuan(qingQiuTi, 'jieShouZheId') || huoQuZiFuChuan(qingQiuTi, 'jie_shou_zhe_id')
   if (!yanZhengUUID(jieShouZheId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   if (jieShouZheId === yongHu.用户ID) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('haoYou', 'buNengTianJiaZiJi'))
-  const yuanYanZhengXiaoXi = (huoQuZiFuChuan(qingQiuTi, 'yanZhengXiaoXi') || huoQuZiFuChuan(qingQiuTi, 'yan_zheng_xiao_xi')).trim()
+  const yuanYanZhengXiaoXi = 清洗玩家文本(huoQuZiFuChuan(qingQiuTi, 'yanZhengXiaoXi') || huoQuZiFuChuan(qingQiuTi, 'yan_zheng_xiao_xi'))
   const yuanYanZhengDaAn = (huoQuZiFuChuan(qingQiuTi, 'yanZhengDaAn') || huoQuZiFuChuan(qingQiuTi, 'yan_zheng_da_an')).trim()
   try {
     const muBiao = await 数据库.query(`SELECT "ID" FROM "用户" WHERE "ID" = $1 LIMIT 1`, [jieShouZheId])
@@ -370,7 +386,7 @@ luYou.get('/申请/发出的', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu,
               COALESCE(v."验证状态", 'wu') AS "验证状态"
        FROM "好友申请" a JOIN "用户" u ON u."ID" = a."接收者ID"
        LEFT JOIN "好友申请验证" v ON v."申请ID" = a."ID"
-       WHERE a."申请者ID" = $1 AND a."状态" = 'pending' AND COALESCE(v."验证状态", 'wu') <> 'dai_yan_zheng'
+       WHERE a."申请者ID" = $1 AND a."状态" = 'pending'
        ORDER BY a."创建时间" DESC LIMIT 50`,
       [yongHu.用户ID],
     )

@@ -5,9 +5,15 @@ import { nextTick } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import type { 用户 } from '@/types/类型定义'
 
+const 路由桩 = vi.hoisted(() => ({
+  push: vi.fn(async () => undefined),
+  replace: vi.fn(async () => undefined),
+  back: vi.fn(),
+}))
+
 vi.mock('vue-router', () => ({
   useRoute: () => ({ name: 'haoYou', hash: '', params: {} }),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => 路由桩,
   onBeforeRouteLeave: () => undefined,
   createWebHistory: () => ({}),
   createRouter: () => ({
@@ -124,6 +130,7 @@ import 用户资料卡 from '@/components/用户资料卡.vue'
 import {
   baoCunYinSiSheZhi,
   faSongHaoYouShenQing,
+  huoQuFaChuShenQing,
   huoQuHaoYouLieBiao,
   huoQuHeiMingDan,
   huoQuShouDaoShenQing,
@@ -208,6 +215,9 @@ function 找按钮(包: ReturnType<typeof mount>, 文案: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  路由桩.push.mockClear()
+  路由桩.replace.mockClear()
+  路由桩.back.mockClear()
   vi.mocked(souSuoHaoYou).mockResolvedValue([])
   vi.mocked(huoQuShouDaoShenQing).mockResolvedValue([])
   vi.mocked(huoQuHeiMingDan).mockResolvedValue([])
@@ -245,6 +255,8 @@ describe('翻译表新增键与文案门禁', () => {
       ['haoYou', 'wenTiYanZhengBiaoTi'],
       ['haoYou', 'yanZhengDaAnZhanWei'],
       ['haoYou', 'yanZhengDaAnCuoWuHaiKeChongShi'],
+      ['haoYou', 'yanZhengDaiChongShi'],
+      ['haoYou', 'chongShi'],
       ['haoYou', 'yiZhuanRenGong'],
       ['haoYou', 'yiTianJiaWeiHaoYou'],
       ['haoYou', 'laHei'],
@@ -325,7 +337,7 @@ describe('好友列表：搜索加好友三种验证模式与验证消息展示'
     expect(包.text()).toContain(huoQuFanYi('haoYou', 'shenQingYiFaSong'))
   })
 
-  it('无需验证模式：点击添加好友直接通过并刷新好友列表', async () => {
+  it('无需验证模式：点击添加好友直接通过并刷新好友列表，搜索结果按钮变为已是好友', async () => {
     vi.mocked(souSuoHaoYou).mockResolvedValue([
       { id: 对方ID, yong_hu_ming: 'duifang', ni_cheng: '对方', tou_xiang: null, qian_ming: null, shou_ji_hao: '139****0002', shi_hao_you: false, jia_hao_you_fang_shi: 'wu_xu_yan_zheng', yan_zheng_wen_ti: '' },
     ])
@@ -334,10 +346,15 @@ describe('好友列表：搜索加好友三种验证模式与验证消息展示'
     await 包.get('[data-testid="hao-you-sou-suo"]').setValue('duifang')
     await 包.get('.quan-zhan-anniu').trigger('click')
     await flushPromises()
-    await 包.get('[data-testid="tian-jia-hao-you-anniu"]').trigger('click')
+    const 按钮 = 包.get('[data-testid="tian-jia-hao-you-anniu"]')
+    expect(按钮.text()).toBe(huoQuFanYi('haoYou', 'tianJiaHaoYou'))
+    await 按钮.trigger('click')
     await flushPromises()
     expect(faSongHaoYouShenQing).toHaveBeenCalledWith(对方ID, {})
     expect(包.text()).toContain(huoQuFanYi('haoYou', 'yiTianJiaWeiHaoYou'))
+    const 新按钮 = 包.get('[data-testid="tian-jia-hao-you-anniu"]')
+    expect(新按钮.text()).toBe(huoQuFanYi('haoYou', 'yiShiHaoYou'))
+    expect(新按钮.attributes('disabled')).toBeDefined()
   })
 
   it('问题验证：展示问题，答错提示可重试 1 次，再答对提示已添加', async () => {
@@ -363,6 +380,25 @@ describe('好友列表：搜索加好友三种验证模式与验证消息展示'
     await 找按钮(包, huoQuFanYi('haoYou', 'tiJiaoYanZheng')).trigger('click')
     await flushPromises()
     expect(包.text()).toContain(huoQuFanYi('haoYou', 'yiTianJiaWeiHaoYou'))
+    const 结果按钮 = 包.get('[data-testid="tian-jia-hao-you-anniu"]')
+    expect(结果按钮.text()).toBe(huoQuFanYi('haoYou', 'yiShiHaoYou'))
+    expect(结果按钮.attributes('disabled')).toBeDefined()
+  })
+
+  it('发出的申请处于待重试态时展示提示与重试按钮，点击重试跳转对象资料页', async () => {
+    vi.mocked(huoQuFaChuShenQing).mockResolvedValue([
+      { id: 'sq-1', jie_shou_zhe_id: 对方ID, zhuang_tai: 'pending', yong_hu_ming: 'duifang', ni_cheng: '对方', tou_xiang: null, chuang_jian_shi_jian: '2026-12-22T00:00:00Z', yan_zheng_xiao_xi: '', yan_zheng_fang_shi: 'wen_ti_yan_zheng', yan_zheng_zhuang_tai: 'dai_yan_zheng' },
+      { id: 'sq-2', jie_shou_zhe_id: '33333333-3333-4333-8333-333333333333', zhuang_tai: 'pending', yong_hu_ming: 'disanren', ni_cheng: '第三人', tou_xiang: null, chuang_jian_shi_jian: '2026-12-22T00:00:00Z', yan_zheng_xiao_xi: '我是小王', yan_zheng_fang_shi: 'yan_zheng_xiao_xi', yan_zheng_zhuang_tai: 'wu' },
+    ])
+    const 包 = await 挂载好友列表()
+    await 包.get('[data-testid="hao-you-xin-de-peng-you"]').trigger('click')
+    await flushPromises()
+    expect(包.text()).toContain(huoQuFanYi('haoYou', 'yanZhengDaiChongShi'))
+    expect(包.text()).toContain(huoQuFanYi('haoYou', 'yiFaSongDengDai'))
+    const 重试 = 包.get('[data-testid="fa-chu-chong-shi"]')
+    expect(重试.text()).toBe(huoQuFanYi('haoYou', 'chongShi'))
+    await 重试.trigger('click')
+    expect(路由桩.push).toHaveBeenCalledWith(`/dui-xiang-xin-xi/${对方ID}`)
   })
 
   it('收到的申请展示验证消息与问题验证待人工标记', async () => {

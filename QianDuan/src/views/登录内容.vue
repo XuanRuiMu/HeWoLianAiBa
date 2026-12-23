@@ -390,11 +390,11 @@
                 />
                 <span class="xieyi-wenben"
                   >{{ huoQuFanYi('renZheng', 'yiYueDu')
-                  }}<a class="xieyi-lianjie" @click.prevent="daKaiXieYi('yongHuXieYi')">{{
+                  }}<a class="xieyi-lianjie" href="#" @click.prevent="daKaiXieYi('yongHuXieYi')">{{
                     huoQuFanYi('renZheng', 'yongHuXieYi')
                   }}</a
                   >{{ huoQuFanYi('renZheng', 'he')
-                  }}<a class="xieyi-lianjie" @click.prevent="daKaiXieYi('yinSiZhengCe')">{{
+                  }}<a class="xieyi-lianjie" href="#" @click.prevent="daKaiXieYi('yinSiZhengCe')">{{
                     huoQuFanYi('renZheng', 'yinSiZhengCe')
                   }}</a></span
                 >

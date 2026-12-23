@@ -302,8 +302,20 @@
           </button>
           <span class="jie-guo-wen-zi">
             <span class="jie-guo-ming">{{ shenQing.ni_cheng || shenQing.yong_hu_ming || huoQuFanYi('haoYou', 'weiMingMing') }}</span>
-            <span class="jie-guo-fu">{{ huoQuFanYi('haoYou', 'yiFaSongDengDai') }}</span>
+            <span v-if="shenQing.yan_zheng_zhuang_tai === 'dai_yan_zheng'" class="jie-guo-fu shen-qing-dai-chongshi" data-testid="fa-chu-dai-chongshi">
+              {{ huoQuFanYi('haoYou', 'yanZhengDaiChongShi') }}
+            </span>
+            <span v-else class="jie-guo-fu">{{ huoQuFanYi('haoYou', 'yiFaSongDengDai') }}</span>
           </span>
+          <button
+            v-if="shenQing.yan_zheng_zhuang_tai === 'dai_yan_zheng'"
+            class="ci-anniu"
+            type="button"
+            data-testid="fa-chu-chong-shi"
+            @click="chongShiWenTiYanZheng(shenQing)"
+          >
+            {{ huoQuFanYi('haoYou', 'chongShi') }}
+          </button>
         </li>
       </TransitionGroup>
     </section>
@@ -884,6 +896,7 @@ import {
   juJueHaoYouShenQing,
   shanChuHaoYou,
   type HaoYouShenQingJieGuo,
+  type HaoYouShenQingXiang,
   type HaoYouSouSuoXiang,
   type HaoYouXiang,
   type JiaHaoYouFangShi,
@@ -1539,24 +1552,31 @@ function guanBiJiaHaoYou(): void {
   yanZhengCuoWu.value = ''
 }
 
-async function chuLiShenQingJieGuo(jieGuo: HaoYouShenQingJieGuo): Promise<void> {
+async function chuLiShenQingJieGuo(jieGuo: HaoYouShenQingJieGuo, muBiaoYongHuId?: string): Promise<void> {
   if (jieGuo.jie_guo === 'da_an_cuo_wu') {
     yanZhengCuoWu.value = huoQuFanYi('haoYou', 'yanZhengDaAnCuoWuHaiKeChongShi')
+    await haoYouCangKu.shuaXinShenQing()
     return
   }
   jiaHaoYouDuiXiang.value = null
   yanZhengCuoWu.value = ''
   if (jieGuo.jie_guo === 'zi_dong_tong_guo') {
     caoZuoTiShi.value = huoQuFanYi('haoYou', 'yiTianJiaWeiHaoYou')
+    if (muBiaoYongHuId) {
+      const xiang = souSuoJieGuo.value.find((yongHu) => yongHu.id === muBiaoYongHuId)
+      if (xiang) xiang.shi_hao_you = true
+    }
     await haoYouCangKu.shuaXinHaoYou()
     await gaiLan.jiaZai(haoYouCangKu.haoYouLieBiao)
     return
   }
   if (jieGuo.jie_guo === 'dai_ren_gong') {
     caoZuoTiShi.value = huoQuFanYi('haoYou', 'yiZhuanRenGong')
+    await haoYouCangKu.shuaXinShenQing()
     return
   }
   caoZuoTiShi.value = huoQuFanYi('haoYou', 'shenQingYiFaSong')
+  await haoYouCangKu.shuaXinShenQing()
 }
 
 async function zhiJieTianJia(yongHuId: string): Promise<void> {
@@ -1566,7 +1586,7 @@ async function zhiJieTianJia(yongHuId: string): Promise<void> {
   qingLi()
   try {
     const jieGuo = await faSongHaoYouShenQing(yongHuId, {})
-    await chuLiShenQingJieGuo(jieGuo)
+    await chuLiShenQingJieGuo(jieGuo, yongHuId)
   } catch (cuoWu: unknown) {
     jieShouQianTai(cuoWu, () => zhiJieTianJia(yongHuId))
   } finally {
@@ -1607,7 +1627,7 @@ async function tiJiaoJiaHaoYou(): Promise<void> {
   yanZhengCuoWu.value = ''
   try {
     const jieGuo = await faSongHaoYouShenQing(duiXiang.id, canShu)
-    await chuLiShenQingJieGuo(jieGuo)
+    await chuLiShenQingJieGuo(jieGuo, duiXiang.id)
   } catch {
     yanZhengCuoWu.value = huoQuFanYi('haoYou', 'yanZhengTiJiaoShiBai')
   } finally {
@@ -1690,6 +1710,12 @@ function jinRuTongZhi(): void {
 
 function daKaiZiLiaoKa(yongHuId: string): void {
   ziLiaoKaYongHuId.value = yongHuId
+}
+
+function chongShiWenTiYanZheng(shenQing: HaoYouShenQingXiang): void {
+  const muBiaoId = shenQing.jie_shou_zhe_id || shenQing.id
+  if (!muBiaoId) return
+  void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(muBiaoId)}`)
 }
 
 function guanBiZiLiaoKa(): void {

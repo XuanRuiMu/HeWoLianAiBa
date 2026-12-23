@@ -32,6 +32,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { CheckboxIndicator, CheckboxRoot } from '@animate-ui/vue/primitives/reka-ui'
+import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 
 const 模型值 = defineModel<boolean>('模型值', { default: false })
 
@@ -54,7 +55,11 @@ const props = withDefaults(
   },
 )
 
-const gouHuaGuoDu = { duration: 0.5, delay: 0, ease: [0, 0, 0.58, 1] as [number, number, number, number] }
+const gouHuaGuoDu = computed(() =>
+  jianShaoDongXiaoGuo()
+    ? { duration: 0 }
+    : { duration: 0.5, delay: 0, ease: [0, 0, 0.58, 1] as [number, number, number, number] },
+)
 
 const gouXuanCiShu = ref(模型值.value ? 1 : 0)
 

@@ -26,6 +26,7 @@ export const 使用通知仓库 = defineStore('通知', () => {
   const pianHaoJiaZaiZhong = ref(false)
   const socketLianJie = ref<Socket | null>(null)
   let jiaZaiDaiCi = 0
+  let shangCiChengGongLeiXing = ''
 
   async function jiaZaiTongZhi(leiXing?: string) {
     const guiYi = leiXing ?? ''
@@ -38,8 +39,10 @@ export const 使用通知仓库 = defineStore('通知', () => {
       weiDuShu.value = shuJu.wei_du_shu
       weiDuFenLei.value = shuJu.wei_du_fen_lei ?? {}
       yiJiaZaiGuo.value = true
+      shangCiChengGongLeiXing = guiYi
     } catch (cuoWu: unknown) {
       if (daiCi !== jiaZaiDaiCi) return
+      dangQianLeiXing.value = shangCiChengGongLeiXing
       throw 归一前台错误(cuoWu)
     }
   }
