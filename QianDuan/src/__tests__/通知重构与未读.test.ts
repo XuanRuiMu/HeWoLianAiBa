@@ -352,6 +352,51 @@ describe('通知仓库：清理未读、偏好与好友消息转发', () => {
     expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, 'haoYouShenQing')
   })
 
+  it('刷新通知徽标保留当前筛选并更新未读计数', async () => {
+    const 仓库 = 使用通知仓库()
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValueOnce({
+      lie_biao: [样例通知[0]],
+      wei_du_shu: 2,
+      wei_du_fen_lei: { haoYouShenQing: 1, fanKuiJieGuo: 1 },
+    })
+    await 仓库.qieHuanLeiXing('haoYouShenQing')
+    expect(仓库.dangQianLeiXing).toBe('haoYouShenQing')
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValueOnce({
+      lie_biao: [样例通知[0]],
+      wei_du_shu: 1,
+      wei_du_fen_lei: { haoYouShenQing: 1 },
+    })
+    仓库.shuaXinTongZhiBiao()
+    await flushPromises()
+    expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, 'haoYouShenQing')
+    expect(仓库.dangQianLeiXing).toBe('haoYouShenQing')
+    expect(仓库.weiDuShu).toBe(1)
+    expect(仓库.weiDuFenLei).toEqual({ haoYouShenQing: 1 })
+    expect(仓库.tongZhiLieBiao.map((x) => x.id)).toEqual(['n-1'])
+  })
+
+  it('无参重载保留当前筛选，切回全部仍重置筛选', async () => {
+    const 仓库 = 使用通知仓库()
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValueOnce({
+      lie_biao: [样例通知[0]],
+      wei_du_shu: 1,
+      wei_du_fen_lei: { haoYouShenQing: 1 },
+    })
+    await 仓库.qieHuanLeiXing('haoYouShenQing')
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValueOnce({
+      lie_biao: [样例通知[0]],
+      wei_du_shu: 1,
+      wei_du_fen_lei: { haoYouShenQing: 1 },
+    })
+    await 仓库.jiaZaiTongZhi()
+    expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, 'haoYouShenQing')
+    expect(仓库.dangQianLeiXing).toBe('haoYouShenQing')
+    await 仓库.qieHuanLeiXing('')
+    expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, undefined)
+    expect(仓库.dangQianLeiXing).toBe('')
+    expect(仓库.tongZhiLieBiao).toHaveLength(4)
+  })
+
   it('通知新 按当前筛选过滤列表，但未读总数与分类计数照常累加', async () => {
     localStorage.setItem('令牌', 'abc')
     const 仓库 = 使用通知仓库()
@@ -456,6 +501,45 @@ describe('通知页面：类型筛选、分组、跳转与三态设置', () => {
     await flushPromises()
     expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, 'qunTuiQun')
     包.unmount()
+  })
+
+  it('设置筛选后好友聊天标已读刷新徽标，返回通知页筛选保持', async () => {
+    const { 包, pinia } = await 挂载通知页()
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValueOnce({
+      lie_biao: [样例通知[0]],
+      wei_du_shu: 2,
+      wei_du_fen_lei: { haoYouShenQing: 1, fanKuiJieGuo: 1 },
+    })
+    await 包.find('[data-testid="leixing-chip-haoYouShenQing"]').trigger('click')
+    await flushPromises()
+    expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, 'haoYouShenQing')
+    expect(包.find('[data-testid="leixing-chip-haoYouShenQing"]').classes()).toContain('leixing-chip--xuan')
+    包.unmount()
+
+    const 通知仓库 = 使用通知仓库()
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValueOnce({
+      lie_biao: [样例通知[0]],
+      wei_du_shu: 1,
+      wei_du_fen_lei: { haoYouShenQing: 1 },
+    })
+    通知仓库.shuaXinTongZhiBiao()
+    await flushPromises()
+    expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, 'haoYouShenQing')
+    expect(通知仓库.dangQianLeiXing).toBe('haoYouShenQing')
+    expect(通知仓库.weiDuShu).toBe(1)
+
+    const 路由 = 造路由()
+    await 路由.push('/tong-zhi')
+    await 路由.isReady()
+    const 返回包 = mount(通知页面, { global: { plugins: [pinia, 路由] } })
+    await flushPromises()
+    const 选中 = 返回包.find('[data-testid="leixing-chip-haoYouShenQing"]')
+    expect(选中.classes()).toContain('leixing-chip--xuan')
+    expect(选中.attributes('aria-selected')).toBe('true')
+    expect(返回包.find('[data-testid="leixing-chip-quanBu"]').classes()).not.toContain('leixing-chip--xuan')
+    expect(返回包.find('[data-testid="tongzhi-xiang-n-1"]').exists()).toBe(true)
+    expect(返回包.find('[data-testid="tongzhi-xiang-n-2"]').exists()).toBe(false)
+    返回包.unmount()
   })
 
   it('按类型分组渲染并显示类型标签', async () => {

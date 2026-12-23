@@ -29,7 +29,7 @@ export const 使用通知仓库 = defineStore('通知', () => {
   let shangCiChengGongLeiXing = ''
 
   async function jiaZaiTongZhi(leiXing?: string) {
-    const guiYi = leiXing ?? ''
+    const guiYi = leiXing === undefined ? dangQianLeiXing.value : leiXing
     dangQianLeiXing.value = guiYi
     const daiCi = ++jiaZaiDaiCi
     try {
@@ -50,7 +50,7 @@ export const 使用通知仓库 = defineStore('通知', () => {
   async function qieHuanLeiXing(leiXing: string) {
     const guiYi = leiXing || ''
     if (dangQianLeiXing.value === guiYi && yiJiaZaiGuo.value) return
-    await jiaZaiTongZhi(guiYi || undefined)
+    await jiaZaiTongZhi(guiYi)
   }
 
   function shuaXinTongZhiBiao() {
