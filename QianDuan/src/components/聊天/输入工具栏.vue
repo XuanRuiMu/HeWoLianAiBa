@@ -9,6 +9,7 @@
         :title="luYinBiaoTi"
         :aria-label="luYinBiaoTi"
         :aria-pressed="luYinHuoyue"
+        data-testid="yuyin-anniu"
         @click="emit('dian-ji-lu-yin')"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -18,6 +19,19 @@
           <line x1="8" y1="23" x2="16" y2="23" />
         </svg>
       </button>
+      <button
+        v-if="xianShiTiJi"
+        type="button"
+        class="tiji-anniu"
+        :class="{ huoyue: tiJiHuoyue }"
+        :title="tiJiBiaoTi"
+        :aria-label="tiJiBiaoTi"
+        :aria-pressed="tiJiHuoyue"
+        data-testid="tiji-anniu"
+        @click="emit('dian-ji-ti-ji')"
+      >
+        <span class="tiji-tubiao" aria-hidden="true">@</span>
+      </button>
       <div class="shuru-zhuti-qu" :class="{ 'yin-cang': luYinDaiJi }">
         <slot />
       </div>
@@ -26,6 +40,7 @@
           type="button"
           class="yuyin-zhunbei-an"
           :aria-pressed="luYinHuoyue"
+          data-testid="yuyin-anzhu"
           @pointerdown="chuLiAnXia"
           @pointermove="chuLiYiDong"
           @pointerup="chuLiSongKai"
@@ -72,6 +87,7 @@
         :title="biaoQingBiaoTi"
         :aria-label="biaoQingBiaoTi"
         :aria-expanded="biaoQingHuoyue"
+        data-testid="biaoqing-anniu"
         @pointerdown.prevent
         @click="emit('dian-ji-biao-qing')"
       >
@@ -87,6 +103,7 @@
         type="button"
         class="fasong-anniu"
         :disabled="!keFaSong"
+        data-testid="fasong-anniu"
         @click="emit('fa-song')"
       >
         {{ faSongWenZi }}
@@ -97,6 +114,7 @@
           type="button"
           class="fasong-anniu shou-ji-fasong-anniu"
           :disabled="!keFaSong"
+          data-testid="fasong-anniu"
           @click="emit('fa-song')"
         >
           {{ faSongWenZi }}
@@ -109,6 +127,7 @@
           :title="gengDuoBiaoTi"
           :aria-label="gengDuoBiaoTi"
           :aria-expanded="gengDuoHuoyue"
+          data-testid="gengduo-anniu"
           @pointerdown.prevent
           @click.stop="emit('dian-ji-geng-duo')"
         >
@@ -126,6 +145,7 @@
         :title="gengDuoBiaoTi"
         :aria-label="gengDuoBiaoTi"
         :aria-expanded="gengDuoHuoyue"
+        data-testid="gengduo-anniu"
         @pointerdown.prevent
         @click.stop="emit('dian-ji-geng-duo')"
       >
@@ -161,6 +181,9 @@ const props = withDefaults(
     keZhanKai?: boolean
     shiShouJi?: boolean
     youNeiRong?: boolean
+    xianShiTiJi?: boolean
+    tiJiHuoyue?: boolean
+    tiJiBiaoTi?: string
   }>(),
   {
     keFaSong: false,
@@ -173,6 +196,9 @@ const props = withDefaults(
     keZhanKai: false,
     shiShouJi: false,
     youNeiRong: false,
+    xianShiTiJi: false,
+    tiJiHuoyue: false,
+    tiJiBiaoTi: '',
   },
 )
 
@@ -203,6 +229,7 @@ const emit = defineEmits<{
   (e: 'quXiao'): void
   (e: 'dian-ji-biao-qing'): void
   (e: 'dian-ji-geng-duo'): void
+  (e: 'dian-ji-ti-ji'): void
   (e: 'fa-song'): void
   (e: 'qie-huan-zhan-kai'): void
 }>()
@@ -288,6 +315,7 @@ function chuLiQuXiao(): void {
 }
 
 .yuyin-anniu,
+.tiji-anniu,
 .biaoqing-anniu,
 .gengduo-plus-anniu {
   position: relative;
@@ -304,6 +332,12 @@ function chuLiQuXiao(): void {
   padding: 0;
 }
 
+.tiji-tubiao {
+  font-size: var(--shuru-tubiao-glyph-chicun);
+  font-weight: 500;
+  line-height: 1;
+}
+
 .yuyin-anniu svg,
 .biaoqing-anniu svg,
 .gengduo-plus-anniu svg {
@@ -312,6 +346,7 @@ function chuLiQuXiao(): void {
 }
 
 .yuyin-anniu::before,
+.tiji-anniu::before,
 .biaoqing-anniu::before,
 .gengduo-plus-anniu::before {
   content: '';
@@ -324,6 +359,7 @@ function chuLiQuXiao(): void {
 }
 
 .yuyin-anniu.huoyue,
+.tiji-anniu.huoyue,
 .biaoqing-anniu.huoyue,
 .gengduo-plus-anniu.huoyue {
   color: var(--zhuse);

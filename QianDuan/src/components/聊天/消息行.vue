@@ -25,6 +25,52 @@
         {{ chongBianWenBen }}
       </button>
     </div>
+    <div v-else-if="xianShiFaSongZhe" class="xiaoxi-neirong-zhu">
+      <p class="xiaoxi-fasongzhe-ming">
+        <span v-if="faSongZheMing" class="xiaoxi-fasongzhe-ming-zi">{{ faSongZheMing }}</span>
+        <span
+          v-for="biaoji in faSongZheBiaoJi"
+          :key="biaoji"
+          class="xiaoxi-jiaose-biaoji"
+        >{{ biaoji }}</span>
+      </p>
+      <div
+        v-if="!wuWaiKe"
+        class="qipao-waike"
+        :class="[waiKeLeiMing, { 'qipao-fasong-zhong': faSongZhong }]"
+      >
+        <slot />
+        <div v-if="faSongZhong || faSongShiBai" class="fasong-zhuangtai" :aria-label="faSongTiShi">
+          <span v-if="faSongZhong" class="fasong-zhuangtai-zhuanquan" />
+          <button
+            v-else
+            type="button"
+            class="fasong-shibai-jiaobiao"
+            :title="faSongTiShi"
+            :aria-label="faSongTiShi"
+            @click.stop="emit('chongXinFaSong')"
+          >
+            !
+          </button>
+        </div>
+      </div>
+      <template v-else>
+        <slot />
+        <div v-if="faSongZhong || faSongShiBai" class="fasong-zhuangtai" :aria-label="faSongTiShi">
+          <span v-if="faSongZhong" class="fasong-zhuangtai-zhuanquan" />
+          <button
+            v-else
+            type="button"
+            class="fasong-shibai-jiaobiao"
+            :title="faSongTiShi"
+            :aria-label="faSongTiShi"
+            @click.stop="emit('chongXinFaSong')"
+          >
+            !
+          </button>
+        </div>
+      </template>
+    </div>
     <template v-else>
       <div
         v-if="!wuWaiKe"
@@ -67,12 +113,13 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import TouXiang from '@/components/头像.vue'
 import { huoQuFanYi } from '@/config/翻译表'
 
 type LeiMing = string | Record<string, boolean> | Array<string | Record<string, boolean>> | undefined
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     shiBenRen?: boolean
     leiMing?: LeiMing
@@ -88,6 +135,8 @@ withDefaults(
     cheHuiWenBen?: string
     keChongBian?: boolean
     keDianJiTouXiang?: boolean
+    faSongZheMing?: string
+    faSongZheBiaoJi?: string[]
   }>(),
   {
     shiBenRen: false,
@@ -104,7 +153,13 @@ withDefaults(
     cheHuiWenBen: '',
     keChongBian: false,
     keDianJiTouXiang: false,
+    faSongZheMing: '',
+    faSongZheBiaoJi: () => [],
   },
+)
+
+const xianShiFaSongZhe = computed(
+  () => props.faSongZheMing.trim() !== '' || props.faSongZheBiaoJi.length > 0,
 )
 
 const chongBianWenBen = huoQuFanYi('liaoTian', 'chongXinBianJi')
@@ -208,6 +263,50 @@ const emit = defineEmits<{
 
 .jiaose-xiaoxi .xiaoxi-wei {
   margin-right: var(--jiange-10);
+}
+
+.xiaoxi-neirong-zhu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: var(--xiaoxi-qipao-zuidakuan);
+}
+
+.yonghu-xiaoxi .xiaoxi-neirong-zhu {
+  align-items: flex-end;
+}
+
+.xiaoxi-neirong-zhu .qipao-waike {
+  max-width: 100%;
+}
+
+.xiaoxi-fasongzhe-ming {
+  display: flex;
+  align-items: baseline;
+  gap: var(--jiange-4);
+  max-width: 100%;
+  margin: 0 0 var(--jiange-4) var(--jiange-2);
+  font-size: var(--ziti-xiao);
+  line-height: 1.3;
+  color: var(--wenben-tishi);
+}
+
+.xiaoxi-fasongzhe-ming-zi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xiaoxi-jiaose-biaoji {
+  flex: none;
+  padding: 0 var(--jiange-4);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--zhuse) 14%, transparent);
+  color: var(--zhuse);
+  font-size: 10px;
+  line-height: 1.5;
 }
 
 /* 气泡宽度预算唯一来源：令牌 = min(行宽 - 头像 - 间距, 680px)，缩放到任何视口都只改这一处 */

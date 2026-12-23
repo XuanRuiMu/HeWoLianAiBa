@@ -718,37 +718,90 @@ describe('好友列表：好友与群聊 tab、群列表与建群加群', () => 
 })
 
 describe('群会话页与群资料页源码契约', () => {
-  it('群会话页：九宫格群头像、公告条、@ 选择器、AI 输入提示、新消息浮标、撤回重编与资料入口', () => {
+  it('群会话页复用聊天页结构、消息行与输入区，同时保留全部群聊功能', () => {
     const 源 = 读源('views/群聊会话.vue')
+    expect(源).toContain('data-chat-scope="true"')
+    expect(源).toContain('class="liaotian-yemian qun-liao-ye"')
+    expect(源).toContain('class="liaotian-dingbu"')
+    expect(源).toContain('class="shuru-quyu weixin-shuru"')
+    for (const 组件 of [
+      'LiaoTianMianBan',
+      'ShiJianTiao',
+      'XiaoXiHang',
+      'QiPaoRongQi',
+      'WenBenNeiLian',
+      'TuPianQiPao',
+      'YuYinQiPao',
+      'WenJianQiPao',
+      'TuWenKuai',
+      'YinYongTiao',
+      'YinYongQiPaoKuai',
+      'TuWenShuRuQu',
+      'ShuRuGongJuLan',
+      'QieHuanMianBan',
+      'BiaoQingMianBan',
+      'GengDuoMianBan',
+      'TuPianYuLan',
+      'XiaoXiCaoZuoCaiDan',
+    ]) {
+      expect(源, `缺少聊天复用组件 ${组件}`).toContain(`<${组件}`)
+    }
+    expect(源).toContain(':shi-gun-dong="true"')
+    expect(源).toContain(':che-hui-wen-ben=')
+    expect(源).toContain(':ke-chong-bian=')
+    expect(源).toContain(':fa-song-zhe-ming=')
+    expect(源).toContain(':fa-song-zhe-biao-ji=')
+    expect(源).toContain(':xian-shi-ti-ji="true"')
+    expect(源).toContain('@dian-ji-lu-yin="dianJiLuYinQiehuan"')
+    expect(源).toContain('@dian-ji-biao-qing="qieHuanBiaoQingMianBan"')
+    expect(源).toContain('@fa-song="faSong"')
+    expect(源).toContain('use待发图文')
+    expect(源).toContain('use输入区展开档')
+    expect(源).toContain('use粘贴图片')
+    expect(源).toContain('use图片授权门')
+    expect(源).toContain('use表情提示条')
+    expect(源).toContain('use手机版')
+    expect(源).toContain('use录音')
     expect(源).toContain('qun-touxiang-jiugong')
     expect(源).toContain('data-testid="qun-zi-liao-ru-kou"')
     expect(源).toContain('data-testid="qun-gonggao-tiao"')
     expect(源).toContain('data-testid="qun-gonggao-que-ren"')
-    expect(源).toContain('data-testid="qun-tiji-an"')
     expect(源).toContain('data-testid="qun-tiji-quanti"')
     expect(源).toContain('qunTiJiQuanTiWuQuanXian')
     expect(源).toContain('data-testid="qun-xin-xiaoxi"')
     expect(源).toContain('qun-zhengzai-shuru')
-    expect(源).toContain('qun-chehui-tishi')
-    expect(源).toContain('qun-chongbian-an')
-    expect(源).toContain('data-testid="qun-tupian-an"')
-    expect(源).toContain('data-testid="qun-wenjian-an"')
-    expect(源).toContain('data-testid="qun-fasong-an"')
+    expect(源).toContain('qun-tiji-qianzhui')
+    expect(源).toContain('YuYinLuYinTiao')
     expect(源).toContain('shangChuanQunMeiTi')
     expect(源).toContain('huoQuQunChongBianYuanWen')
     expect(源).toContain('群聊仓库.lianJieSocket()')
     expect(源).toContain('群聊仓库.sheZhiDangQianYongHu(')
     expect(源).toContain('/zi-liao')
-    expect(源).toContain('data-testid="qun-yuyin-an"')
-    expect(源).toContain('data-testid="qun-biaoqing-an"')
-    expect(源).toContain('qun-yinyong-')
-    expect(源).toContain('qun-tiji-qianzhui')
-    expect(源).toContain('YinYongTiao')
-    expect(源).toContain('YinYongQiPaoKuai')
-    expect(源).toContain('YuYinLuYinTiao')
-    expect(源).toContain('BiaoQingMianBan')
-    expect(源).toContain('use录音')
     expect(源).toContain('chuLiGongGaoZiDongTanChuang')
+    expect(源).not.toContain('class="chehui-tishi"')
+    expect(源).not.toContain('.chehui-tishi {')
+    expect(源).not.toContain('.xiaoxi-xiangmu {')
+    expect(源).not.toContain('.qipao-waike {')
+    expect(源).not.toContain('.shuru-rongqi {')
+    expect(源).not.toContain('.gengduo-mianban {')
+    expect(源).not.toContain('data-testid="qun-fasong-an"')
+  })
+
+  it('聊天共用组件为群聊开放可选能力且默认不改变单聊外形', () => {
+    const 行源 = 读源('components/聊天/消息行.vue')
+    expect(行源).toContain('faSongZheMing?: string')
+    expect(行源).toContain('faSongZheBiaoJi?: string[]')
+    expect(行源).toContain("faSongZheMing: ''")
+    expect(行源).toContain('faSongZheBiaoJi: () => []')
+    expect(行源).toContain('class="xiaoxi-fasongzhe-ming"')
+    expect(行源).toContain('class="xiaoxi-jiaose-biaoji"')
+    const 栏源 = 读源('components/聊天/输入工具栏.vue')
+    expect(栏源).toContain('xianShiTiJi?: boolean')
+    expect(栏源).toContain('tiJiHuoyue?: boolean')
+    expect(栏源).toContain('tiJiBiaoTi?: string')
+    expect(栏源).toContain('xianShiTiJi: false')
+    expect(栏源).toContain('data-testid="tiji-anniu"')
+    expect(栏源).toContain("(e: 'dian-ji-ti-ji'): void")
   })
 
   it('群资料页：群头像上传、公告发布确认、成员管理、申请审批、AI 设置、黑名单、邀请、转让、退群解散', () => {
@@ -928,30 +981,57 @@ describe('群会话页与群资料页挂载行为', () => {
     用户仓库.dangQianYongHu = { id: 甲, ni_cheng: '甲甲' } as never
   }
 
-  async function 挂载群会话(消息们: unknown[], 公告们: unknown[] = []) {
+  async function 挂载群会话(消息们: unknown[], 公告们: unknown[] = [], 成员们?: unknown[]) {
     路由状态.params = { qunId: 群ID }
     const pinia = createPinia()
     setActivePinia(pinia)
     设当前用户()
     群聊接口桩.huoQuQunXiangQing.mockResolvedValue(造群详情(公告们))
-    群聊接口桩.huoQuQunChengYuan.mockResolvedValue([
-      造成员(),
-      造成员({ id: 'cy-2', yong_hu_id: 乙, jiao_se: '成员', qun_ni_cheng: '小乙同学', ni_cheng: '乙乙' }),
-      造成员({
-        id: 'cy-3',
-        cheng_yuan_lei_xing: '角色',
-        yong_hu_id: null,
-        jiao_se_id: 角色甲,
-        jiao_se: '成员',
-        qun_ni_cheng: '',
-        ni_cheng: '暖暖',
-        tou_xiang: '/api/媒体/nuan',
-      }),
-    ])
+    群聊接口桩.huoQuQunChengYuan.mockResolvedValue(
+      成员们 ?? [
+        造成员(),
+        造成员({ id: 'cy-2', yong_hu_id: 乙, jiao_se: '成员', qun_ni_cheng: '小乙同学', ni_cheng: '乙乙' }),
+        造成员({
+          id: 'cy-3',
+          cheng_yuan_lei_xing: '角色',
+          yong_hu_id: null,
+          jiao_se_id: 角色甲,
+          jiao_se: '成员',
+          qun_ni_cheng: '',
+          ni_cheng: '暖暖',
+          tou_xiang: '/api/媒体/nuan',
+        }),
+      ],
+    )
     群聊接口桩.huoQuQunXiaoXi.mockResolvedValue({ lieBiao: 消息们, haiYouGengDuo: false })
     const 包 = mount(群聊会话页, { global: { plugins: [pinia], stubs: { teleport: true } } })
     await flushPromises()
     return 包
+  }
+
+  async function 在输入框键入(包: ReturnType<typeof mount>, wenBen: string) {
+    const 输入区 = 包.get('[data-testid="tuwen-shuruqu"]').element as HTMLElement
+    输入区.textContent = wenBen
+    const 范围 = document.createRange()
+    范围.selectNodeContents(输入区)
+    范围.collapse(false)
+    const 选区 = window.getSelection()
+    选区?.removeAllRanges()
+    选区?.addRange(范围)
+    输入区.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+  }
+
+  async function 打开消息菜单(包: ReturnType<typeof mount>, 测试标识: string) {
+    await 包.get(`[data-testid="${测试标识}"]`).trigger('contextmenu')
+    await flushPromises()
+  }
+
+  async function 点击菜单项(包: ReturnType<typeof mount>, 文案: string) {
+    const 项 = 包.findAll('.xiaoxi-caidan-xiangmu').find((x) => x.text().includes(文案))
+    expect(项, `找不到菜单项 ${文案}`).toBeTruthy()
+    await 项!.trigger('click')
+    await flushPromises()
   }
 
   async function 挂载群资料() {
@@ -1016,17 +1096,81 @@ describe('群会话页与群资料页挂载行为', () => {
     包.unmount()
   })
 
-  it('引用回复：点击引用显示引用条，发送时携带被引用消息 ID', async () => {
+  it('复用聊天页消息行渲染消息行与系统消息', async () => {
+    const 包 = await 挂载群会话([
+      造消息({ id: 'm-1', xu_hao: 1 }),
+      造消息({
+        id: 'm-2',
+        xu_hao: 2,
+        fa_song_zhe_lei_xing: 'xitong',
+        fa_song_zhe_id: '',
+        fa_song_zhe_ming: '系统',
+        fa_song_zhe_jiao_se: '',
+        qun_ni_cheng: '',
+        lei_xing: 'xitong',
+        nei_rong: '小乙同学加入了群聊',
+        shi_xi_tong: true,
+      }),
+    ])
+    const 消息行 = 包.get('[data-testid="qun-xiaoxi-m-1"]')
+    expect(消息行.classes()).toContain('xiaoxi-xiangmu')
+    expect(消息行.find('.qipao-neirong').exists()).toBe(true)
+    expect(消息行.find('.xiaoxi-fasongzhe-ming').text()).toContain('小乙同学')
+    const 系统行 = 包.get('[data-testid="qun-xitong-m-2"]')
+    expect(系统行.classes()).toContain('xitong-xiaoxi')
+    expect(系统行.text()).toContain('小乙同学加入了群聊')
+    包.unmount()
+  })
+
+  it('AI 成员消息显示昵称与我的AI标记，群主与管理员角色标来自消息行', async () => {
+    const 包 = await 挂载群会话(
+      [
+        造消息({
+          id: 'm-4',
+          xu_hao: 4,
+          fa_song_zhe_lei_xing: 'jiaose',
+          fa_song_zhe_id: 角色甲,
+          fa_song_zhe_ming: '暖暖',
+          fa_song_zhe_jiao_se: '成员',
+          qun_ni_cheng: '',
+          nei_rong: '我来啦',
+        }),
+      ],
+      [],
+      [
+        造成员(),
+        造成员({ id: 'cy-2', yong_hu_id: 乙, jiao_se: '成员', qun_ni_cheng: '小乙同学', ni_cheng: '乙乙' }),
+        造成员({
+          id: 'cy-3',
+          cheng_yuan_lei_xing: '角色',
+          yong_hu_id: null,
+          jiao_se_id: 角色甲,
+          jiao_se: '成员',
+          qun_ni_cheng: '',
+          ni_cheng: '暖暖',
+          tou_xiang: '/api/媒体/nuan',
+          shi_wo_de_ai: true,
+        }),
+      ],
+    )
+    const 行 = 包.get('[data-testid="qun-xiaoxi-m-4"]')
+    expect(行.text()).toContain('暖暖')
+    expect(行.text()).toContain('我的AI')
+    expect(行.text()).toContain('我来啦')
+    包.unmount()
+  })
+
+  it('右键消息菜单引用回复：显示引用条并携带被引用消息 ID 发送', async () => {
     群聊接口桩.faSongQunXiaoXi.mockResolvedValue(
       造消息({ id: 'm-9', xu_hao: 9, nei_rong: '回复你', bei_yong_xiao_xi_id: 'm-1' }),
     )
     const 包 = await 挂载群会话([造消息({ id: 'm-1', xu_hao: 1 })])
-    await 包.get('[data-testid="qun-yinyong-m-1"]').trigger('click')
-    await flushPromises()
+    await 打开消息菜单(包, 'qun-xiaoxi-m-1')
+    await 点击菜单项(包, '引用')
     expect(包.find('.yinyong-tiao').exists()).toBe(true)
     expect(包.get('.yinyong-tiao').text()).toContain('普通消息')
-    await 包.get('[data-testid="qun-shuru-kuang"]').setValue('回复你')
-    await 包.get('[data-testid="qun-fasong-an"]').trigger('click')
+    await 在输入框键入(包, '回复你')
+    await 包.get('[data-testid="fasong-anniu"]').trigger('click')
     await flushPromises()
     expect(群聊接口桩.faSongQunXiaoXi).toHaveBeenCalledWith(
       群ID,
@@ -1036,29 +1180,86 @@ describe('群会话页与群资料页挂载行为', () => {
     包.unmount()
   })
 
+  it('管理员通过消息菜单撤回成员消息，并显示撤回提示', async () => {
+    群聊接口桩.faSongQunXiaoXi.mockClear()
+    const 新消息 = 造消息({
+      id: 'm-5',
+      xu_hao: 5,
+      shi_jian_chuo: Date.now(),
+      nei_rong: '待撤回',
+    })
+    const 包 = await 挂载群会话([新消息])
+    await 打开消息菜单(包, 'qun-xiaoxi-m-5')
+    await 点击菜单项(包, '撤回')
+    await flushPromises()
+    expect(群聊接口桩.cheHuiQunXiaoXi).toHaveBeenCalledWith(群ID, 'm-5')
+    expect(包.get('[data-testid="qun-xiaoxi-m-5"]').text()).toContain(
+      huoQuFanYi('qunLiao', 'qunDuiFangCheHui').replace('{ming}', '小乙同学'),
+    )
+    包.unmount()
+  })
+
   it('表情面板插入表情到输入框，语音按钮切换到按住说话', async () => {
     const 包 = await 挂载群会话([造消息()])
-    await 包.get('[data-testid="qun-biaoqing-an"]').trigger('click')
+    await 包.get('[data-testid="biaoqing-anniu"]').trigger('click')
     await flushPromises()
     expect(包.find('.emoji-mianban').isVisible()).toBe(true)
     const 表情按钮 = 包.findAll('.emoji-xiangmu')[0]
     expect(表情按钮.exists()).toBe(true)
     await 表情按钮.trigger('click')
     await flushPromises()
-    expect((包.get('[data-testid="qun-shuru-kuang"]').element as HTMLTextAreaElement).value).toContain('😀')
-    await 包.get('[data-testid="qun-yuyin-an"]').trigger('click')
+    expect(包.get('[data-testid="tuwen-shuruqu"]').element.textContent ?? '').toContain('😀')
+    await 包.get('[data-testid="yuyin-anniu"]').trigger('click')
     await flushPromises()
-    expect(包.find('[data-testid="qun-yuyin-anzhu"]').exists()).toBe(true)
-    expect(包.find('[data-testid="qun-shuru-kuang"]').exists()).toBe(false)
+    expect(包.get('[data-testid="yuyin-anniu"]').attributes('aria-pressed')).toBe('true')
+    expect(包.get('.shuru-rongqi').classes()).toContain('lu-yin-dai-ji')
+    expect(包.get('.shuru-zhuti-qu').classes()).toContain('yin-cang')
+    expect(包.find('[data-testid="yuyin-anzhu"]').exists()).toBe(true)
     包.unmount()
   })
 
-  it('进入群聊自动弹出公告对话框，真人头像点击跳转对象信息页', async () => {
+  it('@ 选择器：工具栏 @ 按钮展开成员候选，选中后生成提及并随消息发送', async () => {
+    群聊接口桩.faSongQunXiaoXi.mockResolvedValue(
+      造消息({ id: 'm-10', xu_hao: 10, fa_song_zhe_lei_xing: 'yonghu', fa_song_zhe_id: 甲, qun_ni_cheng: '甲甲', nei_rong: '约吗' }),
+    )
+    const 包 = await 挂载群会话([造消息()])
+    await 包.get('[data-testid="tiji-anniu"]').trigger('click')
+    await flushPromises()
+    expect(包.find('.qun-tiji-mianban').exists()).toBe(true)
+    await 包.get('[data-testid="qun-tiji-cy-2"]').trigger('click')
+    await flushPromises()
+    expect(包.get('.qun-tiji-tiao').text()).toContain('小乙同学')
+    await 在输入框键入(包, '约吗')
+    await 包.get('[data-testid="fasong-anniu"]').trigger('click')
+    await flushPromises()
+    expect(群聊接口桩.faSongQunXiaoXi).toHaveBeenCalledWith(
+      群ID,
+      expect.objectContaining({ neiRong: '约吗', tiJiYongHuIds: [乙] }),
+    )
+    包.unmount()
+  })
+
+  it('更多面板与输入区复用聊天页：点击更多展开相册与文件入口', async () => {
+    const 包 = await 挂载群会话([造消息()])
+    await 包.get('[data-testid="gengduo-anniu"]').trigger('click')
+    await flushPromises()
+    expect(包.find('.gengduo-mianban').exists()).toBe(true)
+    expect(包.findAll('.gengduo-rukou').length).toBeGreaterThanOrEqual(2)
+    包.unmount()
+  })
+
+  it('进入群聊自动弹出公告对话框，确认公告，真人头像与群资料入口可跳转', async () => {
     const 包 = await 挂载群会话([造消息({ id: 'm-1', xu_hao: 1 })], [造公告()])
     expect(包.find('[data-testid="qun-gonggao-g-1"]').exists()).toBe(true)
+    await 包.get('[data-testid="qun-gonggao-g-1"] [data-testid="qun-gonggao-que-ren-g-1"]').trigger('click')
+    await flushPromises()
+    expect(群聊接口桩.queRenQunGongGao).toHaveBeenCalledWith(群ID, 'g-1')
     路由状态.push.mockClear()
-    await 包.get('[data-testid="qun-xiaoxi-m-1"] .qun-touxiang-an').trigger('click')
+    await 包.get('[data-testid="qun-xiaoxi-m-1"] .xiaoxi-touxiang-anniu').trigger('click')
     expect(路由状态.push).toHaveBeenCalledWith(`/dui-xiang-xin-xi/${乙}`)
+    路由状态.push.mockClear()
+    await 包.get('[data-testid="qun-zi-liao-ru-kou"]').trigger('click')
+    expect(路由状态.push).toHaveBeenCalledWith(`/qun/${群ID}/zi-liao`)
     包.unmount()
   })
 
