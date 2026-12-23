@@ -190,6 +190,32 @@ watch(
 }
 
 .jiesuan-ka {
+  --jiesuan-sheng-ding: color-mix(in srgb, var(--mian-3) 88%, var(--lan-500) 12%);
+  --jiesuan-sheng-zhong: color-mix(in srgb, var(--mian-2) 86%, var(--lan-500) 14%);
+  --jiesuan-sheng-di: color-mix(in srgb, var(--mian-1) 88%, var(--lan-600) 12%);
+  --jiesuan-sheng-guang: color-mix(in srgb, var(--mian-3) 78%, var(--lan-300) 22%);
+  --jiesuan-sheng-bian: color-mix(in srgb, var(--lan-500) 42%, var(--mian-4) 58%);
+  --jiesuan-sheng-huan: color-mix(in srgb, var(--lan-400) 34%, var(--mian-4) 66%);
+  --jiesuan-sheng-gaoguang: color-mix(in srgb, var(--mian-3) 64%, var(--lan-300) 36%);
+  --jiesuan-bai-ding: color-mix(in srgb, var(--mian-3) 88%, var(--fen-500) 12%);
+  --jiesuan-bai-zhong: color-mix(in srgb, var(--mian-2) 86%, var(--fen-500) 14%);
+  --jiesuan-bai-di: color-mix(in srgb, var(--mian-1) 88%, var(--fen-600) 12%);
+  --jiesuan-bai-guang: color-mix(in srgb, var(--mian-3) 78%, var(--fen-400) 22%);
+  --jiesuan-bai-bian: color-mix(in srgb, var(--fen-500) 42%, var(--mian-4) 58%);
+  --jiesuan-bai-huan: color-mix(in srgb, var(--fen-400) 34%, var(--mian-4) 66%);
+  --jiesuan-bai-gaoguang: color-mix(in srgb, var(--mian-3) 64%, var(--fen-400) 36%);
+  --jiesuan-xinxi-di: var(--tanchuang-fanhui-beijing);
+  --jiesuan-xinxi-sheng: color-mix(in srgb, var(--mian-4) 80%, var(--lan-500) 20%);
+  --jiesuan-xinxi-bai: color-mix(in srgb, var(--mian-4) 82%, var(--fen-500) 18%);
+  --jiesuan-xinxi-bian-sheng: color-mix(in srgb, var(--lan-500) 36%, var(--mian-5) 64%);
+  --jiesuan-xinxi-bian-bai: color-mix(in srgb, var(--fen-500) 36%, var(--mian-5) 64%);
+  --jiesuan-wenan-sheng: color-mix(in srgb, var(--mian-4) 82%, var(--lan-500) 18%);
+  --jiesuan-wenan-sheng-di: color-mix(in srgb, var(--mian-4) 90%, var(--lan-500) 10%);
+  --jiesuan-wenan-bai: color-mix(in srgb, var(--mian-4) 84%, var(--fen-500) 16%);
+  --jiesuan-wenan-bai-di: color-mix(in srgb, var(--mian-4) 92%, var(--fen-500) 8%);
+  --jiesuan-xian-lan: color-mix(in srgb, var(--lan-500) 60%, var(--mian-4) 40%);
+  --jiesuan-xian-zi: color-mix(in srgb, var(--qiangdiao) 60%, var(--mian-4) 40%);
+  --jiesuan-xian-fen: color-mix(in srgb, var(--fen-500) 60%, var(--mian-4) 40%);
   position: relative;
   width: min(92vw, 440px);
   max-height: calc(100dvh - var(--jiange-da) * 2);
@@ -200,20 +226,39 @@ watch(
   align-items: center;
   gap: var(--jiange-12);
   padding: calc(var(--jiange-da) + var(--jiange-6)) var(--jiange-da) var(--jiange-da);
-  border: 1.5px solid var(--tanchuang-biankuang);
+  border: 1.5px solid var(--jiesuan-sheng-bian);
   border-radius: calc(var(--yuanjiao-da) + var(--yuanjiao-xiao));
-  background: linear-gradient(168deg, var(--tanchuang-beijing), var(--zhuse-dan) 58%, var(--fuse-dan));
+  background: linear-gradient(168deg, var(--jiesuan-sheng-ding), var(--jiesuan-sheng-zhong) 56%, var(--jiesuan-sheng-di));
+  background-color: var(--jiesuan-sheng-zhong);
   box-shadow: var(--tanchuang-yinying), 0 0 36px var(--zhuse-guangyun);
   color: var(--wenben-zhuse);
   pointer-events: auto;
 }
 
 .jiesuan-ka--sheng {
-  box-shadow: var(--tanchuang-yinying), 0 0 36px var(--zhuse-guangyun), inset 0 0 0 1px var(--zhuse-dan);
+  border-color: var(--jiesuan-sheng-bian);
+  background:
+    radial-gradient(112% 64% at 50% 0%, var(--jiesuan-sheng-guang), var(--jiesuan-sheng-ding) 68%),
+    linear-gradient(168deg, var(--jiesuan-sheng-ding), var(--jiesuan-sheng-zhong) 56%, var(--jiesuan-sheng-di));
+  background-color: var(--jiesuan-sheng-zhong);
+  box-shadow:
+    var(--tanchuang-yinying),
+    0 0 36px var(--zhuse-guangyun),
+    inset 0 0 0 1px var(--jiesuan-sheng-huan),
+    inset 0 1px 0 var(--jiesuan-sheng-gaoguang);
 }
 
 .jiesuan-ka--bai {
-  box-shadow: var(--tanchuang-yinying), 0 0 36px var(--fuse-dan), inset 0 0 0 1px var(--fuse-dan);
+  border-color: var(--jiesuan-bai-bian);
+  background:
+    radial-gradient(112% 64% at 50% 0%, var(--jiesuan-bai-guang), var(--jiesuan-bai-ding) 68%),
+    linear-gradient(168deg, var(--jiesuan-bai-ding), var(--jiesuan-bai-zhong) 56%, var(--jiesuan-bai-di));
+  background-color: var(--jiesuan-bai-zhong);
+  box-shadow:
+    var(--tanchuang-yinying),
+    0 0 36px var(--fuse-dan),
+    inset 0 0 0 1px var(--jiesuan-bai-huan),
+    inset 0 1px 0 var(--jiesuan-bai-gaoguang);
 }
 
 .jiesuan-ding-bu {
@@ -354,11 +399,15 @@ watch(
   content: '';
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--zhuse-dan), var(--fuse-dan));
+  background: linear-gradient(90deg, var(--jiesuan-xian-lan), var(--jiesuan-xian-zi), var(--jiesuan-xian-fen));
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 76%);
+  mask-image: linear-gradient(90deg, transparent, black 76%);
 }
 
 .jiesuan-fen-ge::after {
-  background: linear-gradient(90deg, var(--fuse-dan), var(--zhuse-dan), transparent);
+  background: linear-gradient(90deg, var(--jiesuan-xian-fen), var(--jiesuan-xian-zi), var(--jiesuan-xian-lan));
+  -webkit-mask-image: linear-gradient(90deg, black 24%, transparent);
+  mask-image: linear-gradient(90deg, black 24%, transparent);
 }
 
 .jiesuan-fen-ge-ling {
@@ -383,20 +432,20 @@ watch(
   align-items: center;
   gap: var(--jiange-4);
   padding: var(--jiange-12) var(--jiange-10);
-  border: 1px solid var(--biankuang-yanse);
+  border: 1px solid var(--jiesuan-xinxi-bian-sheng);
   border-radius: var(--yuanjiao-zhong);
-  background: var(--tanchuang-fanhui-beijing);
+  background: linear-gradient(160deg, var(--jiesuan-xinxi-sheng), var(--jiesuan-xinxi-di) 86%);
   text-align: center;
 }
 
 .jiesuan-ka--sheng .jiesuan-xin-xi-ka {
-  border-color: var(--zhuse-dan);
-  background: linear-gradient(160deg, var(--zhuse-dan), var(--tanchuang-fanhui-beijing));
+  border-color: var(--jiesuan-xinxi-bian-sheng);
+  background: linear-gradient(160deg, var(--jiesuan-xinxi-sheng), var(--jiesuan-xinxi-di) 86%);
 }
 
 .jiesuan-ka--bai .jiesuan-xin-xi-ka {
-  border-color: var(--fuse-dan);
-  background: linear-gradient(160deg, var(--fuse-dan), var(--tanchuang-fanhui-beijing));
+  border-color: var(--jiesuan-xinxi-bian-bai);
+  background: linear-gradient(160deg, var(--jiesuan-xinxi-bai), var(--jiesuan-xinxi-di) 86%);
 }
 
 .jiesuan-xin-xi-biao-qian {
@@ -418,11 +467,17 @@ watch(
   padding: var(--jiange-12) var(--jiange-zhong);
   border-left: 3px solid var(--zhuse);
   border-radius: var(--yuanjiao-zhong);
-  background: linear-gradient(135deg, var(--zhuse-dan), var(--fuse-dan));
+  background: linear-gradient(135deg, var(--jiesuan-wenan-sheng), var(--jiesuan-wenan-sheng-di));
+}
+
+.jiesuan-ka--sheng .jiesuan-yin-wen {
+  border-left-color: var(--zhuse);
+  background: linear-gradient(135deg, var(--jiesuan-wenan-sheng), var(--jiesuan-wenan-sheng-di));
 }
 
 .jiesuan-ka--bai .jiesuan-yin-wen {
   border-left-color: var(--fuse);
+  background: linear-gradient(135deg, var(--jiesuan-wenan-bai), var(--jiesuan-wenan-bai-di));
 }
 
 .jiesuan-wen-an {

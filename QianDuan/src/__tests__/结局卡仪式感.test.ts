@@ -277,6 +277,78 @@ describe('仪式感结局卡：Dialog 壳、按钮原语与蓝粉令牌', () => 
     expect(层模板).not.toMatch(/[>]\s*[\u4e00-\u9fa5]{2,}\s*</)
   })
 
+  it('胜利与失败卡面改为不透明实体面，子层不再叠半透明底色', () => {
+    const 取规则块 = (选择器: string): string => {
+      const 起 = 层样式.indexOf(`${选择器} {`)
+      expect(起, `缺规则 ${选择器}`).toBeGreaterThan(-1)
+      return 层样式.slice(起, 层样式.indexOf('}', 起))
+    }
+    const 不透明令牌 = [
+      '--mian-1',
+      '--mian-2',
+      '--mian-3',
+      '--mian-4',
+      '--mian-5',
+      '--lan-300',
+      '--lan-400',
+      '--lan-500',
+      '--lan-600',
+      '--fen-400',
+      '--fen-500',
+      '--fen-600',
+      '--qiangdiao',
+      '--tanchuang-fanhui-beijing',
+    ]
+    const 卡面令牌定义 = 取规则块('.jiesuan-ka')
+    const 本地定义 = [...卡面令牌定义.matchAll(/(--jiesuan-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
+    expect(本地定义.length).toBeGreaterThanOrEqual(20)
+    for (const [, 名, 值] of 本地定义) {
+      expect(值, `${名} 必须是不透明实色`).not.toMatch(/transparent|rgba?\(|#[0-9a-fA-F]{3,8}\b|--zhuse-dan|--fuse-dan|--tanchuang-beijing/)
+      for (const 引用 of 值.matchAll(/var\(\s*(--[a-z0-9-]+)\s*\)/g)) {
+        expect(不透明令牌, `${名} 引用了非不透明来源 ${引用[1]}`).toContain(引用[1])
+      }
+    }
+    const 面规则 = [
+      '.jiesuan-ka',
+      '.jiesuan-ka--sheng',
+      '.jiesuan-ka--bai',
+      '.jiesuan-xin-xi-ka',
+      '.jiesuan-ka--sheng .jiesuan-xin-xi-ka',
+      '.jiesuan-ka--bai .jiesuan-xin-xi-ka',
+      '.jiesuan-yin-wen',
+      '.jiesuan-ka--sheng .jiesuan-yin-wen',
+      '.jiesuan-ka--bai .jiesuan-yin-wen',
+    ]
+    for (const 选择器 of 面规则) {
+      const 块 = 取规则块(选择器)
+      const 涂色声明 = 块.match(/(?:background|border(?:-color)?|border-left(?:-color)?)\s*:[^;]+;/g) ?? []
+      expect(涂色声明.length, `${选择器} 缺涂色声明`).toBeGreaterThan(0)
+      for (const 声明 of 涂色声明) {
+        expect(声明, `${选择器} 的面色不得含半透明来源`).not.toMatch(
+          /transparent|rgba?\(|#[0-9a-fA-F]{3,8}\b|--zhuse-dan|--fuse-dan|--tanchuang-beijing|--tanchuang-biankuang|--biankuang-yanse/,
+        )
+      }
+    }
+    expect(层样式).not.toContain('linear-gradient(168deg, var(--tanchuang-beijing)')
+    expect(层样式).not.toMatch(/\.jiesuan-xin-xi-ka \{[^}]*background:\s*var\(--tanchuang-fanhui-beijing\)/)
+    const 分隔线块 = 取规则块('.jiesuan-fen-ge::before,\n.jiesuan-fen-ge::after')
+    expect(分隔线块).toContain('var(--jiesuan-xian-lan)')
+    expect(分隔线块).toContain('var(--jiesuan-xian-fen)')
+    expect(分隔线块).not.toMatch(/--zhuse-dan|--fuse-dan/)
+    const 令牌源 = readFileSync(resolve(__dirname, '../styles/设计令牌.css'), 'utf8')
+    for (const 令牌 of 不透明令牌) {
+      const 名 = 令牌.replace(/^--/, '')
+      if (令牌 === '--tanchuang-fanhui-beijing') {
+        expect(令牌源).toContain('--tanchuang-fanhui-beijing: var(--mian-4)')
+      } else if (令牌 === '--qiangdiao') {
+        expect(令牌源).toContain('--qiangdiao: var(--zi-400)')
+        expect(令牌源.match(/--zi-400:\s*#[0-9A-Fa-f]{6}/g)?.length).toBeGreaterThanOrEqual(2)
+      } else {
+        expect(令牌源.match(new RegExp(`--${名}:\\s*#[0-9A-Fa-f]{6}`, 'g'))?.length, `${令牌} 必须是双主题实色`).toBeGreaterThanOrEqual(2)
+      }
+    }
+  })
+
   it('面向玩家的文案全部走翻译表，只追加键', () => {
     for (const 键 of ['jieSuanShengLi', 'jieSuanShiBai', 'jieSuanDuiXiangLeiXing', 'jieSuanDuiXiangXingGe', 'jieSuanXingGeSuiJi', 'jieSuanXingGeWeiZhi', 'jieSuanQuFuPan']) {
       expect(层源, `未消费翻译键 ${键}`).toContain(`huoQuFanYi('liaoTian', '${键}')`)
