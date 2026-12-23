@@ -193,12 +193,12 @@ describe('FP-6 路由导航时序：开启批次 → 预取 → 放行 → 就�
     expect(guoDuZhuangTai.value.banBen).toBe(banBen)
   })
 
-  it('放行只对当批生效：覆盖() 自带放行，路由批在盖严后放行', async () => {
+  it('放行只对当批生效：覆盖() 自带放行，路由批与当前过渡批一致', async () => {
     const 展示批 = await (async () => {
-      const 盖严 = 覆盖()
+      const 覆盖完成 = 覆盖()
       const 批 = guoDuZhuangTai.value.banBen
       await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
-      await 盖严
+      await 覆盖完成
       return 批
     })()
     expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')

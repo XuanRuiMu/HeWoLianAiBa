@@ -201,6 +201,23 @@ describe('聊天文本选中后点击背景取消选中', () => {
     const 行们 = 包.element.querySelectorAll('.xiaoxi-xiangmu')
     expect(() => 按下(行们[0] as Element)).not.toThrow()
     expect(window.getSelection()?.rangeCount ?? 0).toBe(0)
+
+    const 节点 = 包.element.querySelector('.wenben-neilian-wenzi')?.firstChild
+    if (!节点) throw new Error('缺少可选中文字片段')
+    const 范围 = document.createRange()
+    范围.setStart(节点, 2)
+    范围.setEnd(节点, 4)
+    范围.collapse(true)
+    const 选区 = window.getSelection()
+    if (!选区) throw new Error('无选区能力')
+    选区.removeAllRanges()
+    选区.addRange(范围)
+    expect(选区.isCollapsed).toBe(true)
+    expect(选区.rangeCount).toBe(1)
+    expect(() => 按下(行们[0] as Element)).not.toThrow()
+    expect(选区.rangeCount).toBe(1)
+    expect(选区.isCollapsed).toBe(true)
+    expect(选区文本()).toBe('')
   })
 })
 

@@ -78,12 +78,12 @@ describe('免全局过渡 · 内核在开启过渡之前早退', () => {
   })
 
   it('覆盖层还在时跳免过渡路由：残留过渡立即收掉，不留墨在聊天页上', async () => {
-    const 盖严 = 覆盖()
+    const 覆盖完成 = 覆盖()
     await vi.advanceTimersByTimeAsync(100)
     expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
     await kaiShiLuYouYuQu({ renWu: [] }, 假路由(免过渡元))
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
-    await 盖严
+    await 覆盖完成
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
   })
 
