@@ -317,11 +317,15 @@ afterEach(() => {
 })
 
 describe('U19 3D 草地换肤（block-05.js）', () => {
-  it('DAY/NIGHT 色值与暗色水雪、亮色樱花地形色值', () => {
-    expect(草地主题).toContain("var DAY = ['#FFB6D3', '#E88FB8', '#FFD9E8', '#C97AA0']")
+  it('DAY 旧版金草 / NIGHT 当前蓝紫草色值与暗色水雪，浅色无樱花粉残留', () => {
+    expect(草地主题).toContain("var DAY = ['#d9a441', '#9c6b1e', '#b08746', '#8a6a38']")
     expect(草地主题).toContain("var NIGHT = ['#8B7CFF', '#5B4BD6', '#6A5ACD', '#2A1F66']")
     expect(草地主题).toContain("uWaterColor: '#3A2A7A', uSnowColor: '#FFB6E3'")
-    expect(草地主题).toContain("uWaterColor: '#8FB8F0', uSnowColor: '#FFF1F7'")
+    for (const 残留 of ['#FFB6D3', '#E88FB8', '#FFD9E8', '#C97AA0', '#8FB8F0', '#FFF1F7', 'yingHuaMap']) {
+      expect(草地主题, 残留).not.toContain(残留)
+    }
+    expect(草地主题).toContain('else if (terrainCaptured[key2])')
+    expect(草地主题).toContain('u[key2].value.copy(terrainCaptured[key2])')
   })
 
   it('握手、波浪揭示、暂停调度与渲染闸脚本锚点保持不变', () => {
@@ -414,7 +418,7 @@ describe('U19 3D 草地换肤（block-05.js）', () => {
     return { 窗口, 草地, 地形 }
   }
 
-  it('暗色：蓝紫草、粉蓝雪水写入草地材质与地形材质', () => {
+  it('暗色：当前蓝紫草与紫水粉雪写入草地材质与地形材质', () => {
     vi.useFakeTimers()
     const { 窗口, 草地, 地形 } = 建换肤窗口('dark')
     ;(窗口.__grassMats as Array<typeof 草地>).push(草地)
@@ -431,21 +435,22 @@ describe('U19 3D 草地换肤（block-05.js）', () => {
     expect(窗口.__grassOverride).toEqual(['#8B7CFF', '#5B4BD6', '#6A5ACD', '#2A1F66'])
   })
 
-  it('亮色：樱花粉草、奶油粉地、粉蓝水写入草地材质与地形材质', () => {
+  it('亮色：旧版金草写入草地材质、地形恢复原始色，不含樱花粉残留', () => {
     vi.useFakeTimers()
     const { 窗口, 草地, 地形 } = 建换肤窗口('light')
     ;(窗口.__grassMats as Array<typeof 草地>).push(草地)
-    expect(草地.uniforms.uLightGreen.value.hex).toBe('#FFB6D3')
-    expect(草地.uniforms.uDarkGreen.value.hex).toBe('#E88FB8')
-    expect(草地.uniforms.uLightDirt.value.hex).toBe('#FFD9E8')
-    expect(草地.uniforms.uDarkDirt.value.hex).toBe('#C97AA0')
-    expect(地形.uniforms.uGrassColor.value.hex).toBe('#FFB6D3')
-    expect(地形.uniforms.uGrassColorAlt.value.hex).toBe('#E88FB8')
-    expect(地形.uniforms.uDirtColor.value.hex).toBe('#FFD9E8')
-    expect(地形.uniforms.uRockColor.value.hex).toBe('#C97AA0')
-    expect(地形.uniforms.uWaterColor.value.hex).toBe('#8FB8F0')
-    expect(地形.uniforms.uSnowColor.value.hex).toBe('#FFF1F7')
-    expect(窗口.__grassOverride).toEqual(['#FFB6D3', '#E88FB8', '#FFD9E8', '#C97AA0'])
+    expect(草地.uniforms.uLightGreen.value.hex).toBe('#d9a441')
+    expect(草地.uniforms.uDarkGreen.value.hex).toBe('#9c6b1e')
+    expect(草地.uniforms.uLightDirt.value.hex).toBe('#b08746')
+    expect(草地.uniforms.uDarkDirt.value.hex).toBe('#8a6a38')
+    expect(地形.uniforms.uGrassColor.value.hex).toBe('#3d5a2d')
+    expect(地形.uniforms.uGrassColorAlt.value.hex).toBe('#4a6b35')
+    expect(地形.uniforms.uDirtColor.value.hex).toBe('#6b5a45')
+    expect(地形.uniforms.uRockColor.value.hex).toBe('#5a5a5a')
+    expect(地形.uniforms.uWaterColor.value.hex).toBe('#1a3a5c')
+    expect(地形.uniforms.uSnowColor.value.hex).toBe('#e8e8f0')
+    expect(窗口.__grassOverride).toEqual(['#d9a441', '#9c6b1e', '#b08746', '#8a6a38'])
+    expect(窗口.__grassOverride).not.toContain('#FFB6D3')
     expect((窗口.__caoDiTongBuZhuTi as () => boolean)()).toBe(true)
     expect(窗口.__caoDiZhuTiJiuXu).toBe(true)
   })
@@ -457,8 +462,8 @@ describe('U19 3D 草地换肤（block-05.js）', () => {
     expect(草地.uniforms.uLightGreen.value.hex).toBe('#8B7CFF')
     document.documentElement.setAttribute('data-theme', 'light')
     ;(窗口.__caoDiTongBuZhuTi as () => boolean)()
-    expect(草地.uniforms.uLightGreen.value.hex).toBe('#FFB6D3')
-    expect(地形.uniforms.uSnowColor.value.hex).toBe('#FFF1F7')
+    expect(草地.uniforms.uLightGreen.value.hex).toBe('#d9a441')
+    expect(地形.uniforms.uSnowColor.value.hex).toBe('#e8e8f0')
     document.documentElement.setAttribute('data-theme', 'dark')
     ;(窗口.__caoDiTongBuZhuTi as () => boolean)()
     expect(草地.uniforms.uDarkGreen.value.hex).toBe('#5B4BD6')
