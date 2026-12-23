@@ -9,6 +9,9 @@ vi.mock('../../redis', () => ({
 }))
 
 vi.mock('../../socket/io', () => ({ huoQuIo: vi.fn(() => null) }))
+vi.mock('../表情包选取', () => ({
+  生成表情候选文本: vi.fn(async () => ''),
+}))
 vi.mock('../../utils/debug日志', () => ({
   debug日志: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
   jiLuAIJiLu: vi.fn(),
