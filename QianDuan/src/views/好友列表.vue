@@ -264,7 +264,7 @@
       />
       <TransitionGroup v-else tag="ul" name="hao-you-lie-biao" class="shen-qing-lie-biao">
         <li v-for="shenQing in shouDaoLieBiao" :key="shenQing.id" class="shen-qing-tiao">
-          <button class="zhi-liao-anniu" type="button" :aria-label="huoQuFanYi('haoYou', 'ziLiaoKa')" @click="daKaiZiLiaoKa(shenQing.shen_qing_zhe_id || shenQing.id)">
+          <button class="zhi-liao-anniu" type="button" :aria-label="huoQuFanYi('haoYou', 'ziLiaoKa')" @click="daKaiZiLiaoKa(shenQing.shen_qing_zhe_id)">
             <span class="zhi-liao-tou-xiang">
               <TouXiang :tou-xiang="shenQing.tou_xiang" :mo-ren-zi="(shenQing.ni_cheng || shenQing.yong_hu_ming || '?').slice(0, 1)" />
             </span>
@@ -295,7 +295,7 @@
       />
       <TransitionGroup v-else tag="ul" name="hao-you-lie-biao" class="shen-qing-lie-biao">
         <li v-for="shenQing in faChuLieBiao" :key="shenQing.id" class="shen-qing-tiao">
-          <button class="zhi-liao-anniu" type="button" :aria-label="huoQuFanYi('haoYou', 'ziLiaoKa')" @click="daKaiZiLiaoKa(shenQing.jie_shou_zhe_id || shenQing.id)">
+          <button class="zhi-liao-anniu" type="button" :aria-label="huoQuFanYi('haoYou', 'ziLiaoKa')" @click="daKaiZiLiaoKa(shenQing.jie_shou_zhe_id)">
             <span class="zhi-liao-tou-xiang">
               <TouXiang :tou-xiang="shenQing.tou_xiang" :mo-ren-zi="(shenQing.ni_cheng || shenQing.yong_hu_ming || '?').slice(0, 1)" />
             </span>
@@ -1708,12 +1708,13 @@ function jinRuTongZhi(): void {
   void router.push('/tong-zhi')
 }
 
-function daKaiZiLiaoKa(yongHuId: string): void {
+function daKaiZiLiaoKa(yongHuId?: string): void {
+  if (!yongHuId) return
   ziLiaoKaYongHuId.value = yongHuId
 }
 
 function chongShiWenTiYanZheng(shenQing: HaoYouShenQingXiang): void {
-  const muBiaoId = shenQing.jie_shou_zhe_id || shenQing.id
+  const muBiaoId = shenQing.jie_shou_zhe_id
   if (!muBiaoId) return
   void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(muBiaoId)}`)
 }

@@ -24,6 +24,7 @@ import {
 } from '@/utils/令牌存储'
 import { 使用认证表单仓库 } from './认证表单'
 import { 使用聊天仓库 } from './聊天'
+import { 使用通知仓库 } from './通知'
 
 const TuPianShouQuanJian = 'hewolianba_tuPianShouQuan'
 
@@ -339,6 +340,8 @@ export const 使用用户仓库 = defineStore('用户', () => {
     恢复任务 = null
     const 聊天仓库 = 使用聊天仓库()
     聊天仓库.qingKongZhuangTai()
+    const 通知仓库 = 使用通知仓库()
+    通知仓库.zhongZhiLeiXingShaiXuan()
     dangQianYongHu.value = null
     令牌.value = null
     sheZhiShenFenShiTu(null)
@@ -373,6 +376,7 @@ export const 使用用户仓库 = defineStore('用户', () => {
     }
     kaiShiXinDai()
     恢复任务 = null
+    使用通知仓库().zhongZhiLeiXingShaiXuan()
     dangQianYongHu.value = null
     令牌.value = null
     sheZhiShenFenShiTu(null)

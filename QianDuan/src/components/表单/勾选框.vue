@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CheckboxIndicator, CheckboxRoot } from '@animate-ui/vue/primitives/reka-ui'
 import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 
@@ -55,8 +55,27 @@ const props = withDefaults(
   },
 )
 
+const jianShaoDongXiao = ref(jianShaoDongXiaoGuo())
+let dongXiaoMeiTiChaXun: MediaQueryList | null = null
+
+function chuLiDongXiaoMeiTiBianGeng(shiJian: MediaQueryListEvent): void {
+  jianShaoDongXiao.value = shiJian.matches
+}
+
+onMounted(() => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+  dongXiaoMeiTiChaXun = window.matchMedia('(prefers-reduced-motion: reduce)')
+  jianShaoDongXiao.value = dongXiaoMeiTiChaXun.matches
+  dongXiaoMeiTiChaXun.addEventListener?.('change', chuLiDongXiaoMeiTiBianGeng)
+})
+
+onBeforeUnmount(() => {
+  dongXiaoMeiTiChaXun?.removeEventListener?.('change', chuLiDongXiaoMeiTiBianGeng)
+  dongXiaoMeiTiChaXun = null
+})
+
 const gouHuaGuoDu = computed(() =>
-  jianShaoDongXiaoGuo()
+  jianShaoDongXiao.value
     ? { duration: 0 }
     : { duration: 0.5, delay: 0, ease: [0, 0, 0.58, 1] as [number, number, number, number] },
 )

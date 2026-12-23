@@ -410,7 +410,7 @@ async function qieHuanLeiXing(leiXing: string) {
     })
     return
   }
-  await yunXing(() => 通知仓库.jiaZaiTongZhi(leiXing || undefined), {
+  await yunXing(() => 通知仓库.jiaZaiTongZhi(leiXing), {
     chongShi: () => qieHuanLeiXing(leiXing),
   })
 }

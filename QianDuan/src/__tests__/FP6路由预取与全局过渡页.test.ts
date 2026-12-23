@@ -183,13 +183,13 @@ describe('FP-6 路由导航时序：开启批次 → 预取 → 放行 → 就�
   })
 
   it('jieShuGuoDu 只按 banBen 精确关闭', async () => {
-    const 盖严 = 覆盖()
+    const 覆盖完成 = 覆盖()
     const banBen = guoDuZhuangTai.value.banBen
     jieShuGuoDu(banBen + 1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('puMo')
     jieShuGuoDu(banBen)
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
-    await 盖严
+    await 覆盖完成
     expect(guoDuZhuangTai.value.banBen).toBe(banBen)
   })
 
@@ -447,10 +447,10 @@ describe('FP-6 运行时回归：预取超时按批隔离、淡出按过渡结�
   })
 
   it('结束淡出 只收当批且只在淡出阶段收尾，其余一律不动', async () => {
-    const 盖严 = 覆盖()
+    const 覆盖完成 = 覆盖()
     const banBen = guoDuZhuangTai.value.banBen
     await vi.advanceTimersByTimeAsync(GuoDuPuMoHaoMiao)
-    await 盖严
+    await 覆盖完成
     expect(guoDuZhuangTai.value.jieDuan).toBe('yiGaiYan')
     结束淡出(banBen)
     expect(guoDuZhuangTai.value.jieDuan, '未进入淡出不许收尾').toBe('yiGaiYan')

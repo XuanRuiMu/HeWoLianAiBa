@@ -81,10 +81,12 @@
       "shi_jian": "20:06",
       "shi_jian_chuo": 1766145960000,
       "xiao_xi_ids": [
-        "m-5"
+        "m-5",
+        "m-8"
       ],
       "yuan_xu_hao": [
-        5
+        5,
+        8
       ],
       "pi_zhu": {
         "ping_lun": "接住邀约并追问细节，态度明确",
@@ -165,7 +167,7 @@
       "qing_gan": "积极"
     },
     {
-      "xiao_xi_id": "m-5",
+      "xiao_xi_id": "m-8",
       "ping_lun": "回应邀约时没有犹豫，态度真诚",
       "qing_gan": "积极"
     }

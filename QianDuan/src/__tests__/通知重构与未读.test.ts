@@ -107,6 +107,7 @@ vi.mock('vue-draggable-plus', () => ({
 
 import { huoQuFanYi } from '@/config/翻译表'
 import { 使用通知仓库 } from '@/stores/通知'
+import { 使用用户仓库 } from '@/stores/用户'
 import { 使用好友仓库, gouJianHaoYouXiaoXi } from '@/stores/好友'
 import { 使用聊天仓库 } from '@/stores/聊天'
 import { 使用反馈仓库 } from '@/stores/反馈'
@@ -420,6 +421,46 @@ describe('通知仓库：清理未读、偏好与好友消息转发', () => {
     expect(仓库.tongZhiLieBiao[0].id).toBe('n-10')
     expect(仓库.weiDuShu).toBe(3)
     expect(仓库.weiDuFenLei.haoYouShenQing).toBe(2)
+  })
+
+  it('登出重置通知筛选且不发请求，重新登录刷新按全部加载', async () => {
+    const 仓库 = 使用通知仓库()
+    const 用户仓库 = 使用用户仓库()
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValueOnce({
+      lie_biao: [样例通知[0]],
+      wei_du_shu: 1,
+      wei_du_fen_lei: { haoYouShenQing: 1 },
+    })
+    await 仓库.qieHuanLeiXing('haoYouShenQing')
+    expect(仓库.dangQianLeiXing).toBe('haoYouShenQing')
+    const 调用数 = 接口桩.huoQuTongZhiLieBiao.mock.calls.length
+    用户仓库.tuiChuDengLu()
+    expect(仓库.dangQianLeiXing).toBe('')
+    expect(接口桩.huoQuTongZhiLieBiao.mock.calls.length).toBe(调用数)
+    仓库.shuaXinTongZhiBiao()
+    await flushPromises()
+    expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, undefined)
+    expect(仓库.dangQianLeiXing).toBe('')
+  })
+
+  it('会话清空同样重置通知筛选，旧账号在途响应作废', async () => {
+    const 仓库 = 使用通知仓库()
+    const 用户仓库 = 使用用户仓库()
+    let 兑付旧!: (zhi: unknown) => void
+    接口桩.huoQuTongZhiLieBiao.mockReturnValueOnce(
+      new Promise((jie) => {
+        兑付旧 = jie
+      }),
+    )
+    const 在途 = 仓库.jiaZaiTongZhi('haoYouShenQing')
+    expect(仓库.dangQianLeiXing).toBe('haoYouShenQing')
+    expect(用户仓库.清空用户状态()).toBe(true)
+    expect(仓库.dangQianLeiXing).toBe('')
+    兑付旧({ lie_biao: 样例通知, wei_du_shu: 2, wei_du_fen_lei: { haoYouShenQing: 1 } })
+    await 在途
+    expect(仓库.dangQianLeiXing).toBe('')
+    expect(仓库.tongZhiLieBiao).toEqual([])
+    expect(仓库.weiDuShu).toBe(0)
   })
 })
 

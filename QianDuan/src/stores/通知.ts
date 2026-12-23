@@ -53,6 +53,12 @@ export const 使用通知仓库 = defineStore('通知', () => {
     await jiaZaiTongZhi(guiYi)
   }
 
+  function zhongZhiLeiXingShaiXuan() {
+    dangQianLeiXing.value = ''
+    shangCiChengGongLeiXing = ''
+    jiaZaiDaiCi += 1
+  }
+
   function shuaXinTongZhiBiao() {
     jiaZaiTongZhi().catch((cuoWu: unknown) => {
       chuFaCuoWuShangBao({
@@ -233,6 +239,7 @@ export const 使用通知仓库 = defineStore('通知', () => {
     pianHaoJiaZaiZhong,
     jiaZaiTongZhi,
     qieHuanLeiXing,
+    zhongZhiLeiXingShaiXuan,
     shuaXinTongZhiBiao,
     lianJieSocket,
     duanKaiSocket,
