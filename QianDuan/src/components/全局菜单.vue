@@ -141,40 +141,19 @@
             </svg>
           </span>
         </button>
-        <button
+        <div
           v-if="元素可见('zhuTi')"
           data-ding-lan-yuan="zhuTi"
           class="zhuti-qiehuan-anniu dian-ji-qu-44"
           :title="zhutiAnNiuBiaoTi"
           :aria-label="zhutiAnNiuBiaoTi"
-          @click="qieHuanZhuti"
         >
-          <span class="zhuti-tubiao" aria-hidden="true">
-            <svg
-              v-if="主题仓库.dangQianZhuti === 浅色值"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z" />
-            </svg>
-            <svg
-              v-else
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <circle cx="12" cy="12" r="4" />
-              <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41" />
-            </svg>
-          </span>
-        </button>
+          <RiYeQieHuan
+            :an-se="主题仓库.dangQianZhuti === 暗色值"
+            :biao-qian="zhutiAnNiuBiaoTi"
+            @qie-huan="qieHuanZhuti"
+          />
+        </div>
         <button
           v-if="元素可见('tongZhi')"
           data-ding-lan-yuan="tongZhi"
@@ -547,7 +526,7 @@ import { 使用用户设置仓库 } from '@/stores/用户设置'
 import { 使用认证表单仓库 } from '@/stores/认证表单'
 import { 使用聊天仓库 } from '@/stores/聊天'
 import { 使用会话标题仓库 } from '@/stores/会话标题'
-import { 使用主题仓库, 浅色值 } from '@/stores/主题'
+import { 使用主题仓库, 浅色值, 暗色值 } from '@/stores/主题'
 import { 使用通知仓库 } from '@/stores/通知'
 import { huoQuFanYi } from '@/config/翻译表'
 import { 刷新当前页面 } from '@/utils/页面刷新'
@@ -566,6 +545,8 @@ import { 使用反馈仓库 } from '@/stores/反馈'
 import TouXiang from '@/components/头像.vue'
 import TianQiTuBiao from '@/components/天气图标.vue'
 import 协议模态框 from '@/components/协议模态框.vue'
+import RiYeQieHuan from '@/components/表单/日夜切换.vue'
+import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 
 const 用户仓库 = 使用用户仓库()
 const 设置仓库 = 使用用户设置仓库()
@@ -1029,8 +1010,59 @@ function caidanGunDongJianPan(shiJian: KeyboardEvent): void {
   shiJian.stopPropagation()
 }
 
-function qieHuanZhuti(): void {
-  主题仓库.qieHuanZhuti(主题仓库.dangQianZhuti === 浅色值 ? '暗色' : 浅色值)
+interface 点击坐标 {
+  x: number
+  y: number
+}
+
+function quDianJiZuoBiao(shiJian?: MouseEvent | 点击坐标): 点击坐标 {
+  if (!shiJian) return { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+  if (!('clientX' in shiJian)) return { x: shiJian.x, y: shiJian.y }
+  if (shiJian.detail !== 0) return { x: shiJian.clientX, y: shiJian.clientY }
+  const muBiao = shiJian.currentTarget as HTMLElement | null
+  const juXing = muBiao?.getBoundingClientRect?.()
+  if (juXing && (juXing.width > 0 || juXing.height > 0)) {
+    return { x: juXing.left + juXing.width / 2, y: juXing.top + juXing.height / 2 }
+  }
+  return { x: window.innerWidth / 2, y: window.innerHeight / 2 }
+}
+
+function qieHuanZhuti(shiJian?: MouseEvent | 点击坐标): void {
+  const xinZhuTi = 主题仓库.dangQianZhuti === 浅色值 ? 暗色值 : 浅色值
+  const keDongHua =
+    typeof document !== 'undefined' &&
+    typeof document.startViewTransition === 'function' &&
+    !jianShaoDongXiaoGuo()
+  if (!keDongHua) {
+    主题仓库.qieHuanZhuti(xinZhuTi)
+    return
+  }
+  const dian = quDianJiZuoBiao(shiJian)
+  const zhuanChang = document.startViewTransition(async () => {
+    主题仓库.qieHuanZhuti(xinZhuTi)
+    await nextTick()
+  })
+  zhuanChang.ready
+    .then(() => {
+      const banJing = Math.hypot(
+        Math.max(dian.x, window.innerWidth - dian.x),
+        Math.max(dian.y, window.innerHeight - dian.y),
+      )
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${dian.x}px ${dian.y}px)`,
+            `circle(${banJing}px at ${dian.x}px ${dian.y}px)`,
+          ],
+        },
+        {
+          duration: 520,
+          easing: 'ease-in-out',
+          pseudoElement: '::view-transition-new(root)',
+        },
+      )
+    })
+    .catch(() => {})
 }
 
 function daKaiXieYi(leiXing: 'yongHuXieYi' | 'yinSiZhengCe'): void {
@@ -1650,7 +1682,14 @@ onBeforeUnmount(() => {
   -webkit-user-select: none;
 }
 
-.zhuti-qiehuan-anniu,
+.zhuti-qiehuan-anniu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--daohanglan-anniu-chi);
+  flex-shrink: 0;
+}
+
 .shengyin-anniu,
 .yushui-anniu,
 .fankui-anniu {
@@ -1678,12 +1717,6 @@ onBeforeUnmount(() => {
   color: var(--daohanglan-qiangwenben);
 }
 
-.zhuti-qiehuan-anniu:hover {
-  background: var(--daohanglan-zhongbeijing);
-  transform: scale(1.05);
-}
-
-.zhuti-tubiao,
 .tongzhi-tubiao,
 .shengyin-tubiao,
 .yushui-tubiao,
@@ -1693,7 +1726,6 @@ onBeforeUnmount(() => {
   justify-content: center;
 }
 
-.zhuti-tubiao svg,
 .tongzhi-tubiao svg,
 .shengyin-tubiao svg,
 .yushui-tubiao svg,
@@ -2211,7 +2243,6 @@ onBeforeUnmount(() => {
   .chexiao-anniu,
   .yonghu-xuanxiang,
   .qita-xuanxiang,
-  .zhuti-qiehuan-anniu,
   .junshi-anniu,
   .tongzhi-anniu,
   .shengyin-anniu,
@@ -2226,10 +2257,6 @@ onBeforeUnmount(() => {
   .qita-caidan-guodu-enter-active,
   .qita-caidan-guodu-leave-active {
     transition: none;
-  }
-
-  .zhuti-qiehuan-anniu:hover {
-    transform: none;
   }
 }
 </style>
