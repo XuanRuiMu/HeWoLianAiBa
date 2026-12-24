@@ -129,7 +129,7 @@ function 获取状态(el: Element): 悬停状态 {
 }
 
 function 跳过悬停(el: Element): boolean {
-  if (el.matches('.m3a-role--weixian, .m3a-role--jinyong, .m3a-role--ruo, .is-hover-preview, :disabled, [aria-disabled="true"]')) return true
+  if (el.matches('.m3a-role--weixian, .m3a-role--jinyong, .m3a-role--ruo, .m3a-role--jiazai, .is-hover-preview, :disabled, [aria-disabled="true"]')) return true
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true
   return false
 }
@@ -279,22 +279,22 @@ export default defineComponent({
   --m3a-btn-font: var(--anniu-zihao);
   --m3a-btn-zi-ju: var(--anniu-zi-ju);
   --m3a-frame-pad: 1px;
-  --m3a-bg: linear-gradient(180deg, var(--m3a-d-top) 0%, var(--m3a-d-mid) 55%, var(--m3a-d-bot) 100%);
-  --m3a-fg: #eceef2;
-  --m3a-rim: linear-gradient(135deg, #ffffff70 0%, #ffffff24 28%, #3a3e47 54%, #ffffff57 80%, #23252b 100%);
-  --m3a-bevel: inset 0 1px 0 #ffffff29, inset 0 -1px 0 #00000080;
+  --m3a-bg: var(--m3a-d-bg);
+  --m3a-fg: var(--m3a-d-fg);
+  --m3a-rim: var(--m3a-d-rim);
+  --m3a-bevel: var(--m3a-d-bevel);
   --m3a-c1: var(--m3a-d-c1);
   --m3a-c2: var(--m3a-d-c2);
   --m3a-c3: var(--m3a-d-c3);
-  --m3a-bright: 1.08;
-  --m3a-shadow: #0000008c;
-  --m3a-glow: #a0beff14;
+  --m3a-bright: var(--m3a-d-bright);
+  --m3a-shadow: var(--m3a-d-shadow);
+  --m3a-glow: var(--m3a-d-glow);
   --m3a-anim: m3a-breathe;
   --m3a-dur-btn: var(--m3a-dur);
   --m3a-bg-size: 100% 100%;
   --m3a-bg-pos: 0 0;
   --m3a-bg-repeat: no-repeat;
-  --m3a-sheen: #ffffff73;
+  --m3a-sheen: var(--m3a-d-sheen);
   position: relative;
   display: inline-flex;
   max-width: 100%;
@@ -303,145 +303,145 @@ export default defineComponent({
 }
 
 .m3a-wrap.m3a-role--ci {
-  --m3a-bg: linear-gradient(180deg, #262932 0%, #1c1f26 55%, #14161b 100%);
-  --m3a-fg: #eef0f4;
-  --m3a-rim: linear-gradient(135deg, #b9c0cc 0%, #7e8695 26%, #4e5562 50%, #a5adbb 76%, #6e7685 100%);
-  --m3a-bevel: inset 0 1px 0 #fff3, inset 0 -1px 0 #00000080, inset 0 0 0 1px #ffffff14;
+  --m3a-bg: var(--m3a-d-ci-bg);
+  --m3a-fg: var(--m3a-d-ci-fg);
+  --m3a-rim: var(--m3a-d-ci-rim);
+  --m3a-bevel: var(--m3a-d-ci-bevel);
   --m3a-frame-pad: 2px;
   --m3a-c1: var(--m3a-d-ci-c1);
   --m3a-c2: var(--m3a-d-ci-c2);
   --m3a-c3: var(--m3a-d-ci-c3);
-  --m3a-bright: 1.06;
-  --m3a-shadow: #00000080;
-  --m3a-glow: #ffffff14;
-  --m3a-sheen: #ffffff1f;
+  --m3a-bright: var(--m3a-d-ci-bright);
+  --m3a-shadow: var(--m3a-d-ci-shadow);
+  --m3a-glow: var(--m3a-d-ci-glow);
+  --m3a-sheen: var(--m3a-d-ci-sheen);
 }
 
 .m3a-wrap.m3a-role--weixian {
-  --m3a-rim: linear-gradient(135deg, #c98f90 0%, #7f353d 28%, #3d1318 54%, #b06f73 80%, #52202a 100%);
-  --m3a-bg: repeating-linear-gradient(135deg, #9c4a52 0 3px, #1a0709 3px 6px), linear-gradient(180deg, #3a1116 0%, #260b0f 55%, #170608 100%);
+  --m3a-bg: var(--m3a-d-wx-bg);
+  --m3a-fg: var(--m3a-d-wx-fg);
+  --m3a-rim: var(--m3a-d-wx-rim);
+  --m3a-bevel: var(--m3a-d-wx-bevel);
   --m3a-bg-size: 8.5px 8.5px, 100% 100%;
   --m3a-bg-repeat: repeat-y, no-repeat;
-  --m3a-fg: #f2dada;
-  --m3a-bevel: inset 0 1px 0 #ffd2d229, inset 0 -1px 0 #0009;
   --m3a-c1: var(--m3a-d-wx-c1);
   --m3a-c2: var(--m3a-d-wx-c2);
   --m3a-c3: var(--m3a-d-wx-c3);
-  --m3a-bright: 1.05;
-  --m3a-shadow: #0000008c;
-  --m3a-glow: #ff5a5a1a;
+  --m3a-bright: var(--m3a-d-wx-bright);
+  --m3a-shadow: var(--m3a-d-wx-shadow);
+  --m3a-glow: var(--m3a-d-wx-glow);
 }
 
 .m3a-wrap.m3a-role--jinyong {
-  --m3a-rim: linear-gradient(135deg, #262830 0%, #17191e 50%, #1f2127 100%);
-  --m3a-bg: linear-gradient(135deg, #101115 0%, #08090b 100%);
-  --m3a-fg: #ffffff42;
-  --m3a-bevel: inset 0 1px 0 #ffffff0d;
+  --m3a-bg: var(--m3a-d-jy-bg);
+  --m3a-fg: var(--m3a-d-jy-fg);
+  --m3a-rim: var(--m3a-d-jy-rim);
+  --m3a-bevel: var(--m3a-d-jy-bevel);
   --m3a-c1: var(--m3a-d-jy-c1);
   --m3a-c2: var(--m3a-d-jy-c2);
   --m3a-c3: var(--m3a-d-jy-c3);
-  --m3a-bright: 1;
-  --m3a-shadow: #0000;
-  --m3a-glow: #fff0;
+  --m3a-bright: var(--m3a-d-jy-bright);
+  --m3a-shadow: var(--m3a-d-jy-shadow);
+  --m3a-glow: var(--m3a-d-jy-glow);
 }
 
 .m3a-wrap.m3a-role--jiazai {
-  --m3a-rim: linear-gradient(135deg, #a9c4e6 0%, #5f7fa8 28%, #2c3f59 54%, #8fb0d4 80%, #1f2e44 100%);
-  --m3a-bg: linear-gradient(180deg, #16202e 0%, #0e1520 55%, #080c13 100%);
-  --m3a-fg: #dbe8f8;
-  --m3a-bevel: inset 0 1px 0 #d2e6ff29, inset 0 -1px 0 #0000008c;
+  --m3a-bg: var(--m3a-d-dl-bg);
+  --m3a-fg: var(--m3a-d-dl-fg);
+  --m3a-rim: var(--m3a-d-dl-rim);
+  --m3a-bevel: var(--m3a-d-dl-bevel);
   --m3a-c1: var(--m3a-d-dl-c1);
   --m3a-c2: var(--m3a-d-dl-c2);
   --m3a-c3: var(--m3a-d-dl-c3);
   --m3a-anim: m3a-flow;
   --m3a-dur-btn: var(--m3a-flow-dur);
-  --m3a-bright: 1.06;
-  --m3a-shadow: #0000008c;
-  --m3a-glow: #78b4ff1a;
+  --m3a-bright: var(--m3a-d-dl-bright);
+  --m3a-shadow: var(--m3a-d-dl-shadow);
+  --m3a-glow: var(--m3a-d-dl-glow);
 }
 
 .m3a-wrap.m3a-role--ruo {
-  --m3a-bg: linear-gradient(180deg, #ffffff0f 0%, #ffffff05 100%);
-  --m3a-fg: #b4bcda;
-  --m3a-rim: linear-gradient(135deg, #ffffff4d 0%, #ffffff1a 28%, #2a2d36 54%, #ffffff38 80%, #1a1c22 100%);
-  --m3a-bevel: inset 0 1px 0 #ffffff14;
+  --m3a-bg: var(--m3a-d-ruo-bg);
+  --m3a-fg: var(--m3a-d-ruo-fg);
+  --m3a-rim: var(--m3a-d-ruo-rim);
+  --m3a-bevel: var(--m3a-d-ruo-bevel);
   --m3a-c1: transparent;
   --m3a-c2: transparent;
   --m3a-c3: transparent;
-  --m3a-bright: 1.04;
-  --m3a-shadow: #00000059;
-  --m3a-glow: #ffffff0a;
+  --m3a-bright: var(--m3a-d-ruo-bright);
+  --m3a-shadow: var(--m3a-d-ruo-shadow);
+  --m3a-glow: var(--m3a-d-ruo-glow);
 }
 
 :root[data-theme='light'] .m3a-wrap {
-  --m3a-bg: radial-gradient(120% 150% at 50% 0%, transparent 35%, var(--m3a-vig) 100%), linear-gradient(180deg, var(--m3a-l-top) 0%, var(--m3a-l-mid) 52%, var(--m3a-l-bot) 100%);
-  --m3a-fg: #0e0f12;
-  --m3a-rim: linear-gradient(135deg, #fff 0%, #7c8494 26%, #f6f8fb 50%, #596070 74%, #d3d8e1 100%);
-  --m3a-bevel: inset 0 1px 0 #ffffffd9, inset 0 -1px 0 #0003;
+  --m3a-bg: var(--m3a-l-bg);
+  --m3a-fg: var(--m3a-l-fg);
+  --m3a-rim: var(--m3a-l-rim);
+  --m3a-bevel: var(--m3a-l-bevel);
   --m3a-c1: var(--m3a-l-c1);
   --m3a-c2: var(--m3a-l-c2);
   --m3a-c3: var(--m3a-l-c3);
-  --m3a-bright: 1.04;
-  --m3a-shadow: #0f121c42;
-  --m3a-glow: #fff6;
+  --m3a-bright: var(--m3a-l-bright);
+  --m3a-shadow: var(--m3a-l-shadow);
+  --m3a-glow: var(--m3a-l-glow);
   --m3a-anim: m3a-breathe;
   --m3a-dur-btn: var(--m3a-dur);
 }
 
 :root[data-theme='light'] .m3a-wrap.m3a-role--ci {
-  --m3a-bg: radial-gradient(120% 150% at 50% 0%, transparent 38%, var(--m3a-vig) 100%), linear-gradient(180deg, #e9ecf2 0%, #d2d7e1 55%, #b6bdcc 100%);
-  --m3a-fg: #14161b;
-  --m3a-rim: linear-gradient(135deg, #fff 0%, #8e96a6 26%, #f7f9fc 48%, #5d6576 74%, #d9dee7 100%);
-  --m3a-bevel: inset 0 1px 0 #ffffffe6, inset 0 -1px 0 #00000029;
+  --m3a-bg: var(--m3a-l-ci-bg);
+  --m3a-fg: var(--m3a-l-ci-fg);
+  --m3a-rim: var(--m3a-l-ci-rim);
+  --m3a-bevel: var(--m3a-l-ci-bevel);
   --m3a-frame-pad: 2px;
   --m3a-c1: var(--m3a-l-ci-c1);
   --m3a-c2: var(--m3a-l-ci-c2);
   --m3a-c3: var(--m3a-l-ci-c3);
-  --m3a-bright: 1.04;
-  --m3a-shadow: #0f121c3d;
-  --m3a-glow: #ffffff59;
-  --m3a-sheen: #5a698c4d;
+  --m3a-bright: var(--m3a-l-ci-bright);
+  --m3a-shadow: var(--m3a-l-ci-shadow);
+  --m3a-glow: var(--m3a-l-ci-glow);
+  --m3a-sheen: var(--m3a-l-ci-sheen);
 }
 
 :root[data-theme='light'] .m3a-wrap.m3a-role--weixian {
-  --m3a-rim: linear-gradient(135deg, #fff 0%, #9a9faa 28%, #2a2c33 54%, #e8eaef 80%, #5a5e68 100%);
-  --m3a-bg: repeating-linear-gradient(135deg, #f5f6f8 0 3px, #0b0c0f 3px 6px), linear-gradient(180deg, #1e2025 0%, #0b0c0f 100%);
+  --m3a-bg: var(--m3a-l-wx-bg);
+  --m3a-fg: var(--m3a-l-wx-fg);
+  --m3a-rim: var(--m3a-l-wx-rim);
+  --m3a-bevel: var(--m3a-l-wx-bevel);
   --m3a-bg-size: 8.5px 8.5px, 100% 100%;
   --m3a-bg-repeat: repeat-y, no-repeat;
-  --m3a-fg: #f7f8fa;
-  --m3a-bevel: inset 0 1px 0 #ffffff42, inset 0 -1px 0 #000000a6;
   --m3a-c1: var(--m3a-l-wx-c1);
   --m3a-c2: var(--m3a-l-wx-c2);
   --m3a-c3: var(--m3a-l-wx-c3);
-  --m3a-bright: 1.1;
-  --m3a-shadow: #0006;
-  --m3a-glow: #ffffff2e;
+  --m3a-bright: var(--m3a-l-wx-bright);
+  --m3a-shadow: var(--m3a-l-wx-shadow);
+  --m3a-glow: var(--m3a-l-wx-glow);
 }
 
 :root[data-theme='light'] .m3a-wrap.m3a-role--jinyong {
-  --m3a-rim: linear-gradient(135deg, #e4e5e9 0%, #c6c8cf 50%, #d9dbe0 100%);
-  --m3a-bg: linear-gradient(135deg, #e6e7eb 0%, #cfd1d7 100%);
-  --m3a-fg: #1213185c;
-  --m3a-bevel: inset 0 1px 0 #fff9;
+  --m3a-bg: var(--m3a-l-jy-bg);
+  --m3a-fg: var(--m3a-l-jy-fg);
+  --m3a-rim: var(--m3a-l-jy-rim);
+  --m3a-bevel: var(--m3a-l-jy-bevel);
   --m3a-c1: var(--m3a-l-jy-c1);
   --m3a-c2: var(--m3a-l-jy-c2);
   --m3a-c3: var(--m3a-l-jy-c3);
-  --m3a-bright: 1;
-  --m3a-shadow: #0000;
-  --m3a-glow: #fff0;
+  --m3a-bright: var(--m3a-l-jy-bright);
+  --m3a-shadow: var(--m3a-l-jy-shadow);
+  --m3a-glow: var(--m3a-l-jy-glow);
 }
 
 :root[data-theme='light'] .m3a-wrap.m3a-role--ruo {
-  --m3a-bg: linear-gradient(180deg, #ffffff80 0%, #ffffff2e 100%);
-  --m3a-fg: #14161b;
-  --m3a-rim: linear-gradient(135deg, #fff 0%, #8e96a6 26%, #f7f9fc 48%, #5d6576 74%, #d9dee7 100%);
-  --m3a-bevel: inset 0 1px 0 #ffffff99;
+  --m3a-bg: var(--m3a-l-ruo-bg);
+  --m3a-fg: var(--m3a-l-ruo-fg);
+  --m3a-rim: var(--m3a-l-ruo-rim);
+  --m3a-bevel: var(--m3a-l-ruo-bevel);
   --m3a-c1: transparent;
   --m3a-c2: transparent;
   --m3a-c3: transparent;
-  --m3a-bright: 1.03;
-  --m3a-shadow: #0f121c2e;
-  --m3a-glow: #ffffff33;
+  --m3a-bright: var(--m3a-l-ruo-bright);
+  --m3a-shadow: var(--m3a-l-ruo-shadow);
+  --m3a-glow: var(--m3a-l-ruo-glow);
 }
 
 .m3a-wrap.anniu-yuan--biao-zhun {
@@ -608,41 +608,41 @@ export default defineComponent({
   transform: translate(-60%) skew(-20deg);
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):hover,
-.m3a-wrap:not(.m3a-role--jinyong).is-hover-preview {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--jiazai):hover,
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--jiazai).is-hover-preview {
   filter: drop-shadow(0 6px 14px var(--m3a-shadow)) drop-shadow(0 0 10px var(--m3a-glow));
   transform: translateY(-1px);
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):hover .m3a-btn,
-.m3a-wrap:not(.m3a-role--jinyong).is-hover-preview .m3a-btn {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--jiazai):hover .m3a-btn,
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--jiazai).is-hover-preview .m3a-btn {
   filter: brightness(var(--m3a-bright));
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):hover .m3a-btn::before,
-.m3a-wrap:not(.m3a-role--jinyong).is-hover-preview .m3a-btn::before {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--jiazai):hover .m3a-btn::before,
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--jiazai).is-hover-preview .m3a-btn::before {
   translate: 0 3px;
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.is-hover-preview) .m3a-btn {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.m3a-role--ruo):not(.m3a-role--jiazai):not(.is-hover-preview) .m3a-btn {
   animation: m3a-hover-bright var(--m3a-dur-hover) ease-in-out infinite;
   animation-play-state: paused;
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian).is-hover-preview .m3a-btn {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.m3a-role--ruo):not(.m3a-role--jiazai).is-hover-preview .m3a-btn {
   animation: m3a-hover-bright var(--m3a-dur-hover) ease-in-out infinite;
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.is-hover-preview) .m3a-frame {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.m3a-role--ruo):not(.m3a-role--jiazai):not(.is-hover-preview) .m3a-frame {
   animation: m3a-rim-flow var(--m3a-dur-rim) ease-in-out infinite alternate;
   animation-play-state: paused;
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian).is-hover-preview .m3a-frame {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.m3a-role--ruo):not(.m3a-role--jiazai).is-hover-preview .m3a-frame {
   animation: m3a-rim-flow var(--m3a-dur-rim) ease-in-out infinite alternate;
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.m3a-role--jiazai):not(.is-hover-preview) .m3a-btn::before {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.m3a-role--ruo):not(.m3a-role--jiazai):not(.is-hover-preview) .m3a-btn::before {
   animation-name: m3a-hover-drift;
   animation-duration: var(--m3a-dur-hover);
   animation-timing-function: linear;
@@ -650,7 +650,7 @@ export default defineComponent({
   animation-play-state: paused;
 }
 
-.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.m3a-role--jiazai).is-hover-preview .m3a-btn::before {
+.m3a-wrap:not(.m3a-role--jinyong):not(.m3a-role--weixian):not(.m3a-role--ruo):not(.m3a-role--jiazai).is-hover-preview .m3a-btn::before {
   animation-name: m3a-hover-drift;
   animation-duration: var(--m3a-dur-hover);
   animation-timing-function: linear;
