@@ -1,4 +1,7 @@
+import 'vuetify/styles'
 import { createApp } from 'vue'
+import { createVuetify } from 'vuetify'
+import { VBtn } from 'vuetify/components/VBtn'
 import { 前端日志 } from '@/utils/前端日志'
 import { createPinia } from 'pinia'
 import App from './根组件.vue'
@@ -40,7 +43,10 @@ function yanChiLaQuHouTai() {
 
 yanChiLaQuHouTai()
 
+const vuetify = createVuetify({ components: { VBtn } })
+
 app.use(createPinia())
+app.use(vuetify)
 app.use(router)
 
 app.config.errorHandler = (cuoWu, _shiLi, xinXi) => {
@@ -63,6 +69,9 @@ const 主题仓库 = 使用主题仓库()
 
 function guaZaiYingYong(): void {
   app.mount('#app')
+  void import('./components/按钮.vue')
+    .then((m) => m.chuShiHuaJiuAnNiuXuanFuHuanChong(document))
+    .catch(() => {})
 }
 
 void router.isReady().then(
