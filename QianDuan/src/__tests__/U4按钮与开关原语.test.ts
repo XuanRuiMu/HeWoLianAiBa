@@ -160,10 +160,18 @@ describe('U4 按钮原语：Vuetify VBtn 承载 M03-A 顶光舞台', () => {
   })
 })
 
-describe('U4 开关原语：Animate UI Switch 替换原生复选框', () => {
-  it('使用 Animate UI Switch，滑块与令牌样式保留', () => {
-    expect(开关源).toMatch(/import\s*\{[^}]*SwitchRoot[^}]*SwitchThumb[^}]*\}\s*from\s*'@animate-ui\/vue\/primitives\/reka-ui'/)
+describe('U4 开关原语：Vuetify VSwitch 承载并保留无插件降级', () => {
+  it('使用 Vuetify VSwitch，检测主题注入并保留原生降级与令牌样式', () => {
+    expect(开关源).toContain("from 'vuetify/dist/vuetify.js'")
+    expect(开关源).toContain('Vuetify组件')
+    expect(开关源).toContain('.VSwitch')
+    expect(开关源).toContain("inject(Symbol.for('vuetify:theme'), null)")
+    expect(开关源).toContain("'button'")
+    expect(开关源).toContain("role: 'switch'")
+    expect(开关源).toContain("'data-state'")
+    expect(开关源).toContain("'kaiguan-qiu'")
     expect(开关样式).toMatch(/button\.kaiguan\[role='switch'\]\[data-state='checked'\]/)
+    expect(开关样式).toContain('.kaiguan.v-switch')
     for (const 令牌 of ['--kaiguan-kuan', '--kaiguan-gao', '--kaiguan-qiu', '--kaiguan-gui-dao', '--kaiguan-gui-dao-kai', '--kaiguan-qiu-se', '--jujiao-huan-yanse']) {
       expect(开关样式, `缺令牌消费 ${令牌}`).toContain(`var(${令牌})`)
     }
@@ -173,7 +181,7 @@ describe('U4 开关原语：Animate UI Switch 替换原生复选框', () => {
     expect(开关样式).not.toMatch(/\b\d+(\.\d+)?m?s\b/)
   })
 
-  it('渲染 button[role=switch] 与滑块，点击发出 更新:模型值，受控切换反映状态', async () => {
+  it('无 Vuetify 插件时降级渲染 button[role=switch] 与滑块，点击发出 更新:模型值，受控切换反映状态', async () => {
     const 包装 = mount(开关, { props: { 模型值: false, 标签: '公开资料' } })
     const 根 = () => 包装.get('button[role="switch"]')
     expect(根().classes()).toContain('kaiguan')
@@ -189,7 +197,6 @@ describe('U4 开关原语：Animate UI Switch 替换原生复选框', () => {
     expect(根().attributes('aria-checked')).toBe('true')
     expect(根().attributes('data-state')).toBe('checked')
     expect(根().classes()).toContain('kaiguan--kai')
-    expect(包装.findComponent({ name: 'AnimatedSwitchThumb' }).exists()).toBe(true)
 
     await 根().trigger('click')
     expect(包装.emitted('更新:模型值')).toEqual([[true], [false]])

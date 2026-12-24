@@ -9,17 +9,15 @@
       <button type="button" class="zhanshi-anniu" @click="puTongBoFang">播放一次</button>
       <button type="button" class="zhanshi-anniu" @click="jiaSuBoFang">极早就绪</button>
       <button type="button" class="zhanshi-anniu" @click="tingZhiBoFang">提前收尾</button>
-      <label class="zhanshi-huakua">
-        就绪延迟
-        <select v-model.number="就绪延迟秒" class="zhanshi-xuanze">
-          <option :value="0">0秒（缓存命中）</option>
-          <option :value="0.1">0.1秒（半截墨迹）</option>
-          <option :value="1">1秒</option>
-          <option :value="3">3秒</option>
-          <option :value="8">8秒</option>
-          <option :value="-1">不报就绪</option>
-        </select>
-      </label>
+      <div class="zhanshi-huakua">
+        <span>就绪延迟</span>
+        <XiaLaXuanZeQi
+          v-model.number="就绪延迟秒"
+          class="zhanshi-xuanze"
+          标签="就绪延迟"
+          :选项="就绪延迟选项"
+        />
+      </div>
     </div>
 
     <dl class="zhanshi-dushu">
@@ -58,9 +56,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { guoDuZhuangTai, 覆盖, 就绪, 取呼吸相位, 取铺墨进度, 取淡出进度 } from '@/router/预取'
+import XiaLaXuanZeQi from '@/components/表单/下拉选择器.vue'
 
 const 状 = guoDuZhuangTai
 const 就绪延迟秒 = ref(3)
+const 就绪延迟选项 = [
+  { 值: 0, 文本: '0秒（缓存命中）' },
+  { 值: 0.1, 文本: '0.1秒（半截墨迹）' },
+  { 值: 1, 文本: '1秒' },
+  { 值: 3, 文本: '3秒' },
+  { 值: 8, 文本: '8秒' },
+  { 值: -1, 文本: '不报就绪' },
+]
 const 心跳 = ref(0)
 let 延迟定时: ReturnType<typeof setTimeout> | null = null
 
@@ -189,12 +196,31 @@ onBeforeUnmount(() => {
 }
 
 .zhanshi-xuanze {
+  min-width: 132px;
+}
+
+select.zhanshi-xuanze {
   padding: var(--jiange-6) var(--jiange-xiao);
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: var(--yuanjiao-xiao);
   background: rgba(255, 255, 255, 0.08);
   color: inherit;
   font-size: var(--ziti-xiao);
+}
+
+.zhanshi-xuanze :deep(.v-field) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f4f1ff;
+}
+
+.zhanshi-xuanze :deep(.v-field__input),
+.zhanshi-xuanze :deep(.v-select__selection) {
+  color: #f4f1ff;
+}
+
+.zhanshi-xuanze :deep(.v-select__menu-icon) {
+  color: rgba(244, 241, 255, 0.72);
 }
 
 .zhanshi-dushu {

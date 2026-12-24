@@ -223,25 +223,21 @@
         <div class="shipin-canshu-lie">
           <label class="shipin-canshu-xiang">
             <span class="shipin-canshu-ming">{{ huoQuFanYi('duoMeiTi', 'shiPinShiChang') }}</span>
-            <select
+            <XiaLaXuanZeQi
               v-model.number="shiPinShiChang"
               class="shipin-canshu-xuan"
               :aria-label="huoQuFanYi('duoMeiTi', 'shiPinShiChang')"
-            >
-              <option v-for="miao in shiChangXuanXiang" :key="miao" :value="miao">{{ miao }}秒</option>
-            </select>
+              :选项="shiChangXuanXiang"
+            />
           </label>
           <label class="shipin-canshu-xiang">
             <span class="shipin-canshu-ming">{{ huoQuFanYi('duoMeiTi', 'shiPinBiLi') }}</span>
-            <select
+            <XiaLaXuanZeQi
               v-model="shiPinBiLi"
               class="shipin-canshu-xuan"
               :aria-label="huoQuFanYi('duoMeiTi', 'shiPinBiLi')"
-            >
-              <option v-for="xiang in biLiXuanXiang" :key="xiang.zhi" :value="xiang.zhi">
-                {{ huoQuFanYi('duoMeiTi', xiang.jian) }}
-              </option>
-            </select>
+              :选项="biLiXuanXiang"
+            />
           </label>
         </div>
         <p v-if="shiPinShengChengZhong" class="shipin-zhuangtai" role="status">
@@ -264,6 +260,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { DuoMeiTiPeiZhi } from '@/config/消息配置'
+import XiaLaXuanZeQi from '@/components/表单/下拉选择器.vue'
 
 const shuXing = defineProps<{
   zhanKai: boolean
@@ -317,14 +314,17 @@ const geshiXuanXiang = [
 
 const shiChangXuanXiang = Array.from(
   { length: DuoMeiTiPeiZhi.shiPinZuiDaMiao - DuoMeiTiPeiZhi.shiPinZuiXiaoMiao + 1 },
-  (_, suoYin) => DuoMeiTiPeiZhi.shiPinZuiXiaoMiao + suoYin,
+  (_, suoYin) => {
+    const miao = DuoMeiTiPeiZhi.shiPinZuiXiaoMiao + suoYin
+    return { 值: miao, 文本: `${miao}秒` }
+  },
 )
 
 const biLiXuanXiang = [
-  { zhi: '16:9', jian: 'shiPinBiLiHeng' },
-  { zhi: '9:16', jian: 'shiPinBiLiShu' },
-  { zhi: '1:1', jian: 'shiPinBiLiFang' },
-] as const
+  { 值: '16:9', 文本: huoQuFanYi('duoMeiTi', 'shiPinBiLiHeng') },
+  { 值: '9:16', 文本: huoQuFanYi('duoMeiTi', 'shiPinBiLiShu') },
+  { 值: '1:1', 文本: huoQuFanYi('duoMeiTi', 'shiPinBiLiFang') },
+]
 
 function daKaiXuanZe(): void {
   moShi.value = 'wenJian'
@@ -619,17 +619,6 @@ function queRenShengChengShiPin(): void {
 .shipin-canshu-xuan {
   flex: 1;
   min-width: 0;
-  padding: var(--jiange-6) var(--jiange-xiao);
-  border: 0.5px solid var(--shuru-quyu-biankuang);
-  border-radius: var(--yuanjiao-xiao);
-  background: var(--beijing-kaopian);
-  color: var(--wenben-zhuse);
-  font-size: var(--ziti-xiao);
-}
-
-.shipin-canshu-xuan:focus {
-  outline: none;
-  border-color: var(--zhuse);
 }
 
 .shipin-zhuangtai {
