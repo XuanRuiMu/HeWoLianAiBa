@@ -250,6 +250,13 @@
                 <p v-if="zhuCeShouJiTiShi !== ''" class="zhaohui-zi-duan-ti-shi" role="alert">
                   {{ zhuCeShouJiTiShi }}
                 </p>
+                <p
+                  v-if="zhuCeYiZhuCeTiShi !== ''"
+                  class="zhaohui-zi-duan-ti-shi zhuce-yi-zhu-ce-ti-shi"
+                  role="status"
+                >
+                  {{ zhuCeYiZhuCeTiShi }}
+                </p>
               </div>
 
               <div class="shuru-zu" :class="{ shangFu: zhuCeYanZhengMaShangFu }">
@@ -453,6 +460,13 @@
                 </div>
                 <p v-if="feiDaLuShouJiTiShi !== ''" class="zhaohui-zi-duan-ti-shi" role="alert">
                   {{ feiDaLuShouJiTiShi }}
+                </p>
+                <p
+                  v-if="zhuCeYiZhuCeTiShi !== ''"
+                  class="zhaohui-zi-duan-ti-shi zhuce-yi-zhu-ce-ti-shi"
+                  role="status"
+                >
+                  {{ zhuCeYiZhuCeTiShi }}
                 </p>
               </div>
 
@@ -758,6 +772,7 @@ const renJiXianShi = ref(false)
 const renJiZuJian = ref<人机测试实例 | null>(null)
 const dengLuZhong = ref(false)
 const zhuCeZhong = ref(false)
+const zhuCeYiZhuCeTiShi = ref('')
 const daoJiShi = ref(0)
 const xianShiMiMa1 = ref(false)
 const xianShiMiMa2 = ref(false)
@@ -1519,15 +1534,22 @@ async function zhiXingFeiDaLuZhuCe() {
   feiDaLuZhuCeZhong.value = true
   qingLiQianTai()
   try {
-    await 用户仓库.zhiXingZhuCe(shouJiHao, '', yongHuMing, miMa, true, chuShengRiQi, true, true)
+    const xinYongHu = await 用户仓库.zhiXingZhuCe(
+      shouJiHao,
+      '',
+      yongHuMing,
+      miMa,
+      true,
+      chuShengRiQi,
+      true,
+      true,
+    )
     if (!jieMianCaoZuoYouXiao(daiCi)) return
+    zhuCeYiZhuCeTiShi.value = xinYongHu ? '' : huoQuFanYi('renZheng', 'yiZhuCeZhiJieDengLu')
     bd.qingKongDengLuZhuCe()
-    dengLuQuHao.value = feiDaLuQuHao.value
-    dengLuShouJiHao.value = feiDaLuShouJiHao.value
-    feiDaLuZhuCeZhong.value = false
-    await nextTick()
-    await router.push('/login')
-    moShi.value = 'dengLu'
+    if (!xinYongHu) await nextTick()
+    emit('dengLuChengGong')
+    await qiDongDinggeFeixing('/')
   } catch (cuoWu) {
     if (!jieMianCaoZuoYouXiao(daiCi)) return
     jieShouQianTai(cuoWu, zhiXingFeiDaLuZhuCe)
@@ -1962,8 +1984,7 @@ async function zhiXingZhuCe() {
     return
   }
   const daiCi = kaiShiJieMianCaoZuo()
-  const benDiHao = zhuCeShouJiHao.value
-  const shouJiHao = zuChengGuoJiHao(DaLuQuHao, benDiHao)
+  const shouJiHao = zuChengGuoJiHao(DaLuQuHao, zhuCeShouJiHao.value)
   const yanZhengMa = zhuCeYanZhengMa.value
   const yongHuMing = zhuCeYongHuMing.value
   const miMa = zhuCeMiMa.value
@@ -1972,7 +1993,7 @@ async function zhiXingZhuCe() {
   zhuCeZhong.value = true
   qingLiQianTai()
   try {
-    await 用户仓库.zhiXingZhuCe(
+    const xinYongHu = await 用户仓库.zhiXingZhuCe(
       shouJiHao,
       yanZhengMa,
       yongHuMing,
@@ -1981,12 +2002,11 @@ async function zhiXingZhuCe() {
       chuShengRiQi,
     )
     if (!jieMianCaoZuoYouXiao(daiCi)) return
+    zhuCeYiZhuCeTiShi.value = xinYongHu ? '' : huoQuFanYi('renZheng', 'yiZhuCeZhiJieDengLu')
     bd.qingKongDengLuZhuCe()
-    zhuCeZhong.value = false
-    await nextTick()
-    await router.push('/login')
-    dengLuShouJiHao.value = benDiHao
-    moShi.value = 'dengLu'
+    if (!xinYongHu) await nextTick()
+    emit('dengLuChengGong')
+    await qiDongDinggeFeixing('/')
   } catch (cuoWu) {
     if (!jieMianCaoZuoYouXiao(daiCi)) return
     jieShouQianTai(cuoWu, zhiXingZhuCe)
@@ -2927,5 +2947,9 @@ async function zhiXingZhuCe() {
 .mima-qiehuan:focus-visible {
   outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
   outline-offset: var(--jujiao-huan-pian-yi);
+}
+
+.zhuce-yi-zhu-ce-ti-shi {
+  color: var(--chenggong-yanse);
 }
 </style>

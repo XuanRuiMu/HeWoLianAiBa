@@ -189,6 +189,7 @@ export const fanYi = {
     renJiYanZhengGuoQi: '验证已过期，请重新验证',
     dengLu: '登录',
     zhuCe: '注册',
+    yiZhuCeZhiJieDengLu: '这个手机号已经注册过，已为你直接登录原账号',
     jiZhuZhangHao: '记住账号',
     jiZhuMiMa: '记住密码',
     ziDongDengLu: '自动登录',

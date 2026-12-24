@@ -70,7 +70,9 @@ describe('注册成功后凭据只在内存流转', () => {
     包 = null
   })
 
-  async function 挂载并走到注册成功(): Promise<void> {
+  async function 挂载并走到注册成功(
+    xinYongHu = true,
+  ): Promise<{ 包装: VueWrapper; 路由: Router; 注册间谍: ReturnType<typeof vi.spyOn> }> {
     const 路由: Router = createRouter({
       history: createMemoryHistory(),
       routes: [
@@ -84,7 +86,7 @@ describe('注册成功后凭据只在内存流转', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const 用户仓库 = 使用用户仓库()
-    const 注册间谍 = vi.spyOn(用户仓库, 'zhiXingZhuCe').mockResolvedValue(undefined)
+    const 注册间谍 = vi.spyOn(用户仓库, 'zhiXingZhuCe').mockResolvedValue(xinYongHu)
     包 = mount(登录内容, { global: { plugins: [pinia, 路由] } })
     const 页签们 = (包 as VueWrapper).findAll('button')
     const 切注册 = 页签们.find((钮) => 钮.text() === huoQuFanYi('renZheng', 'zhuCe'))
@@ -112,6 +114,7 @@ describe('注册成功后凭据只在内存流转', () => {
     await nextTick()
     expect(注册间谍).toHaveBeenCalledTimes(1)
     expect(注册间谍).toHaveBeenCalledWith('+86' + 手机号, 验证码, '测试玩家', 密码, true, '2000-01-01')
+    return { 包装: 包 as VueWrapper, 路由, 注册间谍 }
   }
 
   it('注册成功后不落任何业务数据，且不出现任何密码字段', async () => {
@@ -129,10 +132,22 @@ describe('注册成功后凭据只在内存流转', () => {
     }
   })
 
-  it('注册成功回到登录框只回填手机号，密码留空由用户重输', async () => {
-    await 挂载并走到注册成功()
+  it('注册成功后发出 dengLuChengGong 并导航到首页，不再回到登录框', async () => {
+    const { 包装, 路由 } = await 挂载并走到注册成功()
+    await flushPromises()
     await nextTick()
-    expect((包 as VueWrapper).get('#denglu-shoujihao').element.value).toBe(手机号)
-    expect((包 as VueWrapper).get('#denglu-mima').element.value).toBe('')
+    expect(包装.emitted('dengLuChengGong')).toHaveLength(1)
+    expect(路由.currentRoute.value.path).toBe('/')
+    expect(路由.currentRoute.value.path).not.toBe('/login')
+    expect(包装.find('.zhuce-yi-zhu-ce-ti-shi').exists()).toBe(false)
+  })
+
+  it('已存在手机号注册时在注册表单区域显示直接登录提示', async () => {
+    const { 包装 } = await 挂载并走到注册成功(false)
+    await flushPromises()
+    await nextTick()
+    const 提示 = 包装.get('.zhuce-yi-zhu-ce-ti-shi')
+    expect(提示.text()).toBe(huoQuFanYi('renZheng', 'yiZhuCeZhiJieDengLu'))
+    expect(提示.attributes('role')).toBe('status')
   })
 })

@@ -296,14 +296,14 @@ export const 使用用户仓库 = defineStore('用户', () => {
     jingWai = false,
   ): Promise<boolean> {
     void _jiZhuMiMa
-    const daiCi = kaiShiXinDai()
+    let daiCi = kaiShiXinDai()
     恢复任务 = null
     恢复控制器 = new AbortController()
     zhuangTai.value.deng_lu_zhong = true
     zhuangTai.value.cuo_wu_xin_xi = null
     认证错误.value = null
     try {
-      await zhuCe(
+      const jieGuo = await zhuCe(
         shouJiHao,
         yanZhengMa,
         yongHuMing,
@@ -315,8 +315,26 @@ export const 使用用户仓库 = defineStore('用户', () => {
       )
       if (!isDaiCiYouXiao(daiCi)) return false
       if (令牌.value || duQuLingPai()) 清空用户状态()
-      track('zhuCeChengGong')
-      return true
+      daiCi = kaiShiXinDai()
+      恢复控制器 = new AbortController()
+      zhuangTai.value.deng_lu_zhong = true
+      令牌.value = jieGuo.令牌
+      baoCunLingPai(jieGuo.令牌, false)
+      baoCunShuaXinLingPai(jieGuo.刷新令牌, jieGuo.刷新令牌ID, false)
+      dangQianYongHu.value = jieGuo.用户
+      sheZhiShenFenShiTu(jieGuo.用户)
+      shenFenYiJiuXu.value = false
+      认证状态.value = '恢复中'
+      const authenticated = await jiaZaiYongHu(daiCi, jieGuo.令牌, true)
+      if (authenticated) {
+        认证状态.value = '已认证'
+        shenFenYiJiuXu.value = true
+        track('zhuCeChengGong')
+        return isDaiCiYouXiao(daiCi) ? jieGuo.新用户 : false
+      }
+      if (shiFouMingMing(认证状态.value)) throw new Error(huoQuFanYi('renZheng', 'dengLuShiBai'))
+      if (!isDaiCiYouXiao(daiCi)) return false
+      throw new Error(huoQuFanYi('renZheng', 'dengLuShiBai'))
     } catch (cuoWu: unknown) {
       if (!isDaiCiYouXiao(daiCi) && !shiFouMingMing(认证状态.value)) return false
       const zhengChangHua = 归一前台错误(cuoWu)
