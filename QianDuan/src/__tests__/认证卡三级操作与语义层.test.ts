@@ -180,14 +180,20 @@ describe('字号只走令牌，字重只有两档', () => {
 
 describe('主次弱三级操作', () => {
   it('主操作：实心渐变 + 墨字 + 8px 圆角，扫光伪元素已删除', () => {
-    for (const 块 of [登录块, 找回块]) {
-      const 主 = 取块(块, '.anniu-zhuyao {')
-      expect(取值(主, 'background')).toBe('linear-gradient(180deg, var(--ka-jin-liang), var(--ka-jin))')
-      expect(取值(主, 'color')).toBe('var(--ka-mo)')
-      expect(取值(主, 'border-radius')).toBe('var(--yuanjiao-xiao)')
-      expect(取值(主, 'letter-spacing')).toBe('0.08em')
-      expect(取值(取块(块, '.anniu-zhuyao::before {'), 'content')).toBe('none')
-    }
+    const 登录主 = 取块(登录块, '.anniu-zhuyao {')
+    expect(取值(登录主, 'background')).toBe('linear-gradient(180deg, var(--ka-jin-liang), var(--ka-jin))')
+    expect(取值(登录主, 'color')).toBe('var(--ka-mo)')
+    expect(取值(登录主, 'border-radius')).toBe('var(--yuanjiao-xiao)')
+    expect(取值(登录主, 'letter-spacing')).toBe('0.08em')
+    expect(取值(取块(登录块, '.anniu-zhuyao::before {'), 'content')).toBe('none')
+
+    const 找回主 = 取块(找回块, '.zhaohui-zhu-anniu {')
+    expect(取值(找回主, 'background')).toBe('linear-gradient(180deg, var(--ka-jin-liang), var(--ka-jin))')
+    expect(取值(找回主, 'color')).toBe('var(--ka-mo)')
+    expect(取值(找回主, 'border-radius')).toBe('var(--yuanjiao-xiao)')
+    expect(取值(找回主, 'letter-spacing')).toBe('0.08em')
+    expect(找回块).not.toContain('.zhaohui-zhu-anniu::before')
+    expect(找回).not.toMatch(/class="[^"]*anniu-zhuyao/)
   })
 
   it('次操作：透明底 + 1px 金边（发送码、上一步）', () => {
@@ -224,8 +230,9 @@ describe('触控热区与键盘可达', () => {
     expect(取值(取块(登录块, '.biaoqian-anniu {'), 'min-height')).toBe('var(--shuru-anniu-re-ku)')
     for (const 块 of [登录块, 找回块]) {
       expect(取值(取块(块, '.yanzhengma-anniu {'), 'min-height')).toBe('var(--shuru-anniu-re-ku)')
-      expect(取值(取块(块, '.anniu-zhuyao {'), 'min-height')).toBe('var(--shuru-anniu-re-ku)')
     }
+    expect(取值(取块(登录块, '.anniu-zhuyao {'), 'min-height')).toBe('var(--shuru-anniu-re-ku)')
+    expect(取值(取块(找回块, '.zhaohui-zhu-anniu {'), 'min-height')).toBe('var(--shuru-anniu-re-ku)')
     expect(取值(取块(登录块, '.wangji-mima-lianjie {'), 'min-height')).toBe('var(--shuru-anniu-re-ku)')
     expect(取值(取块(登录块, '.ji-zhu-xuan-ze {'), 'min-height')).toBe('var(--shuru-anniu-re-ku)')
     const 显隐热区 = 取块(登录块, '.mima-qiehuan::before {')
@@ -249,7 +256,7 @@ describe('触控热区与键盘可达', () => {
     for (const 选择器 of 登录选择器) {
       expect(登录块, 选择器 + ' 缺 focus-visible').toContain(选择器 + ':focus-visible')
     }
-    for (const 选择器 of ['.zhaohui-shang-yi-bu', '.zhaohui-fan-hui', '.anniu-zhuyao', '.yanzhengma-anniu', '.mima-qiehuan']) {
+    for (const 选择器 of ['.zhaohui-shang-yi-bu', '.zhaohui-fan-hui', '.zhaohui-zhu-anniu', '.yanzhengma-anniu', '.mima-qiehuan']) {
       expect(找回块, 选择器 + ' 缺 focus-visible').toContain(选择器 + ':focus-visible')
     }
     expect(勾选框块).toContain('.gou-xuan-kuang:focus-visible')
@@ -372,12 +379,81 @@ describe('动效只做状态确认', () => {
       expect(降级起).toBeGreaterThan(-1)
       const 降级 = 块.slice(降级起)
       expect(降级).toContain('transition: none !important')
-      expect(降级).toContain('.anniu-zhuyao')
+      expect(降级).toContain(块 === 登录块 ? '.anniu-zhuyao' : '.zhaohui-zhu-anniu')
     }
     expect(登录块).toContain(':deep(.fudong-biaoqian),')
     expect(登录块).toContain('.ji-zhu-xuan-ze')
     const 降级动效起 = 勾选框块.indexOf('@media (prefers-reduced-motion: reduce)')
     expect(降级动效起).toBeGreaterThan(-1)
     expect(勾选框块.slice(降级动效起)).toContain('transition: none')
+  })
+})
+
+describe('找回密码：验证码点击才触发动画，step2 手机号固定无动画', () => {
+  it('发码成功进入 step2 不再自动聚焦验证码框，动画留给点击触发', () => {
+    const 提交段 = 找回.slice(找回.indexOf('async function tiJiaoRenJi'), 找回.indexOf('function zhiXingTiJiao'))
+    expect(提交段).toContain('dangQianBuZhou.value = 2')
+    expect(提交段).not.toContain('juJiao(yanZhengMaKuang)')
+    expect(提交段).not.toContain('yanZhengMaKuang.value')
+    expect(找回).toContain('if (!yanZhengMaHeFa.value) juJiao(yanZhengMaKuang)')
+  })
+
+  it('step2 手机号挂固定只读类并阻断指针聚焦，只读态仍保持', () => {
+    expect(找回).toContain(':只读="dangQianBuZhou === 2"')
+    expect(找回).toContain(":class=\"{ 'gu-ding-shu-ru': dangQianBuZhou === 2 }\"")
+    expect(找回).toContain('@pointerdown="zuZhiGuDingJuJiao"')
+    const 处理段 = 找回.slice(找回.indexOf('function zuZhiGuDingJuJiao'), 找回.indexOf('function fanHuiShangYiBu'))
+    expect(处理段).toContain('if (dangQianBuZhou.value === 2) shiJian.preventDefault()')
+  })
+
+  it('固定态关闭底部扫光与浮标过渡，光标不闪烁', () => {
+    const 扫光 = 取块(找回块, ':deep(.shuru-zu.gu-ding-shu-ru .shuru-zhu-ti::after) {')
+    expect(取值(扫光, 'background-size')).toBe('0% 100%, 100% 100%')
+    expect(取值(扫光, 'transition')).toBe('none')
+    const 浮标 = 取块(找回块, ':deep(.shuru-zu.gu-ding-shu-ru .fudong-biaoqian) {')
+    expect(取值(浮标, 'transition')).toBe('none')
+    const 光标 = 取块(找回块, ':deep(.shuru-zu.gu-ding-shu-ru .fenlie-shuru[readonly]) {')
+    expect(取值(光标, 'caret-color')).toBe('transparent')
+  })
+})
+
+describe('找回密码按钮行：两键同高 44px，认证卡专属主按钮类收口', () => {
+  it('按钮行不再用 stretch 拉伸，上一步与重置密码同高 44px 且无残留外边距', () => {
+    expect(取值(取块(找回块, '.zhaohui-hang {'), 'align-items')).toBe('flex-start')
+    expect(取值(取块(找回块, '.zhaohui-shang-yi-bu {'), 'height')).toBe('var(--zhao-hui-shang-yi-bu-gao)')
+    const 主 = 取块(找回块, '.zhaohui-zhu-anniu {')
+    expect(取值(主, 'height')).toBe('var(--zhao-hui-shang-yi-bu-gao)')
+    expect(取值(主, 'min-height')).toBe('var(--shuru-anniu-re-ku)')
+    expect(取值(主, 'margin')).toBe('0')
+  })
+
+  it('找回密码主按钮全部使用专属类，不再靠 :root[data-theme] 高特异性与 !important 压过全局 M3A', () => {
+    expect(找回块).not.toContain(':root[data-theme] .zhaohui-hang')
+    expect(找回块).not.toContain('.zhaohui-hang .anniu-zhuyao')
+    expect(找回块).not.toContain('border-color: var(--ka-jin-shen) !important')
+    expect((找回.match(/class="[^"]*zhaohui-zhu-anniu/g) ?? []).length).toBe(3)
+
+    const 主 = 取块(找回块, '.zhaohui-zhu-anniu {')
+    expect(取值(主, 'display')).toBe('inline-flex')
+    expect(取值(主, 'align-items')).toBe('center')
+    expect(取值(主, 'justify-content')).toBe('center')
+    expect(取值(主, 'background')).toBe('linear-gradient(180deg, var(--ka-jin-liang), var(--ka-jin))')
+    expect(取值(主, 'color')).toBe('var(--ka-mo)')
+    expect(取值(主, 'border')).toBe('1px solid var(--ka-jin-shen)')
+    expect(取值(主, 'border-radius')).toBe('var(--yuanjiao-xiao)')
+    expect(取值(主, 'padding')).toBe('0 var(--jiange-da)')
+    expect(取值(取块(找回块, '.zhaohui-zhu-anniu:hover:not(:disabled) {'), 'filter')).toBe('brightness(1.04)')
+    expect(取值(取块(找回块, '.zhaohui-zhu-anniu:active:not(:disabled) {'), 'filter')).toBe('brightness(0.96)')
+    expect(取值(取块(找回块, '.zhaohui-zhu-anniu:disabled {'), 'background')).toBe('var(--ka-jin-mian)')
+    expect(取值(取块(找回块, '.zhaohui-zhu-anniu:disabled {'), 'color')).toBe('var(--ka-san-wen)')
+  })
+
+  it('移动端仍按列反向排布，两个按钮都占满宽度', () => {
+    const 移动起 = 找回块.indexOf('@media (max-width: 767px)')
+    expect(移动起).toBeGreaterThan(-1)
+    const 移动 = 找回块.slice(移动起)
+    expect(移动).toContain('.zhaohui-hang {')
+    expect(移动).toContain('flex-direction: column-reverse')
+    expect(取值(取块(移动, '.zhaohui-hang .zhaohui-zhu-anniu {'), 'width')).toBe('100%')
   })
 })

@@ -21,9 +21,7 @@
           @keydown="qitaChuFaQiJianPan"
         >
           <span class="qita-tubiao" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
+            <Menu :size="18" :stroke-width="1.8" stroke="currentColor" />
           </span>
         </button>
         <button
@@ -35,9 +33,7 @@
           @click="fanHuiShangYiYe"
         >
           <span class="fanhui-jiantou" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M15 5l-7 7 7 7" />
-            </svg>
+            <ChevronLeft :size="18" :stroke-width="1.8" stroke="currentColor" />
           </span>
         </button>
         <button
@@ -49,10 +45,7 @@
           @click="fanHuiShouYe"
         >
           <span class="zhuye-tubiao" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 11.5 12 4l8 7.5" />
-              <path d="M6 10.5V20h12v-9.5" />
-            </svg>
+            <House :size="18" :stroke-width="1.8" stroke="currentColor" />
           </span>
         </button>
         <button
@@ -66,9 +59,7 @@
           @click="撤销上一步"
         >
           <span class="chexiao-jiantou" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 5l7 7-7 7" />
-            </svg>
+            <ChevronRight :size="18" :stroke-width="1.8" stroke="currentColor" />
           </span>
         </button>
         <button
@@ -80,6 +71,7 @@
           :aria-label="huoQuFanYi('caidan', 'junShiZhiDao')"
           @click="tongZhiJunShiZhiDao"
         >
+          <Sparkles class="junshi-tubiao" :size="18" :stroke-width="1.8" stroke="currentColor" aria-hidden="true" />
           <span class="junshi-wenzi-quan">{{ huoQuFanYi('caidan', 'junShiZhiDao') }}</span>
           <span class="junshi-wenzi-duan">{{ huoQuFanYi('caidan', 'junShi') }}</span>
         </button>
@@ -105,10 +97,7 @@
           @click="daKaiFanKui"
         >
           <span class="fankui-tubiao" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 14.5a2.5 2.5 0 0 1-2.5 2.5H8l-4 3V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5Z" />
-              <path d="M12 8.5v3.5M12 14.5h.01" />
-            </svg>
+            <MessageSquareWarning :size="18" :stroke-width="1.8" stroke="currentColor" />
           </span>
         </button>
         <button
@@ -135,10 +124,7 @@
           @click="jinRuShengYin"
         >
           <span class="shengyin-tubiao" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 10v4h4l5 4V6L8 10H4Z" />
-              <path d="M16 9a4 4 0 0 1 0 6" />
-            </svg>
+            <Volume2 :size="18" :stroke-width="1.8" stroke="currentColor" />
           </span>
         </button>
         <div
@@ -162,17 +148,7 @@
           @click="jinRuTongZhi"
         >
           <span class="tongzhi-tubiao" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-              <path d="M10 21h4" />
-            </svg>
+            <Bell :size="18" :stroke-width="1.8" stroke="currentColor" />
           </span>
           <span v-if="通知仓库.weiDuShu > 0" class="tongzhi-badge">{{ xianShiTongZhiShu }}</span>
         </button>
@@ -203,10 +179,13 @@
             <TouXiang :tou-xiang="touXiangDiZhi" :mo-ren-zi="xianShiNiCheng.slice(0, 1)" @error="huiTuiGuoQiTouXiang" />
           </span>
           <span class="yonghu-mingcheng">{{ xianShiNiCheng }}</span>
-          <span
+          <ChevronDown
             v-if="用户仓库.dangQianYongHu"
             class="zhankai-jiantou"
             :class="{ xuanzhuan: yongHuCaiDanZhanKai }"
+            :size="18"
+            :stroke-width="1.8"
+            stroke="currentColor"
             aria-hidden="true"
           />
         </button>
@@ -258,22 +237,34 @@
                   <span class="ziliao-mingcheng">{{ xianShiNiCheng }}</span>
                   <span class="ziliao-qianming">{{ qianMingYuLan || huoQuFanYi('haoYou', 'zanWuQianMing') }}</span>
                 </span>
-                <span class="ziliao-jinru" aria-hidden="true">›</span>
+                <ChevronRight class="ziliao-jinru" :size="18" :stroke-width="1.8" stroke="currentColor" aria-hidden="true" />
               </button>
             </div>
             <div role="group" :aria-label="huoQuFanYi('caidan', 'zhangHaoFenZu')">
               <button type="button" role="menuitem" class="yonghu-caidan-xiangmu" @click="jinRuZhangHaoAnQuan">
-                {{ huoQuFanYi('caidan', 'zhangHaoSheZhi') }}
+                <span class="yonghu-caidan-tubiao" aria-hidden="true">
+                  <Settings :size="18" :stroke-width="1.8" stroke="currentColor" />
+                </span>
+                <span class="yonghu-caidan-wenzi">{{ huoQuFanYi('caidan', 'zhangHaoSheZhi') }}</span>
               </button>
               <button type="button" role="menuitem" class="yonghu-caidan-xiangmu" @click="jinRuZhanJi">
-                {{ huoQuFanYi('caidan', 'guoWangZhanJi') }}
+                <span class="yonghu-caidan-tubiao" aria-hidden="true">
+                  <Trophy :size="18" :stroke-width="1.8" stroke="currentColor" />
+                </span>
+                <span class="yonghu-caidan-wenzi">{{ huoQuFanYi('caidan', 'guoWangZhanJi') }}</span>
               </button>
               <button type="button" role="menuitem" class="yonghu-caidan-xiangmu" @click="jinRuHaoYou">
-                {{ huoQuFanYi('caidan', 'haoYou') }}
+                <span class="yonghu-caidan-tubiao" aria-hidden="true">
+                  <Users :size="18" :stroke-width="1.8" stroke="currentColor" />
+                </span>
+                <span class="yonghu-caidan-wenzi">{{ huoQuFanYi('caidan', 'haoYou') }}</span>
               </button>
             </div>
             <button type="button" role="menuitem" class="yonghu-caidan-xiangmu yonghu-caidan-tuichu" @click="zhiXingTuiChu">
-              {{ huoQuFanYi('caidan', 'tuiChuDengLu') }}
+              <span class="yonghu-caidan-tubiao" aria-hidden="true">
+                <LogOut :size="18" :stroke-width="1.8" stroke="currentColor" />
+              </span>
+              <span class="yonghu-caidan-wenzi">{{ huoQuFanYi('caidan', 'tuiChuDengLu') }}</span>
             </button>
           </div>
           <div ref="yongHuGunDongGuiDao" class="caidan-gundong-guidao" aria-hidden="true">
@@ -324,9 +315,7 @@
                 @click="fanHuiShangYiYe"
               >
                 <span class="qita-caidan-tubiao" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M15 5l-7 7 7 7" />
-                  </svg>
+                  <ChevronLeft :size="18" :stroke-width="1.8" stroke="currentColor" />
                 </span>
                 <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'fanHui') }}</span>
               </button>
@@ -340,10 +329,7 @@
                 @click="fanHuiShouYe"
               >
                 <span class="qita-caidan-tubiao" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 11.5 12 4l8 7.5" />
-                    <path d="M6 10.5V20h12v-9.5" />
-                  </svg>
+                  <House :size="18" :stroke-width="1.8" stroke="currentColor" />
                 </span>
                 <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'zhuYe') }}</span>
               </button>
@@ -359,9 +345,7 @@
                 @click="撤销上一步"
               >
                 <span class="qita-caidan-tubiao" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRight :size="18" :stroke-width="1.8" stroke="currentColor" />
                 </span>
                 <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'cheXiao') }}</span>
               </button>
@@ -376,9 +360,7 @@
               @click="tongZhiJunShiZhiDao"
             >
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2l2.4 5.4L20 9l-4 3.9.9 5.6L12 15.9 7.1 18.5 8 12.9 4 9l5.6-1.6z" />
-                </svg>
+                <Sparkles :size="18" :stroke-width="1.8" stroke="currentColor" />
               </span>
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'junShiZhiDao') }}</span>
             </button>
@@ -392,9 +374,7 @@
               @click="qieHuanZhuti"
             >
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z" />
-                </svg>
+                <Moon :size="18" :stroke-width="1.8" stroke="currentColor" />
               </span>
               <span class="qita-caidan-wenzi">{{ zhutiAnNiuBiaoTi }}</span>
             </button>
@@ -407,10 +387,7 @@
               @click="jinRuTongZhi"
             >
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                  <path d="M10 21h4" />
-                </svg>
+                <Bell :size="18" :stroke-width="1.8" stroke="currentColor" />
               </span>
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'tongZhi') }}</span>
               <span v-if="通知仓库.weiDuShu > 0" class="qita-caidan-shu">{{ xianShiTongZhiShu }}</span>
@@ -440,10 +417,7 @@
               @click="jinRuShengYin"
             >
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 10v4h4l5 4V6L8 10H4Z" />
-                  <path d="M16 9a4 4 0 0 1 0 6" />
-                </svg>
+                <Volume2 :size="18" :stroke-width="1.8" stroke="currentColor" />
               </span>
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('sheZhi', 'shengYinBiaoTi') }}</span>
             </button>
@@ -457,10 +431,7 @@
               @click="daKaiFanKui"
             >
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M20 14.5a2.5 2.5 0 0 1-2.5 2.5H8l-4 3V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5Z" />
-                  <path d="M12 8.5v3.5M12 14.5h.01" />
-                </svg>
+                <MessageSquareWarning :size="18" :stroke-width="1.8" stroke="currentColor" />
               </span>
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'fanKui') }}</span>
             </button>
@@ -469,19 +440,13 @@
             </div>
             <button type="button" role="menuitem" class="qita-caidan-xiangmu" @click="daKaiXieYi('yongHuXieYi')">
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M7 3h7l4 4v14H7z" />
-                  <path d="M14 3v4h4M10 12h5M10 16h5" />
-                </svg>
+                <FileText :size="18" :stroke-width="1.8" stroke="currentColor" />
               </span>
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'yongHuXieYi') }}</span>
             </button>
             <button type="button" role="menuitem" class="qita-caidan-xiangmu" @click="daKaiXieYi('yinSiZhengCe')">
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z" />
-                  <path d="M9.5 12l1.8 1.8 3.4-3.6" />
-                </svg>
+                <ShieldCheck :size="18" :stroke-width="1.8" stroke="currentColor" />
               </span>
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'yinSiZhengCe') }}</span>
             </button>
@@ -494,10 +459,7 @@
               @click="zhiXingTuiChu"
             >
               <span class="qita-caidan-tubiao" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-                  <path d="M10 8l-4 4 4 4M6 12h9" />
-                </svg>
+                <LogOut :size="18" :stroke-width="1.8" stroke="currentColor" />
               </span>
               <span class="qita-caidan-wenzi">{{ huoQuFanYi('caidan', 'tuiChuDengLu') }}</span>
             </button>
@@ -546,6 +508,24 @@ import TouXiang from '@/components/头像.vue'
 import TianQiTuBiao from '@/components/天气图标.vue'
 import 协议模态框 from '@/components/协议模态框.vue'
 import RiYeQieHuan from '@/components/表单/日夜切换.vue'
+import {
+  Bell,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  House,
+  LogOut,
+  Menu,
+  MessageSquareWarning,
+  Moon,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  Users,
+  Volume2,
+} from '@lucide/vue'
 import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 
 const 用户仓库 = 使用用户仓库()
@@ -1496,32 +1476,81 @@ onBeforeUnmount(() => {
   flex: 0 1 auto;
 }
 
+.qita-xuanxiang,
 .fanhui-anniu,
 .zhuye-anniu,
-.chexiao-anniu {
+.chexiao-anniu,
+.fankui-anniu,
+.yushui-anniu,
+.shengyin-anniu,
+.tongzhi-anniu {
   width: var(--daohanglan-anniu-chi);
   height: var(--daohanglan-anniu-chi);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  color: var(--daohanglan-wenben);
-  background: transparent;
+  padding: 0;
   border: none;
   border-radius: var(--yuanjiao-xiao);
+  background: transparent;
+  color: var(--daohanglan-wenben);
+  box-shadow: var(--yinying-1);
   cursor: pointer;
-  transition: background var(--dongxiao-biaozhun) ease;
+  transition:
+    background var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) var(--quxian-huan-ying),
+    box-shadow var(--dongxiao-biaozhun) ease;
 }
 
+.qita-xuanxiang:hover,
 .fanhui-anniu:hover,
 .zhuye-anniu:hover,
-.chexiao-anniu:not(:disabled):hover {
+.chexiao-anniu:not(:disabled):hover,
+.fankui-anniu:hover,
+.yushui-anniu:hover,
+.shengyin-anniu:hover,
+.tongzhi-anniu:hover,
+.yonghu-xuanxiang:hover {
+  background: var(--daohanglan-hover);
+}
+
+.qita-xuanxiang:active,
+.fanhui-anniu:active,
+.zhuye-anniu:active,
+.chexiao-anniu:not(:disabled):active,
+.fankui-anniu:active,
+.yushui-anniu:active,
+.shengyin-anniu:active,
+.tongzhi-anniu:active,
+.yonghu-xuanxiang:active {
   background: var(--daohanglan-zhongbeijing);
+  transform: scale(0.96);
+}
+
+.qita-xuanxiang:focus-visible,
+.fanhui-anniu:focus-visible,
+.zhuye-anniu:focus-visible,
+.chexiao-anniu:focus-visible,
+.fankui-anniu:focus-visible,
+.yushui-anniu:focus-visible,
+.shengyin-anniu:focus-visible,
+.tongzhi-anniu:focus-visible,
+.yonghu-xuanxiang:focus-visible {
+  outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
+  outline-offset: calc(var(--jujiao-huan-pian-yi) * -1);
 }
 
 .fanhui-jiantou,
 .zhuye-tubiao,
-.chexiao-jiantou {
+.chexiao-jiantou,
+.tongzhi-tubiao,
+.shengyin-tubiao,
+.yushui-tubiao,
+.fankui-tubiao,
+.qita-tubiao,
+.junshi-tubiao {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1530,7 +1559,12 @@ onBeforeUnmount(() => {
 .fanhui-jiantou svg,
 .zhuye-tubiao svg,
 .chexiao-jiantou svg,
-.qita-tubiao svg {
+.tongzhi-tubiao svg,
+.shengyin-tubiao svg,
+.yushui-tubiao svg,
+.fankui-tubiao svg,
+.qita-tubiao svg,
+.junshi-tubiao svg {
   width: var(--daohanglan-tubiao-chi);
   height: var(--daohanglan-tubiao-chi);
 }
@@ -1539,6 +1573,7 @@ onBeforeUnmount(() => {
   color: var(--daohanglan-ciwenben);
   cursor: not-allowed;
   opacity: 0.38;
+  box-shadow: none;
 }
 
 .caidan-zhong {
@@ -1563,39 +1598,28 @@ onBeforeUnmount(() => {
   margin-left: auto;
 }
 
-.yonghu-xuanxiang,
-.qita-xuanxiang {
+.yonghu-xuanxiang {
   display: flex;
   align-items: center;
-  border: 0;
+  gap: var(--jiange-xiao);
+  padding: var(--jiange-6) var(--jiange-12);
+  border: none;
+  border-radius: var(--yuanjiao-xiao);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background var(--dongxiao-biaozhun) ease;
-  flex-shrink: 0;
-}
-
-.yonghu-xuanxiang {
-  gap: var(--jiange-xiao);
-  padding: var(--jiange-6) var(--jiange-12);
-  border-radius: 10px;
+  box-shadow: var(--yinying-1);
+  transition:
+    background var(--dongxiao-biaozhun) ease,
+    color var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) var(--quxian-huan-ying),
+    box-shadow var(--dongxiao-biaozhun) ease;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
   flex-shrink: 1;
-}
-
-.yonghu-xuanxiang:hover,
-.qita-xuanxiang:hover {
-  background: var(--daohanglan-hover);
-}
-
-.yonghu-xuanxiang:focus-visible,
-.qita-xuanxiang:focus-visible {
-  outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
-  outline-offset: calc(var(--jujiao-huan-pian-yi) * -1);
 }
 
 .yonghu-xiao-wei {
@@ -1627,11 +1651,9 @@ onBeforeUnmount(() => {
 }
 
 .zhankai-jiantou {
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid var(--daohanglan-jiantou);
+  width: var(--daohanglan-tubiao-chi);
+  height: var(--daohanglan-tubiao-chi);
+  color: var(--daohanglan-jiantou);
   transition: transform var(--dongxiao-biaozhun) ease;
   flex-shrink: 0;
 }
@@ -1687,29 +1709,15 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   height: var(--daohanglan-anniu-chi);
+  border-radius: var(--yuanjiao-xiao);
   flex-shrink: 0;
+  transition:
+    background var(--dongxiao-biaozhun) ease,
+    box-shadow var(--dongxiao-biaozhun) ease;
 }
 
-.shengyin-anniu,
-.yushui-anniu,
-.fankui-anniu {
-  width: var(--daohanglan-anniu-chi);
-  height: var(--daohanglan-anniu-chi);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: var(--daohanglan-qianbeijing);
-  border: 1px solid var(--daohanglan-qianbiankuang);
-  cursor: pointer;
-  transition: all var(--dongxiao-biaozhun) ease;
-  flex-shrink: 0;
-}
-
-.shengyin-anniu:hover,
-.yushui-anniu:hover,
-.fankui-anniu:hover {
-  background: var(--daohanglan-zhongbeijing);
+.zhuti-qiehuan-anniu:hover {
+  background: var(--daohanglan-hover);
 }
 
 .yushui-anniu[aria-pressed='true'] {
@@ -1717,32 +1725,22 @@ onBeforeUnmount(() => {
   color: var(--daohanglan-qiangwenben);
 }
 
-.tongzhi-tubiao,
-.shengyin-tubiao,
-.yushui-tubiao,
-.fankui-tubiao {
+.junshi-anniu {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-}
-
-.tongzhi-tubiao svg,
-.shengyin-tubiao svg,
-.yushui-tubiao svg,
-.fankui-tubiao svg {
-  width: var(--daohanglan-tubiao-chi);
-  height: var(--daohanglan-tubiao-chi);
-}
-
-.junshi-anniu {
+  gap: var(--jiange-4);
   font-size: 13px;
   color: var(--yanse-qiangdiao);
   background: var(--junshi-anniu-beijing);
   border: none;
   cursor: pointer;
   padding: var(--jiange-6) calc(var(--jiange-12) + var(--jiange-2));
-  border-radius: 8px;
-  transition: all var(--dongxiao-biaozhun) ease;
+  border-radius: var(--yuanjiao-xiao);
+  box-shadow: var(--yinying-1);
+  transition:
+    background var(--dongxiao-biaozhun) ease,
+    transform var(--dongxiao-biaozhun) var(--quxian-huan-ying),
+    box-shadow var(--dongxiao-biaozhun) ease;
   white-space: nowrap;
   font-weight: 500;
   flex-shrink: 0;
@@ -1750,6 +1748,16 @@ onBeforeUnmount(() => {
 
 .junshi-anniu:hover {
   background: var(--junshi-anniu-hover-beijing);
+}
+
+.junshi-anniu:active {
+  background: var(--junshi-anniu-hover-beijing);
+  transform: scale(0.96);
+}
+
+.junshi-anniu:focus-visible {
+  outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
+  outline-offset: calc(var(--jujiao-huan-pian-yi) * -1);
 }
 
 .junshi-anniu.junshi-shou-qi {
@@ -1766,21 +1774,6 @@ onBeforeUnmount(() => {
 
 .tongzhi-anniu {
   position: relative;
-  width: var(--daohanglan-anniu-chi);
-  height: var(--daohanglan-anniu-chi);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: var(--daohanglan-qianbeijing);
-  border: 1px solid var(--daohanglan-qianbiankuang);
-  cursor: pointer;
-  transition: all var(--dongxiao-biaozhun) ease;
-  flex-shrink: 0;
-}
-
-.tongzhi-anniu:hover {
-  background: var(--daohanglan-zhongbeijing);
 }
 
 .tongzhi-badge {
@@ -1810,18 +1803,8 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
-.qita-xuanxiang {
-  width: var(--daohanglan-anniu-chi);
-  height: var(--daohanglan-anniu-chi);
-  justify-content: center;
-  border-radius: 10px;
-}
-
 .qita-tubiao {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--daohanglan-ciwenben);
+  color: inherit;
 }
 
 .yonghu-caidan-fuceng {
@@ -1919,8 +1902,8 @@ onBeforeUnmount(() => {
 
 .ziliao-jinru {
   flex: none;
-  font-size: 18px;
-  line-height: 1;
+  width: var(--daohanglan-tubiao-chi);
+  height: var(--daohanglan-tubiao-chi);
   color: var(--daohanglan-ciwenben);
   opacity: 0.7;
 }
@@ -1929,6 +1912,7 @@ onBeforeUnmount(() => {
 .qita-caidan-xiangmu {
   display: flex;
   align-items: center;
+  gap: var(--jiange-xiao);
   width: 100%;
   min-height: 38px;
   border: 0;
@@ -1947,6 +1931,14 @@ onBeforeUnmount(() => {
 
 .yonghu-caidan-xiangmu {
   padding: var(--jiange-6) var(--jiange-10);
+}
+
+.yonghu-caidan-wenzi {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .yonghu-caidan-xiangmu:hover,
@@ -2081,7 +2073,8 @@ onBeforeUnmount(() => {
   border-radius: 8px;
 }
 
-.qita-caidan-tubiao {
+.qita-caidan-tubiao,
+.yonghu-caidan-tubiao {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -2095,7 +2088,8 @@ onBeforeUnmount(() => {
   font-size: 12px;
 }
 
-.qita-caidan-tubiao svg {
+.qita-caidan-tubiao svg,
+.yonghu-caidan-tubiao svg {
   width: var(--caidan-tubiao-chi);
   height: var(--caidan-tubiao-chi);
 }
@@ -2133,6 +2127,10 @@ onBeforeUnmount(() => {
 }
 
 .qita-caidan-xiangmu--weixian .qita-caidan-tubiao {
+  color: inherit;
+}
+
+.yonghu-caidan-tuichu .yonghu-caidan-tubiao {
   color: inherit;
 }
 
@@ -2248,6 +2246,8 @@ onBeforeUnmount(() => {
   .shengyin-anniu,
   .yushui-anniu,
   .fankui-anniu,
+  .zhuti-qiehuan-anniu,
+  .zhankai-jiantou,
   .yonghu-caidan-xiangmu,
   .qita-caidan-xiangmu,
   .caidan-gundong-guidao,
@@ -2257,6 +2257,19 @@ onBeforeUnmount(() => {
   .qita-caidan-guodu-enter-active,
   .qita-caidan-guodu-leave-active {
     transition: none;
+  }
+
+  .fanhui-anniu:active,
+  .zhuye-anniu:active,
+  .chexiao-anniu:active,
+  .yonghu-xuanxiang:active,
+  .qita-xuanxiang:active,
+  .junshi-anniu:active,
+  .tongzhi-anniu:active,
+  .shengyin-anniu:active,
+  .yushui-anniu:active,
+  .fankui-anniu:active {
+    transform: none;
   }
 }
 </style>

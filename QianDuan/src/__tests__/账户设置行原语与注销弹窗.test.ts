@@ -81,6 +81,69 @@ describe('需求17/18：设置行原语', () => {
   })
 })
 
+const 图标导入 = /import\s*\{([^}]*)\}\s*from\s*'@lucide\/vue'/.exec(账号页)?.[1] ?? ''
+const 图标名集 = new Set(
+  图标导入
+    .split(',')
+    .map((名) => 名.trim())
+    .filter(Boolean),
+)
+const 账号模板 = /<template>([\s\S]*)<\/template>/.exec(账号页)?.[1] ?? ''
+
+describe('U7 账号设置页按钮图标', () => {
+  it('逐图标从 @lucide/vue 导入，覆盖安全/密码/通知/注销等语义', () => {
+    for (const 名 of [
+      'ShieldCheck',
+      'KeyRound',
+      'Bell',
+      'UserX',
+      'Copy',
+      'Camera',
+      'Save',
+      'Check',
+      'Mars',
+      'Venus',
+      'Send',
+      'ShieldAlert',
+      'UserPlus',
+      'MessageSquareText',
+      'ShieldQuestion',
+      'X',
+      'UserRound',
+      'Lock',
+      'Palette',
+      'BellRing',
+      'BellOff',
+    ]) {
+      expect(图标名集.has(名), `缺图标导入 ${名}`).toBe(true)
+    }
+  })
+
+  it('每个自有按钮都带统一 Lucide 图标，图标 size=16、stroke-width=1.8、aria-hidden', () => {
+    const 按钮们 = [...账号模板.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g)].map((匹) => 匹[0])
+    expect(按钮们.length, '自有按钮数量不应减少').toBeGreaterThanOrEqual(19)
+    for (const 块 of 按钮们) {
+      const 图标 = [...块.matchAll(/<([A-Z][A-Za-z0-9]*)\b[^>]*\/?>/g)].filter((匹) =>
+        图标名集.has(匹[1]),
+      )
+      expect(图标.length, `按钮缺 Lucide 图标：${块.slice(0, 90)}`).toBeGreaterThanOrEqual(1)
+      for (const 匹 of 图标) {
+        expect(匹[0], `${匹[1]} 缺 size=16`).toContain(':size="16"')
+        expect(匹[0], `${匹[1]} 缺 stroke-width=1.8`).toContain(':stroke-width="1.8"')
+        expect(匹[0], `${匹[1]} 缺 aria-hidden`).toContain('aria-hidden="true"')
+      }
+    }
+  })
+
+  it('图标走统一令牌间距与容器，按钮层级类保留', () => {
+    expect(账号页).toContain('.anniu-tubiao')
+    expect(账号页).toMatch(/\.anniu-tubiao\s*\{[^}]*display:\s*inline-flex;/)
+    expect(账号页).toMatch(/\.anniu-tubiao\s*\{[^}]*flex:\s*none;/)
+    expect(账号页).toMatch(/\.anniu-fu-zhu\s*\{[^}]*gap:\s*var\(--jiange-xiao\);/)
+    expect(账号页).toMatch(/\.anniu-zhu-yao\s*\{[^}]*gap:\s*var\(--jiange-xiao\);/)
+  })
+})
+
 describe('需求17/18：账户页开关取页面色板、按回传目标值写库', () => {
   it('开关在本页按页面色板着色（轨道/滑球/开启态），且不重声明全局开关令牌', () => {
     expect(账号页).toContain('.zhang-hao-an-quan :deep(.kaiguan) {')

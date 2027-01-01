@@ -308,6 +308,7 @@ import {
   huoQuHaoYouLieBiao,
   shangChuanHaoYouMeiTi,
   type HaoYouShangChuanLeiBie,
+  type HaoYouXiang,
   type HaoYouXiaoXi,
 } from '@/api/社交'
 import { huoQuMingPian } from '@/api/资料'
@@ -394,6 +395,7 @@ const 会话标题 = 使用会话标题仓库()
 const 好友仓库 = 使用好友仓库()
 const 通知仓库 = 使用通知仓库()
 const haoYouId = String(route.params.haoYouId || '')
+const neiBuHaoYouId = ref(haoYouId)
 const woDeId = 用户仓库.dangQianYongHu?.id || ''
 const xiaoXiLieBiao = ref<HaoYouXiaoXi[]>([])
 const xiaoXiFenZu = computed(() => fenZuXiaoXiAnShiJian(xiaoXiLieBiao.value))
@@ -449,6 +451,40 @@ const qiPaoYangShi = computed(() => ({
   ...设置仓库.qiPaoCSSBianLiang,
   ...huoQuQiPaoCSSBianLiang(设置仓库.qiPaoZiJi, guiYiHuaQiPao(haoYouQiPao.value, 设置仓库.qiPaoAI)),
 }))
+
+function quHaoYouGongKaiBianHao(haoYou: HaoYouXiang): string {
+  if (!('gong_kai_bian_hao' in haoYou)) return ''
+  const zhi = haoYou.gong_kai_bian_hao
+  return typeof zhi === 'string' ? zhi.trim() : ''
+}
+
+function zhaoPiPeiHaoYou(lieBiao: HaoYouXiang[], biaoShi: string): HaoYouXiang | null {
+  if (!biaoShi) return null
+  return (
+    lieBiao.find((xiang) => xiang.id === biaoShi || quHaoYouGongKaiBianHao(xiang) === biaoShi) ?? null
+  )
+}
+
+function yingYongHaoYouXinXi(haoYou: HaoYouXiang): void {
+  neiBuHaoYouId.value = haoYou.id
+  haoYouTouXiang.value = haoYou.tou_xiang
+  const xianShiMing = 好友仓库.huoQuXianShiMing(haoYou)
+  if (xianShiMing) {
+    haoYouMing.value = xianShiMing
+    会话标题.sheZhi(xianShiMing)
+  }
+}
+
+const chuShiHaoYou = zhaoPiPeiHaoYou(好友仓库.haoYouLieBiao, haoYouId)
+if (chuShiHaoYou) yingYongHaoYouXinXi(chuShiHaoYou)
+
+watch(
+  () => 好友仓库.haoYouLieBiao,
+  (lieBiao) => {
+    const haoYou = zhaoPiPeiHaoYou(lieBiao, haoYouId)
+    if (haoYou) yingYongHaoYouXinXi(haoYou)
+  },
+)
 
 function xianShiTouXiang(xiaoXi: HaoYouXiaoXi): string | null {
   const diZhi = xiaoXi.fa_song_zhe_id === woDeId ? 用户仓库.dangQianYongHu?.tou_xiang : haoYouTouXiang.value
@@ -573,14 +609,14 @@ async function shuaXin(shouCi = false): Promise<boolean> {
 }
 
 watch(
-  () => 好友仓库.zuiXinHaoYouXiaoXi,
-  (xiaoXi) => {
-    if (!xiaoXi || xiaoXi.fa_song_zhe_id !== haoYouId) return
+  [() => 好友仓库.zuiXinHaoYouXiaoXi, neiBuHaoYouId],
+  ([xiaoXi]) => {
+    if (!xiaoXi || xiaoXi.fa_song_zhe_id !== neiBuHaoYouId.value) return
     if (xiaoXiLieBiao.value.some((xiang) => xiang.id === xiaoXi.id)) return
     const xinXiaoXi = gouJianHaoYouXiaoXi(xiaoXi)
     xiaoXiLieBiao.value = heBingXiaoXiLieBiao([...xiaoXiLieBiao.value, xinXiaoXi], [])
     weiDuXinShu.value = 0
-    好友仓库.qingChuHaoYouWeiDu(haoYouId)
+    好友仓库.qingChuHaoYouWeiDu(neiBuHaoYouId.value)
     gunDongDaoDiBu()
     void biaoJiHaoYouYiDu(haoYouId)
       .then(() => 通知仓库.shuaXinTongZhiBiao())
@@ -612,7 +648,7 @@ function chuangJianLeGuanXiaoXi(jian: string, bu: LeGuanBuCan): HaoYouXiaoXi {
     id: `${LeGuanQianZhui}${jian}`,
     fa_song_zhe_id: woDeId,
     fa_song_zhe_lei_xing: 'yonghu',
-    jie_shou_zhe_id: haoYouId,
+    jie_shou_zhe_id: neiBuHaoYouId.value,
     nei_rong: bu.nei_rong,
     lei_xing: bu.lei_xing,
     mei_ti_id: bu.mei_ti_id ?? null,
@@ -1442,18 +1478,25 @@ onMounted(async () => {
   caoGaoYiHuiFu.value = huiFuCaoGao()
   try {
     const lieBiao = await huoQuHaoYouLieBiao()
-    const haoYou = lieBiao.find((xiang) => xiang.id === haoYouId)
-    if (haoYou) {
-      haoYouTouXiang.value = haoYou.tou_xiang
-      haoYouMing.value = 好友仓库.huoQuXianShiMing(haoYou)
-      会话标题.sheZhi(haoYouMing.value)
-    }
+    const haoYou = zhaoPiPeiHaoYou(lieBiao, haoYouId) ?? zhaoPiPeiHaoYou(好友仓库.haoYouLieBiao, haoYouId)
+    if (haoYou) yingYongHaoYouXinXi(haoYou)
   } catch {
-    /* 好友信息加载失败时仅用默认头像 */
+    const haoYou = zhaoPiPeiHaoYou(好友仓库.haoYouLieBiao, haoYouId)
+    if (haoYou) yingYongHaoYouXinXi(haoYou)
   }
   try {
     const mingPian = await huoQuMingPian(haoYouId)
-    haoYouQiPao.value = typeof mingPian.qi_pao_zi_ji === 'string' ? mingPian.qi_pao_zi_ji : null
+    if (mingPian) {
+      haoYouQiPao.value = typeof mingPian.qi_pao_zi_ji === 'string' ? mingPian.qi_pao_zi_ji : null
+      if (!haoYouMing.value) {
+        const ming = mingPian.ni_cheng || mingPian.yong_hu_ming || ''
+        if (ming) {
+          haoYouMing.value = ming
+          会话标题.sheZhi(ming)
+        }
+      }
+      if (!haoYouTouXiang.value && mingPian.tou_xiang) haoYouTouXiang.value = mingPian.tou_xiang
+    }
   } catch {
     /* 对方气泡偏好不可用时回退到自身AI气泡 */
   }

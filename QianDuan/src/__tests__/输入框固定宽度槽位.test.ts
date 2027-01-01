@@ -126,9 +126,16 @@ describe('输入框宽度预算与槽位常量', () => {
     expect(输入区源).toContain("emit('nei-rong-bian-hua', yiChu)")
   })
 
-  it('语音待机时展开槽让出宽度，交给待机按钮', () => {
-    const 让位 = 取规则(输入栏源, '.shuru-rongqi.lu-yin-dai-ji .zhan-kai-anniu')
-    expect(让位).toContain('display: none')
+  it('语音待机时展开键保留占位且隐身，待机按钮仍占满剩余宽度', () => {
+    expect(取规则(输入栏源, '.shuru-rongqi.lu-yin-dai-ji .zhan-kai-anniu')).toBe('')
+    expect(输入栏源).not.toMatch(/\.lu-yin-dai-ji[^{]*\{[^}]*display:\s*none/)
+    const 展开 = 取规则(输入栏源, '.zhan-kai-anniu')
+    expect(展开).toContain('display: flex')
+    expect(展开).toContain('visibility: hidden')
+    expect(展开).toContain('width: var(--shuru-zhan-kai-kuan-du)')
+    expect(展开).toContain('min-width: var(--shuru-zhan-kai-kuan-du)')
+    expect(展开).not.toContain('display: none')
+    expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian')).toContain('visibility: visible')
     expect(输入栏源).toContain(":class=\"{ 'lu-yin-dai-ji': luYinDaiJi }\"")
     const 待机 = 取规则(输入栏源, '.yuyin-zhunbei-waike')
     expect(待机).toContain('flex: 1')

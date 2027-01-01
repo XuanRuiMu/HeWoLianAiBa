@@ -386,18 +386,24 @@ describe('FP-6 运行时限额：预取 2.5s 放行，就绪仍 10s 兜底', () 
     expect(探针段).not.toMatch(/grass|背景|iframe/)
   })
 
-  it('预取上限 2.5s：预取挂死到点就放行切页，不无限等，也不与就绪的 10 秒兜底混淆', async () => {
+  it('预取上限 2.5s：预取挂死也不阻塞点击当帧放行，到点上报超时，就绪仍走自呼吸起 10 秒兜底', async () => {
     const 挂死 = 挂起<string>()
     let 已放行 = false
     const 运行 = kaiShiLuYouYuQu({ renWu: [() => 挂死.chengNuo] }, 假路由('guoWangZhanJi'))
     void 运行.then(() => {
       已放行 = true
     })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(已放行, '点击当帧即放行切页，预取只做预热').toBe(true)
+    const 超时已报 = (): boolean =>
+      chuFaCuoWuShangBao.mock.calls.some((参) =>
+        String((参[0] as { cuoWu?: Error })?.cuoWu?.message ?? '').includes('luYouYuQuChaoShi'),
+      )
     await vi.advanceTimersByTimeAsync(GuoDuYuQuShangXianHaoMiao - 100)
-    expect(已放行, '预取未到上限不许放行').toBe(false)
+    expect(超时已报(), '预取未到上限不许报超时').toBe(false)
     expect(guoDuZhuangTai.value.jieDuan, '铺墨 520ms 后进入呼吸').toBe('yiGaiYan')
     await vi.advanceTimersByTimeAsync(200)
-    expect(已放行, '预取到 2.5s 就必须放行切页').toBe(true)
+    expect(超时已报(), '预取到 2.5s 必须上报超时').toBe(true)
     expect(guoDuZhuangTai.value.jieDuan, '放行不等于就绪，墨层仍要盖着').toBe('yiGaiYan')
     const 当前 = GuoDuYuQuShangXianHaoMiao + 100
     const 兜底剩余 = GuoDuPuMoHaoMiao + GuoDuJiuXuYingDouDiHaoMiao - 当前

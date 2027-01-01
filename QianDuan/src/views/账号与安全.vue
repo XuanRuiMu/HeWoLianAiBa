@@ -9,6 +9,9 @@
         @geng-xin="搜索关键词 = $event"
       />
       <button v-if="搜索中" class="anniu-fu-zhu sou-suo-qing-kong" @click="搜索关键词 = ''">
+        <span class="anniu-tubiao" aria-hidden="true">
+          <X :size="16" :stroke-width="1.8" aria-hidden="true" />
+        </span>
         {{ huoQuFanYi('sheZhi', 'qingKongSouSuo') }}
       </button>
     </div>
@@ -16,6 +19,9 @@
     <div v-if="无匹配" class="sou-suo-kong-tai" role="status">
       <p class="kapian-miao-shu">{{ huoQuFanYi('sheZhi', 'souSuoKongTai') }}</p>
       <button class="anniu-fu-zhu" @click="搜索关键词 = ''">
+        <span class="anniu-tubiao" aria-hidden="true">
+          <X :size="16" :stroke-width="1.8" aria-hidden="true" />
+        </span>
         {{ huoQuFanYi('sheZhi', 'qingKongSouSuo') }}
       </button>
     </div>
@@ -39,6 +45,9 @@
               {{ 设置仓库.yongHuBianHao || 用户编号 || huoQuFanYi('sheZhi', 'uidWeiZaiFuZhouZhong') }}
             </span>
             <button class="anniu-fu-zhu uid-fu-zhi" @click="fuZhiYongHuBianHao">
+              <span class="anniu-tubiao" aria-hidden="true">
+                <Copy :size="16" :stroke-width="1.8" aria-hidden="true" />
+              </span>
               {{ huoQuFanYi('sheZhi', 'fuZhiBianHao') }}
             </button>
           </div>
@@ -89,6 +98,10 @@
         @click="切换标签(标签.值)"
         @keydown="标签键盘"
       >
+        <UserRound v-if="标签.值 === '形象'" :size="16" :stroke-width="1.8" aria-hidden="true" />
+        <ShieldCheck v-else-if="标签.值 === '账号'" :size="16" :stroke-width="1.8" aria-hidden="true" />
+        <Lock v-else-if="标签.值 === '隐私'" :size="16" :stroke-width="1.8" aria-hidden="true" />
+        <Palette v-else :size="16" :stroke-width="1.8" aria-hidden="true" />
         {{ 标签.文案 }}
       </button>
     </nav>
@@ -112,6 +125,9 @@
             <TouXiang :tou-xiang="dangQianTouXiang" :mo-ren-zi="touXiangShouZi" />
           </div>
           <button class="anniu-fu-zhu xiao-anniu" :disabled="touXiangShangChuanZhong" @click="daKaiTouXiangXuanZe">
+            <span class="anniu-tubiao" aria-hidden="true">
+              <Camera :size="16" :stroke-width="1.8" aria-hidden="true" />
+            </span>
             {{ touXiangShangChuanZhong ? huoQuFanYi('sheZhi', 'shangChuanZhong') : huoQuFanYi('sheZhi', 'gengHuanTouXiang') }}
           </button>
         </div>
@@ -168,6 +184,9 @@
           />
         </div>
         <button class="anniu-fu-zhu xiao-anniu" :disabled="qianMingBaoCunZhong" @click="baoCunQianMing">
+          <span class="anniu-tubiao" aria-hidden="true">
+            <Save :size="16" :stroke-width="1.8" aria-hidden="true" />
+          </span>
           {{ qianMingBaoCunZhong ? huoQuFanYi('sheZhi', 'baoCunZhong') : huoQuFanYi('sheZhi', 'baoCunQianMing') }}
         </button>
         <p v-if="qianMingTiShi" class="ti-shi-wen" :class="{ 'ti-shi-cuowu': qianMingShiBai }">
@@ -196,6 +215,9 @@
             :disabled="yongHuMingBaoCunZhong || !yongHuMingCaoGao.trim()"
             @click="baoCunYongHuMing"
           >
+            <span class="anniu-tubiao" aria-hidden="true">
+              <Check :size="16" :stroke-width="1.8" aria-hidden="true" />
+            </span>
             {{ yongHuMingBaoCunZhong ? huoQuFanYi('sheZhi', 'baoCunZhong') : huoQuFanYi('renZheng', 'queRen') }}
           </button>
         <p v-if="yongHuMingTiShi" class="ti-shi-wen" :class="{ 'ti-shi-cuowu': yongHuMingShiBai }">
@@ -224,6 +246,7 @@
               :class="{ beiXuanZhong: moRenXingBieXuanZhong === 'male' }"
               @click="点选默认性别('male')"
             >
+              <Mars :size="16" :stroke-width="1.8" aria-hidden="true" />
               {{ huoQuFanYi('ziLiaoSheZhi', 'xingBieNan') }}
             </button>
             <button
@@ -234,6 +257,7 @@
               :class="{ beiXuanZhong: moRenXingBieXuanZhong === 'female' }"
               @click="点选默认性别('female')"
             >
+              <Venus :size="16" :stroke-width="1.8" aria-hidden="true" />
               {{ huoQuFanYi('ziLiaoSheZhi', 'xingBieNv') }}
             </button>
           </div>
@@ -263,6 +287,7 @@
               :class="{ beiXuanZhong: moRenDuiXiangXuanZhong === 'male' }"
               @click="点选默认对象性别('male')"
             >
+              <Mars :size="16" :stroke-width="1.8" aria-hidden="true" />
               {{ huoQuFanYi('ziLiaoSheZhi', 'xingBieNan') }}
             </button>
             <button
@@ -273,6 +298,7 @@
               :class="{ beiXuanZhong: moRenDuiXiangXuanZhong === 'female' }"
               @click="点选默认对象性别('female')"
             >
+              <Venus :size="16" :stroke-width="1.8" aria-hidden="true" />
               {{ huoQuFanYi('ziLiaoSheZhi', 'xingBieNv') }}
             </button>
           </div>
@@ -300,56 +326,72 @@
         >
           <h2 class="kapian-biao-ti">{{ huoQuFanYi('caidan', 'xiuGaiMiMa') }}</h2>
           <p class="kapian-miao-shu">{{ huoQuFanYi('sheZhi', 'miMaMiaoShu') }}</p>
-          <ChangFangShuRuKuang
-            :模型值="jiuMiMa"
-            类型="password"
-            自动完成="current-password"
-            :占位文字="huoQuFanYi('ui', 'jiuMiMa')"
-            @geng-xin="jiuMiMa = $event"
-          />
-          <ChangFangShuRuKuang
-            :模型值="xinMiMa"
-            类型="password"
-            自动完成="new-password"
-            :占位文字="huoQuFanYi('ui', 'xinMiMa')"
-            @geng-xin="xinMiMa = $event"
-          />
-          <ChangFangShuRuKuang
-            :模型值="queRenXinMiMa"
-            类型="password"
-            自动完成="new-password"
-            :占位文字="huoQuFanYi('ui', 'queRenXinMiMa')"
-            :错误提示文字="fenQuanCuoWu.miMa?.lianAiWenAn || ''"
-            @geng-xin="queRenXinMiMa = $event"
-          />
-          <div class="yanzhengma-hang">
+          <form class="mima-biaodan" data-form-mode="gaiMiMa" @submit.prevent="baoCunMiMa">
             <ChangFangShuRuKuang
-              :模型值="miMaYanZhengMa"
-              类型="tel"
-              自动完成="one-time-code"
-              :最大长度="6"
-              :占位文字="huoQuFanYi('ui', 'yanZhengMa')"
-              @geng-xin="miMaYanZhengMa = $event"
+              :模型值="jiuMiMa"
+              标识="gaimi-jiumima"
+              name="gaimi-jiumima"
+              类型="password"
+              自动完成="current-password"
+              :占位文字="huoQuFanYi('ui', 'jiuMiMa')"
+              @geng-xin="jiuMiMa = $event"
             />
+            <ChangFangShuRuKuang
+              :模型值="xinMiMa"
+              标识="gaimi-xinmima"
+              name="gaimi-xinmima"
+              类型="password"
+              自动完成="new-password"
+              :占位文字="huoQuFanYi('ui', 'xinMiMa')"
+              @geng-xin="xinMiMa = $event"
+            />
+            <ChangFangShuRuKuang
+              :模型值="queRenXinMiMa"
+              标识="gaimi-querenxinmima"
+              name="gaimi-querenxinmima"
+              类型="password"
+              自动完成="new-password"
+              :占位文字="huoQuFanYi('ui', 'queRenXinMiMa')"
+              :错误提示文字="fenQuanCuoWu.miMa?.lianAiWenAn || ''"
+              @geng-xin="queRenXinMiMa = $event"
+            />
+            <div class="yanzhengma-hang">
+              <ChangFangShuRuKuang
+                :模型值="miMaYanZhengMa"
+                标识="gaimi-yanzhengma"
+                name="gaimi-yanzhengma"
+                类型="tel"
+                自动完成="one-time-code"
+                :最大长度="6"
+                :占位文字="huoQuFanYi('ui', 'yanZhengMa')"
+                @geng-xin="miMaYanZhengMa = $event"
+              />
+              <button
+                type="button"
+                class="anniu-fu-zhu xiao-anniu mima-fasong"
+                :disabled="!keYiFaSongMiMaMa || miMaFaSongZhong"
+                @click="zhiXingFaSongMiMaMa"
+              >
+                <span class="anniu-tubiao" aria-hidden="true">
+                  <Send :size="16" :stroke-width="1.8" aria-hidden="true" />
+                </span>
+                {{ miMaFaSongWenBen }}
+              </button>
+            </div>
             <button
-              type="button"
-              class="anniu-fu-zhu xiao-anniu mima-fasong"
-              :disabled="!keYiFaSongMiMaMa || miMaFaSongZhong"
-              @click="zhiXingFaSongMiMaMa"
+              type="submit"
+              class="anniu-fu-zhu xiao-anniu mima-baocun"
+              :disabled="miMaBaoCunZhong || !keYiBaoCunMiMa"
             >
-              {{ miMaFaSongWenBen }}
+              <span class="anniu-tubiao" aria-hidden="true">
+                <KeyRound :size="16" :stroke-width="1.8" aria-hidden="true" />
+              </span>
+              {{ miMaBaoCunZhong ? huoQuFanYi('sheZhi', 'baoCunZhong') : huoQuFanYi('renZheng', 'queRen') }}
             </button>
-          </div>
-          <button
-            class="anniu-fu-zhu xiao-anniu mima-baocun"
-            :disabled="miMaBaoCunZhong || !keYiBaoCunMiMa"
-            @click="baoCunMiMa"
-          >
-            {{ miMaBaoCunZhong ? huoQuFanYi('sheZhi', 'baoCunZhong') : huoQuFanYi('renZheng', 'queRen') }}
-          </button>
-        <p v-if="miMaTiShi" class="ti-shi-wen" :class="{ 'ti-shi-cuowu': miMaShiBai }">
-            {{ miMaTiShi }}
-          </p>
+            <p v-if="miMaTiShi" class="ti-shi-wen" :class="{ 'ti-shi-cuowu': miMaShiBai }">
+              {{ miMaTiShi }}
+            </p>
+          </form>
         </div>
 
         <div
@@ -393,6 +435,9 @@
               @geng-xin="shenSuLiYou = $event"
             />
             <button class="anniu-fu-zhu xiao-anniu" :disabled="shenSuTiJiaoZhong" @click="tiJiaoShenSu">
+              <span class="anniu-tubiao" aria-hidden="true">
+                <ShieldAlert :size="16" :stroke-width="1.8" aria-hidden="true" />
+              </span>
               {{ huoQuFanYi('sheZhi', 'tiJiaoShenSu') }}
             </button>
             <p v-if="shenSuCaoGaoYiHuiFu" class="ti-shi-wen" role="status">{{ huoQuFanYi('tongYong', 'caoGaoYiHuiFu') }}</p>
@@ -415,7 +460,12 @@
             {{ 设置仓库.yongHuBianHao || 用户编号 || huoQuFanYi('sheZhi', 'uidWeiZaiFuZhouZhong') }}
           </p>
           <span class="she-zhi-hang__kong-zhi">
-            <button class="anniu-fu-zhu xiao-anniu" @click="fuZhiYongHuBianHao">{{ huoQuFanYi('sheZhi', 'fuZhiUID') }}</button>
+            <button class="anniu-fu-zhu xiao-anniu" @click="fuZhiYongHuBianHao">
+              <span class="anniu-tubiao" aria-hidden="true">
+                <Copy :size="16" :stroke-width="1.8" aria-hidden="true" />
+              </span>
+              {{ huoQuFanYi('sheZhi', 'fuZhiUID') }}
+            </button>
           </span>
         </div>
       </div>
@@ -435,6 +485,9 @@
               :disabled="zhuangTai.deng_lu_zhong"
               @click="xianShiQueRen = true"
             >
+              <span class="anniu-tubiao" aria-hidden="true">
+                <UserX :size="16" :stroke-width="1.8" aria-hidden="true" />
+              </span>
               {{
                 zhuangTai.deng_lu_zhong
                   ? huoQuFanYi('renZheng', 'zhuXiaoZhong')
@@ -505,6 +558,9 @@
                 :aria-pressed="jiaHaoYouFangShi === fangShi.zhi"
                 @click="dianJiFangShi(fangShi.zhi)"
               >
+                <UserPlus v-if="fangShi.zhi === 'wu_xu_yan_zheng'" :size="16" :stroke-width="1.8" aria-hidden="true" />
+                <MessageSquareText v-else-if="fangShi.zhi === 'yan_zheng_xiao_xi'" :size="16" :stroke-width="1.8" aria-hidden="true" />
+                <ShieldQuestion v-else :size="16" :stroke-width="1.8" aria-hidden="true" />
                 {{ huoQuFanYi('sheZhi', fangShi.wenZi) }}
               </button>
             </span>
@@ -542,6 +598,9 @@
               :disabled="sheJiaoBaoCunZhong"
               @click="baoCunYanZhengWenTi"
             >
+              <span class="anniu-tubiao" aria-hidden="true">
+                <Save :size="16" :stroke-width="1.8" aria-hidden="true" />
+              </span>
               {{ huoQuFanYi('sheZhi', 'baoCunYanZhengWenTi') }}
             </button>
           </div>
@@ -553,11 +612,66 @@
             <span class="she-zhi-hang__kong-zhi she-jiao-bianhao-zu">
               <span class="she-jiao-bianhao" data-testid="gong-kai-bian-hao">{{ gongKaiBianHaoWen }}</span>
               <button class="anniu-fu-zhu xiao-anniu" type="button" @click="fuZhiGongKaiBianHao">
+                <span class="anniu-tubiao" aria-hidden="true">
+                  <Copy :size="16" :stroke-width="1.8" aria-hidden="true" />
+                </span>
                 {{ huoQuFanYi('sheZhi', 'gongKaiBianHaoFuZhi') }}
               </button>
             </span>
           </div>
         </div>
+      </div>
+
+      <div
+        v-show="命中搜索(tongZhiSouSuoWenBen)"
+        id="tong-zhi-qu"
+        class="zhi-wu-ka-pian"
+        data-testid="tong-zhi-she-zhi-ru-kou"
+        :class="{ 'sou-zhong-gao-liang': 搜索中 && 命中搜索(tongZhiSouSuoWenBen) }"
+      >
+        <h2 class="kapian-biao-ti">{{ huoQuFanYi('tongZhi', 'tongZhiSheZhi') }}</h2>
+        <p class="kapian-miao-shu">{{ huoQuFanYi('tongZhi', 'sheZhiShuoMing') }}</p>
+        <p v-if="tongZhiTiShi" class="ti-shi-wen" :class="{ 'ti-shi-cuowu': tongZhiShiBai }" role="status">
+          {{ tongZhiTiShi }}
+        </p>
+        <section
+          v-for="xiang in tongZhiFenQu"
+          :key="xiang.leiXing"
+          class="tongzhi-fenqu"
+          :data-testid="`tongzhi-fenqu-${xiang.leiXing}`"
+        >
+          <h3 class="tongzhi-fenqu-biaoti">{{ xiang.biaoTi }}</h3>
+          <p class="kapian-miao-shu" :data-testid="`tongzhi-moren-${xiang.leiXing}`">{{ xiang.shuoMing }}</p>
+          <p v-if="xiang.duiXiang.length === 0" class="kapian-miao-shu">
+            {{ huoQuFanYi('tongZhi', 'zanWuSheZhiDuiXiang') }}
+          </p>
+          <div
+            v-for="duiXiang in xiang.duiXiang"
+            :key="duiXiang.id"
+            class="tongzhi-duixiang"
+            :data-testid="`tongzhi-duixiang-${xiang.leiXing}-${duiXiang.id}`"
+          >
+            <span class="tongzhi-duixiang-ming">{{ duiXiang.ming_cheng }}</span>
+            <div class="tongzhi-zhuangtai-zu" role="group" :aria-label="duiXiang.ming_cheng">
+              <button
+                v-for="zt in tongZhiSanTai"
+                :key="zt.zhi"
+                type="button"
+                class="tongzhi-zhuangtai-an"
+                :class="{ 'tongzhi-zhuangtai-an--xuan': tongZhiDangQian(xiang.leiXing, duiXiang.id) === zt.zhi }"
+                :data-testid="`tongzhi-${xiang.leiXing}-${duiXiang.id}-${zt.zhi}`"
+                :aria-pressed="tongZhiDangQian(xiang.leiXing, duiXiang.id) === zt.zhi"
+                :disabled="tongZhiBaoCunZhong"
+                @click="sheZhiTongZhi(xiang.leiXing, duiXiang.id, zt.zhi)"
+              >
+                <Bell v-if="zt.zhi === 'genSui'" :size="16" :stroke-width="1.8" aria-hidden="true" />
+                <BellRing v-else-if="zt.zhi === 'qiangZhiKai'" :size="16" :stroke-width="1.8" aria-hidden="true" />
+                <BellOff v-else :size="16" :stroke-width="1.8" aria-hidden="true" />
+                {{ zt.wenZi }}
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
 
       <div
@@ -659,6 +773,8 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent 
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { 使用用户仓库 } from '@/stores/用户'
 import { 使用用户设置仓库 } from '@/stores/用户设置'
+import { 使用通知仓库 } from '@/stores/通知'
+import type { TongZhiDuiXiangLeiXing, TongZhiPianHaoZhuangTai } from '@/api/通知'
 import { huoQuFanYi } from '@/config/翻译表'
 import TouXiang from '@/components/头像.vue'
 import ChangFangShuRuKuang from '@/components/表单/长方框输入框.vue'
@@ -693,6 +809,29 @@ import {
 import { quYuQuJiaoJie } from '@/router/预取'
 import { use页面就绪 } from '@/composables/use页面就绪'
 import { yaSuoTuPiang } from '@/utils/图片压缩'
+import {
+  Bell,
+  BellOff,
+  BellRing,
+  Camera,
+  Check,
+  Copy,
+  KeyRound,
+  Lock,
+  Mars,
+  MessageSquareText,
+  Palette,
+  Save,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldQuestion,
+  UserPlus,
+  UserRound,
+  UserX,
+  Venus,
+  X,
+} from '@lucide/vue'
 const TuPianCaiJian = defineAsyncComponent(() => import('@/components/图片裁剪.vue'))
 import TongYongXiaLa from '@/components/通用菜单.vue'
 import QiPaoXuanZeQi from '@/components/气泡主题选择器.vue'
@@ -709,6 +848,7 @@ const QianMingZuiDaZiFu = 500
 
 const 用户仓库 = 使用用户仓库()
 const 设置仓库 = 使用用户设置仓库()
+const 通知仓库 = 使用通知仓库()
 const router = useRouter()
 const LuYouMing = 'zhangHaoAnQuan'
 const 页根 = ref<HTMLElement | null>(null)
@@ -946,8 +1086,83 @@ async function fuZhiGongKaiBianHao(): Promise<void> {
   }
 }
 
+const tongZhiBaoCunZhong = ref(false)
+const tongZhiTiShi = ref('')
+const tongZhiShiBai = ref(false)
+const tongZhiMoRenShuoMing: Record<TongZhiDuiXiangLeiXing, string> = {
+  ai: huoQuFanYi('tongZhi', 'sheZhiMoRenAi'),
+  haoYou: huoQuFanYi('tongZhi', 'sheZhiMoRenHaoYou'),
+  qun: huoQuFanYi('tongZhi', 'sheZhiMoRenQun'),
+}
+const tongZhiFenQuBiaoTi: Record<TongZhiDuiXiangLeiXing, string> = {
+  ai: huoQuFanYi('tongZhi', 'aiJiaoSe'),
+  haoYou: huoQuFanYi('tongZhi', 'haoYou'),
+  qun: huoQuFanYi('qunLiao', 'yeMianBiaoTi'),
+}
+const tongZhiSanTai: Array<{ zhi: TongZhiPianHaoZhuangTai; wenZi: string }> = [
+  { zhi: 'genSui', wenZi: huoQuFanYi('tongZhi', 'genSuiMoRen') },
+  { zhi: 'qiangZhiKai', wenZi: huoQuFanYi('tongZhi', 'qiangZhiKai') },
+  { zhi: 'qiangZhiGuan', wenZi: huoQuFanYi('tongZhi', 'qiangZhiGuan') },
+]
+const tongZhiPianHaoDuiXiang = computed(() => {
+  const yuan = 通知仓库.pianHaoDuiXiang
+  return {
+    ai: yuan?.ai ?? [],
+    hao_you: yuan?.hao_you ?? [],
+    qun: yuan?.qun ?? [],
+  }
+})
+const tongZhiPianHaoLieBiao = computed(() => 通知仓库.pianHaoLieBiao ?? [])
+const tongZhiFenQu = computed(() =>
+  (['ai', 'haoYou', 'qun'] as TongZhiDuiXiangLeiXing[]).map((leiXing) => ({
+    leiXing,
+    biaoTi: tongZhiFenQuBiaoTi[leiXing],
+    shuoMing: tongZhiMoRenShuoMing[leiXing],
+    duiXiang:
+      leiXing === 'ai'
+        ? tongZhiPianHaoDuiXiang.value.ai
+        : leiXing === 'haoYou'
+          ? tongZhiPianHaoDuiXiang.value.hao_you
+          : tongZhiPianHaoDuiXiang.value.qun,
+  })),
+)
+function tongZhiDangQian(leiXing: TongZhiDuiXiangLeiXing, duiXiangId: string): TongZhiPianHaoZhuangTai {
+  return (
+    tongZhiPianHaoLieBiao.value.find(
+      (xiang) => xiang.dui_xiang_lei_xing === leiXing && xiang.dui_xiang_id === duiXiangId,
+    )?.zhuang_tai ?? 'genSui'
+  )
+}
+async function jiaZaiTongZhiPianHao(): Promise<void> {
+  if (typeof 通知仓库.jiaZaiPianHao === 'function') await 通知仓库.jiaZaiPianHao()
+}
+async function sheZhiTongZhi(
+  leiXing: TongZhiDuiXiangLeiXing,
+  duiXiangId: string,
+  zhuangTai: TongZhiPianHaoZhuangTai,
+): Promise<void> {
+  if (tongZhiBaoCunZhong.value) return
+  tongZhiBaoCunZhong.value = true
+  tongZhiTiShi.value = ''
+  try {
+    if (typeof 通知仓库.sheZhiPianHao === 'function') {
+      await 通知仓库.sheZhiPianHao(leiXing, duiXiangId, zhuangTai)
+      tongZhiTiShi.value = huoQuFanYi('tongZhi', 'sheZhiBaoCunChengGong')
+      tongZhiShiBai.value = false
+    }
+  } catch {
+    tongZhiTiShi.value = huoQuFanYi('tongZhi', 'sheZhiBaoCunShiBai')
+    tongZhiShiBai.value = true
+  } finally {
+    tongZhiBaoCunZhong.value = false
+  }
+}
+
 watch(当前标签, (zhi) => {
-  if (zhi === '隐私') void jiaZaiSheJiaoYinSi()
+  if (zhi === '隐私') {
+    void jiaZaiSheJiaoYinSi()
+    void jiaZaiTongZhiPianHao()
+  }
 })
 
 const dangQianTouXiang = computed(() => 设置仓库.touXiang || 用户仓库.dangQianYongHu?.tou_xiang || null)
@@ -1432,6 +1647,10 @@ const qiPaoSouSuoWenBen = computed(
 const tuPianSouSuoWenBen = computed(
   () => `${huoQuFanYi('duoMeiTi', 'sheZhiTuPianShouQuan')} ${huoQuFanYi('duoMeiTi', 'zhangHaoAnQuanMiaoShu')}`,
 )
+const tongZhiSouSuoWenBen = computed(
+  () =>
+    `${huoQuFanYi('tongZhi', 'tongZhiSheZhi')} ${huoQuFanYi('tongZhi', 'sheZhiShuoMing')} ${tongZhiMoRenShuoMing.ai} ${tongZhiMoRenShuoMing.haoYou} ${tongZhiMoRenShuoMing.qun} ${tongZhiPianHaoDuiXiang.value.ai.map((xiang) => xiang.ming_cheng).join(' ')} ${tongZhiPianHaoDuiXiang.value.hao_you.map((xiang) => xiang.ming_cheng).join(' ')} ${tongZhiPianHaoDuiXiang.value.qun.map((xiang) => xiang.ming_cheng).join(' ')}`,
+)
 const zhuXiaoSouSuoWenBen = computed(
   () => `${huoQuFanYi('renZheng', 'zhuXiaoBiaoTi')} ${huoQuFanYi('renZheng', 'zhuXiaoMiaoShu')}`,
 )
@@ -1458,7 +1677,10 @@ const 账号有命中 = computed(
     命中搜索(zhuXiaoSouSuoWenBen.value),
 )
 const 隐私有命中 = computed(
-  () => 命中搜索(yinSiSouSuoWenBen.value) || 命中搜索(tuPianSouSuoWenBen.value),
+  () =>
+    命中搜索(yinSiSouSuoWenBen.value) ||
+    命中搜索(tongZhiSouSuoWenBen.value) ||
+    命中搜索(tuPianSouSuoWenBen.value),
 )
 const 外观有命中 = computed(() => 命中搜索(beiJingSouSuoWenBen.value) || 命中搜索(qiPaoSouSuoWenBen.value))
 const 无匹配 = computed(
@@ -1841,6 +2063,10 @@ async function zhiXingZhuXiao() {
 }
 
 .biao-qian-lan button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jiange-6);
   flex: 1;
   border: none;
   background: transparent;
@@ -1935,6 +2161,14 @@ async function zhiXingZhuXiao() {
   margin: 0;
 }
 
+.mima-biaodan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-12);
+  min-width: 0;
+  margin: 0;
+}
+
 .yanzhengma-hang {
   display: flex;
   gap: var(--jiange-10);
@@ -1952,6 +2186,10 @@ async function zhiXingZhuXiao() {
 }
 
 .xingbie-kapian {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jiange-6);
   padding: calc(var(--jiange-xiao) + var(--jiange-6));
   border-radius: 16px;
   border: 2px solid var(--bianKuang);
@@ -2150,6 +2388,10 @@ label.she-zhi-hang {
 }
 
 .fang-shi-an-niu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jiange-4);
   min-height: var(--wai-guan-re-ku);
   padding: var(--jiange-6) var(--jiange-12);
   border-radius: var(--yuanjiao-xiao);
@@ -2161,6 +2403,70 @@ label.she-zhi-hang {
 }
 
 .fang-shi-an-niu--xuan {
+  border-color: var(--yeLv);
+  background: var(--danLv);
+  color: var(--yeLvShen);
+  font-weight: 600;
+}
+
+.tongzhi-fenqu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jiange-xiao);
+  margin-top: var(--jiange-12);
+}
+
+.tongzhi-fenqu-biaoti {
+  margin: 0;
+  color: var(--moSe);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tongzhi-duixiang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jiange-12);
+  padding: var(--jiange-xiao) var(--jiange-12);
+  border-radius: var(--yuanjiao-xiao);
+  border: 1px solid var(--bianKuang);
+  flex-wrap: wrap;
+}
+
+.tongzhi-duixiang-ming {
+  min-width: 0;
+  color: var(--moSe);
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tongzhi-zhuangtai-zu {
+  display: flex;
+  align-items: center;
+  gap: var(--jiange-6);
+  flex-wrap: wrap;
+}
+
+.tongzhi-zhuangtai-an {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jiange-4);
+  min-height: var(--wai-guan-re-ku);
+  padding: var(--jiange-4) var(--jiange-12);
+  border-radius: var(--yuanjiao-xiao);
+  border: 1px solid var(--bianKuang);
+  background: transparent;
+  color: var(--huiSe);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tongzhi-zhuangtai-an--xuan {
   border-color: var(--yeLv);
   background: var(--danLv);
   color: var(--yeLvShen);
@@ -2230,6 +2536,7 @@ label.she-zhi-hang {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--jiange-xiao);
   padding: calc(var(--jiange-xiao) + var(--jiange-6)) calc(var(--jiange-da) + var(--jiange-xiao));
   background-color: var(--weiXian);
   color: var(--kaPian);
@@ -2242,6 +2549,14 @@ label.she-zhi-hang {
   width: 100%;
   max-width: 280px;
   margin: 0 auto;
+}
+
+.anniu-tubiao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 0;
 }
 
 .anniu-zhu-yao:active:not(:disabled) {
@@ -2257,6 +2572,7 @@ label.she-zhi-hang {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--jiange-xiao);
   padding: var(--jiange-12) calc(var(--jiange-da) + var(--jiange-4));
   background: transparent;
   color: var(--yeLvShen);

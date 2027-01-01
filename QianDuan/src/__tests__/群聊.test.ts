@@ -48,6 +48,13 @@ const 社交桩 = vi.hoisted(() => ({
 
 vi.mock('@/api/社交', () => 社交桩)
 
+const 资料桩 = vi.hoisted(() => ({
+  huoQuAiDuiXiangZiLiao: vi.fn(async () => null as unknown),
+  huoQuMingPian: vi.fn(async () => null as unknown),
+}))
+
+vi.mock('@/api/资料', () => 资料桩)
+
 vi.mock('@/api/通知', () => ({
   huoQuTongZhiLieBiao: vi.fn(async () => ({ lie_biao: [], wei_du_shu: 0, wei_du_fen_lei: {} })),
   biaoJiTongZhiYiDu: vi.fn(async () => undefined),
@@ -195,6 +202,7 @@ vi.mock('@/components/表单/勾选框.vue', async () => {
 import 好友列表页 from '@/views/好友列表.vue'
 import 群聊会话页 from '@/views/群聊会话.vue'
 import 群资料页 from '@/views/群资料页.vue'
+import 对象信息页 from '@/views/对象信息页.vue'
 import { 使用群聊仓库 } from '@/stores/群聊'
 import { 使用用户仓库 } from '@/stores/用户'
 
@@ -256,6 +264,8 @@ async function 挂载好友列表() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  资料桩.huoQuAiDuiXiangZiLiao.mockReset()
+  资料桩.huoQuMingPian.mockReset()
   路由状态.query = {}
   路由状态.push.mockClear()
   路由状态.replace.mockClear()
@@ -826,7 +836,11 @@ describe('群会话页与群资料页源码契约', () => {
     expect(源).toContain('data-testid="qun-queren-tijiao"')
     expect(源).toContain('qunYiChuBingLaHei')
     expect(源).toContain('qunShenQingAiRenShe')
-    expect(源).toContain('qunShenQingAiXiTong')
+    expect(源).toContain('ai_ren_she.wei_xin_ming')
+    expect(源).toContain('ai_ren_she.bian_hao')
+    expect(源).toContain('ai_ren_she?.qian_ming')
+    expect(源).not.toContain('ai_ren_she.mbti')
+    expect(源).not.toContain('ai_ren_she.ren_she')
     expect(源).toContain('data-testid="qun-erweima"')
     expect(源).toContain('data-testid="qun-yaoqing-lianjie"')
     expect(源).toContain('data-testid="qun-fuzhi-lianjie"')
@@ -880,6 +894,41 @@ describe('群会话页与群资料页挂载行为', () => {
       xing_bie: '',
       shi_fou_zha_xing: false,
       dui_ju_mo_shi: '',
+      bian_hao: 'YHAAAAAAAAAAAAAAAA',
+      ...覆盖,
+    }
+  }
+
+  function 造他人用户(覆盖: Record<string, unknown> = {}) {
+    return {
+      id: 'cy-2',
+      qun_id: 群ID,
+      cheng_yuan_lei_xing: '用户',
+      jiao_se: '成员',
+      qun_ni_cheng: '小乙同学',
+      ni_cheng: '乙乙',
+      tou_xiang: null,
+      jin_yan_zhi: null,
+      jin_yan_zhong: false,
+      shi_wo_de_ai: false,
+      bian_hao: 'YHBBBBBBBBBBBBBBBB',
+      ...覆盖,
+    }
+  }
+
+  function 造他人AI(覆盖: Record<string, unknown> = {}) {
+    return {
+      id: 'cy-3',
+      qun_id: 群ID,
+      cheng_yuan_lei_xing: '角色',
+      jiao_se: '成员',
+      qun_ni_cheng: '',
+      ni_cheng: '暖暖',
+      tou_xiang: '/api/媒体/nuan',
+      jin_yan_zhi: null,
+      jin_yan_zhong: false,
+      shi_wo_de_ai: false,
+      bian_hao: 'JSAAAAAAAAAAAAAAAA',
       ...覆盖,
     }
   }
@@ -948,6 +997,7 @@ describe('群会话页与群资料页挂载行为', () => {
       qun_id: 群ID,
       fa_song_zhe_lei_xing: 'yonghu',
       fa_song_zhe_id: 乙,
+      fa_song_zhe_bian_hao: 'YHBBBBBBBBBBBBBBBB',
       fa_song_zhe_ming: '小乙同学',
       fa_song_zhe_tou_xiang: null,
       fa_song_zhe_jiao_se: '成员',
@@ -987,22 +1037,7 @@ describe('群会话页与群资料页挂载行为', () => {
     setActivePinia(pinia)
     设当前用户()
     群聊接口桩.huoQuQunXiangQing.mockResolvedValue(造群详情(公告们))
-    群聊接口桩.huoQuQunChengYuan.mockResolvedValue(
-      成员们 ?? [
-        造成员(),
-        造成员({ id: 'cy-2', yong_hu_id: 乙, jiao_se: '成员', qun_ni_cheng: '小乙同学', ni_cheng: '乙乙' }),
-        造成员({
-          id: 'cy-3',
-          cheng_yuan_lei_xing: '角色',
-          yong_hu_id: null,
-          jiao_se_id: 角色甲,
-          jiao_se: '成员',
-          qun_ni_cheng: '',
-          ni_cheng: '暖暖',
-          tou_xiang: '/api/媒体/nuan',
-        }),
-      ],
-    )
+    群聊接口桩.huoQuQunChengYuan.mockResolvedValue(成员们 ?? [造成员(), 造他人用户(), 造他人AI()])
     群聊接口桩.huoQuQunXiaoXi.mockResolvedValue({ lieBiao: 消息们, haiYouGengDuo: false })
     const 包 = mount(群聊会话页, { global: { plugins: [pinia], stubs: { teleport: true } } })
     await flushPromises()
@@ -1034,30 +1069,19 @@ describe('群会话页与群资料页挂载行为', () => {
     await flushPromises()
   }
 
-  async function 挂载群资料() {
+  async function 挂载群资料(
+    覆盖: { shenQing?: unknown[]; aiSheZhi?: unknown[] } = {},
+  ) {
     路由状态.params = { qunId: 群ID }
     const pinia = createPinia()
     setActivePinia(pinia)
     设当前用户()
     群聊接口桩.huoQuQunXiangQing.mockResolvedValue(造群详情())
-    群聊接口桩.huoQuQunChengYuan.mockResolvedValue([
-      造成员(),
-      造成员({ id: 'cy-2', yong_hu_id: 乙, jiao_se: '成员', qun_ni_cheng: '小乙同学', ni_cheng: '乙乙' }),
-      造成员({
-        id: 'cy-3',
-        cheng_yuan_lei_xing: '角色',
-        yong_hu_id: null,
-        jiao_se_id: 角色甲,
-        jiao_se: '成员',
-        qun_ni_cheng: '',
-        ni_cheng: '暖暖',
-        tou_xiang: '/api/媒体/nuan',
-      }),
-    ])
+    群聊接口桩.huoQuQunChengYuan.mockResolvedValue([造成员(), 造他人用户(), 造他人AI()])
     群聊接口桩.huoQuQunXiaoXi.mockResolvedValue({ lieBiao: [], haiYouGengDuo: false })
-    群聊接口桩.huoQuQunShenQingLieBiao.mockResolvedValue([])
+    群聊接口桩.huoQuQunShenQingLieBiao.mockResolvedValue(覆盖.shenQing ?? [])
     群聊接口桩.huoQuQunHeiMingDan.mockResolvedValue([])
-    群聊接口桩.huoQuQunAiSheZhi.mockResolvedValue([])
+    群聊接口桩.huoQuQunAiSheZhi.mockResolvedValue(覆盖.aiSheZhi ?? [])
     群聊接口桩.huoQuWoDeAiLieBiao.mockResolvedValue([])
     const 包 = mount(群资料页, { global: { plugins: [pinia], stubs: { teleport: true } } })
     await flushPromises()
@@ -1130,6 +1154,7 @@ describe('群会话页与群资料页挂载行为', () => {
           xu_hao: 4,
           fa_song_zhe_lei_xing: 'jiaose',
           fa_song_zhe_id: 角色甲,
+          fa_song_zhe_bian_hao: 'JSAAAAAAAAAAAAAAAA',
           fa_song_zhe_ming: '暖暖',
           fa_song_zhe_jiao_se: '成员',
           qun_ni_cheng: '',
@@ -1137,21 +1162,7 @@ describe('群会话页与群资料页挂载行为', () => {
         }),
       ],
       [],
-      [
-        造成员(),
-        造成员({ id: 'cy-2', yong_hu_id: 乙, jiao_se: '成员', qun_ni_cheng: '小乙同学', ni_cheng: '乙乙' }),
-        造成员({
-          id: 'cy-3',
-          cheng_yuan_lei_xing: '角色',
-          yong_hu_id: null,
-          jiao_se_id: 角色甲,
-          jiao_se: '成员',
-          qun_ni_cheng: '',
-          ni_cheng: '暖暖',
-          tou_xiang: '/api/媒体/nuan',
-          shi_wo_de_ai: true,
-        }),
-      ],
+      [造成员(), 造他人用户(), 造他人AI({ shi_wo_de_ai: true })],
     )
     const 行 = 包.get('[data-testid="qun-xiaoxi-m-4"]')
     expect(行.text()).toContain('暖暖')
@@ -1234,11 +1245,49 @@ describe('群会话页与群资料页挂载行为', () => {
     await flushPromises()
     expect(群聊接口桩.faSongQunXiaoXi).toHaveBeenCalledWith(
       群ID,
-      expect.objectContaining({ neiRong: '约吗', tiJiYongHuIds: [乙] }),
+      expect.objectContaining({ neiRong: '约吗', tiJiYongHuIds: ['YHBBBBBBBBBBBBBBBB'] }),
     )
     包.unmount()
   })
 
+  it('@ 提及 AI 成员与消息 @ 前缀按公开编号匹配，不依赖成员内部 UUID', async () => {
+    群聊接口桩.faSongQunXiaoXi.mockResolvedValue(
+      造消息({
+        id: 'm-11',
+        xu_hao: 11,
+        fa_song_zhe_lei_xing: 'jiaose',
+        fa_song_zhe_id: 角色甲,
+        fa_song_zhe_bian_hao: 'JSAAAAAAAAAAAAAAAA',
+        fa_song_zhe_ming: '暖暖',
+        qun_ni_cheng: '',
+        nei_rong: '我来了',
+        ti_ji_jiao_se_ids: ['JSAAAAAAAAAAAAAAAA'],
+      }),
+    )
+    const 包 = await 挂载群会话([
+      造消息({
+        id: 'm-12',
+        xu_hao: 12,
+        ti_ji_yong_hu_ids: ['YHBBBBBBBBBBBBBBBB'],
+        ti_ji_jiao_se_ids: ['JSAAAAAAAAAAAAAAAA'],
+      }),
+    ])
+    expect(包.get('[data-testid="qun-xiaoxi-m-12"]').text()).toContain('@小乙同学')
+    expect(包.get('[data-testid="qun-xiaoxi-m-12"]').text()).toContain('@暖暖')
+    await 包.get('[data-testid="tiji-anniu"]').trigger('click')
+    await flushPromises()
+    await 包.get('[data-testid="qun-tiji-cy-3"]').trigger('click')
+    await flushPromises()
+    expect(包.get('.qun-tiji-tiao').text()).toContain('暖暖')
+    await 在输入框键入(包, '来啦')
+    await 包.get('[data-testid="fasong-anniu"]').trigger('click')
+    await flushPromises()
+    expect(群聊接口桩.faSongQunXiaoXi).toHaveBeenCalledWith(
+      群ID,
+      expect.objectContaining({ neiRong: '来啦', tiJiJiaoSeIds: ['JSAAAAAAAAAAAAAAAA'] }),
+    )
+    包.unmount()
+  })
   it('更多面板与输入区复用聊天页：点击更多展开相册与文件入口', async () => {
     const 包 = await 挂载群会话([造消息()])
     await 包.get('[data-testid="gengduo-anniu"]').trigger('click')
@@ -1256,11 +1305,63 @@ describe('群会话页与群资料页挂载行为', () => {
     expect(群聊接口桩.queRenQunGongGao).toHaveBeenCalledWith(群ID, 'g-1')
     路由状态.push.mockClear()
     await 包.get('[data-testid="qun-xiaoxi-m-1"] .xiaoxi-touxiang-anniu').trigger('click')
-    expect(路由状态.push).toHaveBeenCalledWith(`/dui-xiang-xin-xi/${乙}`)
+    expect(路由状态.push).toHaveBeenCalledWith('/dui-xiang-xin-xi/YHBBBBBBBBBBBBBBBB')
     路由状态.push.mockClear()
     await 包.get('[data-testid="qun-zi-liao-ru-kou"]').trigger('click')
     expect(路由状态.push).toHaveBeenCalledWith(`/qun/${群ID}/zi-liao`)
     包.unmount()
+  })
+
+  async function 验证头像跳转后对象页操作(源包: ReturnType<typeof mount>, 头像选择器: string) {
+    const 公开编号 = 'YHBBBBBBBBBBBBBBBB'
+    资料桩.huoQuAiDuiXiangZiLiao.mockResolvedValue(null)
+    资料桩.huoQuMingPian.mockResolvedValue({
+      id: 公开编号,
+      bian_hao: 公开编号,
+      yong_hu_ming: '小乙同学',
+      ni_cheng: '小乙同学',
+      tou_xiang: null,
+      qian_ming: null,
+      shi_hao_you: false,
+      shi_zi_ji: false,
+      shi_la_hei: false,
+      jia_hao_you_fang_shi: 'wu_xu_yan_zheng',
+      yan_zheng_wen_ti: '',
+    })
+    社交桩.faSongHaoYouShenQing.mockResolvedValueOnce({ jie_guo: 'zi_dong_tong_guo' })
+    路由状态.push.mockClear()
+    await 源包.get(头像选择器).trigger('click')
+    expect(路由状态.push).toHaveBeenCalledWith(`/dui-xiang-xin-xi/${公开编号}`)
+    const 目标路由 = String(路由状态.push.mock.calls[0]?.[0] || '')
+    const 解析编号 = decodeURIComponent(目标路由.split('/').pop() || '')
+    expect(解析编号).toBe(公开编号)
+    源包.unmount()
+
+    路由状态.params = { id: 解析编号 }
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const 对象包 = mount(对象信息页, { global: { plugins: [pinia], stubs: { teleport: true } } })
+    await flushPromises()
+    expect(资料桩.huoQuAiDuiXiangZiLiao).toHaveBeenCalledWith(公开编号)
+    expect(资料桩.huoQuMingPian).toHaveBeenCalledWith(公开编号)
+    expect(对象包.get('[data-testid="bian-hao"]').text()).toBe(公开编号)
+    await 对象包.get('[data-testid="jia-hao-you"]').trigger('click')
+    await flushPromises()
+    expect(社交桩.faSongHaoYouShenQing).toHaveBeenCalledWith(公开编号, {})
+    路由状态.push.mockClear()
+    await 对象包.get('[data-testid="fa-xiao-xi"]').trigger('click')
+    expect(路由状态.push).toHaveBeenCalledWith(`/hao-you/${公开编号}`)
+    对象包.unmount()
+  }
+
+  it('群聊点真人头像跳公开编号，对象信息页以公开编号加载并发起加好友与发消息', async () => {
+    const 源包 = await 挂载群会话([造消息({ id: 'm-1', xu_hao: 1 })])
+    await 验证头像跳转后对象页操作(源包, '[data-testid="qun-xiaoxi-m-1"] .xiaoxi-touxiang-anniu')
+  })
+
+  it('群资料页点真人成员头像跳公开编号，对象信息页以公开编号加载并发起加好友与发消息', async () => {
+    const 源包 = await 挂载群资料()
+    await 验证头像跳转后对象页操作(源包, '[data-testid="qun-chengyuan-cy-2"] .qun-chengyuan-touxiang-an')
   })
 
   it('群资料页：文本输入带自动填充语义、群二维码与邀请链接、成员头像跳转、socket 实时刷新', async () => {
@@ -1282,14 +1383,76 @@ describe('群会话页与群资料页挂载行为', () => {
 
     路由状态.push.mockClear()
     await 包.get('[data-testid="qun-chengyuan-cy-2"] .qun-chengyuan-touxiang-an').trigger('click')
-    expect(路由状态.push).toHaveBeenCalledWith(`/dui-xiang-xin-xi/${乙}`)
+    expect(路由状态.push).toHaveBeenCalledWith('/dui-xiang-xin-xi/YHBBBBBBBBBBBBBBBB')
     await 包.get('[data-testid="qun-chengyuan-cy-3"] .qun-chengyuan-touxiang-an').trigger('click')
-    expect(路由状态.push).toHaveBeenCalledWith(`/dui-xiang-xin-xi/${角色甲}`)
+    expect(路由状态.push).toHaveBeenCalledWith('/dui-xiang-xin-xi/JSAAAAAAAAAAAAAAAA')
 
     const 刷新前 = 群聊接口桩.huoQuQunXiangQing.mock.calls.length
     假Socket.faChu('群成员变更', { qun_id: 群ID, dong_zuo: 'jia_ru' })
     await flushPromises()
     expect(群聊接口桩.huoQuQunXiangQing.mock.calls.length).toBeGreaterThan(刷新前)
+    包.unmount()
+  })
+
+  it('群资料页转让群主用公开编号提交，AI 设置行按公开编号切换', async () => {
+    const 包 = await 挂载群资料({
+      aiSheZhi: [
+        { jiao_se_id: 'JSAAAAAAAAAAAAAAAA', jiao_se_ming: '暖暖', tou_xiang: null, zhu_dong_fa_yan: false },
+      ],
+    })
+    路由状态.push.mockClear()
+    await 包.get('[data-testid="qun-zhuanrang-rukou"]').trigger('click')
+    await flushPromises()
+    await 包.get('[data-testid="qun-zhuanrang-cy-2"]').trigger('click')
+    await flushPromises()
+    expect(包.get('[data-testid="qun-zhuanrang-cy-2"]').classes()).toContain('qun-zhuanrang-an--xuan')
+    await 包.get('[data-testid="qun-zhuanrang-tijiao"]').trigger('click')
+    await flushPromises()
+    await 包.get('[data-testid="qun-queren-tijiao"]').trigger('click')
+    await flushPromises()
+    expect(群聊接口桩.zhuanRangQunZhu).toHaveBeenCalledWith(群ID, 'YHBBBBBBBBBBBBBBBB')
+
+    const 开关 = 包.find('[data-testid="qun-ai-shezhi-kuai"] .kaiguan')
+    expect(开关.exists()).toBe(true)
+    await 开关.trigger('click')
+    await flushPromises()
+    expect(群聊接口桩.sheZhiQunAiZhuDong).toHaveBeenCalledWith(群ID, 'JSAAAAAAAAAAAAAAAA', true)
+    包.unmount()
+  })
+
+  it('群资料页申请摘要按 AI 公开白名单展示微信名、编号与签名，不展示旧人设字段', async () => {
+    const 包 = await 挂载群资料({
+      shenQing: [
+        {
+          id: 'sq-ai-1',
+          qun_id: 群ID,
+          shen_qing_zhe_id: '',
+          shen_qing_zhe_ming: '',
+          tou_xiang: null,
+          shen_qing_lei_xing: '角色',
+          jiao_se_id: 角色甲,
+          jiao_se_ming: '暖暖',
+          yao_qing_ren_id: 甲,
+          yan_zheng_xiao_xi: '一起玩',
+          chuang_jian_shi_jian: 1,
+          ai_ren_she: {
+            lei_xing: 'ai',
+            bian_hao: 'JSAAAAAAAAAAAAAAAA',
+            wei_xin_ming: '暖暖',
+            tou_xiang: null,
+            qian_ming: '今天也要开心',
+            qian_ming_gong_kai: true,
+            shi_zi_ji: false,
+          },
+        },
+      ],
+    })
+    const 文本 = 包.get('[data-testid="qun-shenqing-sq-ai-1"]').text()
+    expect(文本).toContain('暖暖')
+    expect(文本).toContain('JSAAAAAAAAAAAAAAAA')
+    expect(文本).toContain('今天也要开心')
+    expect(文本).not.toContain('MBTI')
+    expect(文本).not.toContain('INTJ')
     包.unmount()
   })
 })

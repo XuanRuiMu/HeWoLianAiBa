@@ -28,26 +28,49 @@
           >
             <div class="jiesuan-ding-bu" aria-hidden="true"></div>
             <div class="jiesuan-yi-shi">
-              <div class="jiesuan-huizhang" aria-hidden="true">
-                <span class="jiesuan-huizhang-xin">
-                  <svg v-if="通关" class="jiesuan-tubiao" viewBox="0 0 24 24" focusable="false">
-                    <path d="M12 21.2 10.6 19.9C5.5 15.4 2.2 12.4 2.2 8.7 2.2 5.7 4.6 3.4 7.5 3.4c1.7 0 3.4.8 4.5 2.1 1.1-1.3 2.8-2.1 4.5-2.1 2.9 0 5.3 2.3 5.3 5.3 0 3.7-3.3 6.7-8.4 11.2L12 21.2Z" />
-                  </svg>
-                  <svg v-else class="jiesuan-tubiao" viewBox="0 0 24 24" focusable="false">
-                    <path d="M11.2 21.1 10.6 19.9C5.5 15.4 2.2 12.4 2.2 8.7 2.2 5.7 4.6 3.4 7.5 3.4c1.4 0 2.8.6 3.9 1.6L9.7 8.4l2.3 2.2-1.7 2.3 1.9 2.3-1.5 2.2.5 3.7Z" />
-                    <path d="M12.8 21.1l.6-1.2c5.1-4.5 8.4-7.5 8.4-11.2 0-3-2.4-5.3-5.3-5.3-1.4 0-2.8.6-3.9 1.6l1.7 3.4-2.3 2.2 1.7 2.3-1.9 2.3 1.5 2.2-.5 3.7Z" />
-                  </svg>
-                </span>
-                <span class="jiesuan-xing jiesuan-xing--yi"></span>
-                <span class="jiesuan-xing jiesuan-xing--er"></span>
-                <span class="jiesuan-xing jiesuan-xing--san"></span>
-              </div>
-              <DialogTitle as="h2" class="jiesuan-sheng-fu" data-testid="jie-suan-sheng-fu">{{ 胜负文案 }}</DialogTitle>
+              <motion.div
+                class="jiesuan-huizhang-wei"
+                :initial="播入场 ? { opacity: 0, scale: 0.55, rotate: -18 } : false"
+                :animate="{ opacity: 1, scale: 1, rotate: 0 }"
+                :transition="徽章过渡"
+              >
+                <div class="jiesuan-huizhang" aria-hidden="true">
+                  <Shine
+                    :enable="通关 && 播入场"
+                    :as-child="true"
+                    color="var(--chunbai-yanse)"
+                    :opacity="0.55"
+                    :duration="900"
+                    :deg="-18"
+                  >
+                    <span class="jiesuan-huizhang-xin">
+                      <Trophy v-if="通关" :size="34" :stroke-width="1.8" aria-hidden="true" />
+                      <HeartCrack v-else :size="34" :stroke-width="1.8" aria-hidden="true" />
+                    </span>
+                  </Shine>
+                  <span class="jiesuan-xing jiesuan-xing--yi"></span>
+                  <span class="jiesuan-xing jiesuan-xing--er"></span>
+                  <span class="jiesuan-xing jiesuan-xing--san"></span>
+                </div>
+              </motion.div>
+              <motion.div
+                class="jiesuan-biaoti-wei"
+                :initial="播入场 ? { opacity: 0, y: 12 } : false"
+                :animate="{ opacity: 1, y: 0 }"
+                :transition="标题过渡"
+              >
+                <DialogTitle as="h2" class="jiesuan-sheng-fu" data-testid="jie-suan-sheng-fu">{{ 胜负文案 }}</DialogTitle>
+              </motion.div>
             </div>
             <div class="jiesuan-fen-ge" aria-hidden="true">
               <span class="jiesuan-fen-ge-ling"></span>
             </div>
-            <div class="jiesuan-xin-xi">
+            <motion.div
+              class="jiesuan-xin-xi"
+              :initial="播入场 ? { opacity: 0, y: 14 } : false"
+              :animate="{ opacity: 1, y: 0 }"
+              :transition="信息过渡"
+            >
               <div class="jiesuan-xin-xi-ka" data-testid="jie-suan-dui-xiang-lei-xing">
                 <span class="jiesuan-xin-xi-biao-qian">{{ 对象类型标签 }}</span>
                 <span class="jiesuan-xin-xi-zhi">{{ 对象类型文案 }}</span>
@@ -56,20 +79,46 @@
                 <span class="jiesuan-xin-xi-biao-qian">{{ 对象性格标签 }}</span>
                 <span class="jiesuan-xin-xi-zhi">{{ 对象性格文案 }}</span>
               </div>
-            </div>
-            <div class="jiesuan-yin-wen">
+            </motion.div>
+            <motion.div
+              class="jiesuan-yin-wen"
+              :initial="播入场 ? { opacity: 0, y: 14 } : false"
+              :animate="{ opacity: 1, y: 0 }"
+              :transition="引文过渡"
+            >
               <DialogDescription as="p" class="jiesuan-wen-an" data-testid="jie-suan-wen-an">{{ 趣味文案 }}</DialogDescription>
-            </div>
+            </motion.div>
             <div class="jiesuan-anniu-zu">
-              <AnNiu 层级="主" 撑满 class="jiesuan-anniu" data-testid="jie-suan-qu-fupan" @click="faChu('qu-fu-pan')">
-                {{ 去复盘文案 }}
-              </AnNiu>
-              <AnNiu 层级="次" 撑满 class="jiesuan-anniu" data-testid="jie-suan-qu-zhan-ji" @click="faChu('qu-zhan-ji')">
-                {{ 查看战绩文案 }}
-              </AnNiu>
-              <AnNiu 层级="弱" 撑满 class="jiesuan-anniu" data-testid="jie-suan-hui-shou-ye" @click="faChu('hui-shou-ye')">
-                {{ 返回首页文案 }}
-              </AnNiu>
+              <motion.div
+                class="jiesuan-anniu-wei"
+                :initial="播入场 ? { opacity: 0, y: 16 } : false"
+                :animate="{ opacity: 1, y: 0 }"
+                :transition="按钮过渡(0)"
+              >
+                <AnNiu 层级="主" 撑满 class="jiesuan-anniu" data-testid="jie-suan-qu-fupan" @click="faChu('qu-fu-pan')">
+                  {{ 去复盘文案 }}
+                </AnNiu>
+              </motion.div>
+              <motion.div
+                class="jiesuan-anniu-wei"
+                :initial="播入场 ? { opacity: 0, y: 16 } : false"
+                :animate="{ opacity: 1, y: 0 }"
+                :transition="按钮过渡(1)"
+              >
+                <AnNiu 层级="次" 撑满 class="jiesuan-anniu" data-testid="jie-suan-qu-zhan-ji" @click="faChu('qu-zhan-ji')">
+                  {{ 查看战绩文案 }}
+                </AnNiu>
+              </motion.div>
+              <motion.div
+                class="jiesuan-anniu-wei"
+                :initial="播入场 ? { opacity: 0, y: 16 } : false"
+                :animate="{ opacity: 1, y: 0 }"
+                :transition="按钮过渡(2)"
+              >
+                <AnNiu 层级="弱" 撑满 class="jiesuan-anniu" data-testid="jie-suan-hui-shou-ye" @click="faChu('hui-shou-ye')">
+                  {{ 返回首页文案 }}
+                </AnNiu>
+              </motion.div>
             </div>
           </div>
         </DialogContent>
@@ -79,7 +128,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { motion } from 'motion-v'
+import { HeartCrack, Trophy } from '@lucide/vue'
+import { Shine } from '@animate-ui/vue/primitives/effects/shine'
+import 彩纸 from 'canvas-confetti'
 import {
   DialogContent,
   DialogDescription,
@@ -106,11 +159,37 @@ const 通关 = computed(() => 当前结算.value?.tong_guan === true)
 const 过渡时长秒 = 0.26
 const 遮罩曲线: [number, number, number, number] = [0.4, 0, 0.2, 1]
 const 内容曲线: [number, number, number, number] = [0.16, 1, 0.3, 1]
+const 徽章延迟秒 = 0.18
+const 按钮起始延迟秒 = 0.42
+const 按钮错峰秒 = 0.05
+const 彩纸延迟毫秒 = 300
+const 总动画上限秒 = 1.1
 const 播入场 = computed(() => props.boDongHua && !jianShaoDongXiaoGuo())
 const 遮罩过渡 = computed(() => (播入场.value ? { duration: 过渡时长秒, ease: 遮罩曲线 } : { duration: 0 }))
 const 内容过渡 = computed(() => (播入场.value ? { duration: 过渡时长秒, ease: 内容曲线 } : { duration: 0 }))
 const 遮罩退场过渡 = computed(() => (jianShaoDongXiaoGuo() ? { duration: 0 } : { duration: 过渡时长秒, ease: 遮罩曲线 }))
 const 内容退场过渡 = computed(() => (jianShaoDongXiaoGuo() ? { duration: 0 } : { duration: 过渡时长秒, ease: 内容曲线 }))
+const 入场弹簧: { type: 'spring'; stiffness: number; damping: number } = {
+  type: 'spring',
+  stiffness: 380,
+  damping: 28,
+}
+const 徽章过渡 = computed(() =>
+  播入场.value ? { ...入场弹簧, delay: 徽章延迟秒 } : { duration: 0 },
+)
+const 标题过渡 = computed(() =>
+  播入场.value ? { ...入场弹簧, delay: 徽章延迟秒 + 0.06 } : { duration: 0 },
+)
+const 信息过渡 = computed(() =>
+  播入场.value ? { ...入场弹簧, delay: 徽章延迟秒 + 0.12 } : { duration: 0 },
+)
+const 引文过渡 = computed(() =>
+  播入场.value ? { ...入场弹簧, delay: 徽章延迟秒 + 0.18 } : { duration: 0 },
+)
+const 按钮过渡 = (xuHao: number) =>
+  播入场.value
+    ? { ...入场弹簧, delay: 按钮起始延迟秒 + 按钮错峰秒 * xuHao }
+    : { duration: 0 }
 
 const 对象类型标签 = huoQuFanYi('liaoTian', 'jieSuanDuiXiangLeiXing')
 const 对象性格标签 = huoQuFanYi('liaoTian', 'jieSuanDuiXiangXingGe')
@@ -152,12 +231,58 @@ function faChu(shiJian: 'qu-fu-pan' | 'qu-zhan-ji' | 'hui-shou-ye'): void {
   发出(shiJian)
 }
 
+let 彩纸定时器: ReturnType<typeof setTimeout> | null = null
+
+function 清理彩纸(): void {
+  if (彩纸定时器 !== null) {
+    clearTimeout(彩纸定时器)
+    彩纸定时器 = null
+  }
+}
+
+function 读取彩纸颜色(): string[] {
+  if (typeof window === 'undefined') return []
+  const 根样式 = getComputedStyle(document.documentElement)
+  return ['--zhuse', '--qiangdiao', '--chenggong-yanse', '--fen-500', '--lan-500', '--wenben-zhuse']
+    .map((令牌) => 根样式.getPropertyValue(令牌).trim())
+    .filter((色) => 色 !== '')
+}
+
+function 读取彩纸层级(): number {
+  if (typeof window === 'undefined') return 1
+  const 根样式 = getComputedStyle(document.documentElement)
+  const 结局层级 = Number.parseInt(根样式.getPropertyValue('--ceng-jiesuan').trim(), 10)
+  return Number.isFinite(结局层级) ? 结局层级 + 1 : 1
+}
+
+function 播放彩纸(): void {
+  const 颜色 = 读取彩纸颜色()
+  彩纸({
+    particleCount: 60,
+    spread: 70,
+    startVelocity: 38,
+    origin: { x: 0.5, y: 0.35 },
+    zIndex: 读取彩纸层级(),
+    disableForReducedMotion: true,
+    ...(颜色.length ? { colors: 颜色 } : {}),
+  })
+}
+
+onBeforeUnmount(清理彩纸)
+
 watch(
   () => props.jieSuan,
   (jieSuan) => {
+    清理彩纸()
     if (!jieSuan) return
     当前结算.value = jieSuan
     void nextTick(juJiaoZhuAnNiu)
+    if (jieSuan.tong_guan && 播入场.value) {
+      彩纸定时器 = setTimeout(() => {
+        彩纸定时器 = null
+        播放彩纸()
+      }, 彩纸延迟毫秒)
+    }
   },
   { immediate: true },
 )
@@ -282,20 +407,20 @@ watch(
   position: relative;
   display: grid;
   place-items: center;
-  width: calc(var(--jiange-da) * 3);
-  height: calc(var(--jiange-da) * 3);
+  width: 88px;
+  height: 88px;
   border-radius: 50%;
-  background: linear-gradient(140deg, var(--lan-500), var(--qiangdiao), var(--fen-500));
+  background:
+    radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--zhuse) 42%, var(--chunbai-yanse)) 0%, transparent 46%),
+    radial-gradient(circle at 50% 50%, var(--zhuse) 0%, color-mix(in srgb, var(--zhuse) 72%, var(--qiangdiao)) 62%, color-mix(in srgb, var(--zhuse) 60%, var(--mian-4)) 100%);
   box-shadow: 0 0 28px var(--zhuse-guangyun);
-  animation: jiesuan-huizhang-ru var(--dongxiao-man) var(--quxian-tan-chu) both;
-}
-
-.jiesuan-ka--sheng .jiesuan-huizhang {
-  background: linear-gradient(140deg, var(--zhuse-rou), var(--qiangdiao), var(--fuse));
 }
 
 .jiesuan-ka--bai .jiesuan-huizhang {
-  background: linear-gradient(140deg, var(--fuse-rou), var(--qiangdiao), var(--zhuse-rou));
+  background:
+    radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--wenben-tishi) 35%, var(--mian-1)) 0%, transparent 46%),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--wenben-tishi) 82%, var(--mian-4)) 0%, color-mix(in srgb, var(--wenben-tishi) 58%, var(--mian-2)) 100%);
+  box-shadow: 0 0 24px var(--fuse-dan);
 }
 
 .jiesuan-huizhang-xin {
@@ -312,11 +437,6 @@ watch(
 .jiesuan-ka--bai .jiesuan-huizhang-xin {
   color: var(--fuse-rou);
   box-shadow: inset 0 0 12px var(--fuse-dan);
-}
-
-.jiesuan-tubiao {
-  width: calc(var(--jiange-da) + var(--jiange-6));
-  height: calc(var(--jiange-da) + var(--jiange-6));
 }
 
 .jiesuan-xing {
@@ -349,17 +469,6 @@ watch(
   animation-delay: calc(var(--dongxiao-te-man) * -4);
 }
 
-@keyframes jiesuan-huizhang-ru {
-  from {
-    opacity: 0;
-    transform: scale(0.82);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @keyframes jiesuan-xing-shuo {
   0%,
   100% {
@@ -374,7 +483,7 @@ watch(
 
 .jiesuan-sheng-fu {
   margin: 0;
-  font-size: calc(var(--ziti-da) * 1.5);
+  font-size: var(--ziti-da);
   font-weight: 700;
   letter-spacing: 0.18em;
   line-height: 1.2;
@@ -496,8 +605,13 @@ watch(
   padding-top: var(--jiange-4);
 }
 
+.jiesuan-anniu-wei {
+  width: 100%;
+}
+
 .jiesuan-anniu {
   letter-spacing: 0.04em;
+  transition: transform var(--dongxiao-man) var(--quxian-huan-ying);
 }
 
 @media (max-width: 480px) {
@@ -516,7 +630,7 @@ watch(
   }
 
   .jiesuan-sheng-fu {
-    font-size: calc(var(--ziti-da) * 1.35);
+    font-size: var(--ziti-da);
   }
 }
 
@@ -527,6 +641,10 @@ watch(
 
   .jiesuan-xing {
     animation: none;
+  }
+
+  .jiesuan-anniu {
+    transition: none;
   }
 }
 </style>

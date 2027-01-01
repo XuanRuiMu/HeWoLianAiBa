@@ -99,9 +99,16 @@ describe('免全局过渡 · 内核在开启过渡之前早退', () => {
 })
 
 describe('免全局过渡 · 路由声明与守卫契约', () => {
-  it('四条进聊天路由与普通模式入口声明 meta.buBoQuanJuGuoDu，其余页面一个都不沾', () => {
+  it('四条进聊天路由、普通模式与挑战模式入口声明 meta.buBoQuanJuGuoDu，其余页面一个都不沾', () => {
     const 源 = 读源('router/路由表.ts')
-    for (const 名 of ['liaoTian', 'haoYouLiaoTian', 'zaiRuLiaoTian', 'tianJiaWeiXin', 'ziLiaoSheZhi']) {
+    for (const 名 of [
+      'liaoTian',
+      'haoYouLiaoTian',
+      'zaiRuLiaoTian',
+      'tianJiaWeiXin',
+      'ziLiaoSheZhi',
+      'tiaoZhanZhuYe',
+    ]) {
       const 段 = 源.split(`name: '${名}'`)[1]?.split("name: '")[0] ?? ''
       expect(段, `${名} 缺 buBoQuanJuGuoDu`).toContain(`${免全局过渡元键}: true`)
     }
@@ -112,7 +119,6 @@ describe('免全局过渡 · 路由声明与守卫契约', () => {
       'tongZhi',
       'guoWangZhanJi',
       'zhangHaoAnQuan',
-      'tiaoZhanZhuYe',
       'tiaoZhanPaiHangBang',
       'haoYouLieBiao',
       'qiPaoSheZhi',
@@ -144,6 +150,34 @@ describe('免全局过渡 · 路由声明与守卫契约', () => {
     )
     expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
     expect(guoDuZhuangTai.value.banBen).toBe(旧批)
+  })
+
+  it('主页→挑战模式：/tiao-zhan 命中免过渡判据，内核不开启任何批次', async () => {
+    const 源 = 读源('router/路由表.ts')
+    const 段 = 源.split("name: 'tiaoZhanZhuYe'")[1]?.split("name: '")[0] ?? ''
+    expect(源).toContain("path: 'tiao-zhan'")
+    expect(段).toContain(`${免全局过渡元键}: true`)
+    expect(需要全局过渡({ 元: { [免全局过渡元键]: true }, 同路径: false, 有令牌: true })).toBe(false)
+    const 旧批 = guoDuZhuangTai.value.banBen
+    await kaiShiLuYouYuQu(
+      {
+        renWu: [
+          () => {
+            throw new Error('免过渡路由不应执行预取任务')
+          },
+        ],
+      },
+      假路由(免过渡元),
+    )
+    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    expect(guoDuZhuangTai.value.banBen).toBe(旧批)
+  })
+
+  it('挑战主页在免全局过渡后仍由页面自身完成首屏加载与就绪', () => {
+    const 挑战 = 读源('views/挑战主页.vue')
+    expect(挑战).toContain('await jiaZaiShuJu()')
+    expect(挑战).toContain('await jiaZaiBangDan()')
+    expect(挑战).toContain('await 首屏就绪()')
   })
 
   it('守卫把豁免交给统一判据，不写路径字符串 if 链', () => {

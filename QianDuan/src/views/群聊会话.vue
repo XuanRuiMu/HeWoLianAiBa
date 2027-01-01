@@ -589,10 +589,11 @@ const zhiDingGongGao = computed<QunGongGao | null>(
   () => qunXiangQing.value?.gong_gao_zhi_ding ?? qunXiangQing.value?.gong_gao_zui_xin ?? null,
 )
 const gongGaoLieBiao = computed<QunGongGao[]>(() => qunXiangQing.value?.gong_gao_lie_biao ?? [])
+const ziJiChengYuanId = computed(() => qunXiangQing.value?.wo.cheng_yuan_id || '')
 const keTiJiChengYuan = computed<QunChengYuan[]>(() =>
   chengYuanLieBiao.value.filter((cy) => {
-    if (cy.cheng_yuan_lei_xing === '用户') return cy.yong_hu_id !== woDeId.value
-    return true
+    if (cy.cheng_yuan_lei_xing !== '用户') return true
+    return cy.id !== ziJiChengYuanId.value && cy.yong_hu_id !== woDeId.value
   }),
 )
 const tiJiXuanZhong = computed(() => [...tiJiYongHuIds.value, ...tiJiJiaoSeIds.value])
@@ -602,7 +603,9 @@ const zhengZaiShuRuWenZi = computed(() => {
     .map(([id]) => id)
   if (!shuRuIds.length) return ''
   if (shuRuIds.length > 1) return huoQuFanYi('qunLiao', 'qunDuoRenZhengZaiShuRu')
-  const chengYuan = chengYuanLieBiao.value.find((cy) => cy.jiao_se_id === shuRuIds[0])
+  const chengYuan = chengYuanLieBiao.value.find(
+    (cy) => cy.bian_hao === shuRuIds[0] || cy.jiao_se_id === shuRuIds[0],
+  )
   const ming = chengYuan?.qun_ni_cheng || chengYuan?.ni_cheng || ''
   return huoQuFanYi('qunLiao', 'qunZhengZaiShuRu').replace('{ming}', ming)
 })
@@ -789,8 +792,10 @@ function xianShiBiaoJi(xiaoXi: QunXiaoXi): string[] {
   const jiaoSe = jiaoSeWenZi(xiaoXi.fa_song_zhe_jiao_se)
   if (jiaoSe) lieBiao.push(jiaoSe)
   if (xiaoXi.fa_song_zhe_lei_xing === 'jiaose') {
-    const chengYuan = chengYuanLieBiao.value.find(
-      (cy) => cy.jiao_se_id === xiaoXi.fa_song_zhe_id,
+    const chengYuan = chengYuanLieBiao.value.find((cy) =>
+      xiaoXi.fa_song_zhe_bian_hao
+        ? cy.bian_hao === xiaoXi.fa_song_zhe_bian_hao
+        : cy.jiao_se_id === xiaoXi.fa_song_zhe_id,
     )
     if (chengYuan?.shi_wo_de_ai) lieBiao.push(huoQuFanYi('qunLiao', 'qunWoDeAiBiaoJi'))
   }
@@ -854,7 +859,9 @@ function qiPaoWaiKeLeiMing(xiaoXi: QunXiaoXi): string | undefined {
 }
 
 function mingChengById(id: string): string {
-  const cy = chengYuanLieBiao.value.find((x) => x.yong_hu_id === id || x.jiao_se_id === id)
+  const cy = chengYuanLieBiao.value.find(
+    (x) => x.bian_hao === id || x.yong_hu_id === id || x.jiao_se_id === id,
+  )
   return cy ? xianShiChengYuanMing(cy) : ''
 }
 
@@ -1237,13 +1244,14 @@ async function chongXinBianJi(xiaoXi: QunXiaoXi): Promise<void> {
 }
 
 function xuanTiJi(cy: QunChengYuan): void {
-  if (cy.cheng_yuan_lei_xing === '用户' && cy.yong_hu_id) {
-    if (!tiJiYongHuIds.value.includes(cy.yong_hu_id)) {
-      tiJiYongHuIds.value = [...tiJiYongHuIds.value, cy.yong_hu_id]
-    }
-  } else if (cy.jiao_se_id) {
-    if (!tiJiJiaoSeIds.value.includes(cy.jiao_se_id)) {
-      tiJiJiaoSeIds.value = [...tiJiJiaoSeIds.value, cy.jiao_se_id]
+  const biaoShi = cy.bian_hao
+  if (biaoShi) {
+    if (cy.cheng_yuan_lei_xing === '用户') {
+      if (!tiJiYongHuIds.value.includes(biaoShi)) {
+        tiJiYongHuIds.value = [...tiJiYongHuIds.value, biaoShi]
+      }
+    } else if (!tiJiJiaoSeIds.value.includes(biaoShi)) {
+      tiJiJiaoSeIds.value = [...tiJiJiaoSeIds.value, biaoShi]
     }
   }
   const shengYuWen = shuRuNeiRong.value.replace(/@$/, '')
@@ -1272,11 +1280,16 @@ function yiChuTiJi(id: string): void {
 }
 
 function dianJiTouXiang(xiaoXi: QunXiaoXi): void {
-  if (
-    (xiaoXi.fa_song_zhe_lei_xing === 'jiaose' || xiaoXi.fa_song_zhe_lei_xing === 'yonghu') &&
-    xiaoXi.fa_song_zhe_id
-  ) {
-    void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(xiaoXi.fa_song_zhe_id)}`)
+  if (xiaoXi.fa_song_zhe_lei_xing !== 'jiaose' && xiaoXi.fa_song_zhe_lei_xing !== 'yonghu') return
+  const chengYuan = chengYuanLieBiao.value.find(
+    (cy) =>
+      (xiaoXi.fa_song_zhe_bian_hao && cy.bian_hao === xiaoXi.fa_song_zhe_bian_hao) ||
+      cy.yong_hu_id === xiaoXi.fa_song_zhe_id ||
+      cy.jiao_se_id === xiaoXi.fa_song_zhe_id,
+  )
+  const biaoHao = xiaoXi.fa_song_zhe_bian_hao || chengYuan?.bian_hao || ''
+  if (biaoHao) {
+    void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(biaoHao)}`)
   }
 }
 

@@ -19,6 +19,7 @@ export function shiHeFaKeJianXing(zhi: unknown): zhi is KeJianXing {
 
 export interface MingPian {
   id: string
+  bian_hao: string
   yong_hu_ming: string | null
   ni_cheng: string | null
   tou_xiang: string | null
@@ -44,16 +45,17 @@ export interface AiDuiXiangGengDuoZiLiao {
 export interface AiDuiXiangZiLiao {
   lei_xing: 'ai'
   bian_hao: string
-  ming_zi: string
-  tou_xiang: string | null
-  xing_bie: string | null
-  nian_ling: number | null
-  mbti: string | null
-  biao_qian: string[]
+  wei_xin_ming?: string
+  ming_zi?: string
+  tou_xiang?: string | null
+  xing_bie?: string | null
+  nian_ling?: number | null
+  mbti?: string | null
+  biao_qian?: string[]
   qian_ming: string | null
-  qian_ming_gong_kai: boolean
+  qian_ming_gong_kai?: boolean
   shi_zi_ji: boolean
-  geng_duo_zi_liao: AiDuiXiangGengDuoZiLiao
+  geng_duo_zi_liao?: AiDuiXiangGengDuoZiLiao | null
 }
 
 export async function huoQuAiDuiXiangZiLiao(jiaoSeId: string): Promise<AiDuiXiangZiLiao | null> {

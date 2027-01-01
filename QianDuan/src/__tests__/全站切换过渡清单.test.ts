@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import 切换面板 from '@/components/聊天/切换面板.vue'
 
 const 源码根 = resolve(__dirname, '..')
 const 读 = (xiang: string): string =>
@@ -232,5 +234,123 @@ describe('全站切换过渡清单', () => {
     const 令牌 = 读('styles/设计令牌.css')
     expect(令牌).toContain('--ceng-guodu: 1200;')
     expect(令牌).toContain('--ceng-caidan: 1300;')
+  })
+
+  it('创建对象步骤：资料设置向导与挑战主页共用轻量步骤过渡（260ms 令牌）与减弱动效退化', () => {
+    const 向导 = 读('views/资料设置向导.vue')
+    const 挑战 = 读('views/挑战主页.vue')
+    const 过渡 = 读('styles/步骤过渡.css')
+    expect(取模板(向导)).toContain('<Transition :name="步骤过渡名称">')
+    expect(取模板(向导)).toContain('class="buzhou-guo-du-rong-qi"')
+    expect(取模板(挑战)).toContain('<Transition :name="buZhouGuoDuMing">')
+    expect(取模板(挑战)).toContain('class="buzhou-rong-qi"')
+    expect(过渡).toContain('.buZhou-qianJin-enter-active,')
+    expect(过渡).toContain('.buZhou-houTui-enter-active,')
+    expect(过渡).toContain('transform var(--dongxiao-man) var(--quxian-biao-zhun)')
+    expect(过渡).toMatch(
+      /\.buZhou-qianJin-enter-from\s*\{\s*opacity:\s*0;\s*transform:\s*translateX\(16px\);/,
+    )
+    expect(过渡).toMatch(
+      /\.buZhou-houTui-enter-from\s*\{\s*opacity:\s*0;\s*transform:\s*translateX\(-16px\);/,
+    )
+    expect(过渡).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.buZhou-qianJin-enter-active,[\s\S]*?transition:\s*none !important;[\s\S]*?transform:\s*none !important;/,
+    )
+    expect(读('styles/动画令牌.css')).toMatch(/--dongxiao-man:\s*260ms/)
+  })
+
+  it('聊天输入栏文本↔语音互斥过渡：Transition + 同容器叠放，展开键占位与两态外高不变', () => {
+    const 源 = 读('components/聊天/输入工具栏.vue')
+    const 模板 = 取模板(源)
+    expect(模板.match(/<Transition name="shuru-qie-huan">/g)).toHaveLength(2)
+    expect(模板).toContain('v-show="!luYinDaiJi"')
+    expect(模板).toContain('v-show="luYinDaiJi"')
+    expect(模板).toContain('class="shuru-neirong-cao"')
+    expect(模板).toContain(":class=\"{ 'yin-cang': luYinDaiJi }\"")
+    expect(模板).toContain(":class=\"{ 'xian-shi': luYinDaiJi }\"")
+    expect(模板).toContain('class="zhan-kai-anniu"')
+    const 样式 = 取样式(源)
+    expect(样式).toContain('.shuru-neirong-cao {')
+    expect(样式).toMatch(/\.shuru-neirong-cao\s*\{[^}]*position:\s*relative/)
+    expect(样式).toContain('.shuru-qie-huan-enter-active')
+    expect(样式).toContain('.shuru-qie-huan-leave-active')
+    expect(样式).toMatch(
+      /\.shuru-qie-huan-enter-active,\s*\.shuru-qie-huan-leave-active\s*\{\s*transition:\s*opacity var\(--dongxiao-biaozhun\) var\(--quxian-tan-chu\),\s*transform var\(--dongxiao-biaozhun\) var\(--quxian-tan-chu\);/,
+    )
+    expect(样式).toMatch(
+      /\.shuru-qie-huan-leave-active\s*\{[^}]*position:\s*absolute/,
+    )
+    expect(样式).toMatch(
+      /\.shuru-qie-huan-enter-from\s*\{\s*opacity:\s*0;\s*transform:\s*translateY\(4px\) scale\(0\.98\);/,
+    )
+    expect(样式).toMatch(
+      /\.shuru-qie-huan-leave-to\s*\{\s*opacity:\s*0;\s*transform:\s*translateY\(-4px\) scale\(0\.98\);/,
+    )
+    expect(样式).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.shuru-qie-huan-enter-active,\s*\.shuru-qie-huan-leave-active\s*\{\s*transition:\s*none;/,
+    )
+    expect(样式).toContain('transform: none;')
+    expect(样式).toMatch(/\.zhan-kai-anniu\s*\{[^}]*visibility:\s*hidden/)
+  })
+
+  it('切换面板：非独立动画场景外层走 Transition 淡入淡出 + 轻量上移，danDuDongHua 契约保留', async () => {
+    const 源 = 读('components/聊天/切换面板.vue')
+    const 模板 = 取模板(源)
+    expect(模板).toContain("'qiehuan-mianban--dan': danDuDongHua")
+    expect(模板.match(/<Transition name="qiehuan-mianban-ceng">/g)).toHaveLength(2)
+    expect(模板.match(/<\/Transition>/g)).toHaveLength(2)
+    expect(模板).toContain("v-show=\"danDuDongHua || dangQian === 'yi'\"")
+    expect(模板).toContain("v-show=\"danDuDongHua || dangQian === 'er'\"")
+    const 样式 = 取样式(源)
+    expect(样式).toContain('.qiehuan-mianban-ceng-enter-active')
+    expect(样式).toContain('.qiehuan-mianban-ceng-leave-active')
+    expect(样式).toContain('opacity var(--dongxiao-biaozhun) var(--quxian-tan-chu, ease)')
+    expect(样式).toContain('transform var(--dongxiao-biaozhun) var(--quxian-tan-chu, ease)')
+    expect(样式).toMatch(
+      /\.qiehuan-mianban-ceng-enter-from,\s*\.qiehuan-mianban-ceng-leave-to\s*\{\s*opacity:\s*0;\s*transform:\s*translateY\(6px\);/,
+    )
+    expect(样式).toMatch(
+      /\.qiehuan-mianban--dan \.qiehuan-ceng\s*\{\s*opacity:\s*1;\s*transform:\s*none;\s*transition:\s*none;/,
+    )
+    expect(样式).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.qiehuan-mianban \{/)
+    expect(样式).toContain('transition: none')
+    expect(读('styles/动画令牌.css')).toMatch(/--dongxiao-biaozhun:\s*180ms/)
+
+    const 独立 = mount(切换面板, {
+      props: { dangQian: 'yi', danDuDongHua: true },
+      slots: { yi: '<div class="ce-shi-yi">yi</div>', er: '<div class="ce-shi-er">er</div>' },
+    })
+    try {
+      expect(独立.classes()).toContain('qiehuan-mianban--dan')
+      for (const 层 of 独立.findAll('.qiehuan-ceng')) {
+        expect(层.attributes('style') ?? '', '独立动画态外层不隐藏，避免截断内层离场').not.toContain(
+          'display: none',
+        )
+      }
+      await 独立.setProps({ dangQian: 'wu' })
+      for (const 层 of 独立.findAll('.qiehuan-ceng')) {
+        expect(层.attributes('style') ?? '').not.toContain('display: none')
+      }
+    } finally {
+      独立.unmount()
+    }
+
+    const 普通 = mount(切换面板, {
+      props: { dangQian: 'wu', danDuDongHua: false },
+      slots: { yi: '<div class="ce-shi-yi">yi</div>', er: '<div class="ce-shi-er">er</div>' },
+    })
+    try {
+      expect(普通.classes()).not.toContain('qiehuan-mianban--dan')
+      for (const 层 of 普通.findAll('.qiehuan-ceng')) {
+        expect(层.attributes('style') ?? '').toContain('display: none')
+      }
+      await 普通.setProps({ dangQian: 'yi' })
+      await 普通.vm.$nextTick()
+      expect(普通.findAll('.qiehuan-ceng')[0]?.attributes('style') ?? '').not.toContain(
+        'display: none',
+      )
+    } finally {
+      普通.unmount()
+    }
   })
 })

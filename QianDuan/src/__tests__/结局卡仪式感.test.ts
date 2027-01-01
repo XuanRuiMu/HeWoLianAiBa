@@ -7,6 +7,9 @@ import 结算层 from '@/components/结算层.vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { congDangAnZhuangTai, congJieJuShiJian, type JieSuanZhuangTai } from '@/stores/聊天'
 
+const 彩纸桩 = vi.hoisted(() => vi.fn())
+vi.mock('canvas-confetti', () => ({ default: 彩纸桩 }))
+
 const 层源 = readFileSync(resolve(__dirname, '../components/结算层.vue'), 'utf8').replace(/\r\n/g, '\n')
 const 层样式 = /<style[^>]*>([\s\S]*?)<\/style>/.exec(层源)?.[1] ?? ''
 const 层模板 = /<template>([\s\S]*)<\/template>/.exec(层源)?.[1] ?? ''
@@ -59,6 +62,7 @@ afterEach(() => {
   }
   document.body.innerHTML = ''
   document.body.style.overflow = ''
+  document.documentElement.style.removeProperty('--ceng-jiesuan')
 })
 
 describe('仪式感结局卡：内容只显示四项', () => {
@@ -437,5 +441,114 @@ describe('仪式感结局卡：对象性格数据链路', () => {
     expect(后端判定源).toContain('sui_ji_xing_ge: jie_guo.sui_ji_xing_ge === true')
     expect(后端判定源).toContain('mbti_lei_xing:')
     expect(后端判定源).toContain('sui_ji_xing_ge:')
+  })
+})
+
+describe('U7 结局勋章揭晓（方案 D-1）', () => {
+  it('双层径向徽章 88×88、Lucide 图标、胜利 --zhuse 渐变与 Shine 扫光，失败灰调', () => {
+    expect(层源).toContain("from '@lucide/vue'")
+    expect(层源).toContain("from '@animate-ui/vue/primitives/effects/shine'")
+    expect(层模板).not.toContain('<svg')
+    expect(层模板).not.toContain('<path')
+    expect(层模板).toContain('<Trophy')
+    expect(层模板).toContain('<HeartCrack')
+    expect(层模板).toContain('<Shine')
+    expect(层模板).toContain(':enable="通关 && 播入场"')
+    expect(层样式).toMatch(/\.jiesuan-huizhang\s*\{[^}]*width:\s*88px;/)
+    expect(层样式).toMatch(/\.jiesuan-huizhang\s*\{[^}]*height:\s*88px;/)
+    expect(层样式).toMatch(/\.jiesuan-huizhang\s*\{[^}]*radial-gradient\(/)
+    expect(层样式).toContain('var(--zhuse)')
+    expect(层样式).toMatch(/\.jiesuan-ka--bai\s+\.jiesuan-huizhang\s*\{[^}]*var\(--wenben-tishi\)/)
+    expect(层样式).toMatch(/\.jiesuan-sheng-fu\s*\{[^}]*font-size:\s*var\(--ziti-da\);/)
+    const 移动标题块 = /@media\s*\(max-width:\s*480px\)[\s\S]*?\.jiesuan-sheng-fu\s*\{([^}]*)\}/.exec(
+      层样式,
+    )?.[1] ?? ''
+    expect(移动标题块).toContain('font-size: var(--ziti-da);')
+    expect(移动标题块).not.toContain('* 1.35')
+    expect(层样式).toContain('var(--jiesuan-xinxi-sheng)')
+    expect(层样式).toContain('var(--jiesuan-wenan-sheng)')
+  })
+
+  it('按钮组 stagger 入场，总动画 ≤1.1s，减少动效走 duration: 0', () => {
+    const 数 = (名: string): number => {
+      const 匹 = new RegExp(`const ${名} = ([0-9.]+)`).exec(层源)
+      expect(匹, `缺常量 ${名}`).not.toBeNull()
+      return Number((匹 as RegExpMatchArray)[1])
+    }
+    expect(数('总动画上限秒')).toBeLessThanOrEqual(1.1)
+    expect(数('按钮起始延迟秒') + 数('按钮错峰秒') * 2 + 0.26).toBeLessThanOrEqual(
+      数('总动画上限秒'),
+    )
+    expect(数('徽章延迟秒') + 0.42).toBeLessThanOrEqual(数('总动画上限秒'))
+    expect(数('彩纸延迟毫秒') / 1000).toBeLessThanOrEqual(数('总动画上限秒'))
+    expect(层源).toMatch(/type:\s*'spring'/)
+    expect(层源).toContain('stiffness: 380')
+    expect(层源).toContain('damping: 28')
+    expect(层源).toMatch(/播入场\.value\s*\?\s*\{/)
+    expect(层源).toContain('{ duration: 0 }')
+    expect(层模板.match(/按钮过渡\(/g)?.length).toBeGreaterThanOrEqual(3)
+    expect(层模板.match(/<motion\.div/g)?.length).toBeGreaterThanOrEqual(3)
+    expect(层样式).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*animation: none/)
+  })
+
+  it('胜利播一次 60 粒彩纸并尊重减少动效，失败与减少动效不触发', async () => {
+    const 令牌源 = readFileSync(resolve(__dirname, '../styles/设计令牌.css'), 'utf8')
+    const 结局层级 = Number(/--ceng-jiesuan:\s*(\d+)/.exec(令牌源)?.[1] ?? 0)
+    expect(结局层级).toBeGreaterThan(0)
+    expect(层源).toContain("getPropertyValue('--ceng-jiesuan')")
+    document.documentElement.style.setProperty('--ceng-jiesuan', String(结局层级))
+    彩纸桩.mockClear()
+    挂(样本(), true)
+    await vi.waitFor(() => expect(彩纸桩).toHaveBeenCalledTimes(1), { timeout: 1500 })
+    const 选项 = 彩纸桩.mock.calls[0][0] as Record<string, unknown>
+    expect(选项.particleCount).toBe(60)
+    expect(选项.disableForReducedMotion).toBe(true)
+    expect(选项.spread).toBe(70)
+    expect(选项.startVelocity).toBe(38)
+    expect(选项.origin).toEqual({ x: 0.5, y: 0.35 })
+    expect(typeof 选项.zIndex).toBe('number')
+    expect(选项.zIndex as number).toBeGreaterThan(结局层级)
+    expect(选项.zIndex).toBe(结局层级 + 1)
+    expect(壳).not.toBeNull()
+    壳!.unmount()
+    壳 = null
+    document.body.innerHTML = ''
+
+    彩纸桩.mockClear()
+    挂(样本({ jie_guo_lei_xing: 'shi_bai_bei_qi_pian', tong_guan: false }), true)
+    await nextTick()
+    await new Promise((解) => setTimeout(解, 450))
+    expect(彩纸桩).not.toHaveBeenCalled()
+    expect(壳).not.toBeNull()
+    壳!.unmount()
+    壳 = null
+    document.body.innerHTML = ''
+
+    彩纸桩.mockClear()
+    const 原 = window.matchMedia
+    window.matchMedia = ((查询: string) => ({
+      matches: 查询.includes('prefers-reduced-motion'),
+      media: 查询,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      onchange: null,
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      挂(样本(), true)
+      await nextTick()
+      await new Promise((解) => setTimeout(解, 450))
+      expect(彩纸桩).not.toHaveBeenCalled()
+      expect(document.querySelector('[data-testid="jie-suan-tan-chuang"]')).toBeTruthy()
+    } finally {
+      if (壳) {
+        壳.unmount()
+        壳 = null
+      }
+      document.body.innerHTML = ''
+      window.matchMedia = 原
+    }
   })
 })

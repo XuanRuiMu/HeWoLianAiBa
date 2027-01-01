@@ -22,6 +22,8 @@ const 接口桩 = vi.hoisted(() => ({
   yiChuHeiMingDan: vi.fn(),
   huoQuHaoYouWeiDu: vi.fn(),
   biaoJiHaoYouQuanBuYiDu: vi.fn(),
+  huoQuYongHuSheZhi: vi.fn(),
+  baoCunYinSiSheZhi: vi.fn(),
   socket: { on: vi.fn(), disconnect: vi.fn(), emit: vi.fn(), connected: true },
   io: vi.fn(),
 }))
@@ -45,7 +47,30 @@ vi.mock('@/api/社交', () => ({
   yiChuHeiMingDan: (...can: unknown[]) => 接口桩.yiChuHeiMingDan(...can),
   huoQuHaoYouWeiDu: (...can: unknown[]) => 接口桩.huoQuHaoYouWeiDu(...can),
   biaoJiHaoYouQuanBuYiDu: (...can: unknown[]) => 接口桩.biaoJiHaoYouQuanBuYiDu(...can),
+  huoQuYongHuSheZhi: (...can: unknown[]) => 接口桩.huoQuYongHuSheZhi(...can),
+  baoCunYinSiSheZhi: (...can: unknown[]) => 接口桩.baoCunYinSiSheZhi(...can),
 }))
+
+vi.mock('@/api/认证', () => ({
+  gengGaiYongHuMing: vi.fn(),
+  gengGaiMiMa: vi.fn(),
+  gengGaiMoRenXingBie: vi.fn(async () => ({ mo_ren_xing_bie: null })),
+  gengGaiMoRenDuiXiangXingBie: vi.fn(async () => ({ mu_biao_xing_bie: null })),
+  faSongMa: vi.fn(),
+  YanZhengMaYongTu: { chongZhiMiMa: 'chongZhiMiMa' },
+}))
+
+vi.mock('@/api/资料', () => ({
+  baoCunQianMing: vi.fn(),
+  shangChuanTouXiang: vi.fn(),
+  huoQuFengJinZhuangTai: vi.fn(async () => null),
+  tiJiaoShenSu: vi.fn(),
+  huoQuMingPian: vi.fn(),
+  KeJianXingLieBiao: ['gong_kai', 'jin_hao_you', 'jin_bu_fen_ren'],
+  shiHeFaKeJianXing: () => false,
+}))
+
+vi.mock('@/router/预取', () => ({ quYuQuJiaoJie: () => null }))
 
 vi.mock('socket.io-client', () => ({
   io: (...can: unknown[]) => {
@@ -58,12 +83,16 @@ const 群聊接口桩 = vi.hoisted(() => ({
   huoQuQunLieBiao: vi.fn(),
   biaoJiQunYiDu: vi.fn(),
   biaoJiQuanBuQunYiDu: vi.fn(),
+  jieShouQunYaoQing: vi.fn(),
+  juJueQunYaoQing: vi.fn(),
 }))
 
 vi.mock('@/api/群聊', () => ({
   huoQuQunLieBiao: (...can: unknown[]) => 群聊接口桩.huoQuQunLieBiao(...can),
   biaoJiQunYiDu: (...can: unknown[]) => 群聊接口桩.biaoJiQunYiDu(...can),
   biaoJiQuanBuQunYiDu: (...can: unknown[]) => 群聊接口桩.biaoJiQuanBuQunYiDu(...can),
+  jieShouQunYaoQing: (...can: unknown[]) => 群聊接口桩.jieShouQunYaoQing(...can),
+  juJueQunYaoQing: (...can: unknown[]) => 群聊接口桩.juJueQunYaoQing(...can),
 }))
 
 vi.mock('@/api/聊天', () => ({
@@ -114,6 +143,7 @@ import { 使用反馈仓库 } from '@/stores/反馈'
 import { 使用战绩仓库 } from '@/stores/战绩'
 import 通知页面 from '@/views/通知页面.vue'
 import 过往战绩 from '@/views/过往战绩.vue'
+import 账号与安全页 from '@/views/账号与安全.vue'
 
 const 源码根 = resolve(__dirname, '..')
 const 读 = (相对: string): string => readFileSync(resolve(源码根, 相对), 'utf8').replace(/\r\n/g, '\n')
@@ -130,6 +160,7 @@ const 我 = '11111111-1111-4111-8111-111111111111'
 const 对方 = '22222222-2222-4222-8222-222222222222'
 const 角色A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const 反馈ID = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const 群ID = '33333333-3333-4333-8333-333333333333'
 
 function 造通知(覆盖: Record<string, unknown>) {
   return {
@@ -184,6 +215,7 @@ beforeEach(() => {
     dui_xiang: {
       ai: [{ id: 角色A, ming_cheng: '小暖', tou_xiang: null }],
       hao_you: [{ id: 对方, ming_cheng: '对方', tou_xiang: null }],
+      qun: [{ id: 群ID, ming_cheng: '周末开黑群', tou_xiang: null }],
     },
     pian_hao: [{ dui_xiang_lei_xing: 'ai', dui_xiang_id: 角色A, zhuang_tai: 'qiangZhiKai' }],
   })
@@ -197,9 +229,30 @@ beforeEach(() => {
   接口桩.yiChuHeiMingDan.mockResolvedValue(undefined)
   接口桩.huoQuHaoYouWeiDu.mockResolvedValue({ zong_shu: 0, lie_biao: [] })
   接口桩.biaoJiHaoYouQuanBuYiDu.mockResolvedValue({ yi_du_shu: 0 })
+  接口桩.huoQuYongHuSheZhi.mockResolvedValue({
+    uid: 我,
+    shou_ji_hao: '13800000000',
+    tou_xiang: null,
+    qian_ming: null,
+    qian_ming_ke_jian_xing: 'gong_kai',
+    qian_ming_bai_ming_dan: [],
+    liao_tian_bei_jing: 'moRen',
+    gong_kai_zhang_hao: true,
+    gong_kai_shou_ji_hao: false,
+    gong_kai_you_xiang: false,
+    bang_ding_you_xiang: '',
+    ke_bei_sou_suo: true,
+    jia_hao_you_fang_shi: 'yan_zheng_xiao_xi',
+    yan_zheng_wen_ti: '',
+    yan_zheng_da_an: '',
+    gong_kai_bian_hao: 'YHAAAAAAAAAAAAAAAA',
+  })
+  接口桩.baoCunYinSiSheZhi.mockResolvedValue(undefined)
   群聊接口桩.huoQuQunLieBiao.mockResolvedValue([])
   群聊接口桩.biaoJiQunYiDu.mockResolvedValue(undefined)
   群聊接口桩.biaoJiQuanBuQunYiDu.mockResolvedValue(0)
+  群聊接口桩.jieShouQunYaoQing.mockResolvedValue({ qun_id: 群ID, qun_ming: '周末开黑群' })
+  群聊接口桩.juJueQunYaoQing.mockResolvedValue(undefined)
   接口桩.socket.on.mockReset()
   接口桩.socket.disconnect.mockReset()
   接口桩.socket.emit.mockReset()
@@ -229,6 +282,19 @@ describe('翻译表新增通知文案', () => {
     ['qingLiSuoYouWeiDu', '一键清理所有未读消息'],
     ['xiangQing', '通知详情'],
     ['guanBi', '关闭'],
+    ['qunYaoQingDaiQueRenTiShi', '接受后会加入该群聊，拒绝后不会加入'],
+    ['qunYaoQingJieShou', '接受'],
+    ['qunYaoQingJuJue', '拒绝'],
+    ['qunYaoQingJieShouZhong', '正在加入……'],
+    ['qunYaoQingJieShouChengGong', '已加入群聊，可在群聊列表查看'],
+    ['qunYaoQingJieShouChengGongMing', '已加入群聊「{ming}」，可在群聊列表查看'],
+    ['qunYaoQingJuJueChengGong', '已拒绝群邀请'],
+    ['qunYaoQingCaoZuoShiBai', '群邀请处理失败，请重试'],
+    ['qunYaoQingQueQunXinXi', '这条群邀请缺少群聊信息，请到群聊列表查看'],
+    ['leiXingQunRuQunTongZhi', '入群通知'],
+    ['sheZhiMoRenAi', 'AI角色消息默认不通知，设为强制开启后该角色的消息会通知'],
+    ['sheZhiMoRenHaoYou', '好友消息默认不通知，设为强制开启后该好友的消息会通知'],
+    ['sheZhiMoRenQun', '群消息默认不通知，设为强制开启后该群每条消息都会通知'],
   ]
 
   it('类型标签、筛选、设置三态与清理文案齐全', () => {
@@ -527,14 +593,14 @@ describe('通知页面：类型筛选、分组、跳转与三态设置', () => {
   it('类型筛选 chips 齐全，点击切换筛选类型', async () => {
     const { 包 } = await 挂载通知页()
     const chips = 包.findAll('.leixing-chip')
-    expect(chips).toHaveLength(18)
+    expect(chips).toHaveLength(19)
     expect(chips[0].text()).toBe(huoQuFanYi('tongZhi', 'quanBu'))
     const 好友申请 = 包.find('[data-testid="leixing-chip-haoYouShenQing"]')
     expect(好友申请.exists()).toBe(true)
     await 好友申请.trigger('click')
     await flushPromises()
     expect(接口桩.huoQuTongZhiLieBiao).toHaveBeenLastCalledWith(50, 'haoYouShenQing')
-    for (const 类型 of ['qunGongGao', 'qunShenQing', 'qunShenQingJieGuo', 'qunBeiYiChu', 'qunJieSan', 'qunZhuanRang', 'qunTuiQun']) {
+    for (const 类型 of ['qunYaoQing', 'qunRuQunTongZhi', 'qunGongGao', 'qunShenQing', 'qunShenQingJieGuo', 'qunBeiYiChu', 'qunJieSan', 'qunZhuanRang', 'qunTuiQun']) {
       expect(包.find(`[data-testid="leixing-chip-${类型}"]`).exists(), 类型).toBe(true)
     }
     const 退群 = 包.find('[data-testid="leixing-chip-qunTuiQun"]')
@@ -651,12 +717,22 @@ describe('通知页面：类型筛选、分组、跳转与三态设置', () => {
     包.unmount()
   })
 
-  it('通知设置面板展示 AI 角色与好友对象，三态按钮调用设置接口', async () => {
+  it('通知设置面板展示 AI 角色、好友与群聊对象及三类默认开关说明，三态按钮调用设置接口', async () => {
     const { 包 } = await 挂载通知页()
     await 包.find('.shezhi-anniu').trigger('click')
     await flushPromises()
     expect(接口桩.huoQuTongZhiPianHao).toHaveBeenCalledTimes(1)
-    expect(document.body.querySelectorAll('.shezhi-duixiang')).toHaveLength(2)
+    expect(document.body.querySelectorAll('.shezhi-duixiang')).toHaveLength(3)
+    const 说明键表: Record<string, 'sheZhiMoRenAi' | 'sheZhiMoRenHaoYou' | 'sheZhiMoRenQun'> = {
+      ai: 'sheZhiMoRenAi',
+      haoYou: 'sheZhiMoRenHaoYou',
+      qun: 'sheZhiMoRenQun',
+    }
+    for (const leiXing of ['ai', 'haoYou', 'qun']) {
+      const 说明 = document.body.querySelector(`[data-testid="shezhi-moren-${leiXing}"]`)
+      expect(说明, leiXing).not.toBeNull()
+      expect((说明?.textContent ?? '').trim(), leiXing).toBe(huoQuFanYi('tongZhi', 说明键表[leiXing]))
+    }
     const 当前 = document.body.querySelector(
       '[data-testid="shezhi-ai-' + 角色A + '-qiangZhiKai"]',
     ) as HTMLElement | null
@@ -671,6 +747,316 @@ describe('通知页面：类型筛选、分组、跳转与三态设置', () => {
       dui_xiang_id: 角色A,
       zhuang_tai: 'qiangZhiGuan',
     })
+    const 群项 = document.body.querySelector('[data-testid="shezhi-qun-' + 群ID + '"]')
+    expect(群项).not.toBeNull()
+    ;(document.body.querySelector(
+      '[data-testid="shezhi-qun-' + 群ID + '-qiangZhiKai"]',
+    ) as HTMLElement).click()
+    await flushPromises()
+    expect(接口桩.sheZhiTongZhiPianHao).toHaveBeenCalledWith({
+      dui_xiang_lei_xing: 'qun',
+      dui_xiang_id: 群ID,
+      zhuang_tai: 'qiangZhiKai',
+    })
+    包.unmount()
+  })
+
+  it('偏好接口缺少 qun 字段时通知仓库归一为空数组，设置面板群分区显示空态不报错', async () => {
+    接口桩.huoQuTongZhiPianHao.mockResolvedValue({
+      dui_xiang: { ai: [], hao_you: [] },
+      pian_hao: [],
+    })
+    const 仓库 = 使用通知仓库()
+    await 仓库.jiaZaiPianHao()
+    expect(仓库.pianHaoDuiXiang).toEqual({ ai: [], hao_you: [], qun: [] })
+    const { 包 } = await 挂载通知页()
+    await 包.find('.shezhi-anniu').trigger('click')
+    await flushPromises()
+    const 群分区 = document.body.querySelector('[data-testid="shezhi-fenqu-qun"]')
+    expect(群分区).not.toBeNull()
+    expect(群分区?.textContent ?? '').toContain(huoQuFanYi('tongZhi', 'zanWuSheZhiDuiXiang'))
+    包.unmount()
+  })
+
+  it('群邀请通知详情浮层显示接受与拒绝按钮，接受后调用接口、刷新通知并提示已加入', async () => {
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValue({
+      lie_biao: [
+        造通知({
+          id: 'n-yq1',
+          biao_ti: '群聊邀请',
+          nei_rong: '乙邀请你加入群聊「周末开黑群」',
+          yi_du: true,
+          lei_xing: 'qunYaoQing',
+          mu_biao_id: 群ID,
+          dui_xiang_lei_xing: 'qun',
+          dui_xiang_id: 群ID,
+        }),
+      ],
+      wei_du_shu: 0,
+    })
+    const { 包 } = await 挂载通知页()
+    await 包.find('[data-testid="tongzhi-xiang-n-yq1"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('.tongzhi-xiangqing-fuceng')).not.toBeNull()
+    const 操作区 = document.body.querySelector('[data-testid="tongzhi-yaoqing-cao"]')
+    expect(操作区).not.toBeNull()
+    expect(操作区?.textContent ?? '').toContain(huoQuFanYi('tongZhi', 'qunYaoQingDaiQueRenTiShi'))
+    const 接受按钮 = document.body.querySelector('[data-testid="tongzhi-yaoqing-jieshou"]') as HTMLElement | null
+    const 拒绝按钮 = document.body.querySelector('[data-testid="tongzhi-yaoqing-jujue"]') as HTMLElement | null
+    expect(接受按钮).not.toBeNull()
+    expect(拒绝按钮).not.toBeNull()
+    expect(接受按钮?.textContent ?? '').toContain(huoQuFanYi('tongZhi', 'qunYaoQingJieShou'))
+    expect(拒绝按钮?.textContent ?? '').toContain(huoQuFanYi('tongZhi', 'qunYaoQingJuJue'))
+
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValue({ lie_biao: [], wei_du_shu: 0 })
+    const 刷新前调用数 = 接口桩.huoQuTongZhiLieBiao.mock.calls.length
+    接受按钮!.click()
+    await flushPromises()
+    expect(群聊接口桩.jieShouQunYaoQing).toHaveBeenCalledWith(群ID)
+    expect(群聊接口桩.juJueQunYaoQing).not.toHaveBeenCalled()
+    expect(接口桩.huoQuTongZhiLieBiao.mock.calls.length).toBeGreaterThan(刷新前调用数)
+    const 仓库 = 使用通知仓库()
+    expect(仓库.tongZhiLieBiao).toEqual([])
+    expect(仓库.weiDuShu).toBe(0)
+    const 结果提示 = 包.find('[data-testid="tongzhi-yaoqing-jieguo"]')
+    expect(结果提示.exists()).toBe(true)
+    expect(结果提示.text()).toContain(
+      huoQuFanYi('tongZhi', 'qunYaoQingJieShouChengGongMing').replace('{ming}', '周末开黑群'),
+    )
+    await new Promise((jie) => setTimeout(jie, 30))
+    expect(document.body.querySelector('.tongzhi-xiangqing-fuceng')).toBeNull()
+    包.unmount()
+  })
+
+  it('群邀请通知详情浮层拒绝后调用拒绝接口、刷新通知并提示已拒绝', async () => {
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValue({
+      lie_biao: [
+        造通知({
+          id: 'n-yq2',
+          biao_ti: '群聊邀请',
+          nei_rong: '乙邀请你加入群聊「周末开黑群」',
+          yi_du: true,
+          lei_xing: 'qunYaoQing',
+          mu_biao_id: 群ID,
+          dui_xiang_lei_xing: 'qun',
+          dui_xiang_id: 群ID,
+        }),
+      ],
+      wei_du_shu: 0,
+    })
+    const { 包 } = await 挂载通知页()
+    await 包.find('[data-testid="tongzhi-xiang-n-yq2"]').trigger('click')
+    await flushPromises()
+    const 拒绝按钮 = document.body.querySelector('[data-testid="tongzhi-yaoqing-jujue"]') as HTMLElement | null
+    expect(拒绝按钮).not.toBeNull()
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValue({ lie_biao: [], wei_du_shu: 0 })
+    拒绝按钮!.click()
+    await flushPromises()
+    expect(群聊接口桩.juJueQunYaoQing).toHaveBeenCalledWith(群ID)
+    expect(群聊接口桩.jieShouQunYaoQing).not.toHaveBeenCalled()
+    expect(使用通知仓库().tongZhiLieBiao).toEqual([])
+    const 结果提示 = 包.find('[data-testid="tongzhi-yaoqing-jieguo"]')
+    expect(结果提示.text()).toContain(huoQuFanYi('tongZhi', 'qunYaoQingJuJueChengGong'))
+    await new Promise((jie) => setTimeout(jie, 30))
+    expect(document.body.querySelector('.tongzhi-xiangqing-fuceng')).toBeNull()
+    包.unmount()
+  })
+
+  it('群邀请处理中禁用按钮防重复，失败保留浮层并给出可读错误', async () => {
+    let rangTaShiBai!: (cuoWu: unknown) => void
+    const 挂起 = new Promise<void>((_jie, ju) => {
+      rangTaShiBai = ju
+    })
+    群聊接口桩.jieShouQunYaoQing.mockImplementationOnce(() => 挂起)
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValue({
+      lie_biao: [
+        造通知({
+          id: 'n-yq3',
+          biao_ti: '群聊邀请',
+          nei_rong: '乙邀请你加入群聊「周末开黑群」',
+          yi_du: true,
+          lei_xing: 'qunYaoQing',
+          mu_biao_id: 群ID,
+          dui_xiang_lei_xing: 'qun',
+          dui_xiang_id: 群ID,
+        }),
+      ],
+      wei_du_shu: 0,
+    })
+    const { 包 } = await 挂载通知页()
+    await 包.find('[data-testid="tongzhi-xiang-n-yq3"]').trigger('click')
+    await flushPromises()
+    const 接受按钮 = document.body.querySelector('[data-testid="tongzhi-yaoqing-jieshou"]') as HTMLButtonElement
+    const 拒绝按钮 = document.body.querySelector('[data-testid="tongzhi-yaoqing-jujue"]') as HTMLButtonElement
+    接受按钮.click()
+    await flushPromises()
+    expect(群聊接口桩.jieShouQunYaoQing).toHaveBeenCalledTimes(1)
+    expect(接受按钮.disabled).toBe(true)
+    expect(拒绝按钮.disabled).toBe(true)
+    expect(接受按钮.textContent ?? '').toContain(huoQuFanYi('tongZhi', 'qunYaoQingJieShouZhong'))
+    接受按钮.click()
+    拒绝按钮.click()
+    await flushPromises()
+    expect(群聊接口桩.jieShouQunYaoQing).toHaveBeenCalledTimes(1)
+    expect(群聊接口桩.juJueQunYaoQing).not.toHaveBeenCalled()
+    接口桩.huoQuTongZhiLieBiao.mockClear()
+    rangTaShiBai(new Error('申请不存在或已处理'))
+    await flushPromises()
+    const 错误提示 = document.body.querySelector('[data-testid="tongzhi-yaoqing-cuowu"]')
+    expect(错误提示).not.toBeNull()
+    expect(错误提示?.textContent ?? '').toContain('申请不存在或已处理')
+    expect(document.body.querySelector('.tongzhi-xiangqing-fuceng')).not.toBeNull()
+    expect(接受按钮.disabled).toBe(false)
+    expect(拒绝按钮.disabled).toBe(false)
+    expect(接口桩.huoQuTongZhiLieBiao).not.toHaveBeenCalled()
+    包.unmount()
+  })
+
+  it('群邀请通知缺少群ID时详情浮层只给出提示不显示接受拒绝按钮', async () => {
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValue({
+      lie_biao: [
+        造通知({
+          id: 'n-yq4',
+          biao_ti: '群聊邀请',
+          nei_rong: '乙邀请你加入群聊「周末开黑群」',
+          yi_du: true,
+          lei_xing: 'qunYaoQing',
+          mu_biao_id: null,
+          dui_xiang_lei_xing: 'qun',
+          dui_xiang_id: null,
+        }),
+      ],
+      wei_du_shu: 0,
+    })
+    const { 包 } = await 挂载通知页()
+    await 包.find('[data-testid="tongzhi-xiang-n-yq4"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="tongzhi-yaoqing-jieshou"]')).toBeNull()
+    expect(document.body.querySelector('[data-testid="tongzhi-yaoqing-jujue"]')).toBeNull()
+    const 提示 = document.body.querySelector('[data-testid="tongzhi-yaoqing-queshi"]')
+    expect(提示).not.toBeNull()
+    expect(提示?.textContent ?? '').toContain(huoQuFanYi('tongZhi', 'qunYaoQingQueQunXinXi'))
+    包.unmount()
+  })
+
+  it('入群通知信息型不显示接受拒绝按钮也不请求邀请接口，点击正常跳转或展示详情', async () => {
+    接口桩.huoQuTongZhiLieBiao.mockResolvedValue({
+      lie_biao: [
+        造通知({
+          id: 'n-rq1',
+          biao_ti: '已加入群聊',
+          nei_rong: '甲邀请你加入群聊「周末开黑群」',
+          yi_du: true,
+          lei_xing: 'qunRuQunTongZhi',
+          mu_biao_id: 群ID,
+          dui_xiang_lei_xing: 'qun',
+          dui_xiang_id: 群ID,
+        }),
+        造通知({
+          id: 'n-rq2',
+          biao_ti: '已加入群聊',
+          nei_rong: '甲邀请你加入群聊「周末开黑群」',
+          yi_du: true,
+          lei_xing: 'qunRuQunTongZhi',
+          mu_biao_id: null,
+          dui_xiang_lei_xing: 'qun',
+          dui_xiang_id: null,
+        }),
+      ],
+      wei_du_shu: 0,
+    })
+    const { 包, 路由 } = await 挂载通知页()
+    await 包.find('[data-testid="tongzhi-xiang-n-rq1"]').trigger('click')
+    await flushPromises()
+    expect(路由.currentRoute.value.path).toBe(`/qun/${群ID}`)
+    expect(群聊接口桩.jieShouQunYaoQing).not.toHaveBeenCalled()
+    expect(群聊接口桩.juJueQunYaoQing).not.toHaveBeenCalled()
+    expect(document.body.querySelector('[data-testid="tongzhi-yaoqing-jieshou"]')).toBeNull()
+    await 路由.push('/tong-zhi')
+    await flushPromises()
+    await 包.find('[data-testid="tongzhi-xiang-n-rq2"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('.tongzhi-xiangqing-fuceng')).not.toBeNull()
+    expect(document.body.querySelector('[data-testid="tongzhi-yaoqing-cao"]')).toBeNull()
+    expect(document.body.querySelector('[data-testid="tongzhi-yaoqing-jieshou"]')).toBeNull()
+    expect(document.body.querySelector('[data-testid="tongzhi-yaoqing-jujue"]')).toBeNull()
+    expect(群聊接口桩.jieShouQunYaoQing).not.toHaveBeenCalled()
+    expect(群聊接口桩.juJueQunYaoQing).not.toHaveBeenCalled()
+    包.unmount()
+  })
+})
+
+describe('账号与安全：通知集中设置入口', () => {
+  async function 挂载账号页() {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const 路由 = 造路由()
+    await 路由.push('/zhang-hao-an-quan')
+    await 路由.isReady()
+    const 包 = mount(账号与安全页, {
+      global: {
+        plugins: [pinia, 路由],
+        stubs: {
+          LiaoTianBeiJingSheZhi: true,
+          QiPaoXuanZeQi: true,
+          LiaoTianYuYan: true,
+          RenJiYanZheng: true,
+        },
+      },
+    })
+    await flushPromises()
+    return { 包, 路由 }
+  }
+
+  it('隐私页签渲染通知集中入口：三类默认开关说明与 AI/好友/群 三态设置可保存', async () => {
+    const { 包 } = await 挂载账号页()
+    expect(接口桩.huoQuTongZhiPianHao).not.toHaveBeenCalled()
+    await 包.get('#biao-qian-yinSi').trigger('click')
+    await flushPromises()
+    expect(接口桩.huoQuTongZhiPianHao).toHaveBeenCalled()
+    const 入口 = 包.get('[data-testid="tong-zhi-she-zhi-ru-kou"]')
+    expect(入口.exists()).toBe(true)
+    expect(入口.text()).toContain(huoQuFanYi('tongZhi', 'tongZhiSheZhi'))
+    const 说明键表: Record<string, 'sheZhiMoRenAi' | 'sheZhiMoRenHaoYou' | 'sheZhiMoRenQun'> = {
+      ai: 'sheZhiMoRenAi',
+      haoYou: 'sheZhiMoRenHaoYou',
+      qun: 'sheZhiMoRenQun',
+    }
+    for (const leiXing of ['ai', 'haoYou', 'qun']) {
+      expect(入口.find(`[data-testid="tongzhi-fenqu-${leiXing}"]`).exists(), leiXing).toBe(true)
+      const 说明 = 入口.find(`[data-testid="tongzhi-moren-${leiXing}"]`)
+      expect(说明.exists(), leiXing).toBe(true)
+      expect(说明.text(), leiXing).toBe(huoQuFanYi('tongZhi', 说明键表[leiXing]))
+    }
+    const 群当前 = 入口.find(`[data-testid="tongzhi-qun-${群ID}-genSui"]`)
+    expect(群当前.classes()).toContain('tongzhi-zhuangtai-an--xuan')
+    expect(群当前.attributes('aria-pressed')).toBe('true')
+    await 入口.find(`[data-testid="tongzhi-qun-${群ID}-qiangZhiKai"]`).trigger('click')
+    await flushPromises()
+    expect(接口桩.sheZhiTongZhiPianHao).toHaveBeenCalledWith({
+      dui_xiang_lei_xing: 'qun',
+      dui_xiang_id: 群ID,
+      zhuang_tai: 'qiangZhiKai',
+    })
+    expect(入口.find(`[data-testid="tongzhi-qun-${群ID}-qiangZhiKai"]`).classes()).toContain(
+      'tongzhi-zhuangtai-an--xuan',
+    )
+    expect(入口.text()).toContain(huoQuFanYi('tongZhi', 'sheZhiBaoCunChengGong'))
+    包.unmount()
+  })
+
+  it('账号与安全页通知设置保存失败时回退原状态并提示失败', async () => {
+    接口桩.sheZhiTongZhiPianHao.mockRejectedValueOnce(new Error('500'))
+    const { 包 } = await 挂载账号页()
+    await 包.get('#biao-qian-yinSi').trigger('click')
+    await flushPromises()
+    const 入口 = 包.get('[data-testid="tong-zhi-she-zhi-ru-kou"]')
+    await 入口.find(`[data-testid="tongzhi-ai-${角色A}-qiangZhiGuan"]`).trigger('click')
+    await flushPromises()
+    expect(入口.find(`[data-testid="tongzhi-ai-${角色A}-qiangZhiKai"]`).classes()).toContain(
+      'tongzhi-zhuangtai-an--xuan',
+    )
+    expect(入口.text()).toContain(huoQuFanYi('tongZhi', 'sheZhiBaoCunShiBai'))
     包.unmount()
   })
 })

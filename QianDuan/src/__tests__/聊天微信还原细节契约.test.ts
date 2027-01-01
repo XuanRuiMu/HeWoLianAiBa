@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import 引用条 from '@/components/聊天/引用条.vue'
 import 图片预览 from '@/components/聊天/图片预览.vue'
 import 消息行 from '@/components/聊天/消息行.vue'
 import 语音气泡 from '@/components/聊天/语音气泡.vue'
+import 气泡容器 from '@/components/聊天/气泡容器.vue'
+import 文本内联, { 计算字体上升 } from '@/components/聊天/文本内联.vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { use输入区展开档 } from '@/composables/use输入区展开档'
 import { 声明块清单, 按档解析全部, 声明位置, 求几何算式 } from './主题令牌真源'
@@ -612,5 +614,159 @@ describe('FP11 聊天排版守卫', () => {
     expect(取令牌('--xiaoxi-qipao-zuidakuan')).not.toContain('vw')
     expect(取行规则('.xiaoxi-xiangmu')).not.toMatch(/max-width:\s*\d+px/)
     expect(消息行源).not.toMatch(/calc\(100% - \d+px\)/)
+  })
+})
+
+describe('R10 气泡首行不出现空行', () => {
+  const 气泡源 = 读('components/聊天/气泡容器.vue')
+  const 文本内联源 = 读('components/聊天/文本内联.vue')
+
+  function 挂气泡(neiRong: string) {
+    return mount(气泡容器, { props: {}, slots: { default: () => h(文本内联, { neiRong }) } })
+  }
+
+  it('零宽基线探针脱离行盒，气泡内容器保留整行最小高', () => {
+    const 探针 = 取规则(文本内联源, '.wenben-neilian-jixian')
+    expect(探针, '探针规则缺失').not.toBe('')
+    expect(探针).toContain('position: absolute')
+    expect(探针).toContain('width: 0')
+    expect(探针).toContain('height: 0')
+    expect(探针).toContain('overflow: hidden')
+    expect(探针, '原子行内盒会制造换行机会，长串文字被挤到下一行').not.toContain('inline-block')
+    const 内容器 = 取规则(气泡源, '.qipao-neirong-neirong')
+    expect(内容器, '气泡内容器规则缺失').not.toBe('')
+    expect(内容器).toContain('min-height: 1.45em')
+    expect(内容器).toContain('min-height: 1lh')
+    expect(内容器).not.toContain('min-height: 0')
+    const 量测 = 取函数(文本内联源, 'function 量测字体框')
+    expect(量测, '基线量测函数缺失').not.toBe('')
+    expect(量测).not.toContain('jiXianTanZhen')
+    expect(量测).not.toContain('getBoundingClientRect')
+    expect(量测).toContain('计算字体上升(首行.height,')
+    expect(文本内联源).not.toContain('jiXianTanZhen')
+  })
+
+  it('字体上升由首行矩形高与字体度量求出，与旧探针量测逐值等价', () => {
+    const 用例 = [
+      { 名: '16px*1.45 断点', 首行高: 21, 字体上: 17, 字体下: 4, 垂直偏移: -0.5, 期望上升: 16.5 },
+      { 名: '15px*1.45 窄屏断点', 首行高: 20, 字体上: 16, 字体下: 4, 垂直偏移: -0.5, 期望上升: 15.5 },
+      { 名: 'Range 矩形高等于行盒高 23.2', 首行高: 23.2, 字体上: 17, 字体下: 4, 垂直偏移: -0.5, 期望上升: 17.6 },
+    ]
+    for (const 项 of 用例) {
+      const 上升 = 计算字体上升(项.首行高, 项.字体上, 项.字体下, 项.垂直偏移)
+      expect(上升, 项.名).toBeCloseTo(项.期望上升, 6)
+      const 旧探针量得 = (项.首行高 + 项.字体上 - 项.字体下) / 2 + 项.垂直偏移
+      expect(Math.abs(上升 - 旧探针量得), `${项.名} 与旧探针量测偏差`).toBeLessThanOrEqual(0.5)
+      const 表情框高 = 项.首行高
+      const 垂直对齐 = 上升 - 表情框高
+      expect(垂直对齐, `${项.名} 表情 vertical-align`).toBeCloseTo(项.期望上升 - 项.首行高, 6)
+    }
+    const 行高公式 = (23.2 + 17 - 4) / 2 - 0.5
+    const 本机首行高公式 = 计算字体上升(21, 17, 4, -0.5)
+    expect(
+      Math.abs(行高公式 - 本机首行高公式),
+      '本机 Chrome Range 矩形高 21 而非行高 23.2，用行高会把表情顶推离文字顶超过 0.5px',
+    ).toBeGreaterThan(0.5)
+  })
+
+  it('模板标签间无缩进空白节点，pre-wrap 不会放大出空行', () => {
+    const 内联模板 = /<template>([\s\S]*?)<\/template>/.exec(文本内联源)?.[1] ?? ''
+    expect(内联模板.length, '文本内联模板缺失').toBeGreaterThan(0)
+    expect(内联模板, '文本内联模板标签间存在缩进空白').not.toMatch(/>\s+</)
+    expect(气泡源).toContain('<div v-if="wenZiNeiJu" class="qipao-neirong-neirong"><slot /></div>')
+    const 包 = 挂气泡('第一行\n第二行')
+    try {
+      const 内容层 = 包.get('.qipao-neirong-neirong').element
+      const 纯空白节点 = [...内容层.querySelectorAll('*')]
+        .flatMap((元素) => [...元素.childNodes])
+        .filter(
+          (节点): 节点 is Text =>
+            节点.nodeType === 3 && (节点.textContent ?? '') !== '' && /^\s+$/.test(节点.textContent ?? ''),
+        )
+      expect(纯空白节点).toHaveLength(0)
+      expect(内容层.textContent).toBe('第一行\n第二行')
+    } finally {
+      包.unmount()
+    }
+  })
+
+  it('首片段前导空行被剥掉，内部真实换行与正常首行空白原样保留', () => {
+    const 用例: Array<[string, string]> = [
+      ['\n\n第一行\n第二行', '第一行\n第二行'],
+      ['\n123456789', '123456789'],
+      ['第一行\n\n第二行', '第一行\n\n第二行'],
+      ['\n[微笑]你好', '你好'],
+      ['\r\n\r\n你好', '你好'],
+      [' \n\t\r\n\r\n第一行\n第二行', '第一行\n第二行'],
+      ['  \n  \n  你好', '  你好'],
+      ['  第一行', '  第一行'],
+      ['\r\n[微笑]你好', '你好'],
+    ]
+    for (const [输入, 期望] of 用例) {
+      const 包 = 挂气泡(输入)
+      try {
+        expect(
+          包.get('.wenben-neilian').element.textContent,
+          `输入 ${JSON.stringify(输入)} 渲染出前导空行`,
+        ).toBe(期望)
+        const 首段文本 = 包.get('.wenben-neilian-wenzi').element.textContent ?? ''
+        expect(首段文本, `输入 ${JSON.stringify(输入)} 首片段仍带前导空行`).not.toMatch(
+          /^[^\S\r\n]*[\r\n]/,
+        )
+      } finally {
+        包.unmount()
+      }
+    }
+  })
+})
+
+describe('R11 输入框还原微信绿发送与正常底色', () => {
+  const 块们 = 声明块清单()
+  const 浅色 = 按档解析全部('light', 块们)
+  const 深色 = 按档解析全部('dark', 块们)
+
+  it('明暗两档各有独立聊天输入底色与发送按钮绿色令牌', () => {
+    expect(声明位置('--liaotian-shuru-beijing', 块们)).toEqual({
+      共用: false,
+      浅色: true,
+      深色: true,
+    })
+    expect(声明位置('--liaotian-fasong-beijing', 块们)).toEqual({
+      共用: false,
+      浅色: true,
+      深色: true,
+    })
+    expect(浅色.get('--liaotian-shuru-beijing')).toBe('#FFFFFF')
+    expect(深色.get('--liaotian-shuru-beijing')).toBe('#2C2C2E')
+    expect(浅色.get('--liaotian-fasong-beijing')).toBe('#07C160')
+    expect(深色.get('--liaotian-fasong-beijing')).toBe('#34C759')
+  })
+
+  it('发送按钮与禁用态吃绿色令牌，不再跟随全局主题色', () => {
+    const 发送 = 取规则(输入栏源, '.fasong-anniu')
+    expect(发送).toContain('background: var(--liaotian-fasong-beijing)')
+    expect(发送).not.toContain('var(--zhuse)')
+    const 禁用 = 取规则(输入栏源, '.fasong-anniu:disabled')
+    expect(禁用).toContain('background: var(--liaotian-fasong-beijing)')
+    expect(禁用).not.toContain('var(--zhuse)')
+  })
+
+  it('全局主题色保持蓝粉语义，其它按钮继续吃 --zhuse', () => {
+    expect(浅色.get('--zhuse')).toBe('var(--fen-700)')
+    expect(深色.get('--zhuse')).toBe('var(--lan-600)')
+    expect(输入栏源).toContain('color: var(--zhuse)')
+  })
+
+  it('文本输入框与语音待机框底色走聊天输入令牌，只作用于输入框自身', () => {
+    const 待机框 = 取规则(输入栏源, '.yuyin-zhunbei-waike')
+    expect(待机框).toContain('background: var(--liaotian-shuru-beijing)')
+    const 覆写选择器 = ':global(.shuru-rongqi .shuru-zhuti-qu .shuru-kuang-waike)'
+    expect(输入栏源).toContain(覆写选择器)
+    expect(取规则(输入栏源, 覆写选择器)).toContain('background: var(--liaotian-shuru-beijing)')
+    expect(输入栏源, '不得在页脚级覆写卡片底色，表情/更多面板在页脚内').not.toContain(
+      ':global(.weixin-shuru)',
+    )
+    expect(输入栏源, '不得覆写全站 --beijing-kaopian').not.toContain('--beijing-kaopian:')
+    expect(输入区源).toContain('background: var(--beijing-kaopian)')
   })
 })

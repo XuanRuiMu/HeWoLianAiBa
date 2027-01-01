@@ -373,3 +373,50 @@ describe('文本输入框与语音待机框外高完全相等', () => {
     }
   })
 })
+
+describe('R12 语音待机态展开键保留占位且隐身', () => {
+  it('语音态不再用 display:none 移除展开键，显隐只走 visibility', () => {
+    expect(输入栏源).not.toContain('.shuru-rongqi.lu-yin-dai-ji .zhan-kai-anniu')
+    expect(输入栏源).not.toMatch(/\.lu-yin-dai-ji[^{]*\{[^}]*display:\s*none/)
+    const 按钮 = 取规则(输入栏源, '.zhan-kai-anniu')
+    expect(按钮).toContain('display: flex')
+    expect(按钮).toContain('visibility: hidden')
+    expect(按钮).toContain('width: var(--shuru-zhan-kai-kuan-du)')
+    expect(按钮).toContain('min-width: var(--shuru-zhan-kai-kuan-du)')
+    expect(按钮).not.toContain('display: none')
+    expect(取规则(输入栏源, '.zhan-kai-anniu.ke-jian')).toContain('visibility: visible')
+  })
+
+  it('语音待机挂载后展开键仍在控制行内占位，不可交互但未被移除', () => {
+    const 样式 = document.createElement('style')
+    样式.textContent = /<style scoped>([\s\S]*?)<\/style>/.exec(输入栏源)?.[1] ?? ''
+    document.head.appendChild(样式)
+    const 包 = mount(输入工具栏, {
+      props: {
+        faSongWenZi: '发送',
+        luYinBiaoTi: '语音',
+        biaoQingBiaoTi: '表情',
+        gengDuoBiaoTi: '更多',
+        keZhanKai: true,
+        luYinDaiJi: true,
+      },
+      attachTo: document.body,
+    })
+    try {
+      const 钮 = 包.get('[data-testid="zhan-kai-anniu"]')
+      expect(钮.classes()).not.toContain('ke-jian')
+      expect(钮.attributes('aria-hidden')).toBe('true')
+      expect(钮.attributes('tabindex')).toBe('-1')
+      const 钮样式 = getComputedStyle(钮.element)
+      expect(钮样式.display, '语音态把展开键移出布局会挤掉占位').not.toBe('none')
+      expect(钮样式.visibility, '语音态只隐身仍占位').toBe('hidden')
+      const 行 = 包.get('.shuru-cao-kong-hang').element
+      expect([...行.children]).toContain(钮.element)
+      const 表情 = 包.get('[data-testid="biaoqing-anniu"]').element
+      expect(钮.element.compareDocumentPosition(表情) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    } finally {
+      包.unmount()
+      样式.remove()
+    }
+  })
+})

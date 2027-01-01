@@ -65,14 +65,17 @@ describe('主页背景雨水开关：状态镜像三维背景的真实天气', (
     expect(菜单).toContain('stroke="currentColor"')
   })
 
-  it('晴天与雨天走同一个图标组件，雨线只在雨天渲染', () => {
+  it('晴天与雨天走同一个 Lucide 天气图标组件，雨线只在雨天渲染', () => {
     const 图标 = 读('components/天气图标.vue')
     const 菜单 = 读('components/全局菜单.vue')
     expect(菜单).toContain('<TianQiTuBiao :yu-shui="设置仓库.zhuYeBeiJingYuShui" />')
     expect(菜单.match(/<TianQiTuBiao /g)?.length).toBe(2)
+    expect(图标).toContain("from '@lucide/vue'")
+    expect(图标).toContain('CloudRain')
+    expect(图标).toContain('CloudSun')
     expect(图标).toContain('v-if="yuShui"')
-    expect(图标).toContain('M8 19l-1 2M12 19l-1 2M16 19l-1 2')
-    expect(图标).toContain('M7 15a4 4 0 0 1 .6-7.96A5.5 5.5 0 0 1 18.3 9.5 3.5 3.5 0 0 1 18 16H7Z')
+    expect(图标).not.toContain('<svg')
+    expect(图标).not.toContain('<path')
   })
 
   it('父页只在点击时下发天气，背景上报走 tian-qi 单向回流', () => {

@@ -263,3 +263,98 @@ describe('语音交互重做', () => {
     expect(录音条源).not.toContain('luyin-mianban')
   })
 })
+
+describe('U7 语音双区胶囊（方案 C-1）', () => {
+  const 录音样式 = /<style[^>]*>([\s\S]*?)<\/style>/.exec(录音条源)?.[1] ?? ''
+  const 录音模板 = /<template>([\s\S]*)<\/template>/.exec(录音条源)?.[1] ?? ''
+
+  it('底部胶囊宽高/圆角/毛玻璃与三区布局走令牌', () => {
+    const 包 = 挂载({
+      luYinZhong: true,
+      luYinMiao: 3,
+      luYinBoXing: Array.from({ length: LuYinPeiZhi.dianPingTiaoShu }, () => 0.5),
+    })
+    try {
+      const 胶囊 = 包.find('.luyin-caozuo-hang')
+      expect(胶囊.exists()).toBe(true)
+      expect(胶囊.classes()).toContain('luyin-caozuo-nang')
+      expect(包.find('.luyin-caozuo-hang .luyin-caozuo-an.quxiao').exists()).toBe(true)
+      expect(包.find('.luyin-caozuo-hang .luyin-caozuo-an.zhuanwenzi').exists()).toBe(true)
+      expect(包.findAll('.luyin-caozuo-hang .luyin-caozuo-tiao').length).toBeGreaterThanOrEqual(12)
+      expect(
+        包.find('.luyin-caozuo-hang .luyin-caozuo-an.quxiao').find('svg.lucide-chevron-up').exists(),
+      ).toBe(true)
+      expect(
+        包.find('.luyin-caozuo-hang .luyin-caozuo-an.zhuanwenzi').find('svg.lucide-type').exists(),
+      ).toBe(true)
+    } finally {
+      包.unmount()
+    }
+    expect(录音样式).toMatch(
+      /\.luyin-caozuo-hang\s*\{[^}]*width:\s*min\(calc\(100% - var\(--jiange-da\) \* 2\), var\(--zhuangtai-ke-nei-kuan\)\);/,
+    )
+    expect(录音样式).toMatch(/\.luyin-caozuo-hang\s*\{[^}]*height:\s*56px;/)
+    expect(录音样式).toMatch(/\.luyin-caozuo-hang\s*\{[^}]*border-radius:\s*var\(--yuanjiao-da\);/)
+    expect(录音样式).toContain('backdrop-filter: blur(')
+    expect(录音样式).toContain('var(--beijing-ciuse)')
+    expect(录音样式).toContain('var(--zhuse)')
+  })
+
+  it('上滑命中切取消主题、右滑命中切转文字主题，类名与命中判定保留', async () => {
+    const 取消 = 挂载({ luYinZhong: true, luYinShangHuaQuXiao: true })
+    try {
+      派发指针(取消.find('.luyin-anzhu-an').element, 'pointerdown', 'touch')
+      await 取消.vm.$nextTick()
+      expect(取消.find('.luyin-caozuo-hang').classes()).toContain('luyin-caozuo-hang--quxiao')
+      expect(取消.find('.luyin-qu-xiao-an').classes()).toContain('huo-yue')
+    } finally {
+      取消.unmount()
+    }
+    const 转文字 = 挂载({ luYinZhong: true, luYinHuaDongZhuanWenZi: true })
+    try {
+      派发指针(转文字.find('.luyin-anzhu-an').element, 'pointerdown', 'touch')
+      await 转文字.vm.$nextTick()
+      expect(转文字.find('.luyin-caozuo-hang').classes()).toContain('luyin-caozuo-hang--zhuanwenzi')
+      expect(转文字.find('.luyin-caozuo-an.zhuanwenzi').classes()).toContain('huo-yue')
+    } finally {
+      转文字.unmount()
+    }
+    expect(录音样式).toMatch(/\.luyin-caozuo-hang--quxiao[\s\S]{0,200}var\(--cuowu-yanse\)/)
+    expect(录音样式).toMatch(/\.luyin-caozuo-hang--zhuanwenzi[\s\S]{0,200}var\(--chenggong-yanse\)/)
+    expect(录音条源).toContain("closest('.luyin-caozuo-an')")
+    expect(录音条源).toContain("classList.contains('quxiao')")
+    expect(录音条源).toContain("classList.contains('zhuanwenzi')")
+  })
+
+  it('AnimatePresence 与 420/34 弹簧回弹，reduced-motion 降级为仅颜色切换', () => {
+    expect(录音条源).toContain("from 'motion-v'")
+    expect(录音条源).toContain('AnimatePresence')
+    expect(录音模板).toMatch(/<AnimatePresence/)
+    expect(录音模板).toMatch(/<motion\.div/)
+    expect(录音条源).toMatch(/type:\s*'spring'/)
+    expect(录音条源).toContain('stiffness: 420')
+    expect(录音条源).toContain('damping: 34')
+    expect(录音条源).toContain('useReducedMotion')
+    expect(录音条源).toMatch(/减少动效\.value\s*\?\s*\{\s*duration:\s*0\s*\}/)
+    expect(录音条源).toContain("from '@lucide/vue'")
+    expect(录音条源).toContain('ChevronUp')
+    expect(录音条源).toContain('Type')
+    expect(录音模板).toMatch(/<Type\b/)
+    expect(录音条源).not.toContain("content: 'Aa'")
+    expect(录音样式).toContain('@media (prefers-reduced-motion: reduce)')
+  })
+
+  it('离场期间遮罩禁用指针事件，避免吞掉后续点击', async () => {
+    const 包 = 挂载({ luYinZhong: true })
+    try {
+      await 包.setProps({ luYinZhong: false })
+      await 包.vm.$nextTick()
+      expect(包.find('.luyin-ceng-zu').classes()).toContain('luyin-zheng-zai-li-chang')
+      expect(录音样式).toMatch(
+        /\.luyin-zheng-zai-li-chang\s+\.luyin-huifan-ceng\s*\{[^}]*pointer-events:\s*none;/,
+      )
+    } finally {
+      包.unmount()
+    }
+  })
+})

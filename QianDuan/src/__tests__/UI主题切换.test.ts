@@ -134,36 +134,43 @@ describe('顶部主题切换源码锚点', () => {
     expect(菜单源).toContain('主题仓库.qieHuanZhuti(xinZhuTi)')
   })
 
-  it('日夜切换组件完整移植 Galahhad 天空胶囊结构与配色', () => {
+  it('日夜切换组件使用 Lucide 图标与设计令牌，不再硬编码天空配色', () => {
     for (const 锚 of [
       'class="theme-switch riye-qiehuan"',
       'class="theme-switch__checkbox"',
       'class="theme-switch__container"',
-      'class="theme-switch__clouds"',
-      'class="theme-switch__stars-container"',
-      'viewBox="0 0 144 55"',
-      'class="theme-switch__circle-container"',
-      'class="theme-switch__sun-moon-container"',
-      'class="theme-switch__moon"',
+      'class="theme-switch__cloud"',
+      'class="theme-switch__star"',
+      'class="theme-switch__thumb"',
       'role="switch"',
     ]) {
       expect(切换模板, 锚).toContain(锚)
     }
-    expect(切换模板.match(/class="theme-switch__spot"/g) ?? []).toHaveLength(3)
+    expect(切换源).toContain("from '@lucide/vue'")
+    for (const 图标 of ['Cloud', 'Moon', 'Star', 'Sun']) {
+      expect(切换源, `缺图标 ${图标}`).toContain(图标)
+    }
+    expect(切换模板).not.toContain('<svg')
+    expect(切换模板).not.toContain('<path')
+    expect(切换源).toContain("from '@/utils/动效偏好'")
+    expect(切换源).toContain('jianShaoDongXiaoGuo()')
+    expect(切换源).toContain('riye-jian-dong')
+    expect(切换样式).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    expect(切换样式).not.toMatch(/rgba?\(/)
+    for (const 令牌 of [
+      'var(--lan-400)',
+      'var(--lan-500)',
+      'var(--lan-700)',
+      'var(--chunbai-yanse)',
+      'var(--qiangdiao)',
+      'var(--dongxiao-man)',
+      'var(--quxian-tan-chu)',
+      'var(--jujiao-huan-yanse)',
+    ]) {
+      expect(切换样式, `缺令牌消费 ${令牌}`).toContain(令牌)
+    }
+    expect(切换样式).toContain('@media (prefers-reduced-motion: reduce)')
     for (const 声明 of [
-      '--toggle-size: 10px',
-      '--container-width: 5.625em',
-      '--container-height: 2.5em',
-      '--container-light-bg: #3d7eae',
-      '--container-night-bg: #1d1f2c',
-      '--sun-bg: #ecca2f',
-      '--moon-bg: #c4c9d1',
-      '--spot-color: #959db1',
-      '--clouds-color: #f3fdff',
-      '--back-clouds-color: #aacadf',
-      '--stars-color: #fff',
-      'transition: var(--transition)',
-      'transition: var(--circle-transition)',
       '::view-transition-old(root)',
       '::view-transition-new(root)',
       'mix-blend-mode: normal',
@@ -193,12 +200,9 @@ describe('日夜切换组件行为', () => {
     try {
       expect(壳.find('.theme-switch').exists()).toBe(true)
       expect(壳.find('.theme-switch__container').exists()).toBe(true)
-      expect(壳.find('.theme-switch__clouds').exists()).toBe(true)
-      expect(壳.find('.theme-switch__stars-container svg').exists()).toBe(true)
-      expect(壳.find('.theme-switch__circle-container').exists()).toBe(true)
-      expect(壳.find('.theme-switch__sun-moon-container').exists()).toBe(true)
-      expect(壳.find('.theme-switch__moon').exists()).toBe(true)
-      expect(壳.findAll('.theme-switch__spot')).toHaveLength(3)
+      expect(壳.find('.theme-switch__cloud').exists()).toBe(true)
+      expect(壳.find('.theme-switch__star').exists()).toBe(true)
+      expect(壳.find('.theme-switch__thumb svg.lucide-sun').exists()).toBe(true)
       const 勾选 = 壳.get('.theme-switch__checkbox')
       expect(勾选.attributes('type')).toBe('checkbox')
       expect(勾选.attributes('role')).toBe('switch')
@@ -207,6 +211,7 @@ describe('日夜切换组件行为', () => {
       await 壳.setProps({ anSe: true })
       expect((勾选.element as HTMLInputElement).checked).toBe(true)
       expect(勾选.attributes('aria-checked')).toBe('true')
+      expect(壳.find('.theme-switch__thumb svg.lucide-moon').exists()).toBe(true)
     } finally {
       壳.unmount()
     }

@@ -18,6 +18,7 @@ import {
   duQuQianMingKeJianXinXi,
   duQuSheJiaoYinSi,
   shiYiFangLaHei,
+  是否公开账号,
   type KeJianXing,
 } from '../services/可见性'
 import { jiLuShenJiRiZhi } from '../services/审计日志'
@@ -37,7 +38,14 @@ import {
 } from '../services/账号封禁'
 import { 获取IP } from '../services/IP封禁'
 import { QiPaoAiMoRen, QiPaoYuSheXuanXiang, QiPaoZiJiMoRen } from '../config/气泡主题'
-import { guiYiHuaJiaoSeBiaoShi, shengChengAiBianHao, shiHeFaJiaoSeBianHao } from '../services/公开编号'
+import {
+  guiYiHuaJiaoSeBiaoShi,
+  guiYiHuaYongHuBiaoShi,
+  shengChengAiBianHao,
+  shengChengYongHuBianHao,
+  shiHeFaJiaoSeBianHao,
+  shiHeFaYongHuBianHao,
+} from '../services/公开编号'
 import { queBaoAiZiLiao } from '../services/角色生成'
 
 const luYou = Router()
@@ -60,16 +68,21 @@ function quZiFuChuan(qingQiuTi: Record<string, unknown>, ...jians: string[]): st
 
 async function yanZhengBaiMingDan(zhi: unknown): Promise<{ he_fa: boolean; lie_biao: string[] }> {
   if (!Array.isArray(zhi)) return { he_fa: false, lie_biao: [] }
-  const quChong = [...new Set(zhi.filter((x) => typeof x === 'string'))] as string[]
-  if (quChong.length > BaiMingDanZuiDaRenShu) return { he_fa: false, lie_biao: [] }
-  if (!quChong.every((id) => yanZhengUUID(id))) return { he_fa: false, lie_biao: [] }
-  if (quChong.length === 0) return { he_fa: true, lie_biao: [] }
+  const yuanShi = zhi.filter((x) => typeof x === 'string') as string[]
+  if (yuanShi.length > BaiMingDanZuiDaRenShu) return { he_fa: false, lie_biao: [] }
+  const guiYiHou: string[] = []
+  for (const id of yuanShi) {
+    const guiYi = await guiYiHuaYongHuBiaoShi(id)
+    if (!guiYi) return { he_fa: false, lie_biao: [] }
+    if (!guiYiHou.includes(guiYi)) guiYiHou.push(guiYi)
+  }
+  if (guiYiHou.length === 0) return { he_fa: true, lie_biao: [] }
   const cunZai = await 数据库.query(
     `SELECT COUNT(*) AS shu FROM "用户" WHERE "ID" = ANY($1::uuid[])`,
-    [quChong],
+    [guiYiHou],
   )
-  if (Number(cunZai.rows[0]?.shu || 0) !== quChong.length) return { he_fa: false, lie_biao: [] }
-  return { he_fa: true, lie_biao: quChong }
+  if (Number(cunZai.rows[0]?.shu || 0) !== guiYiHou.length) return { he_fa: false, lie_biao: [] }
+  return { he_fa: true, lie_biao: guiYiHou }
 }
 
 luYou.put('/签名', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
@@ -263,24 +276,37 @@ async function duQuDuiFangQiPao(muBiaoId: string, lie: string, moRen: string): P
 luYou.get('/名片/:userId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
   const yongHu = qingQiu.yong_hu
   if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
-  const muBiaoId = String(qingQiu.params.userId || '')
+  let muBiaoId = String(qingQiu.params.userId || '')
   if (!yanZhengUUID(muBiaoId)) {
-    if (shiHeFaJiaoSeBianHao(muBiaoId)) {
+    const guiYi = await guiYiHuaYongHuBiaoShi(muBiaoId)
+    if (guiYi) {
+      muBiaoId = guiYi
+    } else if (shiHeFaJiaoSeBianHao(muBiaoId) || shiHeFaYongHuBianHao(muBiaoId)) {
       return shiBaiXiangYing(xiangYing, 200, huoQuFanYi('ziLiao', 'mingPianBuCunZai'), 'WEI_ZHAO_DAO')
+    } else {
+      return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
     }
-    return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   }
   try {
     const jiChu = await 数据库.query(
-      `SELECT "ID", "用户名", "昵称", "头像" FROM "用户" WHERE "ID" = $1 LIMIT 1`,
+      `SELECT "ID", "用户名", "昵称", "头像", "公开编号" FROM "用户" WHERE "ID" = $1 LIMIT 1`,
       [muBiaoId],
     )
     if (!jiChu.rows.length) return shiBaiXiangYing(xiangYing, 200, huoQuFanYi('ziLiao', 'mingPianBuCunZai'), 'WEI_ZHAO_DAO')
     const hang = jiChu.rows[0] as Record<string, unknown>
     const shiZiJi = muBiaoId === yongHu.用户ID
-    const shiHaoYou = shiZiJi ? true : await chaXunShiHaoYou(yongHu.用户ID, muBiaoId)
-    const shiLaHei = shiZiJi ? false : await shiYiFangLaHei(yongHu.用户ID, muBiaoId)
     const sheJiao = await duQuSheJiaoYinSi(muBiaoId)
+    const shiHaoYou = shiZiJi ? true : await chaXunShiHaoYou(yongHu.用户ID, muBiaoId)
+    if (!shiZiJi && !shiHaoYou) {
+      const gongKai = await 数据库.query(
+        `SELECT "公开账号" FROM "账号公开设置" WHERE "用户ID" = $1 LIMIT 1`,
+        [muBiaoId],
+      )
+      if (!是否公开账号(gongKai.rows[0]?.['公开账号']) || !sheJiao.keBeiSouSuo) {
+        return shiBaiXiangYing(xiangYing, 200, huoQuFanYi('ziLiao', 'mingPianBuCunZai'), 'WEI_ZHAO_DAO')
+      }
+    }
+    const shiLaHei = shiZiJi ? false : await shiYiFangLaHei(yongHu.用户ID, muBiaoId)
     const xinXi = await duQuQianMingKeJianXinXi(muBiaoId)
     let qianMing: string | null = null
     if (xinXi && xinXi.qianMing) {
@@ -295,10 +321,13 @@ luYou.get('/名片/:userId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, x
         qianMing = xinXi.qianMing
       }
     }
+    const niCheng = hang['昵称'] ? String(hang['昵称']) : null
+    const gongKaiBianHao = String(hang['公开编号'] || '').trim() || shengChengYongHuBianHao(muBiaoId)
     return chengGongXiangYing(xiangYing, {
-      id: String(hang['ID']),
-      yong_hu_ming: hang['用户名'] ? String(hang['用户名']) : null,
-      ni_cheng: hang['昵称'] ? String(hang['昵称']) : null,
+      id: shiZiJi ? String(hang['ID']) : gongKaiBianHao,
+      bian_hao: gongKaiBianHao,
+      yong_hu_ming: shiZiJi ? (hang['用户名'] ? String(hang['用户名']) : null) : niCheng,
+      ni_cheng: niCheng,
       tou_xiang: qianMingTouXiangChuCan(hang['头像'], yongHu.用户ID),
       qian_ming: qianMing,
       shi_hao_you: shiHaoYou,
@@ -319,7 +348,7 @@ luYou.get('/对象/:jiaoSeId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu,
   const yongHu = qingQiu.yong_hu
   if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
   const yuanShi = String(qingQiu.params.jiaoSeId || '').trim()
-  if (!yanZhengUUID(yuanShi) && !shiHeFaJiaoSeBianHao(yuanShi)) {
+  if (!yanZhengUUID(yuanShi) && !shiHeFaJiaoSeBianHao(yuanShi) && !shiHeFaYongHuBianHao(yuanShi)) {
     return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   }
   const jiaoSeId = await guiYiHuaJiaoSeBiaoShi(yuanShi)
@@ -346,6 +375,20 @@ luYou.get('/对象/:jiaoSeId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu,
       xing_ge: xingGe,
     })
     const qianMing = qianMingXinXi.qianMingGongKai || shiZiJi ? qianMingXinXi.qianMing : null
+    const bianHao = String(hang['公开编号'] || '').trim() || shengChengAiBianHao(jiaoSeId)
+    const weiXinMing = String(hang['微信昵称'] || mingZi)
+    const touXiang = qianMingTouXiangChuCan(hang['头像'], yongHu.用户ID)
+    if (!shiZiJi) {
+      return chengGongXiangYing(xiangYing, {
+        lei_xing: 'ai',
+        bian_hao: bianHao,
+        wei_xin_ming: weiXinMing,
+        tou_xiang: touXiang,
+        qian_ming: qianMing,
+        qian_ming_gong_kai: qianMingXinXi.qianMingGongKai,
+        shi_zi_ji: false,
+      })
+    }
     const nianLingYuan = hang['年龄']
     const nianLing =
       nianLingYuan === null || nianLingYuan === undefined || nianLingYuan === ''
@@ -353,16 +396,16 @@ luYou.get('/对象/:jiaoSeId', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu,
         : Number(nianLingYuan)
     return chengGongXiangYing(xiangYing, {
       lei_xing: 'ai',
-      bian_hao: shengChengAiBianHao(jiaoSeId, { mingZi, mbti, xingGe }),
+      bian_hao: bianHao,
       ming_zi: mingZi,
-      tou_xiang: qianMingTouXiangChuCan(hang['头像'], yongHu.用户ID),
+      tou_xiang: touXiang,
       xing_bie: String(hang['性别'] || '') || null,
       nian_ling: nianLing !== null && Number.isFinite(nianLing) ? nianLing : null,
       mbti: mbti || null,
       biao_qian: Array.isArray(hang['标签']) ? hang['标签'] : [],
       qian_ming: qianMing,
       qian_ming_gong_kai: qianMingXinXi.qianMingGongKai,
-      shi_zi_ji: shiZiJi,
+      shi_zi_ji: true,
       geng_duo_zi_liao: {
         wai_mao: String(hang['外貌'] || ''),
         xing_ge: xingGe,
@@ -420,8 +463,9 @@ luYou.post('/举报', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYin
   const yongHu = qingQiu.yong_hu
   if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
   const qingQiuTi = qingQiu.body as Record<string, unknown>
-  const beiJuBaoZheId = quZiFuChuan(qingQiuTi, 'beiJuBaoZheId', 'bei_ju_bao_zhe_id', 'yongHuId', 'yong_hu_id')
-  if (!yanZhengUUID(beiJuBaoZheId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  const beiJuBaoZheYuanShi = quZiFuChuan(qingQiuTi, 'beiJuBaoZheId', 'bei_ju_bao_zhe_id', 'yongHuId', 'yong_hu_id')
+  const beiJuBaoZheId = await guiYiHuaYongHuBiaoShi(beiJuBaoZheYuanShi)
+  if (!beiJuBaoZheId) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   if (beiJuBaoZheId === yongHu.用户ID) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   const yuanYin = quZiFuChuan(qingQiuTi, 'yuanYin', 'yuan_yin')
   if (!(JuBaoYuanYinLieBiao as readonly string[]).includes(yuanYin)) {

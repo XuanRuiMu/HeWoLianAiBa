@@ -158,7 +158,7 @@ async function 等挂载(旧节点: Set<Element>): Promise<void> {
 
 async function 等字体(): Promise<void> {
   const 字体 = document.fonts
-  if (!字体 || typeof 字体.ready?.then !== 'function') return
+  if (!字体 || 字体.status === 'loaded' || typeof 字体.ready?.then !== 'function') return
   let 超时 = false
   await Promise.race([
     字体.ready.then(() => undefined),
@@ -174,31 +174,34 @@ async function 等首屏图片(): Promise<void> {
   const 容器 = 取容器()
   if (!容器) return
   const 候选 = Array.from(容器.querySelectorAll('img')).filter((图) => {
+    if (图.loading === 'lazy' || 图.getAttribute('loading') === 'lazy') return false
     const 框 = 图.getBoundingClientRect()
     if (框.width === 0 || 框.height === 0) return false
     return 框.top < 视口高 && 框.bottom > 0
   })
-  let 超时数 = 0
-  await Promise.all(
-    候选.map((图) => {
-      if (图.complete) return Promise.resolve()
-      return Promise.race([
-        new Promise<void>((jieJue) => {
-          const 收 = (): void => {
-            图.removeEventListener('load', 收)
-            图.removeEventListener('error', 收)
-            jieJue()
-          }
-          图.addEventListener('load', 收, { once: true })
-          图.addEventListener('error', 收, { once: true })
-        }),
-        dengDaiHaoMiao(GuoDuTuPianShangXianHaoMiao).then(() => {
-          超时数 += 1
-        }),
-      ])
+  const 未完成 = 候选.filter((图) => !图.complete)
+  if (!未完成.length) return
+  let 超时 = false
+  await Promise.race([
+    Promise.all(
+      未完成.map(
+        (图) =>
+          new Promise<void>((jieJue) => {
+            const 收 = (): void => {
+              图.removeEventListener('load', 收)
+              图.removeEventListener('error', 收)
+              jieJue()
+            }
+            图.addEventListener('load', 收, { once: true })
+            图.addEventListener('error', 收, { once: true })
+          }),
+      ),
+    ),
+    dengDaiHaoMiao(GuoDuTuPianShangXianHaoMiao).then(() => {
+      超时 = true
     }),
-  )
-  if (超时数 > 0) 记警告(`${超时数} 张首屏图片超过上限，按了结放行`)
+  ])
+  if (超时) 记警告('首屏关键图片超过上限，按了结放行')
 }
 
 async function 等页面上报(路径: string): Promise<void> {
@@ -217,14 +220,15 @@ async function 探测就绪(banBen: number, 路径: string, 同路径: boolean):
   const 旧节点 = new Set<Element>(Array.from(取容器()?.children ?? []))
   try {
     await nextTick()
-    if (!同路径) await 等挂载(旧节点)
-    await 等字体()
-    await 等首屏图片()
+    const 挂载就绪 = (async () => {
+      if (!同路径) await 等挂载(旧节点)
+      await 等一帧()
+      await 等一帧()
+    })()
+    await Promise.all([挂载就绪, 等字体(), 等首屏图片()])
     const 元 = 路由.currentRoute.value.meta as Record<string, unknown> | undefined
     const 需页面上报 = 是否声明就绪(路径) || 元?.shouYeJiuXu === true
     if (需页面上报) await 等页面上报(路径)
-    await 等一帧()
-    await 等一帧()
   } catch (cuoWu: unknown) {
     记警告(`就绪探测失败 ${String(cuoWu)}`)
   }

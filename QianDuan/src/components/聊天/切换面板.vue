@@ -6,24 +6,28 @@
     :style="{ height: xianShiGao + 'px' }"
     @transitionend="chuLiGuoDuJieShu"
   >
-    <div
-      ref="yiCeng"
-      class="qiehuan-ceng"
-      :class="{ xianshi: dangQian === 'yi' }"
-      :aria-hidden="dangQian !== 'yi'"
-      :inert="dangQian !== 'yi'"
-    >
-      <slot name="yi" />
-    </div>
-    <div
-      ref="erCeng"
-      class="qiehuan-ceng"
-      :class="{ xianshi: dangQian === 'er' }"
-      :aria-hidden="dangQian !== 'er'"
-      :inert="dangQian !== 'er'"
-    >
-      <slot name="er" />
-    </div>
+    <Transition name="qiehuan-mianban-ceng">
+      <div
+        v-show="danDuDongHua || dangQian === 'yi'"
+        ref="yiCeng"
+        class="qiehuan-ceng"
+        :aria-hidden="dangQian !== 'yi'"
+        :inert="dangQian !== 'yi'"
+      >
+        <slot name="yi" />
+      </div>
+    </Transition>
+    <Transition name="qiehuan-mianban-ceng">
+      <div
+        v-show="danDuDongHua || dangQian === 'er'"
+        ref="erCeng"
+        class="qiehuan-ceng"
+        :aria-hidden="dangQian !== 'er'"
+        :inert="dangQian !== 'er'"
+      >
+        <slot name="er" />
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -120,19 +124,29 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--zhuye-wen-zi-yan-shi) var(--quxian-tan-chu, ease);
-}
-
-.qiehuan-ceng.xianshi {
-  pointer-events: auto;
-  opacity: 1;
 }
 
 .qiehuan-mianban--dan .qiehuan-ceng {
   opacity: 1;
+  transform: none;
   transition: none;
+}
+
+.qiehuan-mianban-ceng-enter-active,
+.qiehuan-mianban-ceng-leave-active {
+  transition:
+    opacity var(--dongxiao-biaozhun) var(--quxian-tan-chu, ease),
+    transform var(--dongxiao-biaozhun) var(--quxian-tan-chu, ease);
+}
+
+.qiehuan-mianban-ceng-leave-active {
+  pointer-events: none;
+}
+
+.qiehuan-mianban-ceng-enter-from,
+.qiehuan-mianban-ceng-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -140,8 +154,15 @@ onBeforeUnmount(() => {
     transition: none;
   }
 
-  .qiehuan-ceng {
+  .qiehuan-mianban-ceng-enter-active,
+  .qiehuan-mianban-ceng-leave-active {
     transition: none;
+  }
+
+  .qiehuan-mianban-ceng-enter-from,
+  .qiehuan-mianban-ceng-leave-to {
+    opacity: 1;
+    transform: none;
   }
 }
 </style>

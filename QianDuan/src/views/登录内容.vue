@@ -166,12 +166,14 @@
                   <GouXuanKuang
                     class="ji-zhu-xuan-ze"
                     :模型值="jiZhuZhangHao"
+                    :档="bd.gouXuanDang"
                     :文案="huoQuFanYi('renZheng', 'jiZhuZhangHao')"
                     @update:模型值="bd.gengXinJiZhuZhangHao($event)"
                   />
                   <GouXuanKuang
                     class="ji-zhu-xuan-ze"
                     :模型值="jiZhuMiMa"
+                    :档="bd.gouXuanDang"
                     :文案="huoQuFanYi('renZheng', 'jiZhuMiMa')"
                     @update:模型值="bd.gengXinJiZhuMiMa($event)"
                   />
@@ -180,6 +182,7 @@
                   <GouXuanKuang
                     class="ji-zhu-xuan-ze"
                     :模型值="ziDongDengLu"
+                    :档="bd.gouXuanDang"
                     :文案="huoQuFanYi('renZheng', 'ziDongDengLu')"
                     @update:模型值="bd.gengXinZiDongDengLu($event)"
                   />
@@ -393,6 +396,7 @@
                 <GouXuanKuang
                   class="xieyi-fuxuan"
                   v-model:模型值="tongYiXieYi"
+                  :档="xieYiDang"
                   :标签="xieYiFuXuanBiaoQian"
                 />
                 <span class="xieyi-wenben"
@@ -812,8 +816,11 @@ const xieYiFuXuanBiaoQian = computed(
     huoQuFanYi('renZheng', 'yinSiZhengCe'),
 )
 
-watch(tongYiXieYi, (val) => {
+const xieYiDang = ref<'lan' | 'fen'>(tongYiXieYi.value ? 'lan' : 'fen')
+
+watch(tongYiXieYi, (val, jiu) => {
   bd.tongYiXieYi = val
+  if (!jiu && val) xieYiDang.value = xieYiDang.value === 'lan' ? 'fen' : 'lan'
 })
 
 const shouJiHaoJuJiao = ref(false)

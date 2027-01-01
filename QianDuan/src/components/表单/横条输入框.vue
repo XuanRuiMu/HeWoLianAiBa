@@ -5,6 +5,7 @@
       <div class="shuru-zhu-ti">
         <input
           :id="标识"
+          :name="名称"
           ref="输入元素"
           :value="模型值"
           :type="类型"
@@ -37,6 +38,7 @@ const 属性 = withDefaults(
   defineProps<{
     模型值: string
     标识: string
+    名称?: string
     标签: string
     类型?: string
     最大长度?: number
@@ -51,6 +53,7 @@ const 属性 = withDefaults(
   }>(),
   {
     类型: 'text',
+    名称: undefined,
     最大长度: undefined,
     输入模式: undefined,
     自动完成: undefined,

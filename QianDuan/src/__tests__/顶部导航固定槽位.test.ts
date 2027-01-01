@@ -6,6 +6,8 @@ import { createRouter, createMemoryHistory, type Router } from 'vue-router'
 import { nextTick } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import 全局菜单 from '@/components/全局菜单.vue'
+import 日夜切换 from '@/components/表单/日夜切换.vue'
+import 天气图标 from '@/components/天气图标.vue'
 import { 使用用户仓库 } from '@/stores/用户'
 import { 使用聊天仓库 } from '@/stores/聊天'
 import { teZhengKaiGuanCuoWu } from '@/utils/TeZhengKaiGuan'
@@ -93,8 +95,8 @@ describe('要求3 顶部导航：三按钮在所有页面参与统一空间判�
     expect(主页位).toBeGreaterThan(返回位)
     expect(撤销位).toBeGreaterThan(主页位)
     expect(军师位).toBeGreaterThan(撤销位)
-    expect(左区.slice(撤销位, 军师位)).toMatch(/M9 5l7 7-7 7/)
-    expect(左区.slice(返回位, 主页位)).toMatch(/M15 5l-7 7 7 7/)
+    expect(左区.slice(撤销位, 军师位)).toContain('<ChevronRight')
+    expect(左区.slice(返回位, 主页位)).toContain('<ChevronLeft')
   })
 
   it('更多按钮仍在最左，个人信息按钮移入右区靠右，浮层按左对齐展开', () => {
@@ -191,6 +193,162 @@ describe('要求2 顶部导航：只留图标，不留文字标签', () => {
     expect(模板).toMatch(
       /class="yonghu-xuanxiang[\s\S]{0,400}?:aria-label="huoQuFanYi\('caidan', 'zhangHaoSheZhi'\)"/,
     )
+  })
+})
+
+const 图标导入 = /import\s*\{([^}]*)\}\s*from\s*'@lucide\/vue'/.exec(菜单源)?.[1] ?? ''
+const 图标名集 = new Set(
+  图标导入
+    .split(',')
+    .map((名) => 名.trim())
+    .filter(Boolean),
+)
+
+describe('U7 顶部菜单图标统一为 Lucide', () => {
+  it('逐图标从 @lucide/vue 导入，顶栏与下拉不再有手写内联 SVG', () => {
+    expect(图标名集.size, '缺 @lucide/vue 逐图标导入').toBeGreaterThanOrEqual(15)
+    for (const 名 of [
+      'Menu',
+      'ChevronLeft',
+      'ChevronRight',
+      'House',
+      'Sparkles',
+      'MessageSquareWarning',
+      'Volume2',
+      'Bell',
+      'Moon',
+      'FileText',
+      'ShieldCheck',
+      'LogOut',
+      'Settings',
+      'Trophy',
+      'Users',
+      'ChevronDown',
+    ]) {
+      expect(图标名集.has(名), `缺图标导入 ${名}`).toBe(true)
+    }
+    expect(模板).not.toContain('<svg')
+    expect(模板).not.toContain('<path')
+    expect(模板).not.toMatch(/M\d+(?:\.\d+)?\s+\d+/)
+    for (const 相对 of ['components/表单/日夜切换.vue', 'components/天气图标.vue']) {
+      const 源 = readFileSync(resolve(源码根, 相对), 'utf8')
+      const 子模板 = /<template>([\s\S]*)<\/template>/.exec(源)?.[1] ?? ''
+      expect(子模板, `${相对} 仍有手写内联 SVG`).not.toContain('<svg')
+      expect(子模板, `${相对} 仍有手写路径`).not.toContain('<path')
+    }
+  })
+
+  it('日夜切换与天气图标纳入 Lucide 与令牌体系，减少动效走统一入口', async () => {
+    const 日夜源 = readFileSync(resolve(源码根, 'components/表单/日夜切换.vue'), 'utf8')
+    const 天气源 = readFileSync(resolve(源码根, 'components/天气图标.vue'), 'utf8')
+    expect(日夜源).toContain("from '@lucide/vue'")
+    expect(日夜源).toContain("from '@/utils/动效偏好'")
+    expect(日夜源).toContain('jianShaoDongXiaoGuo()')
+    expect(天气源).toContain("from '@lucide/vue'")
+    expect(天气源).toContain('CloudRain')
+    expect(天气源).toContain('CloudSun')
+    const 日夜样式 = 取样式块(日夜源)
+    expect(日夜样式).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    expect(日夜样式).not.toMatch(/rgba?\(/)
+    expect(日夜样式).toContain('@media (prefers-reduced-motion: reduce)')
+    const 日夜壳 = mount(日夜切换, { props: { anSe: false, biaoQian: '切换深色模式' } })
+    try {
+      expect(日夜壳.find('.theme-switch').exists()).toBe(true)
+      expect(日夜壳.find('.theme-switch__container').exists()).toBe(true)
+      expect(日夜壳.find('.theme-switch__checkbox').attributes('role')).toBe('switch')
+      expect(日夜壳.find('.theme-switch__thumb svg.lucide-sun').exists()).toBe(true)
+      await 日夜壳.setProps({ anSe: true })
+      expect(日夜壳.find('.theme-switch__thumb svg.lucide-moon').exists()).toBe(true)
+    } finally {
+      日夜壳.unmount()
+    }
+    const 晴壳 = mount(天气图标, { props: { yuShui: false } })
+    try {
+      expect(晴壳.find('svg.lucide-cloud-sun').exists()).toBe(true)
+    } finally {
+      晴壳.unmount()
+    }
+    const 雨壳 = mount(天气图标, { props: { yuShui: true } })
+    try {
+      expect(雨壳.find('svg.lucide-cloud-rain').exists()).toBe(true)
+    } finally {
+      雨壳.unmount()
+    }
+    const 原 = window.matchMedia
+    window.matchMedia = ((查询: string) => ({
+      matches: 查询.includes('prefers-reduced-motion'),
+      media: 查询,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      onchange: null,
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+    try {
+      const 减动壳 = mount(日夜切换, { props: { anSe: false } })
+      try {
+        expect(减动壳.find('.theme-switch').classes()).toContain('riye-jian-dong')
+      } finally {
+        减动壳.unmount()
+      }
+    } finally {
+      window.matchMedia = 原
+    }
+  })
+
+  it('所有 Lucide 图标统一 size=18、stroke-width=1.8、颜色 currentColor', () => {
+    const 标签们 = [...模板.matchAll(/<([A-Z][A-Za-z0-9]*)\b[^>]*\/?>/g)].filter((匹) =>
+      图标名集.has(匹[1]),
+    )
+    expect(标签们.length, '模板里没有渲染 Lucide 图标').toBeGreaterThanOrEqual(15)
+    for (const 匹 of 标签们) {
+      const 标签 = 匹[0]
+      expect(标签, `${匹[1]} 缺 size=18`).toContain(':size="18"')
+      expect(标签, `${匹[1]} 缺 stroke-width=1.8`).toContain(':stroke-width="1.8"')
+      expect(标签, `${匹[1]} 缺 currentColor`).toMatch(/(?:stroke|color)="currentColor"/)
+    }
+  })
+
+  it('顶栏图标按钮收敛为一套令牌驱动的尺寸/圆角/hover/active/focus/阴影', () => {
+    const 共用起 = 样式.indexOf('.qita-xuanxiang,')
+    expect(共用起, '缺顶栏按钮共用样式块').toBeGreaterThan(-1)
+    const 共用块 = 样式.slice(共用起, 样式.indexOf('}', 共用起) + 1)
+    for (const 选择器 of [
+      '.qita-xuanxiang',
+      '.fanhui-anniu',
+      '.zhuye-anniu',
+      '.chexiao-anniu',
+      '.fankui-anniu',
+      '.yushui-anniu',
+      '.shengyin-anniu',
+      '.tongzhi-anniu',
+    ]) {
+      expect(共用块, `共用按钮块缺 ${选择器}`).toContain(选择器)
+    }
+    expect(共用块).toContain('width: var(--daohanglan-anniu-chi);')
+    expect(共用块).toContain('height: var(--daohanglan-anniu-chi);')
+    expect(共用块).toContain('border-radius: var(--yuanjiao-xiao);')
+    expect(共用块).toContain('border: none;')
+    expect(共用块).toContain('background: transparent;')
+    expect(共用块).toContain('box-shadow: var(--yinying-1);')
+    expect(样式).toMatch(/\.qita-xuanxiang:hover,[\s\S]{0,500}background:\s*var\(--daohanglan-hover\);/)
+    expect(样式).toMatch(
+      /\.qita-xuanxiang:active,[\s\S]{0,500}background:\s*var\(--daohanglan-zhongbeijing\);/,
+    )
+    expect(样式).toMatch(
+      /\.qita-xuanxiang:focus-visible,[\s\S]{0,600}outline:\s*var\(--jujiao-huan-kuan-du\) solid var\(--jujiao-huan-yanse\);/,
+    )
+  })
+
+  it('四端视口：桌面/平板/横屏手机/竖屏手机断点、安全区与可收缩约束齐全', () => {
+    expect(样式).toContain('@media (max-width: 767px)')
+    expect(样式).toContain('@media (max-width: 440px)')
+    expect(样式).toContain('padding-top: var(--anquan-quyu-shang)')
+    expect(样式).toContain('var(--daohanglan-gao-du-zhai)')
+    expect(声明值(样式, '.caidan-neirong', 'max-width')).toEqual(['1200px'])
+    expect(声明值(样式, '.caidan-zuo', 'min-width')).toEqual(['0'])
+    expect(声明值(样式, '.caidan-you', 'min-width')).toEqual(['0'])
   })
 })
 

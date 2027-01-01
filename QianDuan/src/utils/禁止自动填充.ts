@@ -13,12 +13,30 @@ const 免加固类型 = new Set([
 
 const 加固标记 = 'jinZhiZiDongTianChong'
 
+const 认证自动填充值 = new Set([
+  'username',
+  'current-password',
+  'new-password',
+  'one-time-code',
+  'tel',
+])
+
+function 是认证字段(元素: HTMLInputElement | HTMLTextAreaElement): boolean {
+  if (元素 instanceof HTMLInputElement && 元素.type.toLowerCase() === 'password') return true
+  const 自动完成 = (元素.getAttribute('autocomplete') ?? '').trim().toLowerCase()
+  if (认证自动填充值.has(自动完成)) return true
+  const 表单 = 元素.closest('form')
+  if (!表单) return false
+  return 表单.querySelector('input[type="password"]') !== null
+}
+
 export function 加固文本输入(元素: HTMLInputElement | HTMLTextAreaElement): void {
   if (元素.dataset[加固标记] === 'true') return
   const 类型 = 元素 instanceof HTMLInputElement ? 元素.type.toLowerCase() : 'textarea'
   if (免加固类型.has(类型)) return
+  if (是认证字段(元素)) return
   元素.dataset[加固标记] = 'true'
-  元素.setAttribute('autocomplete', 类型 === 'password' ? 'new-password' : 'off')
+  元素.setAttribute('autocomplete', 'off')
   元素.setAttribute('autocorrect', 'off')
   元素.setAttribute('autocapitalize', 'off')
   元素.setAttribute('spellcheck', 'false')

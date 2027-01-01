@@ -8,6 +8,7 @@ export type TongZhiLeiXing =
   | 'zhangHaoAnQuan'
   | 'fanKuiJieGuo'
   | 'qunYaoQing'
+  | 'qunRuQunTongZhi'
   | 'qunTiJi'
   | 'qunGongGao'
   | 'qunShenQing'

@@ -146,6 +146,7 @@ const luYou: RouteRecordRaw[] = [
         component: jiaZaiTiaoZhanZhuYe,
         meta: {
           xuYaoDengLu: true,
+          buBoQuanJuGuoDu: true,
           yuJiaZai: {
             renWu: [
               async (to) => {

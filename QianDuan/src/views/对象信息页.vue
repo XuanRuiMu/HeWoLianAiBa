@@ -42,7 +42,7 @@
               />
             </div>
             <div class="zi-liao-mingcheng-qu">
-              <p class="zi-liao-mingcheng">{{ 资料.ming_zi || huoQuFanYi('ziLiao', 'yongHuJiaoSe') }}</p>
+              <p class="zi-liao-mingcheng">{{ xianShiMing || huoQuFanYi('ziLiao', 'yongHuJiaoSe') }}</p>
               <div class="zi-liao-biaoqian-hang">
                 <span class="zi-liao-leixing">
                   {{ 资料.lei_xing === 'ai' ? huoQuFanYi('ziLiao', 'aiJiaoSe') : huoQuFanYi('ziLiao', 'yongHuJiaoSe') }}
@@ -273,7 +273,8 @@ const yiJiaZai = ref(false)
 const gengDuoZhanKai = ref(false)
 const caoZuoTiShi = ref('')
 
-const touXiangShouZi = computed(() => (资料.value?.ming_zi || '').slice(0, 1) || '?')
+const xianShiMing = computed(() => 资料.value?.wei_xin_ming || 资料.value?.ming_zi || '')
+const touXiangShouZi = computed(() => xianShiMing.value.slice(0, 1) || '?')
 
 const jiBenXinXi = computed(() => {
   const d = 资料.value
@@ -303,7 +304,7 @@ const gengDuoXiang = computed(() => {
   return [
     { jian: 'wai_mao', biaoQian: huoQuFanYi('ziLiao', 'waiMao'), zhi: g.wai_mao || zanWu },
     { jian: 'xing_ge', biaoQian: huoQuFanYi('ziLiao', 'xingGe'), zhi: g.xing_ge || zanWu },
-    { jian: 'ai_hao', biaoQian: huoQuFanYi('ziLiao', 'aiHao'), zhi: g.xi_hao.length ? g.xi_hao.join('、') : zanWu },
+    { jian: 'ai_hao', biaoQian: huoQuFanYi('ziLiao', 'aiHao'), zhi: g.xi_hao?.length ? g.xi_hao.join('、') : zanWu },
     { jian: 'jia_ting_bei_jing', biaoQian: huoQuFanYi('ziLiao', 'jiaTingBeiJing'), zhi: g.jia_ting_bei_jing || zanWu },
     { jian: 'qing_gan_jing_li', biaoQian: huoQuFanYi('ziLiao', 'qingGanJingLi'), zhi: g.qing_gan_jing_li || zanWu },
     { jian: 'yan_yu_feng_ge', biaoQian: huoQuFanYi('ziLiao', 'yanYuFengGe'), zhi: g.yan_yu_feng_ge || zanWu },

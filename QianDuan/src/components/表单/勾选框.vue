@@ -30,7 +30,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { CheckboxIndicator, CheckboxRoot } from '@animate-ui/vue/primitives/reka-ui'
 import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 
@@ -38,7 +38,7 @@ const 模型值 = defineModel<boolean>('模型值', { default: false })
 
 const props = withDefaults(
   defineProps<{
-    档?: 'lan' | 'fen' | 'auto'
+    档?: 'lan' | 'fen'
     文案?: string
     不确定?: boolean
     标识?: string
@@ -46,7 +46,7 @@ const props = withDefaults(
     标签?: string
   }>(),
   {
-    档: 'auto',
+    档: 'lan',
     文案: '',
     不确定: false,
     标识: '',
@@ -80,18 +80,7 @@ const gouHuaGuoDu = computed(() =>
     : { duration: 0.5, delay: 0, ease: [0, 0, 0.58, 1] as [number, number, number, number] },
 )
 
-const gouXuanCiShu = ref(模型值.value ? 1 : 0)
-
-watch(模型值, (xinZhi, jiuZhi) => {
-  if (!jiuZhi && xinZhi) gouXuanCiShu.value += 1
-})
-
-const dang = computed(() => {
-  if (props.档 !== 'auto') return props.档
-  return gouXuanCiShu.value % 2 === 0 ? 'fen' : 'lan'
-})
-
-const dangLei = computed(() => 'gou-xuan-kuang--' + dang.value)
+const dangLei = computed(() => 'gou-xuan-kuang--' + props.档)
 
 const neiBuZhi = computed<boolean | 'indeterminate'>(() => (props.不确定 ? 'indeterminate' : 模型值.value))
 

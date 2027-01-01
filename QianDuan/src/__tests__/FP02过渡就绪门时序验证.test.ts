@@ -2,6 +2,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import type { RouteLocationNormalized } from 'vue-router'
 import {
   GuoDuDanChuHaoMiao,
+  GuoDuDanChuShouWeiHaoMiao,
   GuoDuPuMoHaoMiao,
   guoDuZhuangTai,
   kaiShiLuYouYuQu,
@@ -47,9 +48,14 @@ async function 跑一轮(次序: number, 项: { 名: string; 预取耗时: numbe
     放行 = jieJue
   })
   const peiZhi: YuJiaZaiPeiZhi = { renWu: [() => 任务] }
-  const 运行 = kaiShiLuYouYuQu(peiZhi, 假路由(项.名))
+  let 已放行 = false
+  const 运行 = kaiShiLuYouYuQu(peiZhi, 假路由(项.名)).then(() => {
+    已放行 = true
+  })
 
   expect(guoDuZhuangTai.value.jieDuan, '导航一开始就必须铺墨，不许竞速跳过').toBe('puMo')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(已放行, '点击当帧即放行导航，预取只做预热').toBe(true)
   const banBen = guoDuZhuangTai.value.banBen
 
   await vi.advanceTimersByTimeAsync(项.预取耗时)
@@ -111,8 +117,8 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('FP-02 就绪门时序：连续五次切换都按「点击铺墨 → 预取 → 放行 → 就绪 → 淡出」', () => {
-  it('五轮里预取都不等盖严，淡出晚于预取完成与就绪上报且无停留，就绪早于 520ms 时冻结半截墨迹', async () => {
+describe('FP-02 就绪门时序：连续五次切换都按「点击铺墨并放行 → 预取预热 → 就绪 → 淡出」', () => {
+  it('五轮里点击当帧即放行，预取都不等盖严，淡出晚于预取完成与就绪上报且无停留，就绪早于 520ms 时冻结半截墨迹', async () => {
     for (let 次序 = 0; 次序 < 轮次.length; 次序++) {
       await 跑一轮(次序 + 1, 轮次[次序])
     }
@@ -152,6 +158,30 @@ describe('FP-02 就绪门时序：连续五次切换都按「点击铺墨 → �
     await vi.advanceTimersByTimeAsync(1)
     expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
     expect(guoDuZhuangTai.value.danChuShiChang).toBe(GuoDuDanChuHaoMiao)
+  })
+
+  it('预取挂起不阻塞放行与就绪：100ms 就绪即冻结半截墨迹淡出，不等 2.5s 预取上限', async () => {
+    let 挂死!: (zhi: unknown) => void
+    const 任务 = new Promise((jieJue) => {
+      挂死 = jieJue
+    })
+    let 已放行 = false
+    const 运行 = kaiShiLuYouYuQu({ renWu: [() => 任务] }, 假路由('guoWangZhanJi')).then(() => {
+      已放行 = true
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(已放行, '预取挂死不许卡住放行').toBe(true)
+    const banBen = guoDuZhuangTai.value.banBen
+    await vi.advanceTimersByTimeAsync(100)
+    shangBaoJiuXu(banBen)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('danChu')
+    expect(guoDuZhuangTai.value.danChuJinDu).toBeCloseTo(100 / GuoDuPuMoHaoMiao, 2)
+    expect(取呼吸相位(), '半截墨迹淡出不进入呼吸').toBe(-1)
+    await vi.advanceTimersByTimeAsync(GuoDuDanChuHaoMiao + GuoDuDanChuShouWeiHaoMiao)
+    expect(guoDuZhuangTai.value.jieDuan).toBe('guanBi')
+    挂死('wan')
+    await 运行
   })
 
   it('同路径二次导航（to.path === from.path 之外的差异）不叠加两套状态机', async () => {

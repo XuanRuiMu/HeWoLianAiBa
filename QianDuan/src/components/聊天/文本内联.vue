@@ -1,27 +1,12 @@
 <template>
-  <span ref="neiLianYuanSu" class="wenben-neilian">
-    <span ref="jiXianTanZhen" class="wenben-neilian-jixian" aria-hidden="true" />
-    <template v-for="(pian, xiaBiao) in pianDuanLieBiao" :key="xiaBiao">
-      <span
-        v-if="pian.leiXing === 'weiXinBiaoQing'"
-        class="wenben-neilian-biaoqing-kuai"
-        :style="表情框样式"
-      >
-        <img
-          class="wenben-neilian-biaoqing"
-          :src="weiXinXiaoBiaoQingURL(pian.neiRong) || ''"
-          :alt="pian.neiRong"
-          :title="pian.neiRong"
-          loading="lazy"
-          decoding="async"
-          :style="tuPianYangShi[xiaBiao]"
-          @load="gengXinKeJianHeJi"
-        />
-      </span>
-      <span v-else class="wenben-neilian-wenzi" :style="wenZiYangShi[xiaBiao]">{{ pian.neiRong }}</span>
-    </template>
-  </span>
+  <span ref="neiLianYuanSu" class="wenben-neilian"><span class="wenben-neilian-jixian" aria-hidden="true" /><template v-for="(pian, xiaBiao) in pianDuanLieBiao" :key="xiaBiao"><span v-if="pian.leiXing === 'weiXinBiaoQing'" class="wenben-neilian-biaoqing-kuai" :style="表情框样式"><img class="wenben-neilian-biaoqing" :src="weiXinXiaoBiaoQingURL(pian.neiRong) || ''" :alt="pian.neiRong" :title="pian.neiRong" loading="lazy" decoding="async" :style="tuPianYangShi[xiaBiao]" @load="gengXinKeJianHeJi" /></span><span v-else class="wenben-neilian-wenzi" :style="wenZiYangShi[xiaBiao]">{{ pian.neiRong }}</span></template></span>
 </template>
+
+<script lang="ts">
+export function 计算字体上升(首行高: number, 字体上: number, 字体下: number, 垂直偏移: number): number {
+  return (首行高 + 字体上 - 字体下) / 2 + 垂直偏移
+}
+</script>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -34,13 +19,21 @@ const props = defineProps<{
   neiRong: string
 }>()
 
-const pianDuanLieBiao = computed(() => qieFenWenBenWeiXinBiaoQing(props.neiRong))
+const 前导空行 = /^(?:[^\S\r\n]*(?:\r\n|\r|\n))+/
+
+const pianDuanLieBiao = computed(() => {
+  const 片段们 = qieFenWenBenWeiXinBiaoQing(props.neiRong)
+  const 首段 = 片段们[0]
+  if (首段?.leiXing === 'wenZi' && 前导空行.test(首段.neiRong)) {
+    片段们[0] = { ...首段, neiRong: 首段.neiRong.replace(前导空行, '') }
+  }
+  return 片段们
+})
 const 文字片段序号 = computed(() => 片段元素序号表(pianDuanLieBiao.value, 'wenZi'))
 const 表情片段序号 = computed(() => 片段元素序号表(pianDuanLieBiao.value, 'weiXinBiaoQing'))
 const neiLianYuanSu = ref<HTMLElement | null>(null)
 const wenZiYangShi = reactive<Record<number, Record<string, string>>>({})
 const tuPianYangShi = reactive<Record<number, Record<string, string>>>({})
-const jiXianTanZhen = ref<HTMLElement | null>(null)
 const 表情框样式 = ref<Record<string, string> | undefined>(undefined)
 let 字体框高 = 0
 let 字体上升 = 0
@@ -67,14 +60,14 @@ function 设置文字样式(
   元素: HTMLElement,
   序号: number,
   上下文: CanvasRenderingContext2D,
-): { 可见高: number; 垂直偏移: number } {
+): { 可见高: number; 垂直偏移: number; 字体上: number; 字体下: number } {
   const 文本 = 元素.textContent ?? ''
-  if (!文本) return { 可见高: 0, 垂直偏移: 0 }
+  if (!文本) return { 可见高: 0, 垂直偏移: 0, 字体上: 0, 字体下: 0 }
   const 样式 = getComputedStyle(元素)
   上下文.font = `${样式.fontStyle} ${样式.fontWeight} ${样式.fontSize} ${样式.fontFamily}`
   const 度量 = 上下文.measureText(文本)
   if (typeof 度量.actualBoundingBoxAscent !== 'number' || typeof 度量.actualBoundingBoxDescent !== 'number') {
-    return { 可见高: 0, 垂直偏移: 0 }
+    return { 可见高: 0, 垂直偏移: 0, 字体上: 0, 字体下: 0 }
   }
   const 几何 = 计算文字可见几何({
     行高: parseFloat(样式.lineHeight),
@@ -84,10 +77,15 @@ function 设置文字样式(
     笔画下: 度量.actualBoundingBoxDescent,
   })
   wenZiYangShi[序号] = Math.abs(几何.垂直偏移) > 0.05 ? { position: 'relative', top: `${几何.垂直偏移}px` } : {}
-  return { 可见高: 几何.可见高度, 垂直偏移: 几何.垂直偏移 }
+  return {
+    可见高: 几何.可见高度,
+    垂直偏移: 几何.垂直偏移,
+    字体上: typeof 度量.fontBoundingBoxAscent === 'number' ? 度量.fontBoundingBoxAscent : 0,
+    字体下: typeof 度量.fontBoundingBoxDescent === 'number' ? 度量.fontBoundingBoxDescent : 0,
+  }
 }
 
-function 量测字体框(元素: HTMLElement, 垂直偏移: number): void {
+function 量测字体框(元素: HTMLElement, 字体上: number, 字体下: number, 垂直偏移: number): void {
   if (字体框高 > 0) return
   const 范围 = document.createRange()
   范围.selectNodeContents(元素)
@@ -95,8 +93,7 @@ function 量测字体框(元素: HTMLElement, 垂直偏移: number): void {
   const 首行 = 矩形们[0]
   if (!首行 || 首行.height <= 0) return
   字体框高 = 首行.height
-  const 探针 = jiXianTanZhen.value?.getBoundingClientRect()
-  if (探针) 字体上升 = 探针.top - 首行.top + 垂直偏移
+  字体上升 = 字体上 > 0 ? 计算字体上升(首行.height, 字体上, 字体下, 垂直偏移) : 0
 }
 
 function 量测文字(): number {
@@ -113,7 +110,7 @@ function 量测文字(): number {
       return
     }
     const 度量 = 设置文字样式(元素, 序号, 上下文)
-    量测字体框(元素, 度量.垂直偏移)
+    量测字体框(元素, 度量.字体上, 度量.字体下, 度量.垂直偏移)
     共同可见高 = Math.max(共同可见高, 度量.可见高)
   })
   return 共同可见高
@@ -205,10 +202,10 @@ onBeforeUnmount(() => {
 }
 
 .wenben-neilian-jixian {
-  display: inline-block;
+  position: absolute;
   width: 0;
   height: 0;
-  vertical-align: baseline;
+  overflow: hidden;
 }
 
 .wenben-neilian-wenzi {

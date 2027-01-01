@@ -19,7 +19,7 @@
           </div>
           <div class="ziliaoka-mingcheng-qu">
             <p class="ziliaoka-mingcheng">{{ mingPian.ni_cheng || mingPian.yong_hu_ming || huoQuFanYi('haoYou', 'weiMingMing') }}</p>
-            <p class="ziliaoka-uid">UID：{{ mingPian.id.slice(0, 8) }}</p>
+            <p class="ziliaoka-uid">{{ huoQuFanYi('ziLiao', 'bianHao') }}：{{ mingPian.bian_hao }}</p>
           </div>
         </div>
         <p v-if="mingPian.qian_ming" class="ziliaoka-qianming">{{ mingPian.qian_ming }}</p>

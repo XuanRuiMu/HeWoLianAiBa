@@ -540,6 +540,8 @@
   --xiaoxi-chehui-lianjie-wenben: #576B95;
   --xiaoxi-fasong-zhong-liang-du: 0.6;
   --liaotian-beijing: #ededed;
+  --liaotian-shuru-beijing: #FFFFFF;
+  --liaotian-fasong-beijing: #07C160;
   
   --gundong-tiao-beijing: rgba(50, 82, 232, 0.86);
   --gundong-tiao-hover: rgba(222, 93, 130, 0.92);
@@ -806,6 +808,8 @@
   --xiaoxi-chehui-lianjie-wenben: #7D90A9;
   --xiaoxi-fasong-zhong-liang-du: 0.55;
   --liaotian-beijing: #111111;
+  --liaotian-shuru-beijing: #2C2C2E;
+  --liaotian-fasong-beijing: #34C759;
   
   --gundong-tiao-beijing: rgba(118, 176, 255, 0.88);
   --gundong-tiao-hover: rgba(242, 108, 167, 0.92);

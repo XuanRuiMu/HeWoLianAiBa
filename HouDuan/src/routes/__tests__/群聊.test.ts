@@ -26,6 +26,7 @@ interface 库状态 {
   群AI设置: Hang[]
   群AI调用计数: Hang[]
   群面对面口令: Hang[]
+  社交隐私设置: Hang[]
   通知: Hang[]
   通知偏好: Hang[]
   媒体文件: Hang[]
@@ -35,9 +36,9 @@ interface 库状态 {
 function 初始库(): 库状态 {
   return {
     用户: [
-      { ID: 甲, 用户名: 'jia', 昵称: '甲甲', 头像: '/api/媒体/jia' },
-      { ID: 乙, 用户名: 'yi', 昵称: '乙乙', 头像: '/api/媒体/yi' },
-      { ID: 丙, 用户名: 'bing', 昵称: '丙丙', 头像: '/api/媒体/bing' },
+      { ID: 甲, 用户名: 'jia', 昵称: '甲甲', 头像: '/api/媒体/jia', 公开编号: 'YHAAAAAAAAAAAAAAAA' },
+      { ID: 乙, 用户名: 'yi', 昵称: '乙乙', 头像: '/api/媒体/yi', 公开编号: 'YHBBBBBBBBBBBBBBBB' },
+      { ID: 丙, 用户名: 'bing', 昵称: '丙丙', 头像: '/api/媒体/bing', 公开编号: 'YHCCCCCCCCCCCCCCCC' },
     ],
     角色: [
       {
@@ -58,6 +59,7 @@ function 初始库(): 库状态 {
         家庭背景: '普通家庭',
         情感经历: '无',
         对局模式: 'putong',
+        公开编号: 'JSAAAAAAAAAAAAAAAA',
         删除时间: null,
       },
       {
@@ -78,6 +80,7 @@ function 初始库(): 库状态 {
         家庭背景: '普通家庭',
         情感经历: '无',
         对局模式: 'putong',
+        公开编号: 'JSBBBBBBBBBBBBBBBB',
         删除时间: null,
       },
       {
@@ -98,6 +101,7 @@ function 初始库(): 库状态 {
         家庭背景: '',
         情感经历: '',
         对局模式: 'tiaozhan',
+        公开编号: 'JSCCCCCCCCCCCCCCCC',
         删除时间: null,
       },
     ],
@@ -113,6 +117,7 @@ function 初始库(): 库状态 {
     群AI设置: [],
     群AI调用计数: [],
     群面对面口令: [],
+    社交隐私设置: [],
     通知: [],
     通知偏好: [],
     媒体文件: [],
@@ -146,7 +151,15 @@ const 封禁桩 = vi.hoisted(() => ({
   chaXunZhangHaoFengJin: vi.fn(async () => ({ beiFengJin: false, jiBie: 'zheng_chang', weiGuiCiShu: 0 })),
   jiLuZhangHaoWeiGui: vi.fn(async () => undefined),
 }))
-const 可见性桩 = vi.hoisted(() => ({ cunZaiLaHeiGuanXi: vi.fn(async () => false) }))
+const 可见性桩 = vi.hoisted(() => ({
+  cunZaiLaHeiGuanXi: vi.fn(async () => false),
+  duQuSheJiaoYinSi: vi.fn(async () => ({
+    keBeiSouSuo: true,
+    jiaHaoYouFangShi: 'yan_zheng_xiao_xi',
+    yanZhengWenTi: '',
+    yanZhengDaAn: '',
+  })),
+}))
 
 function 放行(_qingQiu: unknown, _xiangYing: unknown, xiaYiBu: () => void): void {
   xiaYiBu()
@@ -257,9 +270,13 @@ function 群消息出参行(消息: Hang): Hang {
     用户名: 用户?.用户名 ?? null,
     昵称: 用户?.昵称 ?? null,
     用户头像: 用户?.头像 ?? null,
+    用户公开编号: 用户?.公开编号 ?? null,
     名字: 角色?.名字 ?? null,
     微信昵称: 角色?.微信昵称 ?? null,
     角色头像: 角色?.头像 ?? null,
+    角色公开编号: 角色?.公开编号 ?? null,
+    提及用户公开编号: (Array.isArray(消息.提及用户IDs) ? 消息.提及用户IDs : []).map((id: string) => 用户行(id)?.公开编号 ?? null),
+    提及角色公开编号: (Array.isArray(消息.提及角色IDs) ? 消息.提及角色IDs : []).map((id: string) => 角色行(id)?.公开编号 ?? null),
     群昵称: 发送者成员?.群昵称 ?? '',
     发送者角色: 发送者成员?.角色 ?? '',
     撤回者角色: 撤回者成员?.角色 ?? null,
@@ -378,7 +395,7 @@ function 处理查询(sql: unknown, p: unknown[] = []): { rows: Hang[]; rowCount
       .map((m) => ({ 用户ID: m.用户ID }))
     return { rows: 行, rowCount: 行.length }
   }
-  if (文.startsWith('SELECT m.*, u."用户名", u."昵称", u."头像" AS "用户头像", r."名字", r."微信昵称", r."头像" AS "角色头像", r."性别", r."MBTI", r."是否渣型", r."对局模式"')) {
+  if (文.startsWith('SELECT m.*, u."昵称", u."头像" AS "用户头像", u."公开编号" AS "用户公开编号", r."名字", r."微信昵称", r."头像" AS "角色头像", r."公开编号" AS "角色公开编号", r."用户ID" AS "角色用户ID", r."性别", r."MBTI", r."是否渣型", r."对局模式"')) {
     const 行 = 库.群成员
       .filter((m) => m.群ID === p[0] && m.状态 === '在群')
       .sort((a, b) => {
@@ -390,12 +407,14 @@ function 处理查询(sql: unknown, p: unknown[] = []): { rows: Hang[]; rowCount
         const r = m.角色ID ? 角色行(m.角色ID) : undefined
         return {
           ...m,
-          用户名: u?.用户名 ?? null,
           昵称: u?.昵称 ?? null,
           用户头像: u?.头像 ?? null,
+          用户公开编号: u?.公开编号 ?? null,
           名字: r?.名字 ?? null,
           微信昵称: r?.微信昵称 ?? null,
           角色头像: r?.头像 ?? null,
+          角色公开编号: r?.公开编号 ?? null,
+          角色用户ID: r?.用户ID ?? null,
           性别: r?.性别 ?? null,
           MBTI: r?.MBTI ?? null,
           是否渣型: r?.是否渣型 ?? null,
@@ -416,7 +435,7 @@ function 处理查询(sql: unknown, p: unknown[] = []): { rows: Hang[]; rowCount
       })
     return { rows: 行, rowCount: 行.length }
   }
-  if (文.startsWith('SELECT m."角色ID", m."角色归属用户ID", r."名字", r."微信昵称", r."头像", COALESCE(s."主动发言", FALSE) AS "主动发言"')) {
+  if (文.startsWith('SELECT m."角色ID", m."角色归属用户ID", r."名字", r."微信昵称", r."头像", r."公开编号" AS "角色公开编号", COALESCE(s."主动发言", FALSE) AS "主动发言"')) {
     const 行 = 库.群成员
       .filter((m) => m.群ID === p[0] && m.成员类型 === '角色' && m.状态 === '在群')
       .map((m) => {
@@ -428,6 +447,7 @@ function 处理查询(sql: unknown, p: unknown[] = []): { rows: Hang[]; rowCount
           名字: r?.名字 ?? null,
           微信昵称: r?.微信昵称 ?? null,
           头像: r?.头像 ?? null,
+          角色公开编号: r?.公开编号 ?? null,
           主动发言: s?.主动发言 === true,
         }
       })
@@ -1024,9 +1044,28 @@ function 处理查询(sql: unknown, p: unknown[] = []): { rows: Hang[]; rowCount
     const 行 = 角色行(String(p[0]))
     return { rows: 行 ? [行] : [], rowCount: 行 ? 1 : 0 }
   }
-  if (文.startsWith('SELECT "ID", "名字", "微信昵称", "头像", "性别", "MBTI", "预设类型", "是否渣型", "背景故事"')) {
+  if (文.startsWith('SELECT r."ID", r."名字", r."微信昵称", r."头像", r."公开编号", r."用户ID" AS "角色用户ID", c."签名", c."签名公开"')) {
     const 行 = 角色行(String(p[0]))
-    return { rows: 行 ? [行] : [], rowCount: 行 ? 1 : 0 }
+    return {
+      rows: 行 ? [{ ...行, 角色用户ID: 行.用户ID, 签名: null, 签名公开: null }] : [],
+      rowCount: 行 ? 1 : 0,
+    }
+  }
+  if (文.startsWith('SELECT "ID" FROM "角色" WHERE "公开编号" = $1 LIMIT 1')) {
+    const 行 = 库.角色.find((r) => r.公开编号 === String(p[0]))
+    return { rows: 行 ? [{ ID: 行.ID }] : [], rowCount: 行 ? 1 : 0 }
+  }
+  if (文.startsWith('SELECT "公开编号" FROM "角色" WHERE "ID" = $1 LIMIT 1')) {
+    const 行 = 角色行(String(p[0]))
+    return { rows: 行 ? [{ 公开编号: 行.公开编号 }] : [], rowCount: 行 ? 1 : 0 }
+  }
+  if (文.startsWith('SELECT "ID" FROM "用户" WHERE "公开编号" = $1 LIMIT 1')) {
+    const 行 = 库.用户.find((u) => u.公开编号 === String(p[0]))
+    return { rows: 行 ? [{ ID: 行.ID }] : [], rowCount: 行 ? 1 : 0 }
+  }
+  if (文.startsWith('SELECT "公开编号" FROM "用户" WHERE "ID" = $1 LIMIT 1')) {
+    const 行 = 用户行(String(p[0]))
+    return { rows: 行 ? [{ 公开编号: 行.公开编号 }] : [], rowCount: 行 ? 1 : 0 }
   }
   if (文.startsWith('SELECT "名字", "微信昵称" FROM "角色" WHERE "ID" = $1 LIMIT 1')) {
     const 行 = 角色行(String(p[0]))
@@ -1097,6 +1136,35 @@ function 处理查询(sql: unknown, p: unknown[] = []): { rows: Hang[]; rowCount
     const 前 = 库.群黑名单.length
     库.群黑名单 = 库.群黑名单.filter((h) => !(h.群ID === p[0] && h.用户ID === p[1]))
     return { rows: [], rowCount: 前 - 库.群黑名单.length }
+  }
+  if (文.startsWith('SELECT "ID", "邀请人ID" FROM "群加入申请" WHERE "群ID" = $1 AND "申请者ID" = $2 AND "申请类型" = \'用户\' AND "邀请人ID" IS NOT NULL AND "状态" = \'pending\' LIMIT 1')) {
+    const 行 = 库.群加入申请.find((a) => a.群ID === p[0] && a.申请者ID === p[1] && a.申请类型 === '用户' && a.邀请人ID && a.状态 === 'pending')
+    return { rows: 行 ? [{ ID: 行.ID, 邀请人ID: 行.邀请人ID }] : [], rowCount: 行 ? 1 : 0 }
+  }
+  if (文.startsWith('SELECT "ID", "邀请人ID" FROM "群加入申请" WHERE "群ID" = $1 AND "申请者ID" = $2 AND "申请类型" = \'用户\' AND "状态" = \'pending\' LIMIT 1')) {
+    const 行 = 库.群加入申请.find((a) => a.群ID === p[0] && a.申请者ID === p[1] && a.申请类型 === '用户' && a.状态 === 'pending')
+    return { rows: 行 ? [{ ID: 行.ID, 邀请人ID: 行.邀请人ID ?? null }] : [], rowCount: 行 ? 1 : 0 }
+  }
+  if (文.startsWith('SELECT "邀请人ID", "申请类型" FROM "群加入申请" WHERE "ID" = $1 AND "群ID" = $2 AND "状态" = \'pending\' LIMIT 1')) {
+    const 行 = 库.群加入申请.find((a) => a.ID === p[0] && a.群ID === p[1] && a.状态 === 'pending')
+    return { rows: 行 ? [{ 邀请人ID: 行.邀请人ID ?? null, 申请类型: 行.申请类型 }] : [], rowCount: 行 ? 1 : 0 }
+  }
+  if (文.startsWith('INSERT INTO "群加入申请" ("群ID", "申请者ID", "申请类型", "邀请人ID", "验证消息") VALUES ($1, $2, \'用户\', $3, \'\')')) {
+    const 行: Hang = {
+      ID: 新ID(),
+      群ID: String(p[0]),
+      申请者ID: String(p[1]),
+      申请类型: '用户',
+      角色ID: null,
+      邀请人ID: String(p[2]),
+      验证消息: '',
+      答错次数: 0,
+      状态: 'pending',
+      处理人ID: null,
+      创建时间: new Date().toISOString(),
+    }
+    库.群加入申请.push(行)
+    return { rows: [{ ID: 行.ID }], rowCount: 1 }
   }
   if (文.startsWith('SELECT "ID", "答错次数" FROM "群加入申请" WHERE "群ID" = $1 AND "申请者ID" = $2 AND "申请类型" = \'用户\' AND "状态" = \'pending\' LIMIT 1')) {
     const 行 = 库.群加入申请.find((a) => a.群ID === p[0] && a.申请者ID === p[1] && a.申请类型 === '用户' && a.状态 === 'pending')
@@ -1303,6 +1371,15 @@ beforeEach(() => {
   可见性桩.cunZaiLaHeiGuanXi.mockImplementation(async (a: string, b: string) =>
     库.黑名单.some((h) => (h.用户ID === a && h.被拉黑者ID === b) || (h.用户ID === b && h.被拉黑者ID === a)),
   )
+  可见性桩.duQuSheJiaoYinSi.mockImplementation(async (yongHuId: string) => {
+    const 设置 = 库.社交隐私设置.find((x) => x.用户ID === yongHuId)
+    return {
+      keBeiSouSuo: 设置?.可被搜索 !== false,
+      jiaHaoYouFangShi: String(设置?.加好友方式 || 'yan_zheng_xiao_xi'),
+      yanZhengWenTi: '',
+      yanZhengDaAn: '',
+    }
+  })
   封禁桩.chaXunZhangHaoFengJin.mockImplementation(async () => ({ beiFengJin: false, jiBie: 'zheng_chang', weiGuiCiShu: 0 }))
 })
 
@@ -1320,7 +1397,12 @@ describe('建群与群号', () => {
     expect(在群成员(群.id, 乙)?.角色).toBe('成员')
     expect(在群角色(群.id, 角色甲)?.角色归属用户ID).toBe(甲)
     expect(库.群消息.some((m) => m.群ID === 群.id && m.发送者类型 === '系统')).toBe(true)
-    expect(库.通知.some((n) => n.接收者ID === 乙 && n.类型 === 'qunYaoQing' && n.对象类型 === 'qun')).toBe(true)
+    const 建群通知 = 库.通知.find((n) => n.接收者ID === 乙 && n.类型 === 'qunRuQunTongZhi')
+    expect(建群通知?.对象类型).toBe('qun')
+    expect(建群通知?.目标ID).toBe(群.id)
+    expect(建群通知?.标题).toBe('已加入群聊')
+    expect(建群通知?.内容).toBe('甲甲邀请你加入群聊「周末小分队」')
+    expect(库.通知.some((n) => n.接收者ID === 乙 && n.类型 === 'qunYaoQing')).toBe(false)
   })
 
   it('至少选择1位好友，非好友不能拉入群', async () => {
@@ -1485,23 +1567,133 @@ describe('加群四档验证与审批', () => {
 })
 
 describe('邀请成员与AI进群', () => {
-  it('允许成员邀请好友时直接进群，关闭后普通成员无权限，管理员仍可', async () => {
+  it('邀请好友默认进入待确认并通知被邀请人，被邀请人接受后才入群', async () => {
     const qunId = await 建群()
     库.好友申请.push({ 申请者ID: 乙, 接收者ID: 丙, 状态: 'accepted' })
-    const 直接 = await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
-    expect(直接.status).toBe(200)
-    expect(直接.body.shu_ju.zhi_jie_jia_ru).toContain(丙)
-    expect(在群成员(qunId, 丙)).toBeTruthy()
+    const 邀请 = await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
+    expect(邀请.status).toBe(200)
+    expect(邀请.body.shu_ju.dai_que_ren).toEqual([丙])
+    expect(邀请.body.shu_ju.zhi_jie_jia_ru).not.toContain(丙)
+    expect(在群成员(qunId, 丙)).toBeFalsy()
+    const 待确认申请 = 库.群加入申请.find((a) => a.群ID === qunId && a.申请者ID === 丙 && a.状态 === 'pending')
+    expect(待确认申请?.邀请人ID).toBe(乙)
+    const 邀请通知 = 库.通知.find((n) => n.接收者ID === 丙 && n.类型 === 'qunYaoQing')
+    expect(邀请通知?.目标ID).toBe(qunId)
+    expect(邀请通知?.对象ID).toBe(qunId)
+    expect(邀请通知?.标题).toBe('群聊邀请')
+    expect(邀请通知?.内容).toBe('乙乙邀请你加入群聊「测试群」，请确认是否接受')
 
-    库.群成员 = 库.群成员.filter((m) => !(m.群ID === qunId && m.用户ID === 丙))
+    const 重复邀请 = await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
+    expect(重复邀请.status).toBe(200)
+    expect(重复邀请.body.shu_ju.dai_que_ren).toEqual([丙])
+    expect(库.群加入申请.filter((a) => a.群ID === qunId && a.申请者ID === 丙).length).toBe(1)
+
+    const 列表 = await request(建应用(甲)).get(`/api/群聊/${qunId}/申请列表`)
+    expect(列表.body.shu_ju.lie_biao.some((x: Hang) => x.shen_qing_zhe_id === 丙)).toBe(false)
+    const 管理员代批 = await request(建应用(甲)).post(`/api/群聊/${qunId}/申请/${待确认申请!.ID}/接受`).send({})
+    expect(管理员代批.status).toBe(404)
+    const 管理员代拒 = await request(建应用(甲)).post(`/api/群聊/${qunId}/申请/${待确认申请!.ID}/拒绝`).send({})
+    expect(管理员代拒.status).toBe(404)
+    expect(库.群加入申请.find((a) => a.ID === 待确认申请!.ID)?.状态).toBe('pending')
+    expect(在群成员(qunId, 丙)).toBeFalsy()
+
+    const 接受 = await request(建应用(丙)).post(`/api/群聊/${qunId}/邀请/接受`).send({})
+    expect(接受.status).toBe(200)
+    expect(在群成员(qunId, 丙)).toBeTruthy()
+    expect(库.群加入申请.find((a) => a.群ID === qunId && a.申请者ID === 丙)?.状态).toBe('accepted')
+    expect(库.群消息.some((m) => m.群ID === qunId && m.发送者类型 === '系统' && String(m.内容).includes('丙丙'))).toBe(true)
+    const 再接受 = await request(建应用(丙)).post(`/api/群聊/${qunId}/邀请/接受`).send({})
+    expect(再接受.status).toBe(404)
+  })
+
+  it('被邀请人拒绝邀请不入群；未被邀请者不能接受；关闭成员邀请后普通成员无权限，管理员仍可', async () => {
+    const qunId = await 建群()
+    库.好友申请.push({ 申请者ID: 乙, 接收者ID: 丙, 状态: 'accepted' })
+    库.好友申请.push({ 申请者ID: 甲, 接收者ID: 丙, 状态: 'accepted' })
+    const 无邀请 = await request(建应用(丙)).post(`/api/群聊/${qunId}/邀请/接受`).send({})
+    expect(无邀请.status).toBe(404)
+    await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
+    const 拒绝 = await request(建应用(丙)).post(`/api/群聊/${qunId}/邀请/拒绝`).send({})
+    expect(拒绝.status).toBe(200)
+    expect(在群成员(qunId, 丙)).toBeFalsy()
+    expect(库.群加入申请.find((a) => a.群ID === qunId && a.申请者ID === 丙)?.状态).toBe('rejected')
+    const 拒绝后再接受 = await request(建应用(丙)).post(`/api/群聊/${qunId}/邀请/接受`).send({})
+    expect(拒绝后再接受.status).toBe(404)
+
     库.群.find((g) => g.ID === qunId)!.允许成员邀请 = false
     const 关 = await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
     expect(关.status).toBe(403)
     const 管 = await request(建应用(甲)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
     expect(管.status).toBe(200)
+    expect(管.body.shu_ju.dai_que_ren).toEqual([丙])
   })
 
-  it('需要验证消息的群，邀请AI进入待审核，自定义人设与系统人设摘要区分', async () => {
+  it('加好友无需验证的隐私设置不豁免群邀请确认，仍需被邀请人接受后入群', async () => {
+    const qunId = await 建群()
+    库.好友申请.push({ 申请者ID: 乙, 接收者ID: 丙, 状态: 'accepted' })
+    库.社交隐私设置.push({ 用户ID: 丙, 可被搜索: true, 加好友方式: 'wu_xu_yan_zheng' })
+    const 邀请 = await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
+    expect(邀请.status).toBe(200)
+    expect(邀请.body.shu_ju.dai_que_ren).toEqual([丙])
+    expect(邀请.body.shu_ju.zhi_jie_jia_ru).not.toContain(丙)
+    expect(在群成员(qunId, 丙)).toBeFalsy()
+    expect(库.群加入申请.find((a) => a.群ID === qunId && a.申请者ID === 丙 && a.状态 === 'pending')?.邀请人ID).toBe(乙)
+    const 确认通知 = 库.通知.find((n) => n.接收者ID === 丙 && n.类型 === 'qunYaoQing')
+    expect(确认通知?.目标ID).toBe(qunId)
+    expect(确认通知?.内容).toContain('请确认是否接受')
+    const 接受 = await request(建应用(丙)).post(`/api/群聊/${qunId}/邀请/接受`).send({})
+    expect(接受.status).toBe(200)
+    expect(在群成员(qunId, 丙)).toBeTruthy()
+  })
+
+  it('接受群邀请失败时申请保持待确认，不提前标记已接受', async () => {
+    const qunId = await 建群()
+    库.好友申请.push({ 申请者ID: 乙, 接收者ID: 丙, 状态: 'accepted' })
+    await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
+    库.群.find((g) => g.ID === qunId)!.成员上限 = 3
+    const 失败 = await request(建应用(丙)).post(`/api/群聊/${qunId}/邀请/接受`).send({})
+    expect(失败.status).toBe(400)
+    expect(在群成员(qunId, 丙)).toBeFalsy()
+    expect(库.群加入申请.find((a) => a.群ID === qunId && a.申请者ID === 丙)?.状态).toBe('pending')
+    库.群.find((g) => g.ID === qunId)!.成员上限 = 200
+    const 成功 = await request(建应用(丙)).post(`/api/群聊/${qunId}/邀请/接受`).send({})
+    expect(成功.status).toBe(200)
+    expect(在群成员(qunId, 丙)).toBeTruthy()
+  })
+
+  it('邀请待确认遵循好友、黑名单与已有待审申请校验', async () => {
+    const qunId = await 建群()
+    const 非好友 = await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
+    expect(非好友.body.shu_ju.dai_que_ren).toEqual([])
+    expect(非好友.body.shu_ju.shi_bai[0].yuan_yin).toBeTruthy()
+    expect(库.通知.some((n) => n.接收者ID === 丙 && n.类型 === 'qunYaoQing')).toBe(false)
+
+    库.好友申请.push({ 申请者ID: 乙, 接收者ID: 丙, 状态: 'accepted' })
+    库.黑名单.push({ 用户ID: 乙, 被拉黑者ID: 丙 })
+    const 拉黑 = await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
+    expect(拉黑.body.shu_ju.dai_que_ren).toEqual([])
+    expect(拉黑.body.shu_ju.shi_bai[0].yuan_yin).toBeTruthy()
+    库.黑名单 = []
+
+    库.群加入申请.push({
+      ID: 新ID(),
+      群ID: qunId,
+      申请者ID: 丙,
+      申请类型: '用户',
+      角色ID: null,
+      邀请人ID: null,
+      验证消息: '我是丙',
+      答错次数: 0,
+      状态: 'pending',
+      处理人ID: null,
+      创建时间: new Date().toISOString(),
+    })
+    const 已有申请 = await request(建应用(乙)).post(`/api/群聊/${qunId}/成员`).send({ yongHuIds: [丙] })
+    expect(已有申请.body.shu_ju.dai_que_ren).toEqual([])
+    expect(已有申请.body.shu_ju.shi_bai[0].yuan_yin).toBeTruthy()
+  })
+
+  it('需要验证消息的群，邀请AI进入待审核，申请摘要按 AI 公开白名单收口', async () => {
     const qunId = await 建群(甲, [乙], [])
     const 响应 = await request(建应用(甲)).post(`/api/群聊/${qunId}/成员`).send({ jiaoSeIds: [角色甲, 角色乙] })
     expect(响应.status).toBe(200)
@@ -1510,11 +1702,36 @@ describe('邀请成员与AI进群', () => {
     const 列表 = await request(建应用(甲)).get(`/api/群聊/${qunId}/申请列表`)
     const 项甲 = 列表.body.shu_ju.lie_biao.find((x: Hang) => x.jiao_se_id === 角色甲)
     const 项乙 = 列表.body.shu_ju.lie_biao.find((x: Hang) => x.jiao_se_id === 角色乙)
-    expect(项甲.ai_ren_she.lei_xing).toBe('xi_tong')
-    expect(项甲.ai_ren_she.mbti).toBe('ENFP')
-    expect(项甲.ai_ren_she.ren_she).toBeUndefined()
-    expect(项乙.ai_ren_she.lei_xing).toBe('zi_ding')
-    expect(项乙.ai_ren_she.ren_she.bei_jing_gu_shi).toContain('用户补充描述：')
+    const 白名单键 = ['bian_hao', 'lei_xing', 'qian_ming', 'qian_ming_gong_kai', 'shi_zi_ji', 'tou_xiang', 'wei_xin_ming']
+    expect(项甲.ai_ren_she).toEqual({
+      lei_xing: 'ai',
+      bian_hao: 'JSAAAAAAAAAAAAAAAA',
+      wei_xin_ming: '暖暖',
+      tou_xiang: '/api/媒体/nuan',
+      qian_ming: null,
+      qian_ming_gong_kai: true,
+      shi_zi_ji: true,
+    })
+    expect(Object.keys(项甲.ai_ren_she).sort()).toEqual(白名单键.slice().sort())
+    expect(项乙.ai_ren_she).toEqual({
+      lei_xing: 'ai',
+      bian_hao: 'JSBBBBBBBBBBBBBBBB',
+      wei_xin_ming: '澈澈',
+      tou_xiang: null,
+      qian_ming: null,
+      qian_ming_gong_kai: true,
+      shi_zi_ji: true,
+    })
+    expect(项甲.ai_ren_she).not.toHaveProperty('ren_she')
+    const 串甲 = JSON.stringify(项甲)
+    for (const 敏感 of ['mbti', 'ENFP', 'xing_bie', 'shi_fou_zha_xing', '"ren_she"', '性格', '温柔', '普通背景', '言语风格', '轻快', '爱好', '看书', '外貌', '长发', '家庭背景', '普通家庭', '情感经历']) {
+      expect(串甲, 敏感).not.toContain(敏感)
+    }
+    expect(项乙.ai_ren_she).not.toHaveProperty('ren_she')
+    const 串乙 = JSON.stringify(项乙)
+    for (const 敏感 of ['mbti', 'INTJ', 'xing_bie', 'shi_fou_zha_xing', '"ren_she"', '用户补充描述', '冷静', '篮球', '短发']) {
+      expect(串乙, 敏感).not.toContain(敏感)
+    }
   })
 
   it('允许任何人加入的群邀请AI直接进群，AI上限5个', async () => {
@@ -1560,6 +1777,31 @@ describe('群消息发送、撤回与分页', () => {
     expect(库.通知.some((n) => n.接收者ID === 乙 && n.类型 === 'qunTiJi')).toBe(true)
   })
 
+  it('消息出参用公开编号展示发送者与提及，提交公开编号可解析为内部ID落库', async () => {
+    const qunId = await 建群(甲, [乙], [角色甲])
+    const 响应 = await 发消息(qunId, 甲, '公开编号提及', {
+      tiJiYongHuIds: ['YHBBBBBBBBBBBBBBBB'],
+      tiJiJiaoSeIds: ['JSAAAAAAAAAAAAAAAA'],
+    })
+    expect(响应.status).toBe(200)
+    const 出参 = 响应.body.shu_ju.xiao_xi
+    expect(出参.fa_song_zhe_bian_hao).toBe('YHAAAAAAAAAAAAAAAA')
+    expect(出参.ti_ji_yong_hu_ids).toEqual(['YHBBBBBBBBBBBBBBBB'])
+    expect(出参.ti_ji_jiao_se_ids).toEqual(['JSAAAAAAAAAAAAAAAA'])
+    expect(JSON.stringify(出参.ti_ji_yong_hu_ids)).not.toContain(乙)
+    expect(JSON.stringify(出参.ti_ji_jiao_se_ids)).not.toContain(角色甲)
+    const 落库 = 库.群消息.find((m) => m.内容 === '公开编号提及')
+    expect(落库?.提及用户IDs).toEqual([乙])
+    expect(落库?.提及角色IDs).toEqual([角色甲])
+    expect(库.通知.some((n) => n.接收者ID === 乙 && n.类型 === 'qunTiJi')).toBe(true)
+
+    const 列表 = await request(建应用(乙)).get('/api/群聊/' + qunId + '/消息')
+    expect(列表.status).toBe(200)
+    const 列表项 = 列表.body.shu_ju.lie_biao.find((x: Hang) => x.id === 出参.id)
+    expect(列表项.fa_song_zhe_bian_hao).toBe('YHAAAAAAAAAAAAAAAA')
+    expect(列表项.ti_ji_yong_hu_ids).toEqual(['YHBBBBBBBBBBBBBBBB'])
+    expect(列表项.ti_ji_jiao_se_ids).toEqual(['JSAAAAAAAAAAAAAAAA'])
+  })
   it('禁言成员与全员禁言不能发言，管理员不受全员禁言限制', async () => {
     const qunId = await 建群()
     const 乙成员 = 在群成员(qunId, 乙)!
@@ -1816,6 +2058,19 @@ describe('群管理与资料', () => {
     expect(库.通知.some((n) => n.接收者ID === 甲 && n.标题.includes('解散'))).toBe(true)
   })
 
+  it('转让群主支持用户公开编号；非法或本人编号仍拒绝', async () => {
+    const qunId = await 建群(甲, [乙], [])
+    const 非法 = await request(建应用(甲)).post('/api/群聊/' + qunId + '/转让').send({ muBiaoYongHuId: 'YHFFFFFFFFFFFFFFFF' })
+    expect(非法.status).toBe(400)
+    const 本人 = await request(建应用(甲)).post('/api/群聊/' + qunId + '/转让').send({ muBiaoYongHuId: 'YHAAAAAAAAAAAAAAAA' })
+    expect(本人.status).toBe(400)
+    const 按编号 = await request(建应用(甲)).post('/api/群聊/' + qunId + '/转让').send({ muBiaoYongHuId: 'YHBBBBBBBBBBBBBBBB' })
+    expect(按编号.status).toBe(200)
+    expect(库.群.find((g) => g.ID === qunId)?.群主ID).toBe(乙)
+    expect(在群成员(qunId, 乙)?.角色).toBe('群主')
+    expect(在群成员(qunId, 甲)?.角色).toBe('成员')
+  })
+
   it('全员禁言开关与群资料更新', async () => {
     const qunId = await 建群()
     const 开 = await request(建应用(甲)).put(`/api/群聊/${qunId}/禁言/全员`).send({ kai: true })
@@ -1914,8 +2169,8 @@ describe('群AI成员', () => {
     const 消息数组 = 调用参数[1] as Array<{ jiaoSe: string; neiRong: string }>
     expect(消息数组[0].neiRong).toContain('测试群')
     expect(消息数组[0].neiRong).not.toContain('好感度')
-    expect(io桩.emit).toHaveBeenCalledWith('群AI状态', expect.objectContaining({ qun_id: qunId, jiao_se_id: 角色甲, zhuang_tai: 'zheng_zai_shu_ru' }))
-    expect(io桩.emit).toHaveBeenCalledWith('群AI状态', expect.objectContaining({ qun_id: qunId, jiao_se_id: 角色甲, zhuang_tai: 'kong_xian' }))
+    expect(io桩.emit).toHaveBeenCalledWith('群AI状态', expect.objectContaining({ qun_id: qunId, jiao_se_id: 'JSAAAAAAAAAAAAAAAA', zhuang_tai: 'zheng_zai_shu_ru' }))
+    expect(io桩.emit).toHaveBeenCalledWith('群AI状态', expect.objectContaining({ qun_id: qunId, jiao_se_id: 'JSAAAAAAAAAAAAAAAA', zhuang_tai: 'kong_xian' }))
   })
 
   it('AI回复审核不通过时静默不落库', async () => {
@@ -1986,12 +2241,23 @@ describe('群AI成员', () => {
     expect(模型桩.按配置调用).not.toHaveBeenCalled()
   })
 
-  it('AI设置列表返回群内AI与主动发言状态', async () => {
+  it('AI设置列表返回群内AI与主动发言状态，编号用公开稳定编号而非内部UUID', async () => {
     const qunId = await 建群(甲, [乙], [角色甲, 角色乙])
     const 列表 = await request(建应用(甲)).get(`/api/群聊/${qunId}/AI设置`)
     expect(列表.status).toBe(200)
     expect(列表.body.shu_ju.lie_biao.length).toBe(2)
     expect(列表.body.shu_ju.lie_biao[0].zhu_dong_fa_yan).toBe(false)
+    expect(列表.body.shu_ju.lie_biao[0].jiao_se_id).toBe('JSAAAAAAAAAAAAAAAA')
+    expect(列表.body.shu_ju.lie_biao[0].gui_shu_yong_hu_id).toBe(甲)
+    const 按编号设 = await request(建应用(甲)).put(`/api/群聊/${qunId}/AI设置/JSAAAAAAAAAAAAAAAA`).send({ zhuDongFaYan: true })
+    expect(按编号设.status).toBe(200)
+    expect(库.群AI设置.find((x) => x.群ID === qunId && x.角色ID === 角色甲)?.主动发言).toBe(true)
+    const 乙看 = await request(建应用(乙)).get(`/api/群聊/${qunId}/AI设置`)
+    expect(乙看.status).toBe(200)
+    expect(乙看.body.shu_ju.lie_biao[0].jiao_se_id).toBe('JSAAAAAAAAAAAAAAAA')
+    expect(乙看.body.shu_ju.lie_biao[0]).not.toHaveProperty('gui_shu_yong_hu_id')
+    expect(JSON.stringify(乙看.body.shu_ju.lie_biao[0])).not.toContain(角色甲)
+    expect(JSON.stringify(乙看.body.shu_ju.lie_biao[0])).not.toContain(甲)
   })
 })
 
@@ -2047,7 +2313,7 @@ describe('群详情与成员列表', () => {
     expect(库.群.find((g) => g.ID === qunId)?.名称).toBe('违规群名')
   })
 
-  it('成员列表按群主、管理员、成员排序并带群昵称与禁言状态', async () => {
+  it('成员列表按群主、管理员、成员排序并带群昵称与禁言状态；他人只给公开字段，自己/自己的AI完整', async () => {
     const qunId = await 建群(甲, [乙], [角色甲])
     const 乙成员 = 在群成员(qunId, 乙)!
     乙成员.群昵称 = '小乙'
@@ -2056,11 +2322,64 @@ describe('群详情与成员列表', () => {
     expect(响应.status).toBe(200)
     const 列表 = 响应.body.shu_ju.lie_biao
     expect(列表[0].jiao_se).toBe('群主')
-    const 乙项 = 列表.find((x: Hang) => x.yong_hu_id === 乙)
+    expect(列表[0].yong_hu_id).toBe(甲)
+    const 乙项 = 列表.find((x: Hang) => x.ni_cheng === '乙乙')
     expect(乙项.qun_ni_cheng).toBe('小乙')
     expect(乙项.jin_yan_zhong).toBe(true)
+    expect(乙项.bian_hao).toBe('YHBBBBBBBBBBBBBBBB')
+    expect(乙项.cheng_yuan_lei_xing).toBe('用户')
+    expect(乙项.tou_xiang).toBe('/api/媒体/yi')
+    expect(乙项).not.toHaveProperty('yong_hu_id')
+    expect(乙项).not.toHaveProperty('jiao_se_id')
+    expect(乙项).not.toHaveProperty('mbti')
+    expect(乙项).not.toHaveProperty('xing_bie')
+    expect(乙项).not.toHaveProperty('shi_fou_zha_xing')
+    expect(乙项).not.toHaveProperty('dui_ju_mo_shi')
+    expect(JSON.stringify(乙项)).not.toContain(乙)
     const 甲项 = 列表.find((x: Hang) => x.cheng_yuan_lei_xing === '角色')
     expect(甲项.shi_wo_de_ai).toBe(true)
+    expect(甲项.jiao_se_id).toBe(角色甲)
+    expect(甲项.bian_hao).toBe('JSAAAAAAAAAAAAAAAA')
+    expect(甲项.mbti).toBe('ENFP')
+    expect(甲项.xing_bie).toBe('女')
+    expect(甲项.shi_fou_zha_xing).toBe(false)
+    expect(甲项.dui_ju_mo_shi).toBe('putong')
+    expect(甲项.zhi_dong_fa_yan).toBe(false)
+
+    const 乙视角 = await request(建应用(乙)).get(`/api/群聊/${qunId}/成员`)
+    expect(乙视角.status).toBe(200)
+    const 乙视角列表 = 乙视角.body.shu_ju.lie_biao
+    const 他人AI = 乙视角列表.find((x: Hang) => x.cheng_yuan_lei_xing === '角色')
+    expect(他人AI.shi_wo_de_ai).toBe(false)
+    expect(他人AI.bian_hao).toBe('JSAAAAAAAAAAAAAAAA')
+    expect(他人AI.ni_cheng).toBe('暖暖')
+    expect(他人AI.tou_xiang).toBe('/api/媒体/nuan')
+    expect(他人AI).not.toHaveProperty('jiao_se_id')
+    expect(他人AI).not.toHaveProperty('jiao_se_gui_shu_yong_hu_id')
+    expect(他人AI).not.toHaveProperty('mbti')
+    expect(他人AI).not.toHaveProperty('xing_bie')
+    expect(他人AI).not.toHaveProperty('shi_fou_zha_xing')
+    expect(他人AI).not.toHaveProperty('dui_ju_mo_shi')
+    const 他人AI串 = JSON.stringify(他人AI)
+    expect(他人AI串).not.toContain(角色甲)
+    expect(他人AI串).not.toContain(甲)
+    const 甲项他人视角 = 乙视角列表.find((x: Hang) => x.ni_cheng === '甲甲')
+    expect(甲项他人视角).not.toHaveProperty('yong_hu_id')
+    expect(JSON.stringify(甲项他人视角)).not.toContain(甲)
+    const 乙自己 = 乙视角列表.find((x: Hang) => x.ni_cheng === '乙乙')
+    expect(乙自己.yong_hu_id).toBe(乙)
+    expect(乙自己.bian_hao).toBe('YHBBBBBBBBBBBBBBBB')
+  })
+
+  it('角色公开编号缺失时群成员编号按角色 ID 确定性派生，与资料页规则一致', async () => {
+    const { shengChengAiBianHao } = await import('../../services/公开编号')
+    const qunId = await 建群(甲, [乙], [角色甲])
+    库.角色.find((r) => r.ID === 角色甲)!.公开编号 = ''
+    const 响应 = await request(建应用(乙)).get(`/api/群聊/${qunId}/成员`)
+    expect(响应.status).toBe(200)
+    const AI项 = 响应.body.shu_ju.lie_biao.find((x: Hang) => x.cheng_yuan_lei_xing === '角色')
+    expect(AI项.bian_hao).toBe(shengChengAiBianHao(角色甲))
+    expect(AI项.bian_hao).toMatch(/^JS[0-9A-F]{16}$/)
   })
 })
 

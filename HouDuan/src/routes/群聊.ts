@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import type { Response } from 'express'
 import Busboy from 'busboy'
-import { huoQuFanYi } from '../config/translations'
+import { huoQuFanYi, huoQuFanYiMiaoShu } from '../config/translations'
 import { chengGongXiangYing, shiBaiXiangYing } from '../utils/xiangying'
 import { debug日志 } from '../utils/debug日志'
 import { liaoTianXianLiu } from '../middleware/限流'
@@ -18,8 +18,15 @@ import {
   zhongXinQianMingMeiTiURL,
 } from '../services/媒体存储'
 import { panDingMeiTiShenHeChuCan } from '../services/媒体审核出参'
+import { 数据库 } from '../数据库'
+import { cunZaiLaHeiGuanXi } from '../services/可见性'
+import { chuangJianQunYaoQingTongZhi } from '../services/通知'
 import * as Qun from '../services/群聊'
-import { guiYiHuaJiaoSeBiaoShi } from '../services/公开编号'
+import {
+  guiYiHuaJiaoSeBiaoShi,
+  guiYiHuaYongHuBiaoShi,
+  shiHeFaJiaoSeBianHao,
+} from '../services/公开编号'
 
 const luYou = Router()
 
@@ -47,7 +54,10 @@ function quZiFuChuanShuZu(qingQiuTi: Record<string, unknown>, ...jians: string[]
   for (const jian of jians) {
     const zhi = qingQiuTi[jian]
     if (Array.isArray(zhi)) {
-      return zhi.filter((xiang): xiang is string => typeof xiang === 'string' && yanZhengUUID(xiang))
+      return zhi
+        .filter((xiang): xiang is string => typeof xiang === 'string')
+        .map((xiang) => xiang.trim())
+        .filter(Boolean)
     }
   }
   return []
@@ -58,6 +68,16 @@ async function guiYiJiaoSeIds(qingQiuTi: Record<string, unknown>): Promise<strin
   const jieGuo: string[] = []
   for (const zhi of yuanShi) {
     const guiYi = await guiYiHuaJiaoSeBiaoShi(zhi)
+    if (guiYi && !jieGuo.includes(guiYi)) jieGuo.push(guiYi)
+  }
+  return jieGuo
+}
+
+async function guiYiYongHuIds(qingQiuTi: Record<string, unknown>): Promise<string[]> {
+  const yuanShi = quZiFuChuanShuZu(qingQiuTi, 'yongHuIds', 'chengYuanIds', '好友IDs')
+  const jieGuo: string[] = []
+  for (const zhi of yuanShi) {
+    const guiYi = await guiYiHuaYongHuBiaoShi(zhi)
     if (guiYi && !jieGuo.includes(guiYi)) jieGuo.push(guiYi)
   }
   return jieGuo
@@ -127,7 +147,7 @@ luYou.post('/', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Res
     const jieGuo = await Qun.chuangJianQun({
       qunZhuId: yongHu.用户ID,
       mingCheng: quZiFuChuan(qingQiuTi, 'mingCheng', 'ming_cheng', '名称'),
-      yongHuIds: quZiFuChuanShuZu(qingQiuTi, 'yongHuIds', 'chengYuanIds', '好友IDs'),
+      yongHuIds: await guiYiYongHuIds(qingQiuTi),
       jiaoSeIds: await guiYiJiaoSeIds(qingQiuTi),
     })
     huiYingQunJieGuo(xiangYing, jieGuo as never)
@@ -281,6 +301,139 @@ luYou.get('/:qunId/成员', async (qingQiu: RenZhengQingQiu, xiangYing: Response
   }
 })
 
+interface QunYaoQingDaiQueRenJieGuo {
+  zhuang_tai: 'dai_que_ren' | 'shi_bai' | 'tiao_guo'
+  yuan_yin?: string
+}
+
+async function chuangJianQunYaoQingDaiQueRen(
+  qunId: string,
+  inviterId: string,
+  yaoQingRenMing: string,
+  yongHuId: string,
+  qun: Record<string, unknown>,
+  shiGuanLiYuan: boolean,
+): Promise<QunYaoQingDaiQueRenJieGuo> {
+  if (await Qun.duQuZaiQunYongHuChengYuan(qunId, yongHuId)) return { zhuang_tai: 'tiao_guo' }
+  if (!(await Qun.shiHaoYouGuanXi(inviterId, yongHuId))) {
+    return { zhuang_tai: 'shi_bai', yuan_yin: huoQuFanYi('qunLiao', 'zhiNengYaoQingHaoYou') }
+  }
+  if ((await cunZaiLaHeiGuanXi(inviterId, yongHuId)) || (await Qun.cunZaiQuanJuHeiMingDanZuGe(qunId, yongHuId))) {
+    return { zhuang_tai: 'shi_bai', yuan_yin: huoQuFanYi('qunLiao', 'beiLaHeiWuFaLaRu') }
+  }
+  if ((await Qun.zaiQunHeiMingDan(qunId, yongHuId)) && !shiGuanLiYuan) {
+    return { zhuang_tai: 'shi_bai', yuan_yin: huoQuFanYi('qunLiao', 'beiQunLaHei') }
+  }
+  const { zongShu } = await Qun.huoQuQunChengYuanShu(qunId)
+  if (zongShu >= Number(qun['成员上限'] ?? Qun.QunPeiZhi.qunZongRenShuShangXian)) {
+    return { zhuang_tai: 'shi_bai', yuan_yin: huoQuFanYi('qunLiao', 'qunRenShuYiMan') }
+  }
+  const yiCun = await 数据库.query(
+    `SELECT "ID", "邀请人ID" FROM "群加入申请" WHERE "群ID" = $1 AND "申请者ID" = $2 AND "申请类型" = '用户' AND "状态" = 'pending' LIMIT 1`,
+    [qunId, yongHuId],
+  )
+  const yiCunHang = yiCun.rows[0] as Record<string, unknown> | undefined
+  if (yiCunHang) {
+    if (yiCunHang['邀请人ID']) return { zhuang_tai: 'dai_que_ren' }
+    return { zhuang_tai: 'shi_bai', yuan_yin: huoQuFanYi('qunLiao', 'yiTiJiaoShenQing') }
+  }
+  await 数据库.query(
+    `INSERT INTO "群加入申请" ("群ID", "申请者ID", "申请类型", "邀请人ID", "验证消息") VALUES ($1, $2, '用户', $3, '') RETURNING "ID"`,
+    [qunId, yongHuId, inviterId],
+  )
+  try {
+    await chuangJianQunYaoQingTongZhi({
+      fa_song_zhe_id: inviterId,
+      jie_shou_zhe_id: yongHuId,
+      qun_id: qunId,
+      qun_ming: String(qun['名称'] ?? ''),
+      yao_qing_ren_ming: yaoQingRenMing,
+    })
+  } catch {
+  }
+  return { zhuang_tai: 'dai_que_ren' }
+}
+
+async function zhaoDaiQueRenQunYaoQing(
+  qunId: string,
+  yongHuId: string,
+): Promise<Record<string, unknown> | null> {
+  const jieGuo = await 数据库.query(
+    `SELECT "ID", "邀请人ID" FROM "群加入申请" WHERE "群ID" = $1 AND "申请者ID" = $2 AND "申请类型" = '用户' AND "邀请人ID" IS NOT NULL AND "状态" = 'pending' LIMIT 1`,
+    [qunId, yongHuId],
+  )
+  return (jieGuo.rows[0] as Record<string, unknown> | undefined) ?? null
+}
+
+async function jieShouQunYaoQing(
+  qunId: string,
+  userId: string,
+): Promise<{ cheng_gong: boolean; zhuang_tai_ma?: number; ti_shi?: string; qun_id?: string; qun_ming?: string }> {
+  const shenQing = await zhaoDaiQueRenQunYaoQing(qunId, userId)
+  if (!shenQing) {
+    return { cheng_gong: false, zhuang_tai_ma: 404, ti_shi: huoQuFanYi('qunLiao', 'shenQingBuCunZai') }
+  }
+  const qun = await Qun.duQuQun(qunId)
+  if (!qun) {
+    return { cheng_gong: false, zhuang_tai_ma: 404, ti_shi: huoQuFanYi('qunLiao', 'qunBuCunZai') }
+  }
+  if (await Qun.duQuZaiQunYongHuChengYuan(qunId, userId)) {
+    return { cheng_gong: false, zhuang_tai_ma: 409, ti_shi: huoQuFanYi('qunLiao', 'yiZaiQunZhong') }
+  }
+  if (await Qun.zaiQunHeiMingDan(qunId, userId)) {
+    return { cheng_gong: false, zhuang_tai_ma: 403, ti_shi: huoQuFanYi('qunLiao', 'beiQunLaHei') }
+  }
+  if (await Qun.cunZaiQuanJuHeiMingDanZuGe(qunId, userId)) {
+    return { cheng_gong: false, zhuang_tai_ma: 403, ti_shi: huoQuFanYi('qunLiao', 'beiLaHeiWuFaLaRu') }
+  }
+  const { zongShu } = await Qun.huoQuQunChengYuanShu(qunId)
+  if (zongShu >= Number(qun['成员上限'] ?? Qun.QunPeiZhi.qunZongRenShuShangXian)) {
+    return { cheng_gong: false, zhuang_tai_ma: 400, ti_shi: huoQuFanYi('qunLiao', 'qunRenShuYiMan') }
+  }
+  const inviterId = String(shenQing['邀请人ID'])
+  const qunMing = String(qun['名称'] ?? '')
+  const jiaRu = await Qun.jiaRuQunChengYuan(qunId, {
+    leiXing: '用户',
+    yongHuId: userId,
+    jiaRuFangShi: '邀请',
+    yaoQingRenId: inviterId,
+  })
+  if (!jiaRu) {
+    return { cheng_gong: false, zhuang_tai_ma: 409, ti_shi: huoQuFanYi('qunLiao', 'yiZaiQunZhong') }
+  }
+  await 数据库.query(
+    `UPDATE "群加入申请" SET "状态" = 'accepted', "处理人ID" = $2, "处理时间" = NOW(), "更新时间" = NOW() WHERE "ID" = $1 AND "状态" = 'pending'`,
+    [String(shenQing['ID']), userId],
+  )
+  const yaoQingRenMing = await Qun.huoQuYongHuMingCheng(inviterId)
+  const beiYaoQingRenMing = await Qun.huoQuYongHuMingCheng(userId)
+  await Qun.faSongQunXiTongXiaoXi(
+    qunId,
+    huoQuFanYiMiaoShu('qunLiao', 'xiTongYaoQingRuQun', {
+      yaoQingRen: yaoQingRenMing,
+      beiYaoQingRen: beiYaoQingRenMing,
+    }),
+  )
+  await Qun.tuiSongQunShiJian(qunId, '群成员变更', { qun_id: qunId, dong_zuo: 'jia_ru' })
+  await Qun.faSongXinChengYuanGongGaoTongZhi(qunId, qunMing, userId)
+  return { cheng_gong: true, qun_id: qunId, qun_ming: qunMing }
+}
+
+async function juJueQunYaoQing(
+  qunId: string,
+  userId: string,
+): Promise<{ cheng_gong: boolean; zhuang_tai_ma?: number; ti_shi?: string }> {
+  const shenQing = await zhaoDaiQueRenQunYaoQing(qunId, userId)
+  if (!shenQing) {
+    return { cheng_gong: false, zhuang_tai_ma: 404, ti_shi: huoQuFanYi('qunLiao', 'shenQingBuCunZai') }
+  }
+  await 数据库.query(
+    `UPDATE "群加入申请" SET "状态" = 'rejected', "处理人ID" = $2, "处理时间" = NOW(), "更新时间" = NOW() WHERE "ID" = $1 AND "状态" = 'pending'`,
+    [String(shenQing['ID']), userId],
+  )
+  return { cheng_gong: true }
+}
+
 luYou.post('/:qunId/成员', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
   const yongHu = qingQiu.yong_hu
   if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
@@ -288,13 +441,85 @@ luYou.post('/:qunId/成员', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, x
   if (!yanZhengUUID(qunId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   const qingQiuTi = (qingQiu.body ?? {}) as Record<string, unknown>
   try {
-    const jieGuo = await Qun.yaoQingChengYuan(qunId, yongHu.用户ID, {
-      yongHuIds: quZiFuChuanShuZu(qingQiuTi, 'yongHuIds', 'chengYuanIds', '好友IDs'),
-      jiaoSeIds: await guiYiJiaoSeIds(qingQiuTi),
+    const quanXian = await Qun.huoQuQunQuanXian(qunId, yongHu.用户ID)
+    if (!quanXian) {
+      return huiYingQunJieGuo(xiangYing, {
+        cheng_gong: false,
+        zhuang_tai_ma: 403,
+        ti_shi: huoQuFanYi('qunLiao', 'buShiQunChengYuan'),
+      })
+    }
+    if (!quanXian.shiGuanLiYuan && quanXian.qun['允许成员邀请'] === false) {
+      return huiYingQunJieGuo(xiangYing, {
+        cheng_gong: false,
+        zhuang_tai_ma: 403,
+        ti_shi: huoQuFanYi('qunLiao', 'wuQunQuanXian'),
+      })
+    }
+    const yongHuIds = await guiYiYongHuIds(qingQiuTi)
+    const jiaoSeIds = await guiYiJiaoSeIds(qingQiuTi)
+    const yaoQingRenMing = await Qun.huoQuYongHuMingCheng(yongHu.用户ID)
+    const daiQueRenIds: string[] = []
+    const shiBai: Array<{ id: string; yuan_yin: string }> = []
+    for (const yongHuId of yongHuIds) {
+      if (!yanZhengUUID(yongHuId) || yongHuId === yongHu.用户ID) continue
+      const jieGuo = await chuangJianQunYaoQingDaiQueRen(
+        qunId,
+        yongHu.用户ID,
+        yaoQingRenMing,
+        yongHuId,
+        quanXian.qun,
+        quanXian.shiGuanLiYuan,
+      )
+      if (jieGuo.zhuang_tai === 'dai_que_ren') daiQueRenIds.push(yongHuId)
+      else if (jieGuo.zhuang_tai === 'shi_bai') {
+        shiBai.push({ id: yongHuId, yuan_yin: jieGuo.yuan_yin || huoQuFanYi('tongYong', 'caoZuoShiBai') })
+      }
+    }
+    const fuWuJieGuo = await Qun.yaoQingChengYuan(qunId, yongHu.用户ID, {
+      yongHuIds: [],
+      jiaoSeIds,
     })
-    huiYingQunJieGuo(xiangYing, jieGuo as never)
+    if (!fuWuJieGuo.cheng_gong) {
+      return huiYingQunJieGuo(xiangYing, fuWuJieGuo as never)
+    }
+    return huiYingQunJieGuo(xiangYing, {
+      cheng_gong: true,
+      zhi_jie_jia_ru: fuWuJieGuo.zhi_jie_jia_ru ?? [],
+      dai_shen_he: fuWuJieGuo.dai_shen_he ?? [],
+      dai_que_ren: daiQueRenIds,
+      shi_bai: [...shiBai, ...(fuWuJieGuo.shi_bai ?? [])],
+    })
   } catch (cuoWu) {
     debug日志.error('群聊接口', '邀请成员失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+  }
+})
+
+luYou.post('/:qunId/邀请/接受', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+  const yongHu = qingQiu.yong_hu
+  if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+  const qunId = String(qingQiu.params.qunId ?? '')
+  if (!yanZhengUUID(qunId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  try {
+    const jieGuo = await jieShouQunYaoQing(qunId, yongHu.用户ID)
+    huiYingQunJieGuo(xiangYing, jieGuo as never)
+  } catch (cuoWu) {
+    debug日志.error('群聊接口', '接受群邀请失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
+    shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
+  }
+})
+
+luYou.post('/:qunId/邀请/拒绝', liaoTianXianLiu, async (qingQiu: RenZhengQingQiu, xiangYing: Response) => {
+  const yongHu = qingQiu.yong_hu
+  if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
+  const qunId = String(qingQiu.params.qunId ?? '')
+  if (!yanZhengUUID(qunId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
+  try {
+    const jieGuo = await juJueQunYaoQing(qunId, yongHu.用户ID)
+    huiYingQunJieGuo(xiangYing, jieGuo as never)
+  } catch (cuoWu) {
+    debug日志.error('群聊接口', '拒绝群邀请失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
     shiBaiXiangYing(xiangYing, 500, huoQuFanYi('tongYong', 'fuWuQiNeiBuCuoWu'))
   }
 })
@@ -532,6 +757,11 @@ luYou.get('/:qunId/申请列表', async (qingQiu: RenZhengQingQiu, xiangYing: Re
   if (!yanZhengUUID(qunId)) return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   try {
     const jieGuo = await Qun.huoQuQunShenQingLieBiao(qunId, yongHu.用户ID)
+    if (jieGuo.cheng_gong && jieGuo.lie_biao) {
+      jieGuo.lie_biao = jieGuo.lie_biao.filter(
+        (xiang) => !(xiang.shen_qing_lei_xing === '用户' && xiang.yao_qing_ren_id),
+      )
+    }
     huiYingQunJieGuo(xiangYing, jieGuo as never)
   } catch (cuoWu) {
     debug日志.error('群聊接口', '读取加群申请失败', { xiang_qing: { cuo_wu: String(cuoWu) } })
@@ -548,6 +778,14 @@ luYou.post('/:qunId/申请/:shenQingId/接受', async (qingQiu: RenZhengQingQiu,
     return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   }
   try {
+    const daiQueRen = await 数据库.query(
+      `SELECT "邀请人ID", "申请类型" FROM "群加入申请" WHERE "ID" = $1 AND "群ID" = $2 AND "状态" = 'pending' LIMIT 1`,
+      [shenQingId, qunId],
+    )
+    const daiQueRenHang = daiQueRen.rows[0] as Record<string, unknown> | undefined
+    if (daiQueRenHang && String(daiQueRenHang['申请类型']) === '用户' && daiQueRenHang['邀请人ID']) {
+      return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('qunLiao', 'shenQingBuCunZai'))
+    }
     const jieGuo = await Qun.shenPiQunShenQing(qunId, shenQingId, yongHu.用户ID, 'accepted')
     huiYingQunJieGuo(xiangYing, jieGuo as never)
   } catch (cuoWu) {
@@ -566,6 +804,14 @@ luYou.post('/:qunId/申请/:shenQingId/拒绝', async (qingQiu: RenZhengQingQiu,
   }
   const qingQiuTi = (qingQiu.body ?? {}) as Record<string, unknown>
   try {
+    const daiQueRen = await 数据库.query(
+      `SELECT "邀请人ID", "申请类型" FROM "群加入申请" WHERE "ID" = $1 AND "群ID" = $2 AND "状态" = 'pending' LIMIT 1`,
+      [shenQingId, qunId],
+    )
+    const daiQueRenHang = daiQueRen.rows[0] as Record<string, unknown> | undefined
+    if (daiQueRenHang && String(daiQueRenHang['申请类型']) === '用户' && daiQueRenHang['邀请人ID']) {
+      return shiBaiXiangYing(xiangYing, 404, huoQuFanYi('qunLiao', 'shenQingBuCunZai'))
+    }
     const jieGuo = await Qun.shenPiQunShenQing(
       qunId,
       shenQingId,
@@ -891,7 +1137,7 @@ luYou.put('/:qunId/AI设置/:jiaoSeId', async (qingQiu: RenZhengQingQiu, xiangYi
   if (!yongHu) return shiBaiXiangYing(xiangYing, 401, huoQuFanYi('tongYong', 'weiShouQuan'))
   const qunId = String(qingQiu.params.qunId ?? '')
   const jiaoSeId = String(qingQiu.params.jiaoSeId ?? '')
-  if (!yanZhengUUID(qunId) || !yanZhengUUID(jiaoSeId)) {
+  if (!yanZhengUUID(qunId) || (!yanZhengUUID(jiaoSeId) && !shiHeFaJiaoSeBianHao(jiaoSeId))) {
     return shiBaiXiangYing(xiangYing, 400, huoQuFanYi('tongYong', 'canShuBuHeFa'))
   }
   const qingQiuTi = (qingQiu.body ?? {}) as Record<string, unknown>

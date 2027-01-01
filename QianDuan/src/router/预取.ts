@@ -9,8 +9,8 @@ export const GuoDuDanChuHaoMiao = 320
 export const GuoDuDanChuShouWeiHaoMiao = 80
 export const GuoDuHuXiZhouQiHaoMiao = 6000
 export const GuoDuJiuXuYingDouDiHaoMiao = 10000
-export const GuoDuZiTiShangXianHaoMiao = 1500
-export const GuoDuTuPianShangXianHaoMiao = 2500
+export const GuoDuZiTiShangXianHaoMiao = 400
+export const GuoDuTuPianShangXianHaoMiao = 600
 export const GuoDuXinJieDianShangXianHaoMiao = 4000
 export const GuoDuYuQuShangXianHaoMiao = 2500
 
@@ -343,37 +343,30 @@ export async function kaiShiLuYouYuQu(
     收掉残留过渡()
     return
   }
-  const 本批 = luYouPiCi
   const banBen = 开启过渡(GuoDuPuMoHaoMiao)
   路由批 = banBen
+  放行(banBen)
   const 任务 = peiZhi.renWu.map((renWu) => 发起任务(renWu, to))
   if (peiZhi.zuJian) 任务.push(发起任务(peiZhi.zuJian, to))
-  if (任务.length) {
+  if (!任务.length) return
+  清预取超时(banBen)
+  const 超时 = new Promise<void>((jieJue) => {
+    const 句柄 = setTimeout(() => {
+      预取超时定时表.delete(banBen)
+      记过渡警告('预取超过硬兜底，放弃预热')
+      chuFaCuoWuShangBao({
+        leiBie: 'ziYuan',
+        cuoWu: new Error('luYouYuQuChaoShi'),
+        shiJianChuo: Date.now(),
+        fuJia: { laiYuan: 'luYouYuQu', 任务数: 任务.length },
+      })
+      jieJue()
+    }, GuoDuYuQuShangXianHaoMiao)
+    预取超时定时表.set(banBen, 句柄)
+  })
+  void Promise.race([anJingHua(Promise.all(任务)), 超时]).finally(() => {
     清预取超时(banBen)
-    const 超时 = new Promise<void>((jieJue) => {
-      const 句柄 = setTimeout(() => {
-        预取超时定时表.delete(banBen)
-        记过渡警告('预取超过硬兜底，按了结放行')
-        chuFaCuoWuShangBao({
-          leiBie: 'ziYuan',
-          cuoWu: new Error('luYouYuQuChaoShi'),
-          shiJianChuo: Date.now(),
-          fuJia: { laiYuan: 'luYouYuQu', 任务数: 任务.length },
-        })
-        jieJue()
-      }, GuoDuYuQuShangXianHaoMiao)
-      预取超时定时表.set(banBen, 句柄)
-    })
-    try {
-      await Promise.race([anJingHua(Promise.all(任务)), 超时])
-    } finally {
-      清预取超时(banBen)
-    }
-  }
-  if (本批 !== luYouPiCi) return
-  const 末 = guoDuZhuangTai.value
-  if (末.banBen !== banBen || 末.jieDuan === 'guanBi') return
-  放行(banBen)
+  })
 }
 
 export async function 覆盖(jiuXu?: Promise<unknown>): Promise<number> {

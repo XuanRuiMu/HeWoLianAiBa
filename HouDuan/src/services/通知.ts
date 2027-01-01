@@ -13,6 +13,7 @@ export type TongZhiLeiXing =
   | 'zhangHaoAnQuan'
   | 'fanKuiJieGuo'
   | 'qunYaoQing'
+  | 'qunRuQunTongZhi'
   | 'qunTiJi'
   | 'qunGongGao'
   | 'qunShenQing'
@@ -35,6 +36,7 @@ export const TongZhiLeiXingMoRen: Readonly<Record<TongZhiLeiXing, boolean>> = {
   zhangHaoAnQuan: true,
   fanKuiJieGuo: true,
   qunYaoQing: true,
+  qunRuQunTongZhi: true,
   qunTiJi: true,
   qunGongGao: true,
   qunShenQing: true,
@@ -47,6 +49,33 @@ export const TongZhiLeiXingMoRen: Readonly<Record<TongZhiLeiXing, boolean>> = {
   aiXiaoXi: false,
   qunXiaoXi: false,
 }
+
+export interface TongZhiLeiXingShuoMingXiang {
+  lei_xing: TongZhiLeiXing
+  ming_cheng: string
+  mo_ren_kai_qi: boolean
+}
+
+export const TongZhiLeiXingShuoMing: ReadonlyArray<TongZhiLeiXingShuoMingXiang> = [
+  { lei_xing: 'haoYouShenQing', ming_cheng: '新的好友申请', mo_ren_kai_qi: true },
+  { lei_xing: 'haoYouShenQingJieGuo', ming_cheng: '好友申请结果', mo_ren_kai_qi: true },
+  { lei_xing: 'xiTongGongGao', ming_cheng: '系统公告', mo_ren_kai_qi: true },
+  { lei_xing: 'zhangHaoAnQuan', ming_cheng: '账号安全提醒', mo_ren_kai_qi: true },
+  { lei_xing: 'fanKuiJieGuo', ming_cheng: '反馈处理结果', mo_ren_kai_qi: true },
+  { lei_xing: 'qunYaoQing', ming_cheng: '群聊邀请', mo_ren_kai_qi: true },
+  { lei_xing: 'qunRuQunTongZhi', ming_cheng: '入群通知', mo_ren_kai_qi: true },
+  { lei_xing: 'qunTiJi', ming_cheng: '群内提及', mo_ren_kai_qi: true },
+  { lei_xing: 'qunGongGao', ming_cheng: '群公告', mo_ren_kai_qi: true },
+  { lei_xing: 'qunShenQing', ming_cheng: '新的加群申请', mo_ren_kai_qi: true },
+  { lei_xing: 'qunShenQingJieGuo', ming_cheng: '加群申请结果', mo_ren_kai_qi: true },
+  { lei_xing: 'qunBeiYiChu', ming_cheng: '被移出群聊', mo_ren_kai_qi: true },
+  { lei_xing: 'qunJieSan', ming_cheng: '群聊解散', mo_ren_kai_qi: true },
+  { lei_xing: 'qunZhuanRang', ming_cheng: '成为群主', mo_ren_kai_qi: true },
+  { lei_xing: 'qunTuiQun', ming_cheng: '成员退出群聊', mo_ren_kai_qi: true },
+  { lei_xing: 'haoYouXiaoXi', ming_cheng: '好友消息', mo_ren_kai_qi: false },
+  { lei_xing: 'aiXiaoXi', ming_cheng: 'AI角色消息', mo_ren_kai_qi: false },
+  { lei_xing: 'qunXiaoXi', ming_cheng: '群消息', mo_ren_kai_qi: false },
+]
 
 export interface TongZhiKuoZhan extends TongZhi {
   lei_xing: TongZhiLeiXing
@@ -97,7 +126,7 @@ interface ChuangJianTongZhiCanShu {
 }
 
 const TongZhiLeiXingJiHe = new Set<string>(Object.keys(TongZhiLeiXingMoRen))
-const QunGuanLiTongZhiLeiXing = new Set<string>(['qunBeiYiChu', 'qunJieSan', 'qunZhuanRang', 'qunTuiQun'])
+const QunGuanLiTongZhiLeiXing = new Set<string>(['qunYaoQing', 'qunRuQunTongZhi', 'qunBeiYiChu', 'qunJieSan', 'qunZhuanRang', 'qunTuiQun'])
 const TongZhiDuiXiangLeiXingJiHe = new Set<string>(['ai', 'haoYou', 'qun'])
 const TongZhiPianHaoZhuangTaiJiHe = new Set<string>(['genSui', 'qiangZhiKai', 'qiangZhiGuan'])
 
@@ -517,6 +546,27 @@ export async function chuangJianQunYaoQingTongZhi(canShu: {
       .replace('{yaoQingRen}', canShu.yao_qing_ren_ming)
       .replace('{ming}', canShu.qun_ming),
     lei_xing: 'qunYaoQing',
+    mu_biao_id: canShu.qun_id,
+    dui_xiang_lei_xing: 'qun',
+    dui_xiang_id: canShu.qun_id,
+  })
+}
+
+export async function chuangJianQunRuQunTongZhi(canShu: {
+  fa_song_zhe_id: string
+  jie_shou_zhe_id: string
+  qun_id: string
+  qun_ming: string
+  yao_qing_ren_ming: string
+}): Promise<TongZhiKuoZhan | null> {
+  return chuangJianTongZhi({
+    fa_song_zhe_id: canShu.fa_song_zhe_id,
+    jie_shou_zhe_id: canShu.jie_shou_zhe_id,
+    biao_ti: huoQuFanYi('tongZhi', 'qunRuQunTongZhiBiaoTi'),
+    nei_rong: huoQuFanYi('tongZhi', 'qunRuQunTongZhiZhengWen')
+      .replace('{yaoQingRen}', canShu.yao_qing_ren_ming)
+      .replace('{ming}', canShu.qun_ming),
+    lei_xing: 'qunRuQunTongZhi',
     mu_biao_id: canShu.qun_id,
     dui_xiang_lei_xing: 'qun',
     dui_xiang_id: canShu.qun_id,

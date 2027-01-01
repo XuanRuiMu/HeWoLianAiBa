@@ -14,23 +14,24 @@ export interface QunChengYuan {
   id: string
   qun_id: string
   cheng_yuan_lei_xing: '用户' | '角色'
-  yong_hu_id: string | null
-  jiao_se_id: string | null
-  jiao_se_gui_shu_yong_hu_id: string | null
   jiao_se: QunChengYuanJiaoSe
   qun_ni_cheng: string
   ni_cheng: string
   tou_xiang: string | null
   jin_yan_zhi: number | null
   jin_yan_zhong: boolean
-  jia_ru_fang_shi: string
-  jia_ru_shi_jian: number | null
   shi_wo_de_ai: boolean
-  zhi_dong_fa_yan: boolean
-  mbti: string
-  xing_bie: string
-  shi_fou_zha_xing: boolean
-  dui_ju_mo_shi: string
+  bian_hao: string | null
+  yong_hu_id?: string | null
+  jiao_se_id?: string | null
+  jiao_se_gui_shu_yong_hu_id?: string | null
+  jia_ru_fang_shi?: string
+  jia_ru_shi_jian?: number | null
+  zhi_dong_fa_yan?: boolean
+  mbti?: string
+  xing_bie?: string
+  shi_fou_zha_xing?: boolean
+  dui_ju_mo_shi?: string
 }
 
 export interface QunXiaoXi {
@@ -39,6 +40,7 @@ export interface QunXiaoXi {
   qun_id: string
   fa_song_zhe_lei_xing: 'yonghu' | 'jiaose' | 'xitong'
   fa_song_zhe_id: string
+  fa_song_zhe_bian_hao?: string | null
   fa_song_zhe_ming: string
   fa_song_zhe_tou_xiang: string | null
   fa_song_zhe_jiao_se: string
@@ -81,19 +83,13 @@ export interface QunGongGao {
 }
 
 export interface AiRenSheZhaiYao {
-  lei_xing: 'zi_ding' | 'xi_tong'
-  mbti: string
-  xing_bie: string
-  shi_fou_zha_xing: boolean
-  ren_she?: {
-    bei_jing_gu_shi: string
-    xing_ge: string
-    yan_yu_feng_ge: string
-    ai_hao: string[]
-    wai_mao: string
-    jia_ting_bei_jing: string
-    qing_gan_jing_li: string
-  }
+  lei_xing: 'ai'
+  bian_hao: string
+  wei_xin_ming: string
+  tou_xiang: string | null
+  qian_ming: string | null
+  qian_ming_gong_kai: boolean
+  shi_zi_ji: boolean
 }
 
 export interface QunShenQing {
@@ -194,13 +190,14 @@ export interface WoDeAiXiang {
   mbti: string
   xing_bie: string
   shi_fou_zha_xing: boolean
+  bian_hao?: string
 }
 
 export interface QunAiSheZhiXiang {
   jiao_se_id: string
   jiao_se_ming: string
   tou_xiang: string | null
-  gui_shu_yong_hu_id: string
+  gui_shu_yong_hu_id?: string
   zhu_dong_fa_yan: boolean
 }
 
@@ -306,12 +303,18 @@ export async function huoQuQunChengYuan(qunId: string): Promise<QunChengYuan[]> 
 export async function yaoQingQunChengYuan(
   qunId: string,
   canShu: { yongHuIds?: string[]; jiaoSeIds?: string[] },
-): Promise<{ zhi_jie_jia_ru: string[]; dai_shen_he: string[]; shi_bai: Array<{ id: string; yuan_yin: string }> }> {
+): Promise<{
+  zhi_jie_jia_ru: string[]
+  dai_shen_he: string[]
+  dai_que_ren: string[]
+  shi_bai: Array<{ id: string; yuan_yin: string }>
+}> {
   const xiangYing = await http.post<{
     cheng_gong: boolean
     shu_ju: {
       zhi_jie_jia_ru?: string[]
       dai_shen_he?: string[]
+      dai_que_ren?: string[]
       shi_bai?: Array<{ id: string; yuan_yin: string }>
     }
   }>(`/群聊/${encodeURIComponent(qunId)}/成员`, canShu)
@@ -319,8 +322,27 @@ export async function yaoQingQunChengYuan(
   return {
     zhi_jie_jia_ru: shuJu.zhi_jie_jia_ru || [],
     dai_shen_he: shuJu.dai_shen_he || [],
+    dai_que_ren: shuJu.dai_que_ren || [],
     shi_bai: shuJu.shi_bai || [],
   }
+}
+
+export async function jieShouQunYaoQing(
+  qunId: string,
+): Promise<{ qun_id: string; qun_ming: string }> {
+  const xiangYing = await http.post<{
+    cheng_gong: boolean
+    shu_ju: { qun_id?: string; qun_ming?: string } | null
+  }>(`/群聊/${encodeURIComponent(qunId)}/邀请/接受`, {})
+  const shuJu = xiangYing.data?.shu_ju || {}
+  return {
+    qun_id: shuJu.qun_id || qunId,
+    qun_ming: shuJu.qun_ming || '',
+  }
+}
+
+export async function juJueQunYaoQing(qunId: string): Promise<void> {
+  await http.post(`/群聊/${encodeURIComponent(qunId)}/邀请/拒绝`, {})
 }
 
 export async function yiChuQunChengYuan(

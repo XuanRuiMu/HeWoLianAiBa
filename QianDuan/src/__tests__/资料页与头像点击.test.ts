@@ -7,6 +7,8 @@ import { huoQuFanYi } from '@/config/翻译表'
 
 const 我 = '11111111-1111-4111-8111-111111111111'
 const 对方 = '22222222-2222-4222-8222-222222222222'
+const 我公开 = 'YHAAAAAAAAAAAAAAAA'
+const 对方公开 = 'YHBBBBBBBBBBBBBBBB'
 const 角色甲 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 
 const 路由桩 = vi.hoisted(() => ({
@@ -215,12 +217,20 @@ vi.mock('@/components/确认对话框.vue', async () => {
 })
 
 import 消息行 from '@/components/聊天/消息行.vue'
+import 用户资料卡 from '@/components/用户资料卡.vue'
 import 个人信息页 from '@/views/个人信息页.vue'
 import 对象信息页 from '@/views/对象信息页.vue'
 import 聊天页面 from '@/views/聊天页面.vue'
 import 好友聊天 from '@/views/好友聊天.vue'
 import { 使用通知仓库 } from '@/stores/通知'
-import { huoQuHaoYouXiaoXi, biaoJiHaoYouYiDu } from '@/api/社交'
+import {
+  huoQuHaoYouXiaoXi,
+  biaoJiHaoYouYiDu,
+  huoQuHaoYouLieBiao,
+  faSongHaoYouXiaoXi,
+} from '@/api/社交'
+import { 使用好友仓库 } from '@/stores/好友'
+import { 使用会话标题仓库 } from '@/stores/会话标题'
 import { huoQuXiaoXi } from '@/api/聊天'
 import { 使用资料仓库 } from '@/stores/资料'
 import { 使用用户仓库 } from '@/stores/用户'
@@ -247,15 +257,22 @@ const 未找到错误 = () => ({
 const ai资料 = {
   lei_xing: 'ai' as const,
   bian_hao: 'JS0123456789ABCDEF',
-  ming_zi: '林知夏',
+  wei_xin_ming: '知夏',
   tou_xiang: null,
+  qian_ming: '把心事写进风里。',
+  qian_ming_gong_kai: true,
+  shi_zi_ji: false,
+}
+
+const 自己ai资料 = {
+  ...ai资料,
+  wei_xin_ming: undefined,
+  shi_zi_ji: true,
+  ming_zi: '林知夏',
   xing_bie: 'nv',
   nian_ling: 24,
   mbti: 'INFP',
   biao_qian: ['INFP', '调停者', '女生'],
-  qian_ming: '把心事写进风里。',
-  qian_ming_gong_kai: true,
-  shi_zi_ji: false,
   geng_duo_zi_liao: {
     wai_mao: '长发，笑起来有梨涡',
     xing_ge: '安静温柔，慢热',
@@ -268,8 +285,9 @@ const ai资料 = {
 
 function 真人名片(覆盖: Record<string, unknown> = {}) {
   return {
-    id: 对方,
-    yong_hu_ming: 'duifang',
+    id: 对方公开,
+    bian_hao: 对方公开,
+    yong_hu_ming: '对方',
     ni_cheng: '对方',
     tou_xiang: null,
     qian_ming: '对方签名',
@@ -303,6 +321,14 @@ beforeEach(() => {
   vi.mocked(yiChuHeiMingDan).mockResolvedValue(undefined)
   vi.mocked(juBaoYongHu).mockReset()
   vi.mocked(juBaoYongHu).mockResolvedValue({ ju_bao_id: 'jb-1' })
+  vi.mocked(huoQuHaoYouLieBiao).mockReset()
+  vi.mocked(huoQuHaoYouLieBiao).mockResolvedValue([])
+  vi.mocked(huoQuHaoYouXiaoXi).mockReset()
+  vi.mocked(huoQuHaoYouXiaoXi).mockResolvedValue({ lieBiao: [], haiYouGengDuo: false } as never)
+  vi.mocked(faSongHaoYouXiaoXi).mockReset()
+  vi.mocked(faSongHaoYouXiaoXi).mockResolvedValue(undefined as never)
+  vi.mocked(biaoJiHaoYouYiDu).mockReset()
+  vi.mocked(biaoJiHaoYouYiDu).mockResolvedValue(undefined as never)
 })
 
 describe('翻译表 ziLiao 段', () => {
@@ -498,15 +524,16 @@ describe('聊天页头像跳转契约', () => {
       lieBiao: [造好友消息({ id: 'hm-1', fa_song_zhe_id: 对方, fa_song_zhe_lei_xing: 'duifang' })],
       haiYouGengDuo: false,
     } as never)
-    路由桩.route.params = { haoYouId: 对方 }
+    路由桩.route.params = { haoYouId: 对方公开 }
     const 甲包 = mount(好友聊天, { attachTo: document.body })
     await 等稳定()
-    expect(biaoJiHaoYouYiDu).toHaveBeenCalledWith(对方)
+    expect(huoQuHaoYouXiaoXi).toHaveBeenCalledWith(对方公开, expect.any(Number))
+    expect(biaoJiHaoYouYiDu).toHaveBeenCalledWith(对方公开)
     expect(徽标刷新).toHaveBeenCalled()
     const 甲按钮 = 甲包.find('.xiaoxi-touxiang-anniu')
     expect(甲按钮.exists()).toBe(true)
     await 甲按钮.trigger('click')
-    expect(路由桩.push).toHaveBeenCalledWith(`/dui-xiang-xin-xi/${encodeURIComponent(对方)}`)
+    expect(路由桩.push).toHaveBeenCalledWith(`/dui-xiang-xin-xi/${encodeURIComponent(对方公开)}`)
     甲包.unmount()
 
     路由桩.push.mockClear()
@@ -522,6 +549,143 @@ describe('聊天页头像跳转契约', () => {
     expect(路由桩.push).toHaveBeenCalledWith('/ge-ren-xin-xi')
     乙包.unmount()
     徽标刷新.mockRestore()
+  })
+
+  it('公开编号路由进入好友聊天：展示昵称头像与顶栏标题，实时消息纳入并清除内部UUID未读，发送拉取参数正确', async () => {
+    const 用户 = 使用用户仓库()
+    用户.dangQianYongHu = { id: 我, ni_cheng: '我', yong_hu_ming: 'wo', tou_xiang: null } as never
+    const 通知仓库 = 使用通知仓库()
+    const 徽标刷新 = vi.spyOn(通知仓库, 'shuaXinTongZhiBiao').mockImplementation(() => undefined)
+    const 好友仓库 = 使用好友仓库()
+    vi.mocked(huoQuHaoYouLieBiao).mockResolvedValue([
+      {
+        id: 对方,
+        ni_cheng: '好友甲',
+        yong_hu_ming: 'duifang',
+        tou_xiang: 'https://example.com/duifang.png',
+        qian_ming: null,
+        gong_kai_bian_hao: 对方公开,
+      },
+    ] as never)
+    vi.mocked(huoQuMingPian).mockResolvedValue({
+      id: 对方公开,
+      bian_hao: 对方公开,
+      yong_hu_ming: 'duifang',
+      ni_cheng: '好友甲',
+      tou_xiang: null,
+      qian_ming: null,
+      shi_hao_you: true,
+      shi_zi_ji: false,
+      qi_pao_zi_ji: null,
+    } as never)
+    vi.mocked(huoQuHaoYouXiaoXi).mockResolvedValue({
+      lieBiao: [
+        造好友消息({
+          id: 'hm-1',
+          fa_song_zhe_id: 对方,
+          fa_song_zhe_lei_xing: 'duifang',
+          nei_rong: '在吗',
+        }),
+      ],
+      haiYouGengDuo: false,
+    } as never)
+    路由桩.route.params = { haoYouId: 对方公开 }
+    const 包装 = mount(好友聊天, { attachTo: document.body })
+    try {
+      await 等稳定()
+      expect(使用会话标题仓库().biaoTi).toBe('好友甲')
+      expect(包装.find('.xiaoxi-touxiang-anniu img.touxiang').attributes('src')).toBe(
+        'https://example.com/duifang.png',
+      )
+      expect(huoQuHaoYouXiaoXi).toHaveBeenCalledWith(对方公开, expect.any(Number))
+      expect(biaoJiHaoYouYiDu).toHaveBeenCalledWith(对方公开)
+
+      好友仓库.haoYouWeiDuBiao = { [对方]: 2 }
+      好友仓库.jieShouHaoYouXiaoXi({
+        id: 'hm-socket',
+        fa_song_zhe_id: 对方,
+        jie_shou_zhe_id: 我,
+        nei_rong: '实时消息',
+        lei_xing: 'wenben',
+        shi_jian_chuo: Date.now(),
+      } as never)
+      await 等稳定()
+      expect(包装.text()).toContain('实时消息')
+      expect(好友仓库.haoYouWeiDuBiao[对方]).toBeUndefined()
+      expect(好友仓库.weiDuZongShu).toBe(0)
+      expect(biaoJiHaoYouYiDu).toHaveBeenLastCalledWith(对方公开)
+
+      const 输入框 = 包装.find('[data-testid="tuwen-shuruqu"]')
+      输入框.element.textContent = '新消息'
+      输入框.element.dispatchEvent(new Event('input', { bubbles: true }))
+      await 等稳定()
+      await 包装.find('[data-testid="fasong-anniu"]').trigger('click')
+      await 等稳定()
+      expect(faSongHaoYouXiaoXi).toHaveBeenCalledWith(对方公开, '新消息', expect.any(String), undefined, {
+        beiYongXiaoXiId: null,
+      })
+      expect(huoQuHaoYouXiaoXi).toHaveBeenCalledWith(对方公开, expect.any(Number))
+      expect(徽标刷新).toHaveBeenCalled()
+    } finally {
+      包装.unmount()
+      徽标刷新.mockRestore()
+    }
+  })
+
+  it('内部UUID路由进入好友聊天：昵称头像默认字与实时消息清除UUID未读不回归', async () => {
+    const 用户 = 使用用户仓库()
+    用户.dangQianYongHu = { id: 我, ni_cheng: '我', yong_hu_ming: 'wo', tou_xiang: null } as never
+    const 通知仓库 = 使用通知仓库()
+    const 徽标刷新 = vi.spyOn(通知仓库, 'shuaXinTongZhiBiao').mockImplementation(() => undefined)
+    const 好友仓库 = 使用好友仓库()
+    vi.mocked(huoQuHaoYouLieBiao).mockResolvedValue([
+      {
+        id: 对方,
+        ni_cheng: '好友乙',
+        yong_hu_ming: 'duifang',
+        tou_xiang: null,
+        qian_ming: null,
+        gong_kai_bian_hao: 对方公开,
+      },
+    ] as never)
+    vi.mocked(huoQuHaoYouXiaoXi).mockResolvedValue({
+      lieBiao: [
+        造好友消息({
+          id: 'hm-uuid',
+          fa_song_zhe_id: 对方,
+          fa_song_zhe_lei_xing: 'duifang',
+          nei_rong: 'UUID路由消息',
+        }),
+      ],
+      haiYouGengDuo: false,
+    } as never)
+    路由桩.route.params = { haoYouId: 对方 }
+    const 包装 = mount(好友聊天, { attachTo: document.body })
+    try {
+      await 等稳定()
+      expect(使用会话标题仓库().biaoTi).toBe('好友乙')
+      expect(包装.find('.xiaoxi-touxiang-anniu .touxiang--zi').text()).toBe('好')
+      expect(huoQuHaoYouXiaoXi).toHaveBeenCalledWith(对方, expect.any(Number))
+      expect(biaoJiHaoYouYiDu).toHaveBeenCalledWith(对方)
+
+      好友仓库.haoYouWeiDuBiao = { [对方]: 1 }
+      好友仓库.jieShouHaoYouXiaoXi({
+        id: 'hm-uuid-socket',
+        fa_song_zhe_id: 对方,
+        jie_shou_zhe_id: 我,
+        nei_rong: 'UUID实时消息',
+        lei_xing: 'wenben',
+        shi_jian_chuo: Date.now(),
+      } as never)
+      await 等稳定()
+      expect(包装.text()).toContain('UUID实时消息')
+      expect(好友仓库.haoYouWeiDuBiao[对方]).toBeUndefined()
+      expect(好友仓库.weiDuZongShu).toBe(0)
+      expect(biaoJiHaoYouYiDu).toHaveBeenLastCalledWith(对方)
+    } finally {
+      包装.unmount()
+      徽标刷新.mockRestore()
+    }
   })
 
   it('路由表声明个人信息页与对象信息页，并登记到逐页就绪接入页面', () => {
@@ -611,16 +775,24 @@ describe('资料仓库', () => {
     await 仓库.jiaZai(角色甲)
     expect(仓库.ziLiao?.lei_xing).toBe('ai')
     expect(仓库.ziLiao?.bian_hao).toBe('JS0123456789ABCDEF')
+    expect(仓库.ziLiao?.wei_xin_ming).toBe('知夏')
+    expect(仓库.ziLiao?.ming_zi).toBe('')
+    expect(仓库.ziLiao?.biao_qian).toEqual([])
+    expect(仓库.ziLiao?.geng_duo_zi_liao).toBeNull()
     expect(huoQuMingPian).not.toHaveBeenCalled()
   })
 
-  it('对象资料接口返回 null 时回落到真人名片并映射字段', async () => {
+  it('对象资料接口返回 null 时回落到真人名片并映射字段，公开编号取名片 bian_hao', async () => {
     vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
     vi.mocked(huoQuMingPian).mockResolvedValue(真人名片({ shi_hao_you: true }) as never)
     const 仓库 = 使用资料仓库()
-    await 仓库.jiaZai(对方)
+    await 仓库.jiaZai('YHBBBBBBBBBBBBBBBB')
+    expect(huoQuAiDuiXiangZiLiao).toHaveBeenCalledWith('YHBBBBBBBBBBBBBBBB')
+    expect(huoQuMingPian).toHaveBeenCalledWith('YHBBBBBBBBBBBBBBBB')
     expect(仓库.ziLiao?.lei_xing).toBe('yong_hu')
-    expect(仓库.ziLiao?.bian_hao).toBe(对方)
+    expect(仓库.ziLiao?.bian_hao).toBe(对方公开)
+    expect(仓库.ziLiao?.bian_hao).not.toBe(对方)
+    expect(仓库.ziLiao?.wei_xin_ming).toBe('')
     expect(仓库.ziLiao?.ming_zi).toBe('对方')
     expect(仓库.ziLiao?.shi_hao_you).toBe(true)
   })
@@ -649,25 +821,34 @@ describe('资料仓库', () => {
 })
 
 describe('对象信息页 · AI', () => {
-  it('他人 AI 展示编号签名与标签，无加好友/拉黑/举报，更多资料可展开收起', async () => {
+  it('非本人 AI 资料页展示微信名、编号与签名，不泄露标签与更多资料，无加好友/拉黑/举报/发消息', async () => {
     vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(ai资料)
     const 包装 = 挂载对象页(角色甲)
     await flushPromises()
-    const 文本 = 包装.text()
-    expect(文本).toContain('林知夏')
+    expect(包装.get('.zi-liao-mingcheng').text()).toBe('知夏')
     expect(包装.find('[data-testid="bian-hao"]').text()).toContain('JS0123456789ABCDEF')
     expect(包装.find('[data-testid="qian-ming"]').text()).toContain('把心事写进风里。')
-    expect(文本).toContain('INFP')
-    expect(文本).toContain('24')
+    const 文本 = 包装.text()
+    expect(文本).not.toContain('INFP')
+    expect(文本).not.toContain('24')
+    expect(包装.find('[data-testid="geng-duo-zi-liao"]').exists()).toBe(false)
     expect(包装.find('[data-testid="jia-hao-you"]').exists()).toBe(false)
     expect(包装.find('[data-testid="la-hei-anniu"]').exists()).toBe(false)
     expect(包装.find('[data-testid="ju-bao-anniu"]').exists()).toBe(false)
     expect(包装.find('[data-testid="fa-xiao-xi"]').exists()).toBe(false)
+  })
 
+  it('自己的 AI 有发消息按钮与完整资料，点击发消息进入聊天页', async () => {
+    vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(自己ai资料)
+    const 包装 = 挂载对象页(角色甲)
+    await flushPromises()
+    expect(包装.get('.zi-liao-mingcheng').text()).toBe('林知夏')
+    const 文本 = 包装.text()
+    expect(文本).toContain('INFP')
+    expect(文本).toContain('24')
     const 展开按钮 = 包装.find('[data-testid="geng-duo-zi-liao"]')
     expect(展开按钮.exists()).toBe(true)
     expect(展开按钮.attributes('aria-expanded')).toBe('false')
-    expect(包装.find('[data-testid="geng-duo-nei-rong"]').exists()).toBe(false)
     await 展开按钮.trigger('click')
     const 更多 = 包装.find('[data-testid="geng-duo-nei-rong"]')
     expect(更多.exists()).toBe(true)
@@ -687,12 +868,7 @@ describe('对象信息页 · AI', () => {
     expect(展开按钮.attributes('aria-expanded')).toBe('true')
     await 展开按钮.trigger('click')
     expect(包装.find('[data-testid="geng-duo-nei-rong"]').exists()).toBe(false)
-  })
 
-  it('自己的 AI 有发消息按钮，点击进入聊天页', async () => {
-    vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue({ ...ai资料, shi_zi_ji: true })
-    const 包装 = 挂载对象页(角色甲)
-    await flushPromises()
     const 发消息 = 包装.find('[data-testid="fa-xiao-xi"]')
     expect(发消息.exists()).toBe(true)
     expect(包装.find('[data-testid="jia-hao-you"]').exists()).toBe(false)
@@ -734,37 +910,68 @@ describe('对象信息页 · AI', () => {
   })
 })
 
-describe('对象信息页 · 真人', () => {
-  it('好友展示发消息与拉黑/举报，点击发消息进好友聊天', async () => {
-    vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
+describe('用户资料卡', () => {
+  it('展示公开编号而不是内部 UUID 前 8 位', async () => {
     vi.mocked(huoQuMingPian).mockResolvedValue(真人名片({ shi_hao_you: true }) as never)
+    const 包装 = mount(用户资料卡, { props: { yongHuId: 对方公开 } })
+    await flushPromises()
+    expect(huoQuMingPian).toHaveBeenCalledWith(对方公开)
+    expect(包装.text()).toContain(对方公开)
+    expect(包装.text()).not.toContain(对方.slice(0, 8))
+    expect(包装.text()).not.toContain('UID：')
+  })
+})
+
+describe('对象信息页 · 真人', () => {
+  it('路由参数为内部 UUID 时仍展示名片公开编号而非内部 UUID', async () => {
+    vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
+    vi.mocked(huoQuMingPian).mockResolvedValue(
+      真人名片({ id: 对方, bian_hao: 对方公开, shi_hao_you: true }) as never,
+    )
     const 包装 = 挂载对象页(对方)
     await flushPromises()
+    expect(huoQuMingPian).toHaveBeenCalledWith(对方)
+    expect(包装.get('[data-testid="bian-hao"]').text()).toBe(对方公开)
+    expect(包装.text()).not.toContain(对方)
+  })
+
+  it('好友展示发消息与拉黑/举报，展示公开编号，点击发消息进好友聊天', async () => {
+    vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
+    vi.mocked(huoQuMingPian).mockResolvedValue(真人名片({ shi_hao_you: true }) as never)
+    const 包装 = 挂载对象页(对方公开)
+    await flushPromises()
+    expect(包装.get('[data-testid="bian-hao"]').text()).toBe(对方公开)
+    expect(包装.text()).not.toContain(对方)
     expect(包装.find('[data-testid="jia-hao-you"]').exists()).toBe(false)
     expect(包装.find('[data-testid="la-hei-anniu"]').exists()).toBe(true)
     expect(包装.find('[data-testid="ju-bao-anniu"]').exists()).toBe(true)
     const 发消息 = 包装.find('[data-testid="fa-xiao-xi"]')
     expect(发消息.exists()).toBe(true)
     await 发消息.trigger('click')
-    expect(路由桩.push).toHaveBeenCalledWith(`/hao-you/${对方}`)
+    expect(路由桩.push).toHaveBeenCalledWith(`/hao-you/${对方公开}`)
   })
 
-  it('自己看自己不展示任何操作按钮', async () => {
+  it('自己看自己不展示任何操作按钮，展示公开编号而非内部 UUID', async () => {
     vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
-    vi.mocked(huoQuMingPian).mockResolvedValue(真人名片({ shi_zi_ji: true, shi_hao_you: false }) as never)
+    vi.mocked(huoQuMingPian).mockResolvedValue(
+      真人名片({ id: 我, bian_hao: 我公开, shi_zi_ji: true, shi_hao_you: false }) as never,
+    )
     const 包装 = 挂载对象页(我)
     await flushPromises()
+    expect(包装.get('[data-testid="bian-hao"]').text()).toBe(我公开)
+    expect(包装.text()).not.toContain(我)
     expect(包装.find('[data-testid="fa-xiao-xi"]').exists()).toBe(false)
     expect(包装.find('[data-testid="jia-hao-you"]').exists()).toBe(false)
     expect(包装.find('[data-testid="la-hei-anniu"]').exists()).toBe(false)
     expect(包装.find('[data-testid="ju-bao-anniu"]').exists()).toBe(false)
   })
 
-  it('非好友验证消息模式：填验证消息提交后提示已发送', async () => {
+  it('经公开编号进入对象页，非好友验证消息模式：填验证消息提交后提示已发送', async () => {
     vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
     vi.mocked(huoQuMingPian).mockResolvedValue(真人名片() as never)
-    const 包装 = 挂载对象页(对方)
+    const 包装 = 挂载对象页(对方公开)
     await flushPromises()
+    expect(huoQuMingPian).toHaveBeenCalledWith(对方公开)
     const 加好友 = 包装.find('[data-testid="jia-hao-you"]')
     expect(加好友.exists()).toBe(true)
     await 加好友.trigger('click')
@@ -772,7 +979,7 @@ describe('对象信息页 · 真人', () => {
     await 包装.find('[data-testid="yan-zheng-xiao-xi"]').setValue('我是小明')
     await 包装.find('[data-testid="ti-jiao-jia-hao-you"]').trigger('click')
     await flushPromises()
-    expect(faSongHaoYouShenQing).toHaveBeenCalledWith(对方, { yanZhengXiaoXi: '我是小明' })
+    expect(faSongHaoYouShenQing).toHaveBeenCalledWith(对方公开, { yanZhengXiaoXi: '我是小明' })
     expect(包装.find('.fu-ceng-stub').exists()).toBe(false)
     expect(包装.text()).toContain(huoQuFanYi('ziLiao', 'yiFaSongShenQing'))
   })
@@ -782,7 +989,7 @@ describe('对象信息页 · 真人', () => {
     vi.mocked(huoQuMingPian).mockResolvedValue(
       真人名片({ jia_hao_you_fang_shi: 'wen_ti_yan_zheng', yan_zheng_wen_ti: '我最喜欢的颜色？' }) as never,
     )
-    const 包装 = 挂载对象页(对方)
+    const 包装 = 挂载对象页(对方公开)
     await flushPromises()
     await 包装.find('[data-testid="jia-hao-you"]').trigger('click')
     await 包装.find('[data-testid="ti-jiao-jia-hao-you"]').trigger('click')
@@ -799,14 +1006,14 @@ describe('对象信息页 · 真人', () => {
       真人名片({ jia_hao_you_fang_shi: 'wen_ti_yan_zheng', yan_zheng_wen_ti: '我最喜欢的颜色？' }) as never,
     )
     vi.mocked(faSongHaoYouShenQing).mockResolvedValueOnce({ jie_guo: 'da_an_cuo_wu' })
-    const 包装 = 挂载对象页(对方)
+    const 包装 = 挂载对象页(对方公开)
     await flushPromises()
     await 包装.find('[data-testid="jia-hao-you"]').trigger('click')
     expect(包装.find('[data-testid="yan-zheng-wen-ti"]').text()).toContain('我最喜欢的颜色？')
     await 包装.find('[data-testid="yan-zheng-da-an"]').setValue('蓝色')
     await 包装.find('[data-testid="ti-jiao-jia-hao-you"]').trigger('click')
     await flushPromises()
-    expect(faSongHaoYouShenQing).toHaveBeenCalledWith(对方, { yanZhengDaAn: '蓝色' })
+    expect(faSongHaoYouShenQing).toHaveBeenCalledWith(对方公开, { yanZhengDaAn: '蓝色' })
     expect(包装.find('.fu-ceng-stub').exists()).toBe(true)
     expect(包装.text()).toContain(huoQuFanYi('ziLiao', 'yanZhengDaAnCuoWu'))
 
@@ -824,11 +1031,11 @@ describe('对象信息页 · 真人', () => {
     vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
     vi.mocked(huoQuMingPian).mockResolvedValue(真人名片({ jia_hao_you_fang_shi: 'wu_xu_yan_zheng' }) as never)
     vi.mocked(faSongHaoYouShenQing).mockResolvedValue({ jie_guo: 'zi_dong_tong_guo' })
-    const 包装 = 挂载对象页(对方)
+    const 包装 = 挂载对象页(对方公开)
     await flushPromises()
     await 包装.find('[data-testid="jia-hao-you"]').trigger('click')
     await flushPromises()
-    expect(faSongHaoYouShenQing).toHaveBeenCalledWith(对方, {})
+    expect(faSongHaoYouShenQing).toHaveBeenCalledWith(对方公开, {})
     expect(包装.find('.fu-ceng-stub').exists()).toBe(false)
     expect(包装.text()).toContain(huoQuFanYi('ziLiao', 'yiChengWeiHaoYou'))
     expect(包装.find('[data-testid="jia-hao-you"]').exists()).toBe(false)
@@ -837,7 +1044,7 @@ describe('对象信息页 · 真人', () => {
   it('拉黑需确认，确认后隐藏加好友并可解除拉黑', async () => {
     vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
     vi.mocked(huoQuMingPian).mockResolvedValue(真人名片() as never)
-    const 包装 = 挂载对象页(对方)
+    const 包装 = 挂载对象页(对方公开)
     await flushPromises()
     expect(包装.find('[data-testid="jia-hao-you"]').exists()).toBe(true)
     await 包装.find('[data-testid="la-hei-anniu"]').trigger('click')
@@ -845,14 +1052,14 @@ describe('对象信息页 · 真人', () => {
     expect(laHeiYongHu).not.toHaveBeenCalled()
     await 包装.find('[data-testid="que-ren-que-ren"]').trigger('click')
     await flushPromises()
-    expect(laHeiYongHu).toHaveBeenCalledWith(对方)
+    expect(laHeiYongHu).toHaveBeenCalledWith(对方公开)
     expect(包装.find('.que-ren-stub').exists()).toBe(false)
     expect(包装.find('[data-testid="jia-hao-you"]').exists()).toBe(false)
     expect(包装.find('[data-testid="la-hei-anniu"]').text()).toContain(huoQuFanYi('ziLiao', 'yiChuLaHei'))
 
     await 包装.find('[data-testid="la-hei-anniu"]').trigger('click')
     await flushPromises()
-    expect(yiChuHeiMingDan).toHaveBeenCalledWith(对方)
+    expect(yiChuHeiMingDan).toHaveBeenCalledWith(对方公开)
     expect(包装.find('[data-testid="la-hei-anniu"]').text()).toContain(huoQuFanYi('ziLiao', 'laHei'))
     expect(包装.find('[data-testid="jia-hao-you"]').exists()).toBe(true)
   })
@@ -860,7 +1067,7 @@ describe('对象信息页 · 真人', () => {
   it('举报需选原因，提交后提示已提交', async () => {
     vi.mocked(huoQuAiDuiXiangZiLiao).mockResolvedValue(null)
     vi.mocked(huoQuMingPian).mockResolvedValue(真人名片() as never)
-    const 包装 = 挂载对象页(对方)
+    const 包装 = 挂载对象页(对方公开)
     await flushPromises()
     await 包装.find('[data-testid="ju-bao-anniu"]').trigger('click')
     expect(包装.find('.fu-ceng-stub').exists()).toBe(true)
@@ -873,7 +1080,7 @@ describe('对象信息页 · 真人', () => {
     await 包装.find('[data-testid="ti-jiao-ju-bao"]').trigger('click')
     await flushPromises()
     expect(juBaoYongHu).toHaveBeenCalledWith({
-      beiJuBaoZheId: 对方,
+      beiJuBaoZheId: 对方公开,
       yuanYin: 'zha_pian',
       buChongShuoMing: '骗钱',
     })
@@ -893,6 +1100,7 @@ describe('api/资料 对象资料契约', () => {
     const 结果 = await 模块.huoQuAiDuiXiangZiLiao(角色甲)
     expect(get).toHaveBeenCalledWith(`/资料/对象/${角色甲}`)
     expect(结果?.bian_hao).toBe('JS0123456789ABCDEF')
+    expect(结果?.wei_xin_ming).toBe('知夏')
 
     get.mockRejectedValueOnce(未找到错误())
     await expect(模块.huoQuAiDuiXiangZiLiao(对方)).resolves.toBeNull()

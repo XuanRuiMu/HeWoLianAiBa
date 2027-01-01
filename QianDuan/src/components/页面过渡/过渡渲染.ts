@@ -27,6 +27,7 @@ const 盖满占比上限 = 0.57
 export const 素材盖满占比 = 0.53
 const 归零阈 = 0.001
 export const 呼吸最大半径比 = 0.25
+const 呼吸色标: ReadonlyArray<number> = [0, 0.15, 0.3, 0.45, 0.7, 1]
 
 const 夹 = (值: number): number => Math.min(1, Math.max(0, 值))
 
@@ -77,29 +78,17 @@ export interface 呼吸形态 {
   强度: number
 }
 
-const 呼吸关键帧: ReadonlyArray<{ 相位: number; 半径比: number; 强度: number }> = [
-  { 相位: 0 / 6, 半径比: 0, 强度: 0 },
-  { 相位: 1 / 6, 半径比: 0.14, 强度: 0.28 },
-  { 相位: 2 / 6, 半径比: 0.58, 强度: 0.34 },
-  { 相位: 3 / 6, 半径比: 1, 强度: 0.62 },
-  { 相位: 4 / 6, 半径比: 0.58, 强度: 0.34 },
-  { 相位: 5 / 6, 半径比: 0.14, 强度: 0.28 },
-  { 相位: 6 / 6, 半径比: 0, 强度: 0 },
-]
-
 export function 取呼吸形态(相位: number): 呼吸形态 {
   const 归一 = Number.isFinite(相位) ? ((相位 % 1) + 1) % 1 : 0
-  const 段数 = 呼吸关键帧.length - 1
-  const 位 = 归一 * 段数
-  const 序 = Math.min(段数 - 1, Math.floor(位))
-  const 内 = 位 - 序
-  const 滑 = 内 * 内 * (3 - 2 * 内)
-  const 前 = 呼吸关键帧[序]
-  const 后 = 呼吸关键帧[序 + 1]
+  const 波 = Math.sin(Math.PI * 归一)
   return {
-    半径比: 前.半径比 + (后.半径比 - 前.半径比) * 滑,
-    强度: 前.强度 + (后.强度 - 前.强度) * 滑,
+    半径比: 波,
+    强度: 0.18 + 0.44 * 波 * 波,
   }
+}
+
+export function 取呼吸亮度(距离比: number): number {
+  return 夹(平滑(0.45, 0.0, 距离比) * 0.6 + 平滑(1.0, 0.15, 距离比) * 0.4)
 }
 
 export function 取呼吸半径(宽: number, 高: number): number {
@@ -124,7 +113,8 @@ const 呼吸片元着色 =
   ' uniform float uAspect; uniform float uRadius; uniform float uStrength;' +
   ' void main(){ vec2 p = (vUv - vec2(0.5)) * vec2(uAspect, 1.0);' +
   ' float d = length(p) / max(uRadius, 0.0001);' +
-  ' float g = smoothstep(1.0, 0.0, d); g = g * g * (3.0 - 2.0 * g);' +
+  ' float core = smoothstep(0.45, 0.0, d); float halo = smoothstep(1.0, 0.15, d);' +
+  ' float g = clamp(core * 0.6 + halo * 0.4, 0.0, 1.0);' +
   ' vec3 c = mix(uInk, uLight, clamp(g * uStrength, 0.0, 1.0));' +
   ' gl_FragColor = vec4(c, 1.0); }'
 
@@ -408,9 +398,7 @@ export function 建渲染器(画布: HTMLCanvasElement): 渲染器 {
     const 心纵 = 画布.height / 2
     const 径 = 半径 * 缩放
     const 渐变 = 平笔.createRadialGradient(心横, 心纵, 0, 心横, 心纵, 径)
-    渐变.addColorStop(0, 色串(光, 强度))
-    渐变.addColorStop(0.5, 色串(光, 强度 * 0.55))
-    渐变.addColorStop(1, 色串(光, 0))
+    for (const 停 of 呼吸色标) 渐变.addColorStop(停, 色串(光, 强度 * 取呼吸亮度(停)))
     平笔.fillStyle = 渐变
     平笔.fillRect(0, 0, 画布.width, 画布.height)
   }

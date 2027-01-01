@@ -194,7 +194,12 @@ export const 使用通知仓库 = defineStore('通知', () => {
     pianHaoJiaZaiZhong.value = true
     try {
       const jieGuo = await 通知接口.huoQuTongZhiPianHao()
-      pianHaoDuiXiang.value = jieGuo?.dui_xiang ?? { ai: [], hao_you: [], qun: [] }
+      const duiXiang = jieGuo?.dui_xiang
+      pianHaoDuiXiang.value = {
+        ai: duiXiang?.ai ?? [],
+        hao_you: duiXiang?.hao_you ?? [],
+        qun: duiXiang?.qun ?? [],
+      }
       pianHaoLieBiao.value = jieGuo?.pian_hao ?? []
     } catch {
       void 0

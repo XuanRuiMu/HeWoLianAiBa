@@ -243,13 +243,17 @@ function 处理查询(yuanSql: unknown, canShu: unknown[] = []): { rows: Record<
     const 行 = 库.角色.find((r) => r.公开编号 === String(p[0]))
     return { rows: 行 ? [{ ID: 行.ID }] : [], rowCount: 行 ? 1 : 0 }
   }
+  if (sql.includes('SELECT "公开编号" FROM "角色" WHERE "ID" = $1 LIMIT 1')) {
+    const 行 = 找角色(String(p[0]))
+    return { rows: 行 ? [{ 公开编号: 行.公开编号 }] : [], rowCount: 行 ? 1 : 0 }
+  }
   if (sql.includes('SELECT * FROM "角色" WHERE "ID" = $1 LIMIT 1')) {
     const 行 = 找角色(String(p[0]))
     return { rows: 行 ? [{ ...行 }] : [], rowCount: 行 ? 1 : 0 }
   }
-  if (sql.includes('SELECT "ID", "用户名", "昵称", "头像" FROM "用户" WHERE "ID" = $1 LIMIT 1')) {
+  if (sql.includes('SELECT "ID", "用户名", "昵称", "头像", "公开编号" FROM "用户" WHERE "ID" = $1 LIMIT 1')) {
     const u = 找用户(String(p[0]))
-    return { rows: u ? [{ ID: u.ID, 用户名: u.用户名, 昵称: u.昵称, 头像: u.头像 }] : [], rowCount: u ? 1 : 0 }
+    return { rows: u ? [{ ID: u.ID, 用户名: u.用户名, 昵称: u.昵称, 头像: u.头像, 公开编号: u.公开编号 }] : [], rowCount: u ? 1 : 0 }
   }
   if (sql.includes('SELECT "ID", "手机号", "用户名", "昵称", "头像", "签名", "签名可见性", "签名白名单", "公开编号" FROM "用户" WHERE "ID" = $1 LIMIT 1')) {
     const u = 找用户(String(p[0]))
@@ -317,6 +321,10 @@ function 处理查询(yuanSql: unknown, canShu: unknown[] = []): { rows: Record<
       }),
       rowCount: 命中.length,
     }
+  }
+  if (sql.includes('SELECT "ID" FROM "用户" WHERE "公开编号" = $1 LIMIT 1')) {
+    const u = 库.用户.find((x) => x.公开编号 === String(p[0]))
+    return { rows: u ? [{ ID: u.ID }] : [], rowCount: u ? 1 : 0 }
   }
   if (sql.includes('SELECT "ID" FROM "用户" WHERE "ID" = $1 LIMIT 1')) {
     const u = 找用户(String(p[0]))
@@ -440,6 +448,7 @@ import {
   anIdChaJiaoSeXiangQing,
 } from '../../services/角色生成'
 import {
+  huoQuJiaoSeBianHao,
   shengChengAiBianHao,
   shiHeFaJiaoSeBianHao,
   guiYiHuaJiaoSeBiaoShi,
@@ -539,23 +548,38 @@ describe('AI 签名：创建角色时随画像生成（按人设决定有无/内
   })
 })
 
-describe('AI 编号：JS+16hex 按 AI 信息生成、不入库、搜不到', () => {
-  it('格式合法、确定性、随 AI 信息变化、与入库公开编号不同源', () => {
-    const 编号 = shengChengAiBianHao(角色甲, { mingZi: '林知夏', mbti: 'INFP', xingGe: '安静温柔' })
+describe('AI 编号：JS+16hex 仅由角色 ID 派生、优先入库公开编号、三处一致', () => {
+  it('格式合法、确定性、只随角色 ID 变化，不随名字/MBTI/性格漂移', () => {
+    const 编号 = shengChengAiBianHao(角色甲)
     expect(编号).toMatch(/^JS[0-9A-F]{16}$/)
     expect(shiHeFaJiaoSeBianHao(编号)).toBe(true)
-    expect(shengChengAiBianHao(角色甲, { mingZi: '林知夏', mbti: 'INFP', xingGe: '安静温柔' })).toBe(编号)
-    expect(shengChengAiBianHao(角色甲, { mingZi: '林知夏', mbti: 'ENFP', xingGe: '安静温柔' })).not.toBe(编号)
-    expect(shengChengAiBianHao(角色乙, { mingZi: '林知夏', mbti: 'INFP', xingGe: '安静温柔' })).not.toBe(编号)
+    expect(shengChengAiBianHao(角色甲)).toBe(编号)
+    expect(shengChengAiBianHao(角色乙)).not.toBe(编号)
     expect(编号).not.toBe('JSAAAAAAAAAAAAAAAA')
   })
 
-  it('生成编号不入库：解析器查不到，好友搜索也搜不到', async () => {
-    const 编号 = shengChengAiBianHao(角色甲, { mingZi: '林知夏', mbti: 'INFP', xingGe: '安静温柔' })
+  it('派生编号不入库：解析器查不到，好友搜索也搜不到', async () => {
+    const 编号 = shengChengAiBianHao(角色甲)
     expect(await guiYiHuaJiaoSeBiaoShi(编号)).toBeNull()
     const 搜 = await request(建应用()).get(路径('好友/搜索')).query({ q: 编号 })
     expect(搜.status).toBe(200)
     expect(搜.body.shu_ju.lie_biao).toEqual([])
+  })
+
+  it('资料页与聊天/socket 编号一致：优先使用入库公开编号', async () => {
+    const 资料 = await request(建应用()).get(路径(`资料/对象/${角色甲}`))
+    expect(资料.status).toBe(200)
+    expect(资料.body.shu_ju.bian_hao).toBe('JSAAAAAAAAAAAAAAAA')
+    expect(await huoQuJiaoSeBianHao(角色甲)).toBe('JSAAAAAAAAAAAAAAAA')
+  })
+
+  it('入库公开编号缺失时资料页与聊天/socket 都按角色 ID 确定性派生', async () => {
+    找角色(角色丙)!.公开编号 = ''
+    const 预期 = shengChengAiBianHao(角色丙)
+    const 资料 = await request(建应用()).get(路径(`资料/对象/${角色丙}`))
+    expect(资料.status).toBe(200)
+    expect(资料.body.shu_ju.bian_hao).toBe(预期)
+    expect(await huoQuJiaoSeBianHao(角色丙)).toBe(预期)
   })
 })
 
@@ -580,14 +604,13 @@ describe('保存角色写入 AI资料卡', () => {
 })
 
 describe('GET /资料/对象/:jiaoSeId AI 资料页接口', () => {
-  it('本人看自己的 AI：返回生成编号（非入库编号）、签名、更多资料六项', async () => {
+  it('本人看自己的 AI：返回入库稳定编号、签名、更多资料六项', async () => {
     const 响应 = await request(建应用()).get(路径(`资料/对象/${角色甲}`))
     expect(响应.status).toBe(200)
     expect(响应.body.cheng_gong).toBe(true)
     const 数据 = 响应.body.shu_ju
     expect(数据.lei_xing).toBe('ai')
-    expect(数据.bian_hao).toMatch(/^JS[0-9A-F]{16}$/)
-    expect(数据.bian_hao).not.toBe('JSAAAAAAAAAAAAAAAA')
+    expect(数据.bian_hao).toBe('JSAAAAAAAAAAAAAAAA')
     expect(数据.ming_zi).toBe('林知夏')
     expect(数据.tou_xiang).toBe('/api/媒体/甲头像')
     expect(数据.xing_bie).toBe('nv')
@@ -607,53 +630,91 @@ describe('GET /资料/对象/:jiaoSeId AI 资料页接口', () => {
     })
   })
 
+  it('非本人访问 AI 资料只返回公开白名单字段，不含真实姓名/性别/年龄/MBTI/性格/家庭背景/角色设定', async () => {
+    当前用户 = 对方
+    const 响应 = await request(建应用()).get(路径(`资料/对象/${角色甲}`))
+    expect(响应.status).toBe(200)
+    expect(响应.body.cheng_gong).toBe(true)
+    const 数据 = 响应.body.shu_ju
+    expect(Object.keys(数据).sort()).toEqual(
+      ['bian_hao', 'lei_xing', 'qian_ming', 'qian_ming_gong_kai', 'shi_zi_ji', 'tou_xiang', 'wei_xin_ming'].sort(),
+    )
+    expect(数据).toEqual({
+      lei_xing: 'ai',
+      bian_hao: 'JSAAAAAAAAAAAAAAAA',
+      wei_xin_ming: '知夏',
+      tou_xiang: '/api/媒体/甲头像',
+      qian_ming: '把心事写进风里。',
+      qian_ming_gong_kai: true,
+      shi_zi_ji: false,
+    })
+    const 串 = JSON.stringify(响应.body)
+    for (const 敏感 of ['林知夏', 'xing_bie', 'nv', 'nian_ling', '24', 'mbti', 'INFP', 'biao_qian', '调停者', 'geng_duo_zi_liao', '外貌', '性格', '安静温柔', '杭州', '插画师', '家庭背景', '父母都是老师', '情感经历', '校园恋爱', '言语风格', '轻声细语']) {
+      expect(串, 敏感).not.toContain(敏感)
+    }
+  })
+
   it('签名公开=true 时他人可见；签名公开=false 时他人拿不到签名内容，本人仍可见', async () => {
     当前用户 = 对方
     const 公开 = await request(建应用()).get(路径(`资料/对象/${角色甲}`))
     expect(公开.body.shu_ju.qian_ming).toBe('把心事写进风里。')
     expect(公开.body.shu_ju.shi_zi_ji).toBe(false)
+    expect(公开.body.shu_ju.wei_xin_ming).toBe('知夏')
 
     当前用户 = 我
     const 隐藏对他人 = await request(建应用()).get(路径(`资料/对象/${角色乙}`))
     expect(隐藏对他人.body.shu_ju.qian_ming).toBeNull()
     expect(隐藏对他人.body.shu_ju.qian_ming_gong_kai).toBe(false)
+    expect(隐藏对他人.body.shu_ju.shi_zi_ji).toBe(false)
+    expect(隐藏对他人.body.shu_ju.wei_xin_ming).toBe('星回')
     expect(JSON.stringify(隐藏对他人.body)).not.toContain('少说多做')
+    expect(JSON.stringify(隐藏对他人.body)).not.toContain('沈星回')
+    expect(JSON.stringify(隐藏对他人.body)).not.toContain('INTJ')
 
     当前用户 = 对方
     const 隐藏对本人 = await request(建应用()).get(路径(`资料/对象/${角色乙}`))
     expect(隐藏对本人.body.shu_ju.qian_ming).toBe('少说多做。')
     expect(隐藏对本人.body.shu_ju.shi_zi_ji).toBe(true)
+    expect(隐藏对本人.body.shu_ju.ming_zi).toBe('沈星回')
   })
 
   it('没有签名的 AI 返回 qian_ming=null；存量角色无 AI资料卡 行时按人设回填', async () => {
     const 无签名 = await request(建应用()).get(路径(`资料/对象/${角色丙}`))
     expect(无签名.body.shu_ju.qian_ming).toBeNull()
     expect(无签名.body.shu_ju.qian_ming_gong_kai).toBe(true)
+    expect(无签名.body.shu_ju.shi_zi_ji).toBe(false)
+    expect(无签名.body.shu_ju.wei_xin_ming).toBe('晚晚')
 
     expect(库.AI资料卡.has(角色丁)).toBe(false)
     const 回填 = await request(建应用()).get(路径(`资料/对象/${角色丁}`))
     expect(回填.status).toBe(200)
     expect(回填.body.shu_ju.qian_ming).toBeTruthy()
     expect(回填.body.shu_ju.qian_ming_gong_kai).toBe(true)
+    expect(回填.body.shu_ju.wei_xin_ming).toBe('旧旧')
     expect(库.AI资料卡.has(角色丁)).toBe(true)
     expect(库.AI资料卡.get(角色丁)?.签名).toBe(回填.body.shu_ju.qian_ming)
   })
 
-  it('支持用入库 JS 编号访问；生成编号不可解析；不存在返回 WEI_ZHAO_DAO；非法参数 400', async () => {
+  it('支持用入库 JS 编号访问；派生编号未入库不可解析；不存在返回 WEI_ZHAO_DAO；非法参数 400', async () => {
     const 按编号 = await request(建应用()).get(路径('资料/对象/JSAAAAAAAAAAAAAAAA'))
     expect(按编号.status).toBe(200)
     expect(按编号.body.shu_ju.ming_zi).toBe('林知夏')
 
-    const 生成编号 = shengChengAiBianHao(角色甲, { mingZi: '林知夏', mbti: 'INFP', xingGe: '安静温柔' })
-    const 查生成 = await request(建应用()).get(路径(`资料/对象/${生成编号}`))
-    expect(查生成.status).toBe(200)
-    expect(查生成.body.cheng_gong).toBe(false)
-    expect(查生成.body.cuo_wu_ma).toBe('WEI_ZHAO_DAO')
+    const 派生编号 = shengChengAiBianHao(角色甲)
+    const 查派生 = await request(建应用()).get(路径(`资料/对象/${派生编号}`))
+    expect(查派生.status).toBe(200)
+    expect(查派生.body.cheng_gong).toBe(false)
+    expect(查派生.body.cuo_wu_ma).toBe('WEI_ZHAO_DAO')
 
     const 不存在 = await request(建应用()).get(路径('资料/对象/99999999-9999-4999-8999-999999999999'))
     expect(不存在.status).toBe(200)
     expect(不存在.body.cheng_gong).toBe(false)
     expect(不存在.body.cuo_wu_ma).toBe('WEI_ZHAO_DAO')
+
+    const 用户编号 = await request(建应用()).get(路径('资料/对象/YHBBBBBBBBBBBBBBBB'))
+    expect(用户编号.status).toBe(200)
+    expect(用户编号.body.cheng_gong).toBe(false)
+    expect(用户编号.body.cuo_wu_ma).toBe('WEI_ZHAO_DAO')
 
     const 非法 = await request(建应用()).get(路径('资料/对象/not-a-valid-id'))
     expect(非法.status).toBe(400)
@@ -678,6 +739,28 @@ describe('GET /资料/对象/:jiaoSeId AI 资料页接口', () => {
     expect(响应.status).toBe(200)
     expect(库.签名白名单更新记录).toEqual([{ 用户ID: 我, 签名可见性: 'jin_bu_fen_ren', 签名白名单: [对方] }])
     expect(找用户(我)?.签名白名单).toEqual([对方])
+  })
+
+  it('签名白名单支持用户公开编号并归一化为内部 UUID，非法编号 400', async () => {
+    const 公开 = await request(建应用()).put(路径('资料/签名')).send({
+      qianMing: '只给好友看的签名',
+      keJianXing: 'jin_bu_fen_ren',
+      bai_ming_dan: ['YHBBBBBBBBBBBBBBBB'],
+    })
+    expect(公开.status).toBe(200)
+    expect(库.签名白名单更新记录).toEqual([{ 用户ID: 我, 签名可见性: 'jin_bu_fen_ren', 签名白名单: [对方] }])
+    expect(找用户(我)?.签名白名单).toEqual([对方])
+
+    const 单独接口 = await request(建应用()).put(路径('资料/签名白名单')).send({ 白名单: ['YHBBBBBBBBBBBBBBBB'] })
+    expect(单独接口.status).toBe(200)
+    expect(找用户(我)?.签名白名单).toEqual([对方])
+
+    const 非法 = await request(建应用()).put(路径('资料/签名')).send({
+      qianMing: '只给好友看的签名',
+      keJianXing: 'jin_bu_fen_ren',
+      bai_ming_dan: ['YHFFFFFFFFFFFFFFFF'],
+    })
+    expect(非法.status).toBe(400)
   })
 })
 

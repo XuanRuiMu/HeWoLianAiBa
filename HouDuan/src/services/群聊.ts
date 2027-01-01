@@ -21,6 +21,13 @@ import {
 import { chaXunZhangHaoFengJin, jiLuZhangHaoWeiGui } from './账号封禁'
 import { cunZaiLaHeiGuanXi } from './可见性'
 import {
+  guiYiHuaJiaoSeBiaoShi,
+  guiYiHuaYongHuBiaoShi,
+  huoQuJiaoSeBianHao,
+  shengChengAiBianHao,
+  shengChengYongHuBianHao,
+} from './公开编号'
+import {
   chuangJianQunBeiYiChuTongZhi,
   chuangJianQunGongGaoTongZhi,
   chuangJianQunJieSanTongZhi,
@@ -29,7 +36,7 @@ import {
   chuangJianQunTiJiTongZhi,
   chuangJianQunTuiQunTongZhi,
   chuangJianQunXiaoXiTongZhi,
-  chuangJianQunYaoQingTongZhi,
+  chuangJianQunRuQunTongZhi,
   chuangJianQunZhuanRangTongZhi,
 } from './通知'
 
@@ -83,23 +90,24 @@ export interface QunChengYuanChuCan {
   id: string
   qun_id: string
   cheng_yuan_lei_xing: '用户' | '角色'
-  yong_hu_id: string | null
-  jiao_se_id: string | null
-  jiao_se_gui_shu_yong_hu_id: string | null
   jiao_se: QunChengYuanJiaoSe
   qun_ni_cheng: string
   ni_cheng: string
   tou_xiang: string | null
   jin_yan_zhi: number | null
   jin_yan_zhong: boolean
-  jia_ru_fang_shi: string
-  jia_ru_shi_jian: number | null
   shi_wo_de_ai: boolean
-  zhi_dong_fa_yan: boolean
-  mbti: string
-  xing_bie: string
-  shi_fou_zha_xing: boolean
-  dui_ju_mo_shi: string
+  bian_hao: string | null
+  yong_hu_id?: string | null
+  jiao_se_id?: string | null
+  jiao_se_gui_shu_yong_hu_id?: string | null
+  jia_ru_fang_shi?: string
+  jia_ru_shi_jian?: number | null
+  zhi_dong_fa_yan?: boolean
+  mbti?: string
+  xing_bie?: string
+  shi_fou_zha_xing?: boolean
+  dui_ju_mo_shi?: string
 }
 
 export interface QunXiaoXiChuCan {
@@ -108,6 +116,7 @@ export interface QunXiaoXiChuCan {
   qun_id: string
   fa_song_zhe_lei_xing: 'yonghu' | 'jiaose' | 'xitong'
   fa_song_zhe_id: string
+  fa_song_zhe_bian_hao: string | null
   fa_song_zhe_ming: string
   fa_song_zhe_tou_xiang: string | null
   fa_song_zhe_jiao_se: string
@@ -150,19 +159,13 @@ export interface QunGongGaoChuCan {
 }
 
 export interface AiRenSheZhaiYao {
-  lei_xing: 'zi_ding' | 'xi_tong'
-  mbti: string
-  xing_bie: string
-  shi_fou_zha_xing: boolean
-  ren_she?: {
-    bei_jing_gu_shi: string
-    xing_ge: string
-    yan_yu_feng_ge: string
-    ai_hao: string[]
-    wai_mao: string
-    jia_ting_bei_jing: string
-    qing_gan_jing_li: string
-  }
+  lei_xing: 'ai'
+  bian_hao: string
+  wei_xin_ming: string
+  tou_xiang: string | null
+  qian_ming: string | null
+  qian_ming_gong_kai: boolean
+  shi_zi_ji: boolean
 }
 
 export interface QunShenQingChuCan {
@@ -231,7 +234,14 @@ function quZiFuChuanShuZu(qingQiuTi: Record<string, unknown>, ...jians: string[]
   for (const jian of jians) {
     const zhi = qingQiuTi[jian]
     if (Array.isArray(zhi)) {
-      return Array.from(new Set(zhi.filter((xiang): xiang is string => typeof xiang === 'string' && yanZhengUUID(xiang))))
+      return Array.from(
+        new Set(
+          zhi
+            .filter((xiang): xiang is string => typeof xiang === 'string')
+            .map((xiang) => xiang.trim())
+            .filter(Boolean),
+        ),
+      )
     }
   }
   return []
@@ -407,31 +417,49 @@ export function yingSheQunChengYuan(
   const touXiangCun = leiXing === '用户' ? row['用户头像'] : row['角色头像']
   const niCheng =
     leiXing === '用户'
-      ? String(row['昵称'] || row['用户名'] || '')
+      ? String(row['昵称'] || '')
       : String(row['微信昵称'] || row['名字'] || '')
   const jiaoSeId = row['角色ID'] ? String(row['角色ID']) : null
-  return {
+  const yongHuId = row['用户ID'] ? String(row['用户ID']) : null
+  const jiaoSeGuiShuId = row['角色归属用户ID'] ? String(row['角色归属用户ID']) : null
+  const jiaoSeYongHuId = row['角色用户ID'] ? String(row['角色用户ID']) : jiaoSeGuiShuId
+  const shiZiJi =
+    leiXing === '角色' ? jiaoSeYongHuId === duZheId : yongHuId === duZheId
+  const shiWoDeAi = leiXing === '角色' && jiaoSeYongHuId === duZheId
+  const bianHao =
+    leiXing === '角色'
+      ? String(row['角色公开编号'] || '').trim() || (jiaoSeId ? shengChengAiBianHao(jiaoSeId) : null)
+      : String(row['用户公开编号'] || '').trim() || (yongHuId ? shengChengYongHuBianHao(yongHuId) : null)
+  const jiChu: QunChengYuanChuCan = {
     id: String(row['ID']),
     qun_id: String(row['群ID']),
     cheng_yuan_lei_xing: leiXing,
-    yong_hu_id: row['用户ID'] ? String(row['用户ID']) : null,
-    jiao_se_id: jiaoSeId,
-    jiao_se_gui_shu_yong_hu_id: row['角色归属用户ID'] ? String(row['角色归属用户ID']) : null,
     jiao_se: (String(row['角色'] || '成员') as QunChengYuanJiaoSe),
     qun_ni_cheng: String(row['群昵称'] || ''),
     ni_cheng: niCheng,
     tou_xiang: qianMingTouXiangChuCan(touXiangCun, duZheId),
     jin_yan_zhi: jinYanZhi,
     jin_yan_zhong: jinYanZhi !== null && jinYanZhi > Date.now(),
+    shi_wo_de_ai: shiWoDeAi,
+    bian_hao: bianHao,
+  }
+  if (!shiZiJi) return jiChu
+  const wanZheng: QunChengYuanChuCan = {
+    ...jiChu,
+    yong_hu_id: leiXing === '用户' ? yongHuId : null,
+    jiao_se_id: leiXing === '角色' ? jiaoSeId : null,
+    jiao_se_gui_shu_yong_hu_id: leiXing === '角色' ? jiaoSeGuiShuId : null,
     jia_ru_fang_shi: String(row['加入方式'] || '邀请'),
     jia_ru_shi_jian: row['加入时间'] ? shiJianChuo(row['加入时间']) : null,
-    shi_wo_de_ai: leiXing === '角色' && String(row['角色归属用户ID'] || '') === duZheId,
     zhi_dong_fa_yan: jiaoSeId ? aiSheZhi?.get(jiaoSeId) === true : false,
-    mbti: String(row['MBTI'] || ''),
-    xing_bie: String(row['性别'] || ''),
-    shi_fou_zha_xing: row['是否渣型'] === true,
-    dui_ju_mo_shi: String(row['对局模式'] || ''),
   }
+  if (leiXing === '角色') {
+    wanZheng.mbti = String(row['MBTI'] || '')
+    wanZheng.xing_bie = String(row['性别'] || '')
+    wanZheng.shi_fou_zha_xing = row['是否渣型'] === true
+    wanZheng.dui_ju_mo_shi = String(row['对局模式'] || '')
+  }
+  return wanZheng
 }
 
 export async function huoQuQunChengYuanLieBiao(
@@ -439,7 +467,7 @@ export async function huoQuQunChengYuanLieBiao(
   duZheId: string,
 ): Promise<QunChengYuanChuCan[]> {
   const jieGuo = await 数据库.query(
-    `SELECT m.*, u."用户名", u."昵称", u."头像" AS "用户头像", r."名字", r."微信昵称", r."头像" AS "角色头像", r."性别", r."MBTI", r."是否渣型", r."对局模式"
+    `SELECT m.*, u."昵称", u."头像" AS "用户头像", u."公开编号" AS "用户公开编号", r."名字", r."微信昵称", r."头像" AS "角色头像", r."公开编号" AS "角色公开编号", r."用户ID" AS "角色用户ID", r."性别", r."MBTI", r."是否渣型", r."对局模式"
      FROM "群成员" m
      LEFT JOIN "用户" u ON u."ID" = m."用户ID"
      LEFT JOIN "角色" r ON r."ID" = m."角色ID"
@@ -453,8 +481,10 @@ export async function huoQuQunChengYuanLieBiao(
 
 const 群消息附加列 = `
          f."SHA256", f."类别", f."原始文件名", f."大小字节", f."时长毫秒", f."宽", f."高",
-         u."用户名", u."昵称", u."头像" AS "用户头像",
-         r."名字", r."微信昵称", r."头像" AS "角色头像",
+         u."用户名", u."昵称", u."头像" AS "用户头像", u."公开编号" AS "用户公开编号",
+         r."名字", r."微信昵称", r."头像" AS "角色头像", r."公开编号" AS "角色公开编号",
+         ARRAY(SELECT u2."公开编号" FROM "用户" u2 WHERE u2."ID" = ANY(m."提及用户IDs")) AS "提及用户公开编号",
+         ARRAY(SELECT r2."公开编号" FROM "角色" r2 WHERE r2."ID" = ANY(m."提及角色IDs")) AS "提及角色公开编号",
          (SELECT sm."群昵称" FROM "群成员" sm
            WHERE sm."群ID" = m."群ID"
              AND ((m."发送者类型" = '用户' AND sm."成员类型" = '用户' AND sm."用户ID" = m."发送者用户ID")
@@ -549,14 +579,35 @@ export function yingSheQunXiaoXi(
       cheHuiZheLeiXing = 'qita'
     }
   }
-  const tiJiYongHuIds = Array.isArray(row['提及用户IDs']) ? (row['提及用户IDs'] as unknown[]).map(String) : []
-  const tiJiJiaoSeIds = Array.isArray(row['提及角色IDs']) ? (row['提及角色IDs'] as unknown[]).map(String) : []
+  const faSongZheBianHao =
+    faSongZheLeiXing === 'yonghu'
+      ? String(row['用户公开编号'] || '').trim() ||
+        (faSongZheId ? shengChengYongHuBianHao(faSongZheId) : null)
+      : faSongZheLeiXing === 'jiaose'
+        ? String(row['角色公开编号'] || '').trim() ||
+          (faSongZheId ? shengChengAiBianHao(faSongZheId) : null)
+        : null
+  const tiJiYongHuIdLie = Array.isArray(row['提及用户IDs']) ? (row['提及用户IDs'] as unknown[]).map(String) : []
+  const tiJiJiaoSeIdLie = Array.isArray(row['提及角色IDs']) ? (row['提及角色IDs'] as unknown[]).map(String) : []
+  const tiJiYongHuBianHaoLie = Array.isArray(row['提及用户公开编号'])
+    ? (row['提及用户公开编号'] as unknown[]).map(String)
+    : []
+  const tiJiJiaoSeBianHaoLie = Array.isArray(row['提及角色公开编号'])
+    ? (row['提及角色公开编号'] as unknown[]).map(String)
+    : []
+  const tiJiYongHuIds = tiJiYongHuIdLie.map(
+    (id, xu) => tiJiYongHuBianHaoLie[xu]?.trim() || shengChengYongHuBianHao(id),
+  )
+  const tiJiJiaoSeIds = tiJiJiaoSeIdLie.map(
+    (id, xu) => tiJiJiaoSeBianHaoLie[xu]?.trim() || shengChengAiBianHao(id),
+  )
   return {
     id: String(row['ID']),
     xu_hao: Number(row['序号'] ?? 0),
     qun_id: String(row['群ID']),
     fa_song_zhe_lei_xing: faSongZheLeiXing,
     fa_song_zhe_id: faSongZheId,
+    fa_song_zhe_bian_hao: faSongZheBianHao,
     fa_song_zhe_ming: faSongZheMing,
     fa_song_zhe_tou_xiang: qianMingTouXiangChuCan(touXiangCun, duZheId),
     fa_song_zhe_jiao_se: faSongZheLeiXing === 'yonghu' ? String(row['发送者角色'] || '') : '',
@@ -634,7 +685,7 @@ export async function tuiSongQunAiZhuangTai(
 ): Promise<void> {
   await tuiSongQunShiJian(qunId, '群AI状态', {
     qun_id: qunId,
-    jiao_se_id: jiaoSeId,
+    jiao_se_id: await huoQuJiaoSeBianHao(jiaoSeId),
     zhuang_tai: zhuangTai,
   })
 }
@@ -971,7 +1022,7 @@ export async function chuangJianQun(canShu: {
   }
   for (const yongHuId of yongHuIds) {
     try {
-      await chuangJianQunYaoQingTongZhi({
+      await chuangJianQunRuQunTongZhi({
         fa_song_zhe_id: canShu.qunZhuId,
         jie_shou_zhe_id: yongHuId,
         qun_id: qunId,
@@ -1345,7 +1396,7 @@ export async function yaoQingChengYuan(
       huoQuFanYiMiaoShu('qunLiao', 'xiTongYaoQingRuQun', { yaoQingRen: yaoQingRenMing, beiYaoQingRen: beiYaoQingMing }),
     )
     try {
-      await chuangJianQunYaoQingTongZhi({
+      await chuangJianQunRuQunTongZhi({
         fa_song_zhe_id: inviterId,
         jie_shou_zhe_id: yongHuId,
         qun_id: qunId,
@@ -1437,35 +1488,30 @@ export async function yaoQingChengYuan(
   return { cheng_gong: true, zhi_jie_jia_ru: zhiJieJiaRu, dai_shen_he: daiShenHe, shi_bai: shiBai }
 }
 
-export async function gouJianAiRenSheZhaiYao(jiaoSeId: string): Promise<AiRenSheZhaiYao | null> {
+export async function gouJianAiRenSheZhaiYao(
+  jiaoSeId: string,
+  chaKanZheId: string,
+): Promise<AiRenSheZhaiYao | null> {
   const jieGuo = await 数据库.query(
-    `SELECT "ID", "名字", "微信昵称", "头像", "性别", "MBTI", "预设类型", "是否渣型", "背景故事", "性格", "言语风格", "爱好", "外貌", "家庭背景", "情感经历", "对局模式", "删除时间" FROM "角色" WHERE "ID" = $1 LIMIT 1`,
+    `SELECT r."ID", r."名字", r."微信昵称", r."头像", r."公开编号", r."用户ID" AS "角色用户ID", c."签名", c."签名公开"
+     FROM "角色" r
+     LEFT JOIN "AI资料卡" c ON c."角色ID" = r."ID"
+     WHERE r."ID" = $1 LIMIT 1`,
     [jiaoSeId],
   )
   const hang = jieGuo.rows[0] as Record<string, unknown> | undefined
   if (!hang) return null
-  const mbti = String(hang['MBTI'] || hang['预设类型'] || '')
-  const xingBie = String(hang['性别'] || '')
-  const shiFouZhaXing = hang['是否渣型'] === true
-  const beiJing = String(hang['背景故事'] || '')
-  const ziDingQianZhui = huoQuFanYi('jiaoSe', 'buChongMiaoShuQianZhui')
-  if (!beiJing.includes(ziDingQianZhui)) {
-    return { lei_xing: 'xi_tong', mbti, xing_bie: xingBie, shi_fou_zha_xing: shiFouZhaXing }
-  }
+  const qianMingGongKai = hang['签名公开'] !== false
+  const qianMing =
+    qianMingGongKai && typeof hang['签名'] === 'string' && hang['签名'] ? String(hang['签名']) : null
   return {
-    lei_xing: 'zi_ding',
-    mbti,
-    xing_bie: xingBie,
-    shi_fou_zha_xing: shiFouZhaXing,
-    ren_she: {
-      bei_jing_gu_shi: beiJing,
-      xing_ge: String(hang['性格'] || ''),
-      yan_yu_feng_ge: String(hang['言语风格'] || ''),
-      ai_hao: Array.isArray(hang['爱好']) ? (hang['爱好'] as unknown[]).map(String) : [],
-      wai_mao: String(hang['外貌'] || ''),
-      jia_ting_bei_jing: String(hang['家庭背景'] || ''),
-      qing_gan_jing_li: String(hang['情感经历'] || ''),
-    },
+    lei_xing: 'ai',
+    bian_hao: String(hang['公开编号'] || '').trim() || shengChengAiBianHao(jiaoSeId),
+    wei_xin_ming: String(hang['微信昵称'] || hang['名字'] || ''),
+    tou_xiang: qianMingTouXiangChuCan(hang['头像'], chaKanZheId),
+    qian_ming: qianMing,
+    qian_ming_gong_kai: qianMingGongKai,
+    shi_zi_ji: String(hang['角色用户ID'] || '') === chaKanZheId,
   }
 }
 
@@ -1490,13 +1536,13 @@ export async function huoQuQunShenQingLieBiao(
   for (const row of jieGuo.rows as Record<string, unknown>[]) {
     const leiXing = String(row['申请类型']) === '角色' ? '角色' : '用户'
     const jiaoSeId = row['角色ID'] ? String(row['角色ID']) : null
-    const aiRenShe = leiXing === '角色' && jiaoSeId ? await gouJianAiRenSheZhaiYao(jiaoSeId) : null
+    const aiRenShe = leiXing === '角色' && jiaoSeId ? await gouJianAiRenSheZhaiYao(jiaoSeId, handlerId) : null
     const touXiangCun = leiXing === '角色' ? row['角色头像'] : row['用户头像']
     lieBiao.push({
       id: String(row['ID']),
       qun_id: String(row['群ID']),
-      shen_qing_zhe_id: String(row['申请者ID']),
-      shen_qing_zhe_ming: String(row['昵称'] || row['用户名'] || ''),
+      shen_qing_zhe_id: row['申请者ID'] ? String(row['申请者ID']) : '',
+      shen_qing_zhe_ming: String(row['昵称'] || ''),
       tou_xiang: qianMingTouXiangChuSan(touXiangCun, handlerId),
       shen_qing_lei_xing: leiXing,
       jiao_se_id: jiaoSeId,
@@ -1787,16 +1833,22 @@ export async function faSongQunXiaoXi(
     }
     beiYongId = yuanShiBeiYongZhi
   }
-  const tiJiYongHuIds = quZiFuChuanShuZu(qingQiuTi, 'tiJiYongHuIds', 'ti_ji_yong_hu_ids', '提及用户IDs')
-  const tiJiJiaoSeIds = quZiFuChuanShuZu(qingQiuTi, 'tiJiJiaoSeIds', 'ti_ji_jiao_se_ids', '提及角色IDs')
+  const tiJiYongHuBiaoShi = quZiFuChuanShuZu(qingQiuTi, 'tiJiYongHuIds', 'ti_ji_yong_hu_ids', '提及用户IDs')
+  const tiJiJiaoSeBiaoShi = quZiFuChuanShuZu(qingQiuTi, 'tiJiJiaoSeIds', 'ti_ji_jiao_se_ids', '提及角色IDs')
   const tiJiQuanTi = quBuErZhi(qingQiuTi, 'tiJiQuanTi', 'ti_ji_quan_ti', '提及全体')
   const heFaTiJiYongHuIds: string[] = []
-  for (const tiJiId of tiJiYongHuIds) {
-    if (await duQuZaiQunYongHuChengYuan(qunId, tiJiId)) heFaTiJiYongHuIds.push(tiJiId)
+  for (const biaoShi of tiJiYongHuBiaoShi) {
+    const tiJiId = await guiYiHuaYongHuBiaoShi(biaoShi)
+    if (tiJiId && !heFaTiJiYongHuIds.includes(tiJiId) && (await duQuZaiQunYongHuChengYuan(qunId, tiJiId))) {
+      heFaTiJiYongHuIds.push(tiJiId)
+    }
   }
   const heFaTiJiJiaoSeIds: string[] = []
-  for (const tiJiId of tiJiJiaoSeIds) {
-    if (await duQuZaiQunJiaoSeChengYuan(qunId, tiJiId)) heFaTiJiJiaoSeIds.push(tiJiId)
+  for (const biaoShi of tiJiJiaoSeBiaoShi) {
+    const tiJiId = await guiYiHuaJiaoSeBiaoShi(biaoShi)
+    if (tiJiId && !heFaTiJiJiaoSeIds.includes(tiJiId) && (await duQuZaiQunJiaoSeChengYuan(qunId, tiJiId))) {
+      heFaTiJiJiaoSeIds.push(tiJiId)
+    }
   }
   if (tiJiQuanTi && !shiGuanLiYuan) {
     return { cheng_gong: false, zhuang_tai_ma: 403, ti_shi: huoQuFanYi('qunLiao', 'tiJiQuanTiWuQuanXian') }
@@ -2578,13 +2630,14 @@ export async function tuiQun(
 export async function zhuanRangQunZhu(
   qunId: string,
   ownerId: string,
-  muBiaoYongHuId: string,
+  muBiaoBiaoShi: string,
 ): Promise<{ cheng_gong: boolean; zhuang_tai_ma?: number; ti_shi?: string }> {
   const quanXian = await huoQuQunQuanXian(qunId, ownerId)
   if (!quanXian || !quanXian.shiQunZhu) {
     return { cheng_gong: false, zhuang_tai_ma: 403, ti_shi: huoQuFanYi('qunLiao', 'qunZhuCaiKeZhuanRang') }
   }
-  if (!yanZhengUUID(muBiaoYongHuId) || muBiaoYongHuId === ownerId) {
+  const muBiaoYongHuId = await guiYiHuaYongHuBiaoShi(muBiaoBiaoShi)
+  if (!muBiaoYongHuId || muBiaoYongHuId === ownerId) {
     return { cheng_gong: false, zhuang_tai_ma: 400, ti_shi: huoQuFanYi('qunLiao', 'zhuanRangMuBiaoFeiFa') }
   }
   const muBiao = await duQuZaiQunYongHuChengYuan(qunId, muBiaoYongHuId)
@@ -2685,7 +2738,7 @@ export async function huoQuQunHeiMingDan(
       const hang = r as Record<string, unknown>
       return {
         id: String(hang['用户ID']),
-        yong_hu_ming: hang['用户名'] ?? null,
+        yong_hu_ming: hang['昵称'] ?? null,
         ni_cheng: hang['昵称'] ?? null,
         tou_xiang: qianMingTouXiangChuCan(hang['头像'], operatorId),
         chuang_jian_shi_jian: hang['创建时间'],
@@ -2714,7 +2767,7 @@ export async function huoQuQunAiSheZhi(
   const quanXian = await huoQuQunQuanXian(qunId, userId)
   if (!quanXian) return { cheng_gong: false, zhuang_tai_ma: 403, ti_shi: huoQuFanYi('qunLiao', 'buShiQunChengYuan') }
   const jieGuo = await 数据库.query(
-    `SELECT m."角色ID", m."角色归属用户ID", r."名字", r."微信昵称", r."头像", COALESCE(s."主动发言", FALSE) AS "主动发言"
+    `SELECT m."角色ID", m."角色归属用户ID", r."名字", r."微信昵称", r."头像", r."公开编号" AS "角色公开编号", COALESCE(s."主动发言", FALSE) AS "主动发言"
      FROM "群成员" m
      JOIN "角色" r ON r."ID" = m."角色ID"
      LEFT JOIN "群AI设置" s ON s."群ID" = m."群ID" AND s."角色ID" = m."角色ID"
@@ -2726,12 +2779,15 @@ export async function huoQuQunAiSheZhi(
     cheng_gong: true,
     lie_biao: jieGuo.rows.map((r) => {
       const hang = r as Record<string, unknown>
+      const jiaoSeId = String(hang['角色ID'])
+      const guiShuId = String(hang['角色归属用户ID'] || '')
+      const bianHao = String(hang['角色公开编号'] || '').trim() || shengChengAiBianHao(jiaoSeId)
       return {
-        jiao_se_id: String(hang['角色ID']),
+        jiao_se_id: bianHao,
         jiao_se_ming: String(hang['微信昵称'] || hang['名字'] || ''),
         tou_xiang: qianMingTouXiangChuCan(hang['头像'], userId),
-        gui_shu_yong_hu_id: String(hang['角色归属用户ID'] || ''),
         zhu_dong_fa_yan: hang['主动发言'] === true,
+        ...(guiShuId === userId ? { gui_shu_yong_hu_id: guiShuId } : {}),
       }
     }),
   }
@@ -2747,13 +2803,14 @@ export async function sheZhiQunAiZhuDong(
   if (!quanXian || !quanXian.shiQunZhu) {
     return { cheng_gong: false, zhuang_tai_ma: 403, ti_shi: huoQuFanYi('qunLiao', 'aiZhuDongSheZhiWuQuanXian') }
   }
-  if (!yanZhengUUID(jiaoSeId) || !(await duQuZaiQunJiaoSeChengYuan(qunId, jiaoSeId))) {
+  const jiaoSeUUID = await guiYiHuaJiaoSeBiaoShi(jiaoSeId)
+  if (!jiaoSeUUID || !(await duQuZaiQunJiaoSeChengYuan(qunId, jiaoSeUUID))) {
     return { cheng_gong: false, zhuang_tai_ma: 404, ti_shi: huoQuFanYi('tongYong', 'ziYuanBuCunZai') }
   }
   await 数据库.query(
     `INSERT INTO "群AI设置" ("群ID", "角色ID", "主动发言", "更新时间") VALUES ($1, $2, $3, NOW())
      ON CONFLICT ("群ID", "角色ID") DO UPDATE SET "主动发言" = EXCLUDED."主动发言", "更新时间" = NOW()`,
-    [qunId, jiaoSeId, zhuDong],
+    [qunId, jiaoSeUUID, zhuDong],
   )
   await tuiSongQunShiJian(qunId, '群成员变更', { qun_id: qunId, dong_zuo: 'ai_she_zhi' })
   return { cheng_gong: true }

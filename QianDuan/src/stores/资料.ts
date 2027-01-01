@@ -8,6 +8,7 @@ import { QianTaiDaiMa } from '@/config/前台错误码'
 export interface DuiXiangZiLiao {
   lei_xing: 'ai' | 'yong_hu'
   bian_hao: string
+  wei_xin_ming: string
   ming_zi: string
   tou_xiang: string | null
   xing_bie: string | null
@@ -49,20 +50,21 @@ export const 使用资料仓库 = defineStore('资料', () => {
         ziLiao.value = {
           lei_xing: 'ai',
           bian_hao: ai.bian_hao,
-          ming_zi: ai.ming_zi,
-          tou_xiang: ai.tou_xiang,
-          xing_bie: ai.xing_bie,
-          nian_ling: ai.nian_ling,
-          mbti: ai.mbti,
-          biao_qian: ai.biao_qian,
+          wei_xin_ming: ai.wei_xin_ming ?? ai.ming_zi ?? '',
+          ming_zi: ai.ming_zi ?? '',
+          tou_xiang: ai.tou_xiang ?? null,
+          xing_bie: ai.xing_bie ?? null,
+          nian_ling: ai.nian_ling ?? null,
+          mbti: ai.mbti ?? null,
+          biao_qian: ai.biao_qian ?? [],
           qian_ming: ai.qian_ming,
-          qian_ming_gong_kai: ai.qian_ming_gong_kai,
+          qian_ming_gong_kai: ai.qian_ming_gong_kai ?? true,
           shi_zi_ji: ai.shi_zi_ji,
           shi_hao_you: false,
           shi_la_hei: false,
           jia_hao_you_fang_shi: 'yan_zheng_xiao_xi',
           yan_zheng_wen_ti: '',
-          geng_duo_zi_liao: ai.geng_duo_zi_liao,
+          geng_duo_zi_liao: ai.geng_duo_zi_liao ?? null,
         }
         return
       }
@@ -71,7 +73,8 @@ export const 使用资料仓库 = defineStore('资料', () => {
         if (benCi !== daiCi) return
         ziLiao.value = {
           lei_xing: 'yong_hu',
-          bian_hao: mingPian.id,
+          bian_hao: mingPian.bian_hao,
+          wei_xin_ming: '',
           ming_zi: mingPian.ni_cheng || mingPian.yong_hu_ming || '',
           tou_xiang: mingPian.tou_xiang,
           xing_bie: null,

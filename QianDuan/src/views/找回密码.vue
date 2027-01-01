@@ -27,7 +27,7 @@
           <p class="zhaohui-cheng-gong-biao-ti">{{ huoQuFanYi('renZheng', 'zhaoHuiChengGongBiaoTi') }}</p>
           <p class="zhaohui-cheng-gong-shuo-ming">{{ huoQuFanYi('renZheng', 'zhaoHuiChengGongShuoMing') }}</p>
           <p class="zhaohui-dao-ji-shi">{{ tiaoZhuanWenBen }}</p>
-          <RouterLink class="anniu-zhuyao zhaohui-qu-deng-lu" :to="dengLuLuYou">
+          <RouterLink class="zhaohui-zhu-anniu zhaohui-qu-deng-lu" :to="dengLuLuYou">
             {{ huoQuFanYi('renZheng', 'zhaoHuiQuDengLu') }}
           </RouterLink>
         </div>
@@ -41,6 +41,7 @@
             <HengTiaoShuRuKuang
               ref="shouJiHaoKuang"
               标识="zhaohui-shoujihao"
+              :class="{ 'gu-ding-shu-ru': dangQianBuZhou === 2 }"
               :模型值="shouJiHao"
               类型="tel"
               :最大长度="11"
@@ -54,6 +55,7 @@
               @geng-xin="shouJiHao = $event"
               @shu-ru="qingLiTiShi"
               @shi-jiao="shouJiHaoShiJiao"
+              @pointerdown="zuZhiGuDingJuJiao"
             >
               <template #前缀>
                 <span class="gu-ding-qu-hao">+{{ DaLuQuHao }}</span>
@@ -67,7 +69,7 @@
           <button
             v-if="dangQianBuZhou === 1"
             type="submit"
-            class="anniu-zhuyao"
+            class="zhaohui-zhu-anniu"
             :aria-busy="faSongZhong ? 'true' : 'false'"
             :disabled="!keYiFaSong"
             @click="zhiXingFaSong"
@@ -91,15 +93,17 @@
                 @geng-xin="yanZhengMa = $event"
                 @shu-ru="qingLiTiShi"
               >
-                <button
-                  type="button"
-                  class="yanzhengma-anniu"
-                  :aria-busy="faSongZhong ? 'true' : 'false'"
-                  :disabled="!keYiChongFa"
-                  @click="zhiXingFaSong"
-                >
-                  {{ chongFaWenBen }}
-                </button>
+                <template #后缀>
+                  <button
+                    type="button"
+                    class="yanzhengma-anniu"
+                    :aria-busy="faSongZhong ? 'true' : 'false'"
+                    :disabled="!keYiChongFa"
+                    @click="zhiXingFaSong"
+                  >
+                    {{ chongFaWenBen }}
+                  </button>
+                </template>
               </HengTiaoShuRuKuang>
               <p v-if="yanZhengMaCuoWuWenBen !== ''" class="zhaohui-zi-duan-ti-shi" role="alert">
                 {{ yanZhengMaCuoWuWenBen }}
@@ -120,7 +124,8 @@
                 @shu-ru="qingLiTiShi"
                 @shi-jiao="biaoJiXinMiMaShiJiao"
               >
-                <button
+                <template #后缀>
+                  <button
                     type="button"
                     class="mima-qiehuan"
                     :aria-label="xianShiXinMiMa ? huoQuFanYi('ui', 'yinCangMiMa') : huoQuFanYi('ui', 'xianShiMiMa')"
@@ -157,8 +162,9 @@
                       <circle cx="12" cy="12" r="3" />
                     </svg>
                   </button>
+                </template>
               </HengTiaoShuRuKuang>
-              </div>
+            </div>
 
             <div class="zhaohui-zi-duan">
               <HengTiaoShuRuKuang
@@ -172,7 +178,8 @@
                 @geng-xin="queRenXinMiMa = $event"
                 @shu-ru="qingLiTiShi"
               >
-<button
+                <template #后缀>
+                  <button
                     type="button"
                     class="mima-qiehuan"
                     :aria-label="
@@ -211,11 +218,16 @@
                       <circle cx="12" cy="12" r="3" />
                     </svg>
                   </button>
+                </template>
               </HengTiaoShuRuKuang>
               <p v-if="miMaCuoWuWenBen !== ''" class="zhaohui-zi-duan-ti-shi" role="alert">
                 {{ miMaCuoWuWenBen }}
               </p>
             </div>
+
+            <p v-if="biaoDanCuoWuWenBen !== ''" class="zhaohui-biao-dan-ti-shi" role="alert">
+              {{ biaoDanCuoWuWenBen }}
+            </p>
 
             <div class="zhaohui-hang">
               <button type="button" class="zhaohui-shang-yi-bu" @click="fanHuiShangYiBu">
@@ -223,7 +235,7 @@
               </button>
               <button
                 type="submit"
-                class="anniu-zhuyao zhaohui-ti-jiao"
+                class="zhaohui-zhu-anniu zhaohui-ti-jiao"
                 :aria-busy="chongZhiZhong ? 'true' : 'false'"
                 :disabled="!keYiChongZhi"
               >
@@ -336,12 +348,16 @@ const miMaTiShi = computed(() => {
   return ''
 })
 
-const qingQiuCuoWuWeiZhi = ref<'' | 'shouJiHao' | 'yanZhengMa' | 'miMa'>('')
+const qingQiuCuoWuWeiZhi = ref<'' | 'shouJiHao' | 'yanZhengMa' | 'miMa' | 'biaoDan'>('')
 
 const qingQiuCuoWuWenBen = computed(() => {
   if (qingQiuCuoWuWeiZhi.value === '') return ''
   return qianTaiCuoWu.value?.lianAiWenAn || ''
 })
+
+const biaoDanCuoWuWenBen = computed(() =>
+  qingQiuCuoWuWeiZhi.value === 'biaoDan' ? qingQiuCuoWuWenBen.value : '',
+)
 
 const shouJiHaoCuoWuWenBen = computed(() => {
   if (qingQiuCuoWuWeiZhi.value === 'shouJiHao') return qingQiuCuoWuWenBen.value
@@ -447,6 +463,10 @@ function juJiao(kong: typeof shouJiHaoKuang): void {
   void nextTick(() => kong.value?.聚焦())
 }
 
+function zuZhiGuDingJuJiao(shiJian: PointerEvent): void {
+  if (dangQianBuZhou.value === 2) shiJian.preventDefault()
+}
+
 function fanHuiShangYiBu(): void {
   daiCi += 1
   faSongZhong.value = false
@@ -487,7 +507,6 @@ async function tiJiaoRenJi(yanZheng: 人机验证答案): Promise<void> {
     shouJiHao.value = hao
     dangQianBuZhou.value = 2
     kaiShiDaoJiShi()
-    juJiao(yanZhengMaKuang)
   } catch (cuoWu) {
     if (dai !== daiCi) return
     if (shiRenJiYanZhengShiBai(cuoWu)) {
@@ -527,7 +546,7 @@ async function zhiXingChongZhi(): Promise<void> {
   const queRen = queRenXinMiMa.value
   chongZhiZhong.value = true
   qingLiTiShi()
-  qingQiuCuoWuWeiZhi.value = 'miMa'
+  qingQiuCuoWuWeiZhi.value = 'biaoDan'
   try {
     await chongZhiMiMa({ shouJiHao: hao, yanZhengMa: ma, xinMiMa: miMa, queRenXinMiMa: queRen })
     if (dai !== daiCi) return
@@ -773,14 +792,17 @@ onBeforeUnmount(() => {
   color: var(--ka-cuo);
 }
 
-.zhaohui-biao-dan .anniu-zhuyao,
-.zhaohui-cheng-gong .anniu-zhuyao {
-  margin-top: 0;
+.zhaohui-biao-dan-ti-shi {
+  margin: 0;
+  font-size: var(--ziti-xiao);
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--ka-cuo);
 }
 
 .zhaohui-hang {
   display: flex;
-  align-items: stretch;
+  align-items: flex-start;
   gap: var(--jiange-12);
 }
 
@@ -792,6 +814,7 @@ onBeforeUnmount(() => {
 
 .zhaohui-shang-yi-bu {
   flex: none;
+  height: var(--zhao-hui-shang-yi-bu-gao);
   min-height: var(--zhao-hui-shang-yi-bu-gao);
   padding: 0 var(--jiange-zhong);
   background: transparent;
@@ -911,10 +934,15 @@ onBeforeUnmount(() => {
   color: var(--ka-ci-wen);
 }
 
-.anniu-zhuyao {
+.zhaohui-zhu-anniu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
+  height: var(--zhao-hui-shang-yi-bu-gao);
   min-height: var(--shuru-anniu-re-ku);
-  padding: var(--jiange-12) var(--jiange-da);
+  margin: 0;
+  padding: 0 var(--jiange-da);
   background: linear-gradient(180deg, var(--ka-jin-liang), var(--ka-jin));
   color: var(--ka-mo);
   border: 1px solid var(--ka-jin-shen);
@@ -925,10 +953,10 @@ onBeforeUnmount(() => {
   letter-spacing: 0.08em;
   text-indent: 0.08em;
   text-decoration: none;
+  cursor: pointer;
   box-shadow:
     0 4px 10px rgba(2, 4, 14, 0.32),
     0 1px 2px rgba(2, 4, 14, 0.24);
-  margin-top: 0;
   overflow: visible;
   position: relative;
   transition:
@@ -937,11 +965,7 @@ onBeforeUnmount(() => {
     box-shadow var(--dongxiao-biaozhun) var(--quxian-biao-zhun);
 }
 
-.anniu-zhuyao::before {
-  content: none;
-}
-
-.anniu-zhuyao:hover:not(:disabled) {
+.zhaohui-zhu-anniu:hover:not(:disabled) {
   background: linear-gradient(180deg, var(--ka-jin-liang), var(--ka-jin));
   color: var(--ka-mo);
   border-color: var(--ka-jin-shen);
@@ -952,19 +976,19 @@ onBeforeUnmount(() => {
   transform: none;
 }
 
-.anniu-zhuyao:active:not(:disabled) {
+.zhaohui-zhu-anniu:active:not(:disabled) {
   background: linear-gradient(180deg, var(--ka-jin-liang), var(--ka-jin));
   filter: brightness(0.96);
   transform: translateY(1px);
   box-shadow: 0 2px 6px rgba(2, 4, 14, 0.3);
 }
 
-.anniu-zhuyao:focus-visible {
+.zhaohui-zhu-anniu:focus-visible {
   outline: var(--jujiao-huan-kuan-du) solid var(--jujiao-huan-yanse);
   outline-offset: var(--jujiao-huan-pian-yi);
 }
 
-.anniu-zhuyao:disabled {
+.zhaohui-zhu-anniu:disabled {
   background: var(--ka-jin-mian);
   background-image: none;
   border-color: var(--ka-jin-xian);
@@ -975,10 +999,24 @@ onBeforeUnmount(() => {
   box-shadow: none;
 }
 
+:deep(.shuru-zu.gu-ding-shu-ru .shuru-zhu-ti::after) {
+  background-size: 0% 100%, 100% 100%;
+  transition: none;
+}
+
+:deep(.shuru-zu.gu-ding-shu-ru .fudong-biaoqian) {
+  transition: none;
+}
+
+:deep(.shuru-zu.gu-ding-shu-ru .fenlie-shuru[readonly]) {
+  caret-color: transparent;
+  cursor: default;
+}
+
 .yanzhengma-anniu {
   flex: none;
   min-height: var(--shuru-anniu-re-ku);
-  padding: 0 var(--jiange-xiao);
+  padding: 0 var(--jiange-12);
   background: transparent;
   color: var(--ka-ci-wen);
   border: 1px solid var(--ka-jin);
@@ -1043,9 +1081,9 @@ onBeforeUnmount(() => {
 }
 
 .mima-qiehuan {
-  top: 50%;
-  transform: translateY(-50%);
-  padding: var(--jiange-6);
+  position: relative;
+  align-self: flex-end;
+  padding: 0 0 var(--jiange-10);
   color: var(--ka-ci-wen);
   border-radius: var(--yuanjiao-xiao);
 }
@@ -1061,7 +1099,6 @@ onBeforeUnmount(() => {
 }
 
 .mima-qiehuan:hover {
-  transform: translateY(-50%);
   color: var(--ka-zhu-wen);
 }
 
@@ -1077,6 +1114,9 @@ onBeforeUnmount(() => {
   .zhaohui-shang-yi-bu {
     width: 100%;
   }
+  .zhaohui-hang .zhaohui-zhu-anniu {
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1086,8 +1126,7 @@ onBeforeUnmount(() => {
   .zhaohui-jin-du-xiang,
   .zhaohui-shang-yi-bu,
   .zhaohui-fan-hui,
-  .anniu-zhuyao,
-  .anniu-zhuyao::before,
+  .zhaohui-zhu-anniu,
   .mima-qiehuan {
     transition: none !important;
   }

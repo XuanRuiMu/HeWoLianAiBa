@@ -1,69 +1,98 @@
 <template>
   <Teleport to="body">
-    <div v-if="!zaiLuYin" class="luyin-dai-ji-qu">
-      <button
-        type="button"
-        class="yuyin-zhunbei-an"
-        :aria-pressed="luYinMoShi"
-        @pointerdown="chuLiYuBei"
-      >
-        {{ daiJiWenAn }}
-      </button>
-      <button type="button" class="luyin-anzhu-an luyin-zhu-bei-an" @pointerdown.prevent="chuLiAnXia">
-        {{ daiJiWenAn }}
-      </button>
-    </div>
-    <div
-      v-else
-      class="luyin-huifan-ceng"
-      @click="emit('guanBi')"
-      @pointermove="chuLiYiDong"
-      @pointerup.prevent="chuLiSongKai"
-      @pointercancel="chuLiQuXiao"
-    >
-      <button
-        type="button"
-        class="luyin-anzhu-an"
-        :class="anZhuLeiMing"
-        aria-hidden="true"
-        tabindex="-1"
-        @pointerdown.prevent="chuLiAnXia"
-      >{{ anZhuWenAn }}</button>
-      <div class="luyin-nei-rong" @click.stop>
-        <div class="luyin-bo-xing-qi-pao" :class="{ 'yao-qu-xiao': anZhuMoShi && luYinShangHuaQuXiao }">
-          <span class="luyin-bo-xing-zu" aria-hidden="true">
-            <span
-              v-for="(qiangDu, xuHao) in luYinBoXing"
-              :key="xuHao"
-              class="luyin-bo-xing-tiao luyin-dianping-tiao"
-              :style="boXingYangShi(qiangDu, xuHao)"
-            />
-          </span>
-        </div>
-        <span class="luyin-jishi" role="timer">{{ luYinMiao }}s</span>
-        <p class="luyin-fa-song-ti-shi">{{ 提示文案 }}</p>
-      </div>
-      <div class="luyin-caozuo-hang" @click.stop>
+    <div class="luyin-ceng-zu" :class="{ 'luyin-zheng-zai-li-chang': 离场中 }">
+      <div v-if="!zaiLuYin" class="luyin-dai-ji-qu">
         <button
           type="button"
-          class="luyin-caozuo-an quxiao luyin-qu-xiao-an"
-          :class="{ 'huo-yue': anZhuMoShi && luYinShangHuaQuXiao }"
-          @click="emit('quXiao')"
-        >{{ huoQuFanYi('duoMeiTi', 'quXiaoLuYin') }}</button>
-        <button
-          type="button"
-          class="luyin-caozuo-an zhuanwenzi"
-          :aria-label="huoQuFanYi('duoMeiTi', 'zhuanWenZi')"
-          :class="{ 'huo-yue': anZhuMoShi && luYinHuaDongZhuanWenZi }"
-          @click="emit('zhuanWenZi')"
-        >{{ huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi') }}</button>
+          class="yuyin-zhunbei-an"
+          :aria-pressed="luYinMoShi"
+          @pointerdown="chuLiYuBei"
+        >
+          {{ daiJiWenAn }}
+        </button>
+        <button type="button" class="luyin-anzhu-an luyin-zhu-bei-an" @pointerdown.prevent="chuLiAnXia">
+          {{ daiJiWenAn }}
+        </button>
       </div>
+      <AnimatePresence>
+        <motion.div
+          v-if="zaiLuYin"
+          key="luyin-huifan-ceng"
+          class="luyin-huifan-ceng"
+          :initial="减少动效 ? false : { opacity: 0 }"
+          :animate="{ opacity: 1 }"
+          :exit="减少动效 ? { opacity: 1 } : { opacity: 0 }"
+          :transition="层过渡"
+          @click="emit('guanBi')"
+          @pointermove="chuLiYiDong"
+          @pointerup.prevent="chuLiSongKai"
+          @pointercancel="chuLiQuXiao"
+        >
+          <button
+            type="button"
+            class="luyin-anzhu-an"
+            :class="anZhuLeiMing"
+            aria-hidden="true"
+            tabindex="-1"
+            @pointerdown.prevent="chuLiAnXia"
+          >{{ anZhuWenAn }}</button>
+          <div class="luyin-nei-rong" @click.stop>
+            <div class="luyin-bo-xing-qi-pao" :class="{ 'yao-qu-xiao': anZhuMoShi && luYinShangHuaQuXiao }">
+              <span class="luyin-bo-xing-zu" aria-hidden="true">
+                <span
+                  v-for="(qiangDu, xuHao) in luYinBoXing"
+                  :key="xuHao"
+                  class="luyin-bo-xing-tiao luyin-dianping-tiao"
+                  :style="boXingYangShi(qiangDu, xuHao)"
+                />
+              </span>
+            </div>
+            <span class="luyin-jishi" role="timer">{{ luYinMiao }}s</span>
+            <p class="luyin-fa-song-ti-shi">{{ 提示文案 }}</p>
+          </div>
+          <motion.div
+            class="luyin-caozuo-hang luyin-caozuo-nang"
+            :class="胶囊主题类"
+            :initial="减少动效 ? false : { opacity: 0, y: 24, scale: 0.96 }"
+            :animate="{ opacity: 1, y: 0, scale: 1 }"
+            :transition="胶囊过渡"
+            @click.stop
+          >
+            <button
+              type="button"
+              class="luyin-caozuo-an quxiao luyin-qu-xiao-an"
+              :class="{ 'huo-yue': anZhuMoShi && luYinShangHuaQuXiao }"
+              @click="emit('quXiao')"
+            >
+              <ChevronUp :size="16" :stroke-width="1.8" aria-hidden="true" />
+              {{ huoQuFanYi('duoMeiTi', 'quXiaoLuYin') }}
+            </button>
+            <span class="luyin-caozuo-bo-xing" aria-hidden="true">
+              <span
+                v-for="(qiangDu, xuHao) in luYinBoXing"
+                :key="xuHao"
+                class="luyin-caozuo-tiao"
+                :style="boXingYangShi(qiangDu, xuHao)"
+              />
+            </span>
+            <button
+              type="button"
+              class="luyin-caozuo-an zhuanwenzi"
+              :aria-label="huoQuFanYi('duoMeiTi', 'zhuanWenZi')"
+              :class="{ 'huo-yue': anZhuMoShi && luYinHuaDongZhuanWenZi }"
+              @click="emit('zhuanWenZi')"
+            ><Type class="luyin-caozuo-tubiao" :size="16" :stroke-width="1.8" aria-hidden="true" />{{ huoQuFanYi('duoMeiTi', 'huaDaoZheLiZhuanWenZi') }}</button>
+          </motion.div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { AnimatePresence, motion, useReducedMotion } from 'motion-v'
+import { ChevronUp, Type } from '@lucide/vue'
 import { huoQuFanYi } from '@/config/翻译表'
 import { LuYinPeiZhi } from '@/config/消息配置'
 import {
@@ -97,6 +126,7 @@ const emit = defineEmits<{
 
 const anZhuMoShi = ref(预测触摸设备())
 const juTiZaiLuYin = ref(false)
+const 离场中 = ref(false)
 const zaiLuYin = computed(() =>
   Boolean(shuXing.luYinZhong || shuXing.luYinAnXiaZhong || juTiZaiLuYin.value),
 )
@@ -137,6 +167,23 @@ const anZhuLeiMing = computed(() => ({
   'zhuan-wen-zi':
     anZhuMoShi.value && Boolean(shuXing.luYinHuaDongZhuanWenZi) && !shuXing.luYinShangHuaQuXiao,
 }))
+
+const 胶囊主题类 = computed(() => ({
+  'luyin-caozuo-hang--quxiao': anZhuMoShi.value && shuXing.luYinShangHuaQuXiao,
+  'luyin-caozuo-hang--zhuanwenzi':
+    anZhuMoShi.value && Boolean(shuXing.luYinHuaDongZhuanWenZi) && !shuXing.luYinShangHuaQuXiao,
+}))
+
+const 减少动效 = useReducedMotion()
+const 胶囊弹簧: { type: 'spring'; stiffness: number; damping: number } = {
+  type: 'spring',
+  stiffness: 420,
+  damping: 34,
+}
+const 胶囊过渡 = computed(() => (减少动效.value ? { duration: 0 } : 胶囊弹簧))
+const 层过渡 = computed(() =>
+  减少动效.value ? { duration: 0 } : { duration: 0.26, ease: [0.4, 0, 0.2, 1] as const },
+)
 
 let 按下点: { x: number; y: number; zhiZhenBiaoId: number | null } | null = null
 
@@ -238,7 +285,30 @@ watch(zaiLuYin, (zai) => {
   摘接力()
 })
 
+let 离场定时器: ReturnType<typeof setTimeout> | null = null
+
+watch(zaiLuYin, (zai, qian) => {
+  if (离场定时器 !== null) {
+    clearTimeout(离场定时器)
+    离场定时器 = null
+  }
+  if (zai) {
+    离场中.value = false
+    return
+  }
+  if (!qian) return
+  离场中.value = true
+  离场定时器 = setTimeout(() => {
+    离场中.value = false
+    离场定时器 = null
+  }, 260)
+})
+
 onBeforeUnmount(() => {
+  if (离场定时器 !== null) {
+    clearTimeout(离场定时器)
+    离场定时器 = null
+  }
   摘接力()
   window.removeEventListener('pointerdown', 记指针按下, true)
   window.removeEventListener('pointerup', 记指针抬起)
@@ -303,6 +373,14 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
 </script>
 
 <style scoped>
+.luyin-ceng-zu {
+  display: contents;
+}
+
+.luyin-zheng-zai-li-chang .luyin-huifan-ceng {
+  pointer-events: none;
+}
+
 .luyin-dai-ji-qu {
   position: fixed;
   left: 0;
@@ -421,36 +499,104 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
 
 .luyin-caozuo-hang {
   position: absolute;
-  left: var(--jiange-da);
-  right: var(--jiange-da);
+  left: 0;
+  right: 0;
   bottom: calc(var(--anquan-quyu-xia) + var(--jiange-da));
+  margin-inline: auto;
   z-index: 2;
+  width: min(calc(100% - var(--jiange-da) * 2), var(--zhuangtai-ke-nei-kuan));
+  height: 56px;
+  border-radius: var(--yuanjiao-da);
+  padding: var(--jiange-4);
+  box-sizing: border-box;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  gap: var(--jiange-6);
+  background: color-mix(in srgb, var(--beijing-ciuse) 92%, var(--zhuse) 8%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid color-mix(in srgb, var(--zhuse) 24%, transparent);
+  box-shadow: var(--yinying-2);
+  color: var(--wenben-zhuse);
+}
+
+.luyin-caozuo-hang--quxiao {
+  background: color-mix(in srgb, var(--beijing-ciuse) 82%, var(--cuowu-yanse) 18%);
+  border-color: color-mix(in srgb, var(--cuowu-yanse) 48%, transparent);
+}
+
+.luyin-caozuo-hang--quxiao .luyin-caozuo-an.quxiao {
+  background: var(--cuowu-yanse);
+  color: var(--chunbai-yanse);
+}
+
+.luyin-caozuo-hang--quxiao .luyin-caozuo-bo-xing {
+  color: var(--cuowu-yanse);
+}
+
+.luyin-caozuo-hang--zhuanwenzi {
+  background: color-mix(in srgb, var(--beijing-ciuse) 82%, var(--chenggong-yanse) 18%);
+  border-color: color-mix(in srgb, var(--chenggong-yanse) 48%, transparent);
+}
+
+.luyin-caozuo-hang--zhuanwenzi .luyin-caozuo-an.zhuanwenzi {
+  background: var(--chenggong-yanse);
+  color: var(--xiaoxi-yonghu-wenben);
+}
+
+.luyin-caozuo-bo-xing {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--jiange-da) + var(--jiange-xiao));
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--jiange-10);
+  gap: var(--jiange-1);
+  overflow: hidden;
+  color: var(--zhuse);
+}
+
+.luyin-caozuo-tiao {
+  flex: 1;
+  min-width: 2px;
+  max-width: 3px;
+  min-height: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  transform-origin: center;
+  transition: height var(--moshi-kapian-dong-xiao) linear;
 }
 
 .luyin-caozuo-an {
-  flex: 1;
-  min-height: var(--luyin-caozuo-gao);
-  padding: var(--jiange-xiao) var(--jiange-zhong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jiange-4);
+  flex: none;
+  min-height: var(--wai-guan-re-ku);
+  padding: var(--jiange-xiao) var(--jiange-12);
   border: none;
-  border-radius: var(--luyin-caozuo-yuanjiao);
-  background: var(--luyin-caozuo-tianchong);
-  color: var(--luyin-caozuo-wenben);
-  font-size: var(--luyin-tishi-zihao);
+  border-radius: var(--yuanjiao-xiao);
+  background: transparent;
+  color: var(--wenben-zhuse);
+  font-size: var(--ziti-zhong);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   touch-action: none;
   transition:
     background var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun),
+    color var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun),
     transform var(--moshi-kapian-dong-xiao) var(--quxian-huan-ying);
+}
+
+.luyin-caozuo-tubiao {
+  flex: none;
 }
 
 .luyin-caozuo-an.quxiao.huo-yue {
   background: var(--cuowu-yanse);
+  color: var(--chunbai-yanse);
   transform: scale(0.97);
 }
 
@@ -463,7 +609,9 @@ function boXingYangShi(qiangDu: number, xuHao: number): Record<string, string> {
 @media (prefers-reduced-motion: reduce) {
   .luyin-caozuo-an,
   .luyin-caozuo-an.quxiao.huo-yue,
-  .luyin-caozuo-an.zhuanwenzi.huo-yue {
+  .luyin-caozuo-an.zhuanwenzi.huo-yue,
+  .luyin-caozuo-tiao {
+    transition: none;
     transform: none;
   }
 }

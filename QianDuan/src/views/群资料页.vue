@@ -471,38 +471,20 @@
                 <p v-if="shenQing.yan_zheng_xiao_xi" class="qun-shenqing-fu">{{ shenQing.yan_zheng_xiao_xi }}</p>
                 <p v-if="shenQing.shen_qing_lei_xing === '角色' && shenQing.ai_ren_she" class="qun-shenqing-ai">
                   <span class="qun-gonggao-biaoqian">
-                    {{ shenQing.ai_ren_she.lei_xing === 'zi_ding' ? huoQuFanYi('qunLiao', 'qunShenQingAiRenShe') : huoQuFanYi('qunLiao', 'qunShenQingAiXiTong') }}
+                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiRenShe') }}
                   </span>
                   <span>
-                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiMiaoShu')
-                      .replace('{mbti}', shenQing.ai_ren_she.mbti || huoQuFanYi('qunLiao', 'zanWu'))
-                      .replace('{xingBie}', 选择形态(shenQing.ai_ren_she.xing_bie) || huoQuFanYi('qunLiao', 'zanWu'))
-                      .replace('{zhaXing}', shenQing.ai_ren_she.shi_fou_zha_xing ? huoQuFanYi('qunLiao', 'qunShenQingAiZhaXingShi') : huoQuFanYi('qunLiao', 'qunShenQingAiZhaXingFou')) }}
+                    {{ shenQing.ai_ren_she.wei_xin_ming || shenQing.jiao_se_ming || huoQuFanYi('qunLiao', 'zanWu') }}
+                    ·
+                    {{ shenQing.ai_ren_she.bian_hao }}
                   </span>
                 </p>
-                <template v-if="shenQing.shen_qing_lei_xing === '角色' && shenQing.ai_ren_she?.ren_she">
-                  <p class="qun-shenqing-ai">
-                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiBeiJing').replace('{beiJing}', shenQing.ai_ren_she.ren_she.bei_jing_gu_shi) }}
-                  </p>
-                  <p v-if="shenQing.ai_ren_she.ren_she.xing_ge" class="qun-shenqing-ai">
-                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiXingGe').replace('{xingGe}', shenQing.ai_ren_she.ren_she.xing_ge) }}
-                  </p>
-                  <p v-if="shenQing.ai_ren_she.ren_she.yan_yu_feng_ge" class="qun-shenqing-ai">
-                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiYanYu').replace('{yanYu}', shenQing.ai_ren_she.ren_she.yan_yu_feng_ge) }}
-                  </p>
-                  <p v-if="shenQing.ai_ren_she.ren_she.ai_hao.length" class="qun-shenqing-ai">
-                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiAiHao').replace('{aiHao}', shenQing.ai_ren_she.ren_she.ai_hao.join('、')) }}
-                  </p>
-                  <p v-if="shenQing.ai_ren_she.ren_she.wai_mao" class="qun-shenqing-ai">
-                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiWaiMao').replace('{waiMao}', shenQing.ai_ren_she.ren_she.wai_mao) }}
-                  </p>
-                  <p v-if="shenQing.ai_ren_she.ren_she.jia_ting_bei_jing" class="qun-shenqing-ai">
-                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiJiaTing').replace('{jiaTing}', shenQing.ai_ren_she.ren_she.jia_ting_bei_jing) }}
-                  </p>
-                  <p v-if="shenQing.ai_ren_she.ren_she.qing_gan_jing_li" class="qun-shenqing-ai">
-                    {{ huoQuFanYi('qunLiao', 'qunShenQingAiQingGan').replace('{qingGan}', shenQing.ai_ren_she.ren_she.qing_gan_jing_li) }}
-                  </p>
-                </template>
+                <p
+                  v-if="shenQing.shen_qing_lei_xing === '角色' && shenQing.ai_ren_she?.qian_ming"
+                  class="qun-shenqing-ai"
+                >
+                  {{ shenQing.ai_ren_she.qian_ming }}
+                </p>
               </div>
             </div>
             <div class="qun-shenqing-caozuo">
@@ -737,10 +719,10 @@
         <div v-for="cy in keZhuanRangChengYuan" :key="cy.id" class="qun-duihua-hang">
           <button
             class="qun-zhuanrang-an"
-            :class="{ 'qun-zhuanrang-an--xuan': zhuanRangDuiHua.muBiaoId === cy.yong_hu_id }"
+            :class="{ 'qun-zhuanrang-an--xuan': zhuanRangDuiHua.muBiaoId === cy.bian_hao }"
             type="button"
             :data-testid="`qun-zhuanrang-${cy.id}`"
-            @click="zhuanRangDuiHua.muBiaoId = cy.yong_hu_id || ''"
+            @click="zhuanRangDuiHua.muBiaoId = cy.bian_hao || ''"
           >
             {{ xianShiChengYuanMing(cy) }}
           </button>
@@ -792,11 +774,10 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { huoQuFanYi } from '@/config/翻译表'
-import { 选择形态 } from '@/utils/性别'
 import { 使用用户仓库 } from '@/stores/用户'
 import { 使用群聊仓库 } from '@/stores/群聊'
 import { use页面就绪 } from '@/composables/use页面就绪'
-import { huoQuHaoYouLieBiao } from '@/api/社交'
+import { huoQuHaoYouLieBiao, type HaoYouXiang } from '@/api/社交'
 import {
   huoQuQunShenQingLieBiao,
   shenPiQunShenQing,
@@ -945,9 +926,14 @@ const jinYanShiChangXuanXiang = computed(() => [
   { miao: 86400, wenZi: huoQuFanYi('qunLiao', 'qunJinYanYiTian') },
   { miao: 604800, wenZi: huoQuFanYi('qunLiao', 'qunJinYanQiTian') },
 ])
+const ziJiChengYuanId = computed(() => xiangQing.value?.wo.cheng_yuan_id || '')
 const keZhuanRangChengYuan = computed<QunChengYuan[]>(() =>
   chengYuanLieBiao.value.filter(
-    (cy) => cy.cheng_yuan_lei_xing === '用户' && cy.yong_hu_id && cy.yong_hu_id !== woDeId.value,
+    (cy) =>
+      cy.cheng_yuan_lei_xing === '用户' &&
+      Boolean(cy.bian_hao) &&
+      cy.id !== ziJiChengYuanId.value &&
+      cy.yong_hu_id !== woDeId.value,
   ),
 )
 const yaoQingLianJie = computed(() => {
@@ -1469,12 +1455,8 @@ async function queRenGongGao(gongGao: QunGongGao): Promise<void> {
 }
 
 function dianJiChengYuanTouXiang(cy: QunChengYuan): void {
-  if (cy.cheng_yuan_lei_xing === '角色' && cy.jiao_se_id) {
-    void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(cy.jiao_se_id)}`)
-    return
-  }
-  if (cy.cheng_yuan_lei_xing === '用户' && cy.yong_hu_id) {
-    void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(cy.yong_hu_id)}`)
+  if (cy.bian_hao) {
+    void router.push(`/dui-xiang-xin-xi/${encodeURIComponent(cy.bian_hao)}`)
   }
 }
 
@@ -1645,6 +1627,12 @@ async function yiChuHeiMingDan(hei: QunHeiMingDanXiang): Promise<void> {
   }
 }
 
+function quHaoYouGongKaiBianHao(haoYou: HaoYouXiang): string {
+  if (!('gong_kai_bian_hao' in haoYou)) return ''
+  const zhi = haoYou.gong_kai_bian_hao
+  return typeof zhi === 'string' ? zhi.trim() : ''
+}
+
 async function daKaiYaoQing(): Promise<void> {
   yaoQingDuiHua.kai = true
   yaoQingDuiHua.xuanHaoYouIds = []
@@ -1652,16 +1640,25 @@ async function daKaiYaoQing(): Promise<void> {
   yaoQingDuiHua.tiShi = ''
   try {
     const [haoYouLie, aiLie] = await Promise.all([huoQuHaoYouLieBiao(), huoQuWoDeAiLieBiao()])
-    const yiZaiYongHu = new Set(
-      chengYuanLieBiao.value.filter((cy) => cy.yong_hu_id).map((cy) => cy.yong_hu_id as string),
-    )
-    const yiZaiJiaoSe = new Set(
-      chengYuanLieBiao.value.filter((cy) => cy.jiao_se_id).map((cy) => cy.jiao_se_id as string),
-    )
+    const yiZaiYongHu = new Set<string>()
+    for (const cy of chengYuanLieBiao.value) {
+      if (cy.cheng_yuan_lei_xing !== '用户') continue
+      if (cy.bian_hao) yiZaiYongHu.add(cy.bian_hao)
+      if (cy.yong_hu_id) yiZaiYongHu.add(cy.yong_hu_id)
+    }
+    const yiZaiJiaoSe = new Set<string>()
+    for (const cy of chengYuanLieBiao.value) {
+      if (cy.cheng_yuan_lei_xing !== '角色') continue
+      if (cy.bian_hao) yiZaiJiaoSe.add(cy.bian_hao)
+      if (cy.jiao_se_id) yiZaiJiaoSe.add(cy.jiao_se_id)
+    }
     yaoQingDuiHua.haoYou = haoYouLie
-      .filter((h) => !yiZaiYongHu.has(h.id))
+      .filter((h) => {
+        const bianHao = quHaoYouGongKaiBianHao(h)
+        return !yiZaiYongHu.has(bianHao || h.id)
+      })
       .map((h) => ({ id: h.id, ming: h.ni_cheng || h.yong_hu_ming || huoQuFanYi('qunLiao', 'weiMingMing') }))
-    yaoQingDuiHua.ai = aiLie.filter((a) => !yiZaiJiaoSe.has(a.id))
+    yaoQingDuiHua.ai = aiLie.filter((a) => !yiZaiJiaoSe.has(a.bian_hao || a.id))
   } catch {
     yaoQingDuiHua.tiShi = huoQuFanYi('qunLiao', 'jiaZaiShiBai')
   }
@@ -1716,7 +1713,7 @@ function daKaiZhuanRang(): void {
 function tiJiaoZhuanRang(): void {
   const muBiaoId = zhuanRangDuiHua.muBiaoId
   if (!muBiaoId) return
-  const muBiao = keZhuanRangChengYuan.value.find((cy) => cy.yong_hu_id === muBiaoId)
+  const muBiao = keZhuanRangChengYuan.value.find((cy) => cy.bian_hao === muBiaoId)
   zhuanRangDuiHua.kai = false
   queRen.value = {
     biaoTi: huoQuFanYi('qunLiao', 'qunZhuanRangQunZhu'),

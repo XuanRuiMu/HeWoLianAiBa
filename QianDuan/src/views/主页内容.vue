@@ -101,12 +101,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MoShiKa from '@/components/模式卡.vue'
 import { 使用用户仓库 } from '@/stores/用户'
 import { huoQuFanYi } from '@/config/翻译表'
 import { quXian } from '@/config/设计令牌'
+import { jianShaoDongXiaoGuo } from '@/utils/动效偏好'
 
 const router = useRouter()
 const 用户仓库 = 使用用户仓库()
@@ -115,12 +116,58 @@ const zhuyeQuyu = ref<HTMLElement | null>(null)
 
 const 入场可视 = (xuHao: number): boolean => 用户仓库.主页入场序号 >= xuHao
 
+const 降级淡入类 = 'mo-shi-jiang-ji-dan-ru'
+const 模式转场类 = 'mo-shi-zhuan-chang-zhong'
+let 降级淡入计时 = 0
+let 降级淡入代次 = 0
+
+function quDongXiaoManHaoMiao(): number {
+  const 原 = getComputedStyle(document.documentElement).getPropertyValue('--dongxiao-man').trim()
+  const 数 = Number.parseFloat(原)
+  if (!Number.isFinite(数)) return 0
+  return 原.endsWith('ms') ? 数 : 原.endsWith('s') ? 数 * 1000 : 0
+}
+
+function daiGuoDuTiaoZhuan(tiaoZhuan: () => unknown) {
+  if (jianShaoDongXiaoGuo()) {
+    tiaoZhuan()
+    return
+  }
+  if (typeof document.startViewTransition === 'function') {
+    const gen = document.documentElement
+    gen.classList.add(模式转场类)
+    const zhuanChang = document.startViewTransition(async () => {
+      await tiaoZhuan()
+      await nextTick()
+    })
+    void Promise.resolve(zhuanChang.finished)
+      .catch(() => undefined)
+      .finally(() => gen.classList.remove(模式转场类))
+    return
+  }
+  const gen = document.documentElement
+  const 代 = ++降级淡入代次
+  gen.classList.add(降级淡入类)
+  window.clearTimeout(降级淡入计时)
+  void Promise.resolve(tiaoZhuan())
+    .catch(() => undefined)
+    .then(async () => {
+      await nextTick()
+      if (代 !== 降级淡入代次) return
+      window.clearTimeout(降级淡入计时)
+      降级淡入计时 = window.setTimeout(() => {
+        if (代 !== 降级淡入代次) return
+        gen.classList.remove(降级淡入类)
+      }, quDongXiaoManHaoMiao())
+    })
+}
+
 function jinRuPuTongMoShi() {
-  router.push('/profile-setup')
+  daiGuoDuTiaoZhuan(() => router.push('/profile-setup'))
 }
 
 function jinRuTiaoZhanMoShi() {
-  router.push('/tiao-zhan')
+  daiGuoDuTiaoZhuan(() => router.push('/tiao-zhan'))
 }
 
 async function zhiXingTuiChuDongHua() {

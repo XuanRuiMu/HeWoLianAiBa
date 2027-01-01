@@ -103,6 +103,8 @@ export const 使用认证表单仓库 = defineStore('认证表单', () => {
   const jiZhuZhangHao = ref(false)
   const jiZhuMiMa = ref(false)
   const ziDongDengLu = ref(false)
+  const gouXuanDang = ref<'lan' | 'fen'>('lan')
+  let gouXuanQuanKong = false
 
   const ziLiaoDangQianBuZhou = ref(1)
   const ziLiaoShuJu = reactive<ZiLiaoShuJuNeiRong>({
@@ -199,12 +201,24 @@ export const 使用认证表单仓库 = defineStore('认证表单', () => {
     dengLuShouJiHao.value = jiLu.benDiHao
   }
 
+  function tongBuGouXuanDang() {
+    if (!jiZhuZhangHao.value && !jiZhuMiMa.value && !ziDongDengLu.value) {
+      gouXuanQuanKong = true
+      return
+    }
+    if (gouXuanQuanKong) {
+      gouXuanDang.value = gouXuanDang.value === 'lan' ? 'fen' : 'lan'
+      gouXuanQuanKong = false
+    }
+  }
+
   function gengXinJiZhuZhangHao(zhi: boolean) {
     jiZhuZhangHao.value = zhi
     if (!zhi) {
       jiZhuMiMa.value = false
       ziDongDengLu.value = false
     }
+    tongBuGouXuanDang()
   }
 
   function gengXinJiZhuMiMa(zhi: boolean) {
@@ -214,6 +228,7 @@ export const 使用认证表单仓库 = defineStore('认证表单', () => {
     } else {
       ziDongDengLu.value = false
     }
+    tongBuGouXuanDang()
   }
 
   function gengXinZiDongDengLu(zhi: boolean) {
@@ -222,6 +237,7 @@ export const 使用认证表单仓库 = defineStore('认证表单', () => {
       jiZhuZhangHao.value = true
       jiZhuMiMa.value = true
     }
+    tongBuGouXuanDang()
   }
 
   function sheZhiJiZhuZhangHaoMiMa(
@@ -276,6 +292,7 @@ export const 使用认证表单仓库 = defineStore('认证表单', () => {
     jiZhuZhangHao,
     jiZhuMiMa,
     ziDongDengLu,
+    gouXuanDang,
     ziLiaoDangQianBuZhou,
     ziLiaoShuJu,
     qingKongDengLuZhuCe,

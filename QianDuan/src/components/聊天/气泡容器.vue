@@ -9,9 +9,7 @@
     }"
     :type="keDianJi ? 'button' : null"
   >
-    <div v-if="wenZiNeiJu" class="qipao-neirong-neirong">
-      <slot />
-    </div>
+    <div v-if="wenZiNeiJu" class="qipao-neirong-neirong"><slot /></div>
     <slot v-else />
     <QiPaoWeiBa :ce="shiBenRen ? 'you' : 'zuo'" />
   </component>

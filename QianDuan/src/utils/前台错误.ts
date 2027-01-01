@@ -5,6 +5,7 @@ import {QianTaiDaiMa, daiMaHuoQuTongYongDaiMa, guiYiQianTaiDaiMa, huoQuLianAiMa,
 interface HouTaiCuoWuBaoFeng {
   code?: string
   message?: string
+  ti_shi?: string
   traceId?: string
   retryable?: boolean
   retryAfterMs?: number
@@ -172,19 +173,15 @@ function duQuBaoFeng(shuJu: unknown): HouTaiCuoWuBaoFeng | null {
   if (typeof shuJu !== 'object' || shuJu === null) return null
   const duiXiang = shuJu as Record<string, unknown>
   const code = typeof duiXiang.code === 'string' ? duiXiang.code : undefined
-  const message =
-    typeof duiXiang.message === 'string'
-      ? duiXiang.message
-      : typeof duiXiang.ti_shi === 'string'
-        ? duiXiang.ti_shi
-        : undefined
+  const message = typeof duiXiang.message === 'string' ? duiXiang.message : undefined
+  const ti_shi = typeof duiXiang.ti_shi === 'string' ? duiXiang.ti_shi : undefined
   const traceId = typeof duiXiang.traceId === 'string' ? duiXiang.traceId : undefined
   const retryable = typeof duiXiang.retryable === 'boolean' ? duiXiang.retryable : undefined
   const retryAfterMs =
     typeof duiXiang.retryAfterMs === 'number' && Number.isFinite(duiXiang.retryAfterMs)
       ? duiXiang.retryAfterMs
       : undefined
-  return { code, message, traceId, retryable, retryAfterMs }
+  return { code, message, ti_shi, traceId, retryable, retryAfterMs }
 }
 
 function anQuanTraceId(zhi: unknown): string | null {
@@ -236,6 +233,23 @@ interface ChuangJianQianTaiCuoWuCanShu {
   xiaYiBu?: string
 }
 
+const 可透出业务提示的错误码 = new Set<QianTaiDaiMa>([
+  QianTaiDaiMa.RESOURCE_CONFLICT,
+  QianTaiDaiMa.AUTH_PASSWORD_RESET_FAILED,
+  QianTaiDaiMa.AUTH_PASSWORD_CHANGE_FAILED,
+])
+
+const 危险业务提示 = /[\\/<>]|[A-Za-z]{4,}|sql|stack|select|insert|update|delete|postgres|redis|password|token|jwt/i
+
+function huoQuHouTaiYeWuTiShi(baoFeng: HouTaiCuoWuBaoFeng | null, daiMa: QianTaiDaiMa): string | null {
+  if (!baoFeng || !可透出业务提示的错误码.has(daiMa)) return null
+  const tiShi = baoFeng.ti_shi?.trim()
+  if (!tiShi || tiShi.length > 120) return null
+  if (!/^[\u4e00-\u9fa5]/.test(tiShi)) return null
+  if (危险业务提示.test(tiShi)) return null
+  return tiShi
+}
+
 export function chuangJianQianTaiCuoWu(
   canShu: ChuangJianQianTaiCuoWuCanShu = {},
   yuanShiCuoWu?: unknown,
@@ -245,6 +259,7 @@ export function chuangJianQianTaiCuoWu(
   const leiXing = canShu.leiXing || huoQuWenBenLeiXing(code)
   const wenBen = duQuWenBenLeiXing(leiXing)
   const houTaiBaoFeng = canShu.houTaiBaoFeng || null
+  const yeWuTiShi = huoQuHouTaiYeWuTiShi(houTaiBaoFeng, code)
   const traceId = anQuanTraceId(canShu.traceId ?? houTaiBaoFeng?.traceId)
   const retryAfterMs =
     typeof canShu.retryAfterMs === 'number' && Number.isFinite(canShu.retryAfterMs)
@@ -256,8 +271,10 @@ export function chuangJianQianTaiCuoWu(
     {
       code,
       lianAiMa,
-      lianAiWenAn: huoQuFanYi('lianAi', lianAiMa),
-      yingXiang: canShu.yingXiang || wenBen.yingXiang,
+      lianAiWenAn: yeWuTiShi ?? huoQuFanYi('lianAi', lianAiMa),
+      yingXiang:
+        canShu.yingXiang ||
+        (code === QianTaiDaiMa.RESOURCE_CONFLICT && yeWuTiShi ? yeWuTiShi : wenBen.yingXiang),
       xiaYiBu: canShu.xiaYiBu || wenBen.xiaYiBu,
       retryable: canShu.retryable ?? moRenKeChongShi(code),
       traceId,

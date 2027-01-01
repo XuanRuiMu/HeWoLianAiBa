@@ -9,7 +9,7 @@
 
 .buZhou-qianJin-enter-from {
   opacity: 0;
-  transform: translateX(100%);
+  transform: translateX(16px);
 }
 
 .buZhou-qianJin-enter-to {
@@ -24,12 +24,12 @@
 
 .buZhou-qianJin-leave-to {
   opacity: 0;
-  transform: translateX(-100%);
+  transform: translateX(-16px);
 }
 
 .buZhou-houTui-enter-from {
   opacity: 0;
-  transform: translateX(-100%);
+  transform: translateX(-16px);
 }
 
 .buZhou-houTui-enter-to {
@@ -44,7 +44,7 @@
 
 .buZhou-houTui-leave-to {
   opacity: 0;
-  transform: translateX(100%);
+  transform: translateX(16px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -53,6 +53,117 @@
   .buZhou-houTui-enter-active,
   .buZhou-houTui-leave-active {
     transition: none !important;
+    transform: none !important;
+  }
+}
+
+.mo-shi-zhuan-chang-zhong .zhuye-quyu {
+  view-transition-name: zhuye-quyu;
+}
+
+.mo-shi-zhuan-chang-zhong .putong-moshi-kapian {
+  view-transition-name: pu-tong-mo-shi;
+}
+
+.mo-shi-zhuan-chang-zhong .tiaozhan-moshi-kapian {
+  view-transition-name: tiao-zhan-mo-shi;
+}
+
+.mo-shi-zhuan-chang-zhong .ziliao-shezhi {
+  view-transition-name: pu-tong-mo-shi;
+}
+
+.mo-shi-zhuan-chang-zhong .tiaozhan-yemian {
+  view-transition-name: tiao-zhan-mo-shi;
+}
+
+::view-transition-group(pu-tong-mo-shi),
+::view-transition-group(tiao-zhan-mo-shi) {
+  animation-duration: var(--dongxiao-man);
+  animation-timing-function: var(--quxian-tan-chu);
+}
+
+::view-transition-old(pu-tong-mo-shi),
+::view-transition-old(tiao-zhan-mo-shi) {
+  animation: mo-shi-ka-tui-chu var(--dongxiao-biaozhun) var(--quxian-biao-zhun) both;
+}
+
+::view-transition-new(pu-tong-mo-shi),
+::view-transition-new(tiao-zhan-mo-shi) {
+  animation: mo-shi-ye-dan-ru var(--dongxiao-man) var(--quxian-tan-chu) both;
+}
+
+::view-transition-group(zhuye-quyu) {
+  animation-duration: var(--dongxiao-biaozhun);
+  animation-timing-function: var(--quxian-biao-zhun);
+}
+
+::view-transition-old(zhuye-quyu) {
+  animation: zhuye-quyu-tui-chu var(--dongxiao-biaozhun) var(--quxian-biao-zhun) both;
+}
+
+@keyframes mo-shi-ka-tui-chu {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mo-shi-ye-dan-ru {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes zhuye-quyu-tui-chu {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.mo-shi-jiang-ji-dan-ru .ziliao-shezhi,
+.mo-shi-jiang-ji-dan-ru .tiaozhan-yemian {
+  animation: mo-shi-ye-mian-dan-ru var(--dongxiao-man) var(--quxian-tan-chu) both;
+}
+
+@keyframes mo-shi-ye-mian-dan-ru {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(pu-tong-mo-shi),
+  ::view-transition-group(tiao-zhan-mo-shi),
+  ::view-transition-group(zhuye-quyu),
+  ::view-transition-old(pu-tong-mo-shi),
+  ::view-transition-new(pu-tong-mo-shi),
+  ::view-transition-old(tiao-zhan-mo-shi),
+  ::view-transition-new(tiao-zhan-mo-shi),
+  ::view-transition-old(zhuye-quyu) {
+    animation: none !important;
+  }
+
+  .mo-shi-jiang-ji-dan-ru .ziliao-shezhi,
+  .mo-shi-jiang-ji-dan-ru .tiaozhan-yemian {
+    animation: none;
   }
 }
 

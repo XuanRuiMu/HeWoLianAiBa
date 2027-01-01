@@ -32,22 +32,28 @@
       >
         <span class="tiji-tubiao" aria-hidden="true">@</span>
       </button>
-      <div class="shuru-zhuti-qu" :class="{ 'yin-cang': luYinDaiJi }">
-        <slot />
-      </div>
-      <div class="yuyin-zhunbei-waike" :class="{ 'xian-shi': luYinDaiJi }">
-        <button
-          type="button"
-          class="yuyin-zhunbei-an"
-          :aria-pressed="luYinHuoyue"
-          data-testid="yuyin-anzhu"
-          @pointerdown="chuLiAnXia"
-          @pointermove="chuLiYiDong"
-          @pointerup="chuLiSongKai"
-          @pointercancel="chuLiQuXiao"
-        >
-          {{ 待机按钮文案 }}
-        </button>
+      <div class="shuru-neirong-cao">
+        <Transition name="shuru-qie-huan">
+          <div v-show="!luYinDaiJi" class="shuru-zhuti-qu" :class="{ 'yin-cang': luYinDaiJi }">
+            <slot />
+          </div>
+        </Transition>
+        <Transition name="shuru-qie-huan">
+          <div v-show="luYinDaiJi" class="yuyin-zhunbei-waike" :class="{ 'xian-shi': luYinDaiJi }">
+            <button
+              type="button"
+              class="yuyin-zhunbei-an"
+              :aria-pressed="luYinHuoyue"
+              data-testid="yuyin-anzhu"
+              @pointerdown="chuLiAnXia"
+              @pointermove="chuLiYiDong"
+              @pointerup="chuLiSongKai"
+              @pointercancel="chuLiQuXiao"
+            >
+              {{ 待机按钮文案 }}
+            </button>
+          </div>
+        </Transition>
       </div>
       <button
         ref="zhanKaiAnRef"
@@ -427,18 +433,14 @@ function chuLiQuXiao(): void {
 
 .yuyin-zhunbei-waike {
   position: relative;
-  display: none;
+  display: flex;
   flex: 1;
   min-width: 0;
   min-height: var(--shuru-tiao-zong-gao);
   border: var(--shuru-kuang-biankuang) solid var(--shuru-quyu-biankuang);
   border-radius: var(--shuru-kuang-yuanjiao);
-  background: var(--beijing-kaopian);
+  background: var(--liaotian-shuru-beijing);
   box-sizing: border-box;
-}
-
-.yuyin-zhunbei-waike.xian-shi {
-  display: flex;
 }
 
 .yuyin-zhunbei-an {
@@ -465,6 +467,14 @@ function chuLiQuXiao(): void {
     filter var(--moshi-kapian-dong-xiao) var(--quxian-biao-zhun);
 }
 
+.shuru-neirong-cao {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+  min-width: 0;
+}
+
 .shuru-zhuti-qu {
   position: relative;
   display: flex;
@@ -473,8 +483,48 @@ function chuLiQuXiao(): void {
   min-width: 0;
 }
 
-.shuru-zhuti-qu.yin-cang {
-  display: none;
+:global(.shuru-rongqi .shuru-zhuti-qu .shuru-kuang-waike) {
+  background: var(--liaotian-shuru-beijing);
+}
+
+.shuru-qie-huan-enter-active,
+.shuru-qie-huan-leave-active {
+  transition:
+    opacity var(--dongxiao-biaozhun) var(--quxian-tan-chu),
+    transform var(--dongxiao-biaozhun) var(--quxian-tan-chu);
+}
+
+.shuru-qie-huan-leave-active {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.shuru-qie-huan-enter-from {
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+}
+
+.shuru-qie-huan-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shuru-qie-huan-enter-active,
+  .shuru-qie-huan-leave-active {
+    transition: none;
+  }
+
+  .shuru-qie-huan-enter-from,
+  .shuru-qie-huan-leave-to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .yuyin-zhunbei-an:active {
@@ -508,7 +558,7 @@ function chuLiQuXiao(): void {
   min-width: var(--shuru-anniu-re-ku);
   line-height: 1;
   flex-shrink: 0;
-  background: var(--zhuse);
+  background: var(--liaotian-fasong-beijing);
   color: var(--fasong-anniu-wenben);
   border-radius: 6px;
   font-size: 14px;
@@ -535,14 +585,10 @@ function chuLiQuXiao(): void {
 }
 
 .fasong-anniu:disabled {
-  background: var(--zhuse);
+  background: var(--liaotian-fasong-beijing);
   color: var(--fasong-anniu-wenben);
   cursor: not-allowed;
   filter: brightness(var(--fasong-anniu-jinyong-liang-du));
-}
-
-.shuru-rongqi.lu-yin-dai-ji .zhan-kai-anniu {
-  display: none;
 }
 
 @media (max-width: 360px) {

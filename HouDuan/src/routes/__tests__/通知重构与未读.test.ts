@@ -38,8 +38,21 @@ interface 假库状态 {
   通知: 通知行[]
   通知偏好: 偏好行[]
   角色: Array<{ ID: string; 用户ID: string; 名字: string; 微信昵称: string | null; 头像: string | null }>
-  用户: Array<{ ID: string; 用户名: string; 昵称: string; 头像: string | null; 签名: string | null; 签名可见性: string; 签名白名单: string[] }>
+  用户: Array<{
+    ID: string
+    手机号: string
+    用户名: string
+    昵称: string
+    头像: string | null
+    签名: string | null
+    签名可见性: string
+    签名白名单: string[]
+    公开编号: string
+  }>
+  群: Array<{ ID: string; 名称: string; 头像: string | null; 解散时间: string | null; 创建时间: string }>
+  群成员: Array<{ 群ID: string; 用户ID: string; 成员类型: string; 状态: string }>
   好友申请: Array<{ ID: string; 申请者ID: string; 接收者ID: string; 状态: string; 创建时间: string }>
+  好友申请验证: Array<{ 申请ID: string; 验证消息: string; 验证方式: string; 验证状态: string; 答错次数: number }>
   好友消息: Array<{
     ID: string
     发送者ID: string
@@ -76,10 +89,13 @@ function 初始库(): 假库状态 {
       { ID: 角色B, 用户ID: 我, 名字: '阿澈', 微信昵称: null, 头像: null },
     ],
     用户: [
-      { ID: 我, 用户名: 'wo', 昵称: '我我', 头像: null, 签名: null, 签名可见性: 'gong_kai', 签名白名单: [] },
-      { ID: 对方, 用户名: 'duifang', 昵称: '对方', 头像: null, 签名: '对方签名', 签名可见性: 'gong_kai', 签名白名单: [] },
+      { ID: 我, 手机号: '13800000001', 用户名: 'wo', 昵称: '我我', 头像: null, 签名: null, 签名可见性: 'gong_kai', 签名白名单: [], 公开编号: 'YHAAAAAAAAAAAAAAAA' },
+      { ID: 对方, 手机号: '13900000002', 用户名: 'duifang', 昵称: '对方', 头像: null, 签名: '对方签名', 签名可见性: 'gong_kai', 签名白名单: [], 公开编号: 'YHBBBBBBBBBBBBBBBB' },
     ],
+    群: [],
+    群成员: [],
     好友申请: [],
+    好友申请验证: [],
     好友消息: [],
     媒体文件: [],
     意见反馈: [],
@@ -169,15 +185,21 @@ vi.mock('../../services/账号封禁', () => ({
   chaXunZhangHaoFengJin: vi.fn(async () => ({ beiFengJin: false, jiBie: 'zheng_chang', weiGuiCiShu: 0 })),
   jiLuZhangHaoWeiGui: vi.fn(async () => undefined),
 }))
-vi.mock('../../services/可见性', () => ({
-  panDuanKeJian: () => true,
-  shiHeFaKeJianXing: () => true,
-  是否公开账号: () => true,
-  是否可被搜索: () => true,
-  duQuSheJiaoYinSi: async () => ({ keBeiSouSuo: true, jiaHaoYouFangShi: 'yan_zheng_xiao_xi', yanZhengWenTi: '', yanZhengDaAn: '' }),
-  shiHeFaJiaHaoYouFangShi: () => true,
-  cunZaiLaHeiGuanXi: async () => false,
+const 可见性桩 = vi.hoisted(() => ({
+  panDuanKeJian: vi.fn(() => true),
+  shiHeFaKeJianXing: vi.fn(() => true),
+  是否公开账号: vi.fn(() => true),
+  是否可被搜索: vi.fn(() => true),
+  duQuSheJiaoYinSi: vi.fn(async () => ({
+    keBeiSouSuo: true,
+    jiaHaoYouFangShi: 'yan_zheng_xiao_xi',
+    yanZhengWenTi: '',
+    yanZhengDaAn: '',
+  })),
+  shiHeFaJiaHaoYouFangShi: vi.fn(() => true),
+  cunZaiLaHeiGuanXi: vi.fn(async () => false),
 }))
+vi.mock('../../services/可见性', () => 可见性桩)
 vi.mock('../../services/安全审核', () => ({
   shenHeNeiRongAnQuan: vi.fn(async () => ({ wei_gui: false })),
 }))
@@ -213,6 +235,7 @@ vi.mock('../../services/公开编号', () => ({
     const wen = String(zhi ?? '')
     return wen === 'JS0000000000000001' ? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' : wen
   }),
+  guiYiHuaYongHuBiaoShi: vi.fn(async (zhi: unknown) => String(zhi ?? '')),
   huoQuJiaoSeBianHao: vi.fn(async () => 'JS0000000000000001'),
   shiHeFaJiaoSeBianHao: (zhi: string) => /^JS[0-9A-F]{16}$/.test(zhi),
 }))
@@ -494,6 +517,83 @@ function 处理查询(sql: unknown, p: unknown[] = []): { rows: Record<string, u
     const 行 = 库.用户.find((u) => u.ID === p[0])
     return { rows: 行 ? [{ ID: 行.ID }] : [], rowCount: 行 ? 1 : 0 }
   }
+  if (文.startsWith('SELECT g."ID", g."名称", g."头像" FROM "群成员" m JOIN "群" g ON g."ID" = m."群ID"')) {
+    const 行 = 库.群成员
+      .filter((m) => m.用户ID === p[0] && m.成员类型 === '用户' && m.状态 === '在群')
+      .map((m) => 库.群.find((g) => g.ID === m.群ID))
+      .filter((g): g is 假库状态['群'][number] => Boolean(g && !g.解散时间))
+      .map((g) => ({ ID: g.ID, 名称: g.名称, 头像: g.头像 }))
+    return { rows: 行, rowCount: 行.length }
+  }
+  if (文.startsWith('SELECT 1 FROM "群成员" WHERE "群ID" = $1 AND "用户ID" = $2 AND "成员类型" = \'用户\' AND "状态" = \'在群\' LIMIT 1')) {
+    const 命中 = 库.群成员.some((m) => m.群ID === p[0] && m.用户ID === p[1] && m.成员类型 === '用户' && m.状态 === '在群')
+    return { rows: 命中 ? [{ '?column?': 1 }] : [], rowCount: 命中 ? 1 : 0 }
+  }
+  if (文.includes('SELECT u."ID", u."手机号", u."用户名", u."昵称", u."头像", u."签名", u."签名可见性", u."签名白名单", u."公开编号"') && 文.includes('LEFT JOIN "社交隐私设置" s')) {
+    const 关键词 = String(p[0])
+    const 查看者 = String(p[1])
+    const 命中 = 库.用户.filter((u) => u.ID !== 查看者 && (u.手机号 === 关键词 || u.用户名 === 关键词 || u.公开编号 === 关键词 || u.ID === 关键词))
+    return {
+      rows: 命中.map((u) => ({
+        ...u,
+        公开账号: true,
+        公开手机号: false,
+        可被搜索: true,
+        加好友方式: 'yan_zheng_xiao_xi',
+        验证问题: '',
+      })),
+      rowCount: 命中.length,
+    }
+  }
+  if (文.startsWith('SELECT "公开账号" FROM "账号公开设置" WHERE "用户ID" = $1 LIMIT 1')) {
+    return { rows: [], rowCount: 0 }
+  }
+  if (文.startsWith('SELECT "ID" FROM "好友申请" WHERE "申请者ID" = $1 AND "接收者ID" = $2 LIMIT 1')) {
+    const 行 = 库.好友申请.find((a) => a.申请者ID === p[0] && a.接收者ID === p[1])
+    return { rows: 行 ? [{ ID: 行.ID }] : [], rowCount: 行 ? 1 : 0 }
+  }
+  if (文.startsWith('INSERT INTO "好友申请" ("申请者ID", "接收者ID", "状态") VALUES ($1, $2, $3) RETURNING "ID"')) {
+    const 行 = { ID: 新ID(), 申请者ID: String(p[0]), 接收者ID: String(p[1]), 状态: String(p[2]), 创建时间: new Date().toISOString() }
+    库.好友申请.push(行)
+    return { rows: [{ ID: 行.ID }], rowCount: 1 }
+  }
+  if (文.startsWith('UPDATE "好友申请" SET "状态" = $2, "更新时间" = NOW() WHERE "ID" = $1')) {
+    const 行 = 库.好友申请.find((a) => a.ID === p[0])
+    if (行) 行.状态 = String(p[1])
+    return { rows: [], rowCount: 行 ? 1 : 0 }
+  }
+  if (文.startsWith('INSERT INTO "好友申请验证"')) {
+    const 行 = {
+      申请ID: String(p[0]),
+      验证消息: String(p[1] ?? ''),
+      验证方式: String(p[2] ?? 'yan_zheng_xiao_xi'),
+      验证状态: String(p[3] ?? 'wu'),
+      答错次数: Number(p[4] ?? 0),
+    }
+    const 旧 = 库.好友申请验证.findIndex((x) => x.申请ID === 行.申请ID)
+    if (旧 >= 0) 库.好友申请验证[旧] = 行
+    else 库.好友申请验证.push(行)
+    return { rows: [行], rowCount: 1 }
+  }
+  if (文.includes('SELECT a."ID", a."状态", a."申请者ID", v."验证状态", v."验证方式", v."答错次数"')) {
+    const 行 = 库.好友申请.find(
+      (a) => a.状态 === 'pending' && ((a.申请者ID === p[0] && a.接收者ID === p[1]) || (a.申请者ID === p[1] && a.接收者ID === p[0])),
+    )
+    if (!行) return { rows: [], rowCount: 0 }
+    const 验证 = 库.好友申请验证.find((v) => v.申请ID === 行.ID)
+    return {
+      rows: [{ ID: 行.ID, 状态: 行.状态, 申请者ID: 行.申请者ID, 验证状态: 验证?.验证状态 ?? 'wu', 验证方式: 验证?.验证方式 ?? 'yan_zheng_xiao_xi', 答错次数: 验证?.答错次数 ?? 0 }],
+      rowCount: 1,
+    }
+  }
+  if (文.startsWith('UPDATE "好友申请验证" SET "验证状态" = $2, "答错次数" = $3, "更新时间" = NOW() WHERE "申请ID" = $1')) {
+    const 行 = 库.好友申请验证.find((v) => v.申请ID === p[0])
+    if (行) {
+      行.验证状态 = String(p[1])
+      行.答错次数 = Number(p[2])
+    }
+    return { rows: [], rowCount: 行 ? 1 : 0 }
+  }
   return { rows: [], rowCount: 0 }
 }
 
@@ -503,11 +603,14 @@ import {
   chuangJianHaoYouShenQingJieGuoTongZhi,
   chuangJianFanKuiJieGuoTongZhi,
   chuangJianAiXiaoXiTongZhi,
+  chuangJianQunYaoQingTongZhi,
+  chuangJianQunRuQunTongZhi,
   qingLiSuoYouWeiDuTongZhi,
   huoQuTongZhiLieBiao,
   huoQuTongZhiPianHaoXiang,
   sheZhiTongZhiPianHao,
   TongZhiLeiXingMoRen,
+  TongZhiLeiXingShuoMing,
   DangQianAiHuiHuaJian,
 } from '../../services/通知'
 import 通知路由 from '../通知'
@@ -547,6 +650,21 @@ beforeEach(() => {
   io桩.emit.mockClear()
   审计桩.jiLuShenJiRiZhi.mockClear()
   日志桩.error.mockClear()
+  可见性桩.panDuanKeJian.mockReset()
+  可见性桩.panDuanKeJian.mockReturnValue(true)
+  可见性桩.是否公开账号.mockReset()
+  可见性桩.是否公开账号.mockReturnValue(true)
+  可见性桩.是否可被搜索.mockReset()
+  可见性桩.是否可被搜索.mockReturnValue(true)
+  可见性桩.duQuSheJiaoYinSi.mockReset()
+  可见性桩.duQuSheJiaoYinSi.mockImplementation(async () => ({
+    keBeiSouSuo: true,
+    jiaHaoYouFangShi: 'yan_zheng_xiao_xi',
+    yanZhengWenTi: '',
+    yanZhengDaAn: '',
+  }))
+  可见性桩.cunZaiLaHeiGuanXi.mockReset()
+  可见性桩.cunZaiLaHeiGuanXi.mockResolvedValue(false)
 })
 
 describe('通知类型默认开关（Q20=A）', () => {
@@ -1003,6 +1121,192 @@ describe('好友未读与好友消息 socket 推送', () => {
     const 拒绝 = await request(应用).post(`/api/好友/申请/${申请2}/拒绝`)
     expect(拒绝.status).toBe(200)
     expect(库.通知[1]).toMatchObject({ 类型: 'haoYouShenQingJieGuo', 接收者ID: 对方, 目标ID: 我 })
+  })
+})
+
+describe('通知类型说明表与群消息三态（R14）', () => {
+  it('TongZhiLeiXingShuoMing 覆盖全部18类通知并带中文说明与默认开关', () => {
+    expect(TongZhiLeiXingShuoMing).toHaveLength(18)
+    const jian集 = TongZhiLeiXingShuoMing.map((x) => x.lei_xing)
+    expect(new Set(jian集).size).toBe(18)
+    expect(jian集.slice().sort()).toEqual(Object.keys(TongZhiLeiXingMoRen).sort())
+    for (const xiang of TongZhiLeiXingShuoMing) {
+      expect(xiang.ming_cheng.length).toBeGreaterThan(0)
+      expect(/[\u4e00-\u9fff]/.test(xiang.ming_cheng), xiang.lei_xing).toBe(true)
+      expect(xiang.mo_ren_kai_qi).toBe(TongZhiLeiXingMoRen[xiang.lei_xing])
+    }
+    expect(TongZhiLeiXingShuoMing.find((x) => x.lei_xing === 'aiXiaoXi')?.mo_ren_kai_qi).toBe(false)
+    expect(TongZhiLeiXingShuoMing.find((x) => x.lei_xing === 'haoYouXiaoXi')?.mo_ren_kai_qi).toBe(false)
+    expect(TongZhiLeiXingShuoMing.find((x) => x.lei_xing === 'qunXiaoXi')?.mo_ren_kai_qi).toBe(false)
+    expect(TongZhiLeiXingShuoMing.find((x) => x.lei_xing === 'qunYaoQing')?.mo_ren_kai_qi).toBe(true)
+    expect(TongZhiLeiXingShuoMing.find((x) => x.lei_xing === 'qunRuQunTongZhi')).toMatchObject({
+      ming_cheng: '入群通知',
+      mo_ren_kai_qi: true,
+    })
+  })
+
+  it('群邀请确认型与入群信息型通知区分：建群直拉发信息型，待确认发确认型且不被强制关偏好吞掉', async () => {
+    const 群ID = '33333333-3333-4333-8333-333333333333'
+    库.通知偏好 = [{ 用户ID: 我, 对象类型: 'qun', 对象ID: 群ID, 状态: 'qiangZhiGuan' }]
+    const 确认 = await chuangJianQunYaoQingTongZhi({
+      fa_song_zhe_id: 对方,
+      jie_shou_zhe_id: 我,
+      qun_id: 群ID,
+      qun_ming: '周末开黑群',
+      yao_qing_ren_ming: '对方',
+    })
+    expect(确认).not.toBeNull()
+    expect(确认?.lei_xing).toBe('qunYaoQing')
+    expect(确认?.biao_ti).toBe('群聊邀请')
+    expect(确认?.nei_rong).toBe('对方邀请你加入群聊「周末开黑群」，请确认是否接受')
+    expect(确认?.mu_biao_id).toBe(群ID)
+    expect(确认?.dui_xiang_id).toBe(群ID)
+    const 信息 = await chuangJianQunRuQunTongZhi({
+      fa_song_zhe_id: 对方,
+      jie_shou_zhe_id: 我,
+      qun_id: 群ID,
+      qun_ming: '周末开黑群',
+      yao_qing_ren_ming: '对方',
+    })
+    expect(信息).not.toBeNull()
+    expect(信息?.lei_xing).toBe('qunRuQunTongZhi')
+    expect(信息?.biao_ti).toBe('已加入群聊')
+    expect(信息?.nei_rong).toBe('对方邀请你加入群聊「周末开黑群」')
+    expect(信息?.nei_rong).not.toContain('请确认')
+    expect(信息?.mu_biao_id).toBe(群ID)
+  })
+
+  it('偏好接口返回群对象，qun 三态可设置并校验在群归属', async () => {
+    const 群ID = '33333333-3333-4333-8333-333333333333'
+    库.群.push({ ID: 群ID, 名称: '周末开黑群', 头像: null, 解散时间: null, 创建时间: '2026-12-01T00:00:00.000Z' })
+    库.群成员.push({ 群ID, 用户ID: 我, 成员类型: '用户', 状态: '在群' })
+    const 应用 = 建应用(通知路由, '/api/通知')
+    const 读 = await request(应用).get('/api/通知/偏好')
+    expect(读.status).toBe(200)
+    expect(读.body.shu_ju.dui_xiang.qun).toEqual([{ id: 群ID, ming_cheng: '周末开黑群', tou_xiang: null }])
+    const 写 = await request(应用).put('/api/通知/偏好').send({ dui_xiang_lei_xing: 'qun', dui_xiang_id: 群ID, zhuang_tai: 'qiangZhiKai' })
+    expect(写.status).toBe(200)
+    expect(库.通知偏好.find((x) => x.对象类型 === 'qun' && x.对象ID === 群ID)?.状态).toBe('qiangZhiKai')
+    const 非成员 = await request(建应用(通知路由, '/api/通知', 对方))
+      .put('/api/通知/偏好')
+      .send({ dui_xiang_lei_xing: 'qun', dui_xiang_id: 群ID, zhuang_tai: 'qiangZhiKai' })
+    expect(非成员.status).toBe(404)
+  })
+
+  it('群消息默认不进通知，群对象强制开后进通知，强制关压掉群提及通知', async () => {
+    const 群ID = '33333333-3333-4333-8333-333333333333'
+    const 默认 = await chuangJianTongZhi({
+      jie_shou_zhe_id: 我,
+      biao_ti: '群消息',
+      nei_rong: '在吗',
+      lei_xing: 'qunXiaoXi',
+      mu_biao_id: 群ID,
+      dui_xiang_lei_xing: 'qun',
+      dui_xiang_id: 群ID,
+    })
+    expect(默认).toBeNull()
+    库.通知偏好.push({ 用户ID: 我, 对象类型: 'qun', 对象ID: 群ID, 状态: 'qiangZhiKai' })
+    const 开 = await chuangJianTongZhi({
+      jie_shou_zhe_id: 我,
+      biao_ti: '群消息',
+      nei_rong: '在吗',
+      lei_xing: 'qunXiaoXi',
+      mu_biao_id: 群ID,
+      dui_xiang_lei_xing: 'qun',
+      dui_xiang_id: 群ID,
+    })
+    expect(开).not.toBeNull()
+    expect(库.通知[0]).toMatchObject({ 类型: 'qunXiaoXi', 对象类型: 'qun', 对象ID: 群ID })
+    库.通知偏好 = [{ 用户ID: 我, 对象类型: 'qun', 对象ID: 群ID, 状态: 'qiangZhiGuan' }]
+    const 关 = await chuangJianTongZhi({
+      jie_shou_zhe_id: 我,
+      biao_ti: '有人提到了你',
+      nei_rong: '在群里提到了你',
+      lei_xing: 'qunTiJi',
+      mu_biao_id: 群ID,
+      dui_xiang_lei_xing: 'qun',
+      dui_xiang_id: 群ID,
+    })
+    expect(关).toBeNull()
+  })
+})
+
+describe('R16 社交隐私与验证：黑名单、可被搜索、问题验证与通知不泄露答案', () => {
+  it('可被搜索关闭时搜索不到，黑名单双向屏蔽搜索与好友申请', async () => {
+    const 应用 = 建应用(好友路由, '/api/好友', 我)
+    const 正常 = await request(应用).get('/api/好友/搜索').query({ q: 'duifang' })
+    expect(正常.status).toBe(200)
+    expect(正常.body.shu_ju.lie_biao.map((x: { id: string }) => x.id)).toEqual([对方])
+
+    可见性桩.是否可被搜索.mockReturnValueOnce(false)
+    const 关闭 = await request(应用).get('/api/好友/搜索').query({ q: 'duifang' })
+    expect(关闭.status).toBe(200)
+    expect(关闭.body.shu_ju.lie_biao).toEqual([])
+
+    可见性桩.cunZaiLaHeiGuanXi.mockResolvedValue(true)
+    const 拉黑搜索 = await request(应用).get('/api/好友/搜索').query({ q: 'duifang' })
+    expect(拉黑搜索.body.shu_ju.lie_biao).toEqual([])
+    const 拉黑申请 = await request(应用).post('/api/好友/申请').send({ jieShouZheId: 对方 })
+    expect(拉黑申请.status).toBe(403)
+    expect(库.通知.filter((n) => n.类型 === 'haoYouShenQing')).toHaveLength(0)
+  })
+
+  it('搜索只返回验证问题不返回答案；问题验证答错转人工时通知不泄露问题答案', async () => {
+    可见性桩.duQuSheJiaoYinSi.mockResolvedValue({
+      keBeiSouSuo: true,
+      jiaHaoYouFangShi: 'wen_ti_yan_zheng',
+      yanZhengWenTi: '我最喜欢的颜色？',
+      yanZhengDaAn: '蓝色',
+    })
+    const 应用 = 建应用(好友路由, '/api/好友', 我)
+    const 搜索 = await request(应用).get('/api/好友/搜索').query({ q: 'duifang' })
+    expect(搜索.status).toBe(200)
+    const 项 = 搜索.body.shu_ju.lie_biao[0]
+    expect(项.yan_zheng_wen_ti).toBe('我最喜欢的颜色？')
+    expect(JSON.stringify(项)).not.toContain('蓝色')
+    expect(项).not.toHaveProperty('yan_zheng_da_an')
+
+    const 错1 = await request(应用).post('/api/好友/申请').send({ jieShouZheId: 对方, yanZhengDaAn: '红色' })
+    expect(错1.status).toBe(200)
+    expect(错1.body.shu_ju.jie_guo).toBe('da_an_cuo_wu')
+    expect(库.通知.filter((n) => n.类型 === 'haoYouShenQing')).toHaveLength(0)
+
+    const 错2 = await request(应用).post('/api/好友/申请').send({ jieShouZheId: 对方, yanZhengDaAn: '绿色' })
+    expect(错2.status).toBe(200)
+    expect(错2.body.shu_ju.jie_guo).toBe('dai_ren_gong')
+    const 申请通知 = 库.通知.filter((n) => n.类型 === 'haoYouShenQing')
+    expect(申请通知).toHaveLength(1)
+    const 通知文本 = JSON.stringify(申请通知[0])
+    expect(通知文本).not.toContain('蓝色')
+    expect(通知文本).not.toContain('红色')
+    expect(通知文本).not.toContain('绿色')
+    expect(通知文本).not.toContain('我最喜欢的颜色')
+  })
+
+  it('验证消息模式默认验证消息入通知且不夹带答案；问题验证答对自动通过不产生申请通知', async () => {
+    const 应用 = 建应用(好友路由, '/api/好友', 我)
+    const 发送 = await request(应用).post('/api/好友/申请').send({ jieShouZheId: 对方, yanZhengXiaoXi: '我是小吴' })
+    expect(发送.status).toBe(200)
+    expect(发送.body.shu_ju.jie_guo).toBe('yi_fa_song')
+    const 通知 = 库.通知.find((n) => n.类型 === 'haoYouShenQing')
+    expect(通知).toBeTruthy()
+    expect(通知?.内容).toContain('我是小吴')
+    expect(通知?.对象类型).toBe('haoYou')
+    expect(通知?.对象ID).toBe(我)
+
+    库.通知 = []
+    库.好友申请 = []
+    库.好友申请验证 = []
+    可见性桩.duQuSheJiaoYinSi.mockResolvedValue({
+      keBeiSouSuo: true,
+      jiaHaoYouFangShi: 'wen_ti_yan_zheng',
+      yanZhengWenTi: '我最喜欢的颜色？',
+      yanZhengDaAn: '蓝色',
+    })
+    const 答对 = await request(应用).post('/api/好友/申请').send({ jieShouZheId: 对方, yanZhengDaAn: '蓝色' })
+    expect(答对.status).toBe(200)
+    expect(答对.body.shu_ju.jie_guo).toBe('zi_dong_tong_guo')
+    expect(库.通知.filter((n) => n.类型 === 'haoYouShenQing')).toHaveLength(0)
   })
 })
 
